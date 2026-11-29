@@ -3,6 +3,7 @@ import { useStore } from "./store.tsx";
 import { useRoute, type Route } from "./route.ts";
 import { todayISO, prettyDate, prettyTime } from "./time.ts";
 import { Icon, Logo, Modal } from "./components/ui.tsx";
+import { InstallButton, UpdateBanner } from "./install.tsx";
 import { CommandPalette, QuickAdd } from "./components/overlays.tsx";
 import { Today } from "./views/Today.tsx";
 import { Forecast } from "./views/Forecast.tsx";
@@ -74,6 +75,7 @@ export function App() {
           {pinned.length > 0 && <><span className="sub">Pinned modules</span>
             {pinned.map((m) => <a key={m.id} href="#/workspace" className="navlink" onClick={(e) => { e.preventDefault(); goto("workspace"); setFocusId(m.id); }}>{m.name}</a>)}</>}
           {ws && <button type="button" className="btn ghost" style={{ justifyContent: "flex-start", marginTop: 8 }} onClick={() => setQuick(true)}><Icon.plus />Quick add</button>}
+          <InstallButton className="btn ghost" />
           <p className="foot">Know where you’re headed.</p>
         </aside>
 
@@ -87,6 +89,7 @@ export function App() {
             {ws && <button type="button" className="btn primary desk-only" onClick={() => setQuick(true)} aria-label="Quick add"><Icon.plus />Quick add</button>}
             {phase === "ready" && ws?.demo && <button type="button" className="btn" onClick={() => setLeaveDemo(true)}>Leave demo</button>}
             {phase === "ready" && <button type="button" className="btn" onClick={lock} aria-label="Lock NORTH on this device">Lock</button>}
+            <span className="mobile-only"><InstallButton /></span>
             <button type="button" className="btn icon" onClick={toggleTheme} aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}>{theme === "dark" ? <Icon.sun /> : <Icon.moon />}</button>
           </header>
 
@@ -98,6 +101,7 @@ export function App() {
             {ws && <span className="chip">Data as of {prettyTime(ws.updatedAt)}</span>}
           </div>
 
+          <UpdateBanner />
           {ws && <p className="mobile-summary small muted">Net liquidity <strong className="num" style={{ color: "var(--text)" }}>{usd0(liquidity)}</strong></p>}
 
           <main id="main" tabIndex={-1} style={{ outline: "none" }}>

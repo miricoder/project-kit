@@ -212,6 +212,7 @@ dialog .dlg header { display: flex; justify-content: space-between; align-items:
 .bottomnav { display: none; }
 .fab { display: none; }
 .mobile-summary { display: none; }
+.mobile-only { display: none; }
 .onboard { max-width: 760px; margin: 6vh auto; display: grid; gap: 18px; }
 .onboard .actions { display: flex; flex-wrap: wrap; gap: 12px; }
 
@@ -229,6 +230,7 @@ dialog .dlg header { display: flex; justify-content: space-between; align-items:
   .fab { display: inline-flex; position: fixed; right: 16px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 21; min-height: 56px; min-width: 56px; border-radius: 999px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); }
   .desk-only { display: none !important; }
   .mobile-summary { display: block; }
+  .mobile-only { display: inline-flex; }
   .topbar .ctx h1 { font-size: 20px; }
   .period-cards { display: grid; }
   .period-table { display: none; }
@@ -250,3 +252,12 @@ dialog .dlg header { display: flex; justify-content: space-between; align-items:
   .fill { transition: width 0.4s ease; }
   .card, .metric { transition: border-color 0.2s; }
 }
+
+/* Installed app (standalone): native-feeling chrome */
+@media (display-mode: standalone) {
+  .main { padding-top: max(12px, env(safe-area-inset-top)); }
+  .sidebar { padding-top: max(22px, env(safe-area-inset-top)); }
+  html, body { overscroll-behavior: none; }
+  button, a, .navlink, summary { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+}
+button, a, summary, label { -webkit-tap-highlight-color: transparent; }
