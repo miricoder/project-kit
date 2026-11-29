@@ -6,7 +6,8 @@ import { serve } from "./server.ts";
 const web = fileURLToPath(new URL("../../apps/web/", import.meta.url));
 
 export default async function setup(project: TestProject) {
-  execFileSync("npx", ["vite", "build", "--logLevel", "error"], { cwd: web, stdio: "inherit" });
+  // Vitest sets NODE_ENV=test; build exactly what ships (production React, service worker on).
+  execFileSync("npx", ["vite", "build", "--logLevel", "error", "--mode", "production"], { cwd: web, stdio: "inherit", env: { ...process.env, NODE_ENV: "production" } });
   const { server, url } = await serve(web + "dist");
   project.provide("baseURL", url);
   return () => new Promise<void>((done) => server.close(() => done()));

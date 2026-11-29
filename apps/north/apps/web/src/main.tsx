@@ -9,3 +9,9 @@ import { App } from "./App.tsx";
 createRoot(document.getElementById("root")!).render(
   <StrictMode><StoreProvider><App /></StoreProvider></StrictMode>,
 );
+
+if ("serviceWorker" in navigator && import.meta.env.PROD && isSecureContext) {
+  const register = () => navigator.serviceWorker.register("./sw.js", { scope: "./" })
+    .catch((e: unknown) => console.warn("NORTH offline install unavailable:", e instanceof Error ? e.message : e));
+  if (document.readyState === "complete") void register(); else addEventListener("load", () => void register(), { once: true });
+}

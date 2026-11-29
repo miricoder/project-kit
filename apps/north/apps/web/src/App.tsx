@@ -23,7 +23,7 @@ function readTheme(): "dark" | "light" {
 }
 
 export function App() {
-  const { ws, loaded, dispatch, online, savedAt, saveError } = useStore();
+  const { ws, dispatch, online, savedAt, saveError, phase, queued, lock } = useStore();
   const [route, go] = useRoute();
   const [palette, setPalette] = useState(false);
   const [quick, setQuick] = useState(false);
@@ -84,12 +84,13 @@ export function App() {
             </div>
             <button type="button" className="btn" onClick={() => setPalette(true)} aria-label="Search and commands (Ctrl K)"><Icon.search /><span className="desk-only">Search</span> <span className="kbd desk-only">Ctrl K</span></button>
             {ws && <button type="button" className="btn primary desk-only" onClick={() => setQuick(true)} aria-label="Quick add"><Icon.plus />Quick add</button>}
+            {phase === "ready" && <button type="button" className="btn" onClick={lock} aria-label="Lock NORTH on this device">Lock</button>}
             <button type="button" className="btn icon" onClick={toggleTheme} aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}>{theme === "dark" ? <Icon.sun /> : <Icon.moon />}</button>
           </header>
 
           <div className="status" data-testid="status-strip" role="status" aria-live="polite">
             <span className={`chip ${online ? "ok" : "warn"}`}><span className="dot" />{online ? "Online" : "Offline — working locally"}</span>
-            <span className="chip"><span className="dot" />Local only · sync off</span>
+            <span className="chip"><span className="dot" />Local only · sync off{queued > 0 ? ` · ${queued} change${queued === 1 ? "" : "s"} queued` : ""}</span>
             <span className="chip off"><span className="dot" />Local AI unavailable</span>
             <span className={`chip ${saveError ? "off" : "ok"}`}><span className="dot" />{saveError ? `Not saved: ${saveError}` : savedAt ? `Saved on device ${prettyTime(savedAt)}` : "Offline ready"}</span>
             {ws && <span className="chip">Data as of {prettyTime(ws.updatedAt)}</span>}
@@ -98,8 +99,10 @@ export function App() {
           {ws && <p className="mobile-summary small muted">Net liquidity <strong className="num" style={{ color: "var(--text)" }}>{usd0(liquidity)}</strong></p>}
 
           <main id="main" tabIndex={-1} style={{ outline: "none" }}>
-            {!loaded ? <p className="muted">Opening your workspace…</p>
-              : !ws ? <Onboarding onStart={(demo) => dispatch({ type: "init", demo })} />
+            {phase === "loading" ? <p className="muted">Opening your workspace…</p>
+              : phase === "setup" ? <Onboarding />
+              : phase === "locked" ? <Unlock />
+              : !ws ? <StartChoice onStart={(demo) => dispatch({ type: "init", demo })} />
               : route === "today" ? <Today ws={ws} today={today} onQuickAdd={() => setQuick(true)} go={goto} />
               : route === "forecast" ? <Forecast ws={ws} today={today} />
               : <Workspace ws={ws} focusId={focusId} onQuickAdd={() => setQuick(true)} />}
@@ -114,21 +117,59 @@ export function App() {
   );
 }
 
-function Onboarding({ onStart }: { onStart: (demo: boolean) => void }) {
+function Onboarding() {
+  const { createVault } = useStore();
+  const [pass, setPass] = useState(""), [again, setAgain] = useState("");
+  const [error, setError] = useState<string | null>(null), [busy, setBusy] = useState(false);
+  const start = async (demo: boolean) => {
+    if (pass !== again) { setError("The two passphrases do not match."); return; }
+    setBusy(true); setError(await createVault(pass, demo)); setBusy(false);
+  };
   return (
     <section className="onboard" aria-labelledby="welcome">
       <div className="hero" style={{ gridTemplateColumns: "1fr" }}>
         <div>
           <span className="kicker">Welcome</span>
           <h2 id="welcome">NORTH — know where you’re headed.</h2>
-          <p className="muted">A private command center for money, travel and plans. Everything stays on this device; sync and AI are off until you turn them on.</p>
+          <p className="muted">A private command center for money, travel and plans. Everything is encrypted on this device with your passphrase; sync and AI stay off until you turn them on.</p>
         </div>
       </div>
-      <div className="actions">
-        <button className="btn primary" type="button" onClick={() => onStart(true)}>Explore with synthetic demo data</button>
-        <button className="btn" type="button" onClick={() => onStart(false)}>Start an empty workspace</button>
-      </div>
-      <p className="small muted">The demo uses invented names and amounts generated from today’s date. You can clear it any time in Workspace → Data &amp; privacy.</p>
+      <form className="card grid" aria-label="Create local passphrase" onSubmit={(e) => { e.preventDefault(); void start(true); }}>
+        <label className="field">Local passphrase<input type="password" autoComplete="new-password" minLength={10} value={pass} onChange={(e) => setPass(e.target.value)} /></label>
+        <label className="field">Repeat passphrase<input type="password" autoComplete="new-password" minLength={10} value={again} onChange={(e) => setAgain(e.target.value)} /></label>
+        <p className="small muted">At least 10 characters. It never leaves this device and cannot be recovered — keep an encrypted export once backups arrive.</p>
+        {error && <p role="alert" className="error">{error}</p>}
+        <div className="actions controls">
+          <button className="btn primary" type="submit" disabled={busy}>Explore with synthetic demo data</button>
+          <button className="btn" type="button" disabled={busy} onClick={() => void start(false)}>Start an empty workspace</button>
+        </div>
+      </form>
+      <p className="small muted">The demo uses invented names and amounts generated from today’s date. Clear it any time in Workspace → Data &amp; privacy.</p>
     </section>
+  );
+}
+
+function Unlock() {
+  const { unlock } = useStore();
+  const [pass, setPass] = useState("");
+  const [error, setError] = useState<string | null>(null), [busy, setBusy] = useState(false);
+  return (
+    <section className="onboard" aria-labelledby="locked-h">
+      <form className="card grid" aria-label="Unlock NORTH" onSubmit={async (e) => { e.preventDefault(); setBusy(true); setError(await unlock(pass)); setBusy(false); setPass(""); }}>
+        <div className="brand" style={{ padding: 0 }}><Logo /><div><h2 id="locked-h">NORTH is locked</h2><small>Your workspace is encrypted on this device.</small></div></div>
+        <label className="field">Local passphrase<input type="password" autoComplete="current-password" autoFocus value={pass} onChange={(e) => setPass(e.target.value)} /></label>
+        {error && <p role="alert" className="error">{error}</p>}
+        <button className="btn primary" type="submit" disabled={busy}>{busy ? "Unlocking…" : "Unlock"}</button>
+      </form>
+    </section>
+  );
+}
+
+function StartChoice({ onStart }: { onStart: (demo: boolean) => void }) {
+  return (
+    <section className="onboard"><div className="actions controls">
+      <button className="btn primary" type="button" onClick={() => onStart(true)}>Explore with synthetic demo data</button>
+      <button className="btn" type="button" onClick={() => onStart(false)}>Start an empty workspace</button>
+    </div></section>
   );
 }

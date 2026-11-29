@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { closeBrowser, loadDemo, open, pageErrors } from "./helpers.ts";
+import { closeBrowser, loadDemo, open, pageErrors, unlock } from "./helpers.ts";
 
 const axeSource = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 afterAll(closeBrowser);
@@ -120,6 +120,7 @@ describe("NORTH web shell", () => {
     await card.getByText("Intervals").waitFor();
     await ctx.setOffline(false);
     await page.reload();
+    await unlock(page);
     await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Workspace" }).click();
     await page.getByTestId("custom-module-card").filter({ hasText: "Fitness" }).getByText("Intervals").waitFor();
     expect(pageErrors(page)).toEqual([]);

@@ -9,6 +9,7 @@ export default defineConfig({
       "@north/domain": r("./packages/domain/src/index.ts"),
       "@north/release-gate": r("./packages/release-gate/src/index.ts"),
       "@north/test-fixtures": r("./packages/test-fixtures/src/index.ts"),
+      "@north/storage": r("./packages/storage/src/index.ts"),
     },
   },
   test: {

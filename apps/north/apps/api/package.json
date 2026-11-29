@@ -1,0 +1,14 @@
+{
+  "name": "@north/api",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "start": "node --experimental-strip-types src/server.ts"
+  },
+  "dependencies": {
+    "fastify": "5.12.8",
+    "mongodb": "7.9.1",
+    "zod": "4.6.7"
+  }
+}

@@ -7,4 +7,7 @@ export * from "./forecast.ts";
 export * from "./schengen.ts";
 export * from "./travel.ts";
 export * from "./modules.ts";
-export const ENGINE_VERSION = "0.4.0";
+export * from "./imports.ts";
+export * from "./rates.ts";
+export * from "./legacy.ts";
+export const ENGINE_VERSION = "0.6.0";

@@ -5,6 +5,7 @@ import { useStore } from "../store.tsx";
 import { usd } from "../fmt.ts";
 import { prettyDate } from "../time.ts";
 import { Modal } from "../components/ui.tsx";
+import { ImportCenter } from "../components/ImportCenter.tsx";
 
 const amountOf = (postings: Array<{ amountMinor: number }>) => postings.reduce((s, p) => s + p.amountMinor, 0) || postings[0]?.amountMinor || 0;
 
@@ -95,11 +96,7 @@ export function Workspace({ ws, focusId, onQuickAdd }: { ws: WS; focusId: string
           <button className="btn" type="button" disabled aria-describedby="ai-why">Ask NORTH</button>
           <p id="ai-why" className="small muted" style={{ marginTop: 6 }}>Unavailable: no local model configured. Nothing is sent to a remote provider.</p>
         </section>
-        <section className="card" aria-labelledby="imp-h"><h2 id="imp-h">Import / export</h2>
-          <p className="muted">Bank CSV and legacy imports with preview and duplicate checks are not in this build yet.</p>
-          <button className="btn" type="button" disabled aria-describedby="imp-why">Import file</button>
-          <p id="imp-why" className="small muted" style={{ marginTop: 6 }}>Unavailable in this build.</p>
-        </section>
+        <ImportCenter ws={ws} />
         <section className="card" aria-labelledby="priv-h"><h2 id="priv-h">Data &amp; privacy</h2>
           <p className="muted">Everything is stored on this device only. Sync is off.</p>
           <WipeLocal />

@@ -10,7 +10,7 @@ export type TransactionType = "expense" | "income" | "transfer" | "card-payment"
 export interface Posting { accountId: string; amountMinor: number }
 export interface Transaction {
   id: string; type: TransactionType; date: string; payee?: string; category?: string;
-  postings: Posting[]; importId?: string; matchedCommitmentId?: string; status?: "actual" | "projected";
+  postings: Posting[]; importId?: string; matchedCommitmentId?: string; status?: "actual" | "projected"; fingerprint?: string;
 }
 
 export interface Snapshot {
