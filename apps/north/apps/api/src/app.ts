@@ -41,6 +41,23 @@ const TxnPatch = z.object({ payee: z.string().max(200).optional(), category: z.s
 const IdParam = z.object({ id: z.string().regex(UUID) }).strict();
 const NoQuery = z.object({}).strict();
 const SignIn = z.object({ token: z.string().min(16).max(200), deviceName: z.string().max(60) }).strict();
+const ENTITY_TYPES = ["accounts", "transactions", "rules", "trips", "presence", "modules", "doc"] as const;
+/** Reject keys that MongoDB could interpret as operators or paths, at any depth. */
+function safeKeys(v: unknown, depth = 0): boolean {
+  if (depth > 12) return false;
+  if (Array.isArray(v)) return v.length <= 500 && v.every((x) => safeKeys(x, depth + 1));
+  if (v && typeof v === "object") return Object.entries(v).every(([k, x]) => !k.startsWith("$") && !k.includes(".") && k !== "__proto__" && safeKeys(x, depth + 1));
+  return true;
+}
+const SyncData = z.record(z.string(), z.unknown()).refine((d) => safeKeys(d) && JSON.stringify(d).length <= 32_768, "unsafe or oversized data");
+const SyncOp = z.object({
+  opId: z.string().regex(UUID), entityType: z.enum(ENTITY_TYPES), entityId: z.string().regex(/^[A-Za-z0-9:_.-]{1,120}$/),
+  baseVersion: z.number().int().min(0), op: z.enum(["put", "delete"]), deviceId: z.string().max(80), epoch: z.number().int().min(0),
+  data: SyncData.optional(),
+}).strict();
+const SyncPush = z.object({ deviceId: z.string().max(80), epoch: z.number().int().min(0), ops: z.array(SyncOp).min(1).max(100) }).strict();
+const SyncPull = z.object({ cursor: z.string().regex(/^\d{1,15}$/), limit: z.string().regex(/^\d{1,3}$/).optional() }).strict();
+
 /** Server-managed fields a client may send but never set (mass assignment): dropped, not trusted. */
 const SERVER_FIELDS = ["ownerId", "version", "createdAt", "updatedAt", "deletedAt", "schemaVersion", "_id"];
 
@@ -190,6 +207,57 @@ export async function buildApp(cfg: ApiConfig): Promise<AppHandle> {
       { $set: { ...patch, updatedAt: new Date().toISOString() }, $inc: { version: 1 } }, { returnDocument: "after", projection: { _id: 0, ownerId: 0 } });
     if (!r) throw new HttpError(404, "NOT_FOUND");
     return r;
+  });
+
+  const records = db.collection("syncRecords"), changes = db.collection("changes"), opsSeen = db.collection("syncOps"), owners = db.collection("owners");
+  await records.createIndex({ ownerId: 1, entityType: 1, entityId: 1 }, { unique: true });
+  await changes.createIndex({ ownerId: 1, seq: 1 }, { unique: true });
+  await opsSeen.createIndex({ ownerId: 1, opId: 1 }, { unique: true });
+
+  app.post("/v1/sync/push", async (req) => {
+    const s = await mutating(req);
+    const body = SyncPush.parse(req.body);
+    const results: unknown[] = [];
+    const ownerDoc = await owners.findOne({ ownerId: s.ownerId });
+    const epoch = Number(ownerDoc?.epoch ?? 0);
+    if (body.epoch !== epoch) throw new HttpError(409, "STALE_EPOCH");
+    for (const o of body.ops) {
+      if (o.epoch !== epoch) { results.push({ opId: o.opId, status: "rejected", code: "STALE_EPOCH" }); continue; }
+      const dbSession = cfg.client.startSession();
+      try {
+        await dbSession.withTransaction(async () => {
+          const seen = await opsSeen.findOne({ ownerId: s.ownerId, opId: o.opId }, { session: dbSession });
+          if (seen) { results.push({ opId: o.opId, status: "duplicate", version: seen.version }); return; }
+          const cur = await records.findOne({ ownerId: s.ownerId, entityType: o.entityType, entityId: o.entityId }, { session: dbSession });
+          const curVersion = Number(cur?.version ?? 0);
+          if (curVersion !== o.baseVersion) {
+            results.push({ opId: o.opId, status: "conflict", server: { version: curVersion, data: (cur?.deleted ? null : cur?.data) ?? null } });
+            return;
+          }
+          const version = curVersion + 1;
+          await records.updateOne({ ownerId: s.ownerId, entityType: o.entityType, entityId: o.entityId },
+            { $set: { version, data: o.op === "delete" ? null : o.data ?? null, deleted: o.op === "delete", updatedAt: new Date() } }, { upsert: true, session: dbSession });
+          const counter = await owners.findOneAndUpdate({ ownerId: s.ownerId }, { $inc: { seq: 1 }, $setOnInsert: { epoch: 0 } }, { upsert: true, returnDocument: "after", session: dbSession });
+          await changes.insertOne({ ownerId: s.ownerId, seq: Number(counter?.seq), entityType: o.entityType, entityId: o.entityId, version, op: o.op, epoch }, { session: dbSession });
+          await opsSeen.insertOne({ ownerId: s.ownerId, opId: o.opId, version, at: new Date() }, { session: dbSession });
+          results.push({ opId: o.opId, status: "applied", version });
+        });
+      } finally { await dbSession.endSession(); }
+    }
+    return { results, epoch };
+  });
+
+  app.get("/v1/sync/pull", async (req) => {
+    const s = await session(req);
+    const q = SyncPull.parse(req.query);
+    const limit = Math.min(500, Number(q.limit ?? 100));
+    const list = await changes.find({ ownerId: s.ownerId, seq: { $gt: Number(q.cursor) } }).sort({ seq: 1 }).limit(limit).toArray();
+    const out = [];
+    for (const c of list) {
+      const r = await records.findOne({ ownerId: s.ownerId, entityType: c.entityType, entityId: c.entityId });
+      out.push({ entityType: c.entityType, entityId: c.entityId, version: c.version, op: c.op, data: r && r.version === c.version ? r.data : undefined });
+    }
+    return { changes: out, nextCursor: String(list.at(-1)?.seq ?? q.cursor) };
   });
 
   await app.ready();
