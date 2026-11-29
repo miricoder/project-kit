@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>NORTH — Brand & Master Specification</title>
+<style>
+:root{
+  --bg:#0d1420; --panel:#131c2b; --panel2:#182334; --text:#eef4fb; --muted:#9fb0c3; --accent:#45bfff; --accent2:#87d4ff; --success:#27b07d; --warn:#e4a93a; --danger:#d85c5c; --line:#243246;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:linear-gradient(180deg,#0b121d,#101826 35%,#0d1420);color:var(--text);line-height:1.55}
+a{color:var(--accent2)}
+.wrap{max-width:1200px;margin:0 auto;padding:24px}
+.hero{display:grid;grid-template-columns:1.2fr .8fr;gap:24px;align-items:stretch;margin-bottom:24px}
+.card{background:rgba(19,28,43,.94);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 12px 40px rgba(0,0,0,.24)}
+.kicker{color:var(--accent2);text-transform:uppercase;letter-spacing:.16em;font-size:12px;font-weight:700}
+h1{margin:6px 0 8px;font-size:clamp(34px,5vw,56px);line-height:1.02}
+h2{margin:0 0 14px;font-size:28px}
+h3{margin:18px 0 10px;font-size:20px}
+p,li{color:var(--text)}
+.muted{color:var(--muted)}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.metric{padding:16px;border-radius:16px;background:#101827;border:1px solid var(--line)}
+.metric small{display:block;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;font-size:11px}
+.metric b{display:block;font-size:28px;margin-top:6px}
+.section{margin:26px 0}
+.palette{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.swatch{border-radius:14px;padding:14px;min-height:100px;border:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;justify-content:end;font-size:12px}
+.swatch.dark{color:#fff}
+.table{width:100%;border-collapse:collapse;font-size:14px}
+.table th,.table td{border-bottom:1px solid var(--line);padding:10px 8px;vertical-align:top;text-align:left}
+.table th{color:var(--accent2);font-size:12px;text-transform:uppercase;letter-spacing:.12em}
+.shell{display:grid;grid-template-columns:220px 1fr;gap:18px;min-height:520px}
+.nav{border-right:1px solid var(--line);padding-right:12px}
+.nav .brand{font-weight:800;letter-spacing:.18em}
+.nav .item{display:block;padding:12px 14px;border-radius:12px;color:var(--muted);margin:6px 0;background:transparent}
+.nav .item.active{background:#101827;color:#fff;border:1px solid var(--line)}
+.screen{display:grid;gap:16px}
+.topbar{display:flex;justify-content:space-between;align-items:center;color:var(--muted)}
+.row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.heroCard{display:grid;grid-template-columns:1.2fr .8fr;gap:16px;padding:18px;border-radius:18px;background:linear-gradient(135deg,#11233a,#162b46 55%,#0c2035);border:1px solid rgba(135,212,255,.22)}
+.heroCard .big{font-size:40px;font-weight:800}
+.chips span{display:inline-block;padding:8px 10px;border-radius:999px;background:#0f1a2a;border:1px solid var(--line);font-size:12px;color:var(--muted);margin:0 8px 8px 0}
+.panelGrid{display:grid;grid-template-columns:1.15fr .85fr;gap:16px}
+.mini{padding:16px;border-radius:16px;background:#101827;border:1px solid var(--line)}
+.mobileFrames{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.phone{background:#0f1725;border:1px solid var(--line);border-radius:28px;padding:14px;min-height:600px;box-shadow:inset 0 0 0 8px #0a0f18}
+.phone .status{font-size:11px;color:var(--muted);margin-bottom:10px}
+.phone .appbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.phone .fab{position:relative;margin-top:16px;display:inline-block;padding:12px 16px;background:var(--accent);color:#00111b;border-radius:999px;font-weight:800}
+.code{background:#0a1018;border:1px solid var(--line);padding:14px;border-radius:16px;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;color:#d6e3f1}
+@media (max-width: 980px){
+  .hero,.shell,.panelGrid,.heroCard{grid-template-columns:1fr}
+  .grid3,.row,.mobileFrames,.palette{grid-template-columns:1fr 1fr}
+}
+@media (max-width: 680px){
+  .wrap{padding:14px}
+  .grid3,.row,.mobileFrames,.palette{grid-template-columns:1fr}
+  .shell{grid-template-columns:1fr}
+  .nav{border-right:none;padding-right:0}
+}
+</style>
+</head>
+<body><p style='padding:12px;text-align:center'>Synthetic design examples only. Not personal records. See spec.md for implementation requirements.</p>
+<div class="wrap">
+  <section class="hero">
+    <div class="card">
+      <div class="kicker">Brand Identity & Product System</div>
+      <h1>NORTH</h1>
+      <p class="muted"><strong>Know where you’re headed.</strong> NORTH is a private personal command center for money, travel, planning and AI-assisted decision support. It is designed to tell the story of your current position, future path and next action in under 30 seconds.</p>
+      <div class="grid3">
+        <div class="metric"><small>Positioning</small><b>Personal Command Center</b></div>
+        <div class="metric"><small>Primary Modes</small><b>Desktop + Mobile + Offline</b></div>
+        <div class="metric"><small>Core Sections</small><b>Today · Forecast · Workspace</b></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="kicker">Brand Summary</div>
+      <div class="chips">
+        <span>Clear</span><span>Private</span><span>Directional</span><span>Confident</span><span>Intelligent</span>
+      </div>
+      <h3>Meaning</h3>
+      <p class="muted">NORTH is a fixed point of reference. In product terms, it means knowing where you stand, where you are going and what choice gets you there.</p>
+      <h3>Approved tagline</h3>
+      <p><strong>Know where you’re headed.</strong></p>
+    </div>
+  </section>
+
+  <section class="section card">
+    <h2>01 / Brand identity system</h2>
+    <table class="table">
+      <tr><th>Element</th><th>Definition</th></tr>
+      <tr><td>Name</td><td><strong>NORTH</strong></td></tr>
+      <tr><td>Logo direction</td><td>North star / directional marker / precision arrow</td></tr>
+      <tr><td>Primary voice</td><td>Calm, concise, strategic, factual</td></tr>
+      <tr><td>Primary promise</td><td>Clarity and direction for decisions involving money, travel and life planning</td></tr>
+      <tr><td>Primary audience</td><td>Single private owner, later extensible to multi-domain personal planning</td></tr>
+    </table>
+    <h3>Color palette</h3>
+    <div class="palette">
+      <div class="swatch dark" style="background:#0D1420">North Midnight<br>#0D1420</div>
+      <div class="swatch dark" style="background:#182334">North Slate<br>#182334</div>
+      <div class="swatch" style="background:#87D4FF;color:#032539">Ice Blue<br>#87D4FF</div>
+      <div class="swatch" style="background:#45BFFF;color:#032131">Signal Cyan<br>#45BFFF</div>
+      <div class="swatch" style="background:#EAF3FB;color:#18314A">Mist<br>#EAF3FB</div>
+      <div class="swatch" style="background:#FFFFFF;color:#213242">White<br>#FFFFFF</div>
+    </div>
+    <h3>Typography</h3>
+    <p class="muted">Primary UI font: <strong>Inter</strong>. Analytical labels: <strong>IBM Plex Mono</strong> or <strong>JetBrains Mono</strong>. Use tabular numerals everywhere financial and date metrics appear.</p>
+  </section>
+
+  <section class="section card">
+    <h2>02 / Desktop UI/UX</h2>
+    <div class="shell">
+      <div class="nav">
+        <div class="brand">NORTH</div>
+        <div class="muted" style="margin:8px 0 18px">Personal Command Center</div>
+        <span class="item active">Today</span>
+        <span class="item">Forecast</span>
+        <span class="item">Workspace</span>
+        <span class="item">+ Custom Module</span>
+      </div>
+      <div class="screen">
+        <div class="topbar"><span>Saturday · Overview</span><span>Offline ready · Local AI available</span></div>
+        <div class="heroCard">
+          <div>
+            <div class="kicker">30-second story</div>
+            <div class="big">You’re on track — June needs attention.</div>
+            <p class="muted">Checking remains positive, but a travel-heavy month may pressure the reserve target. The best next move is reducing optional spend or shifting one itinerary block.</p>
+          </div>
+          <div class="mini">
+            <small class="kicker">Next Move</small>
+            <p><strong>Lock flight budget</strong></p>
+            <p class="muted">Target: $650–$750 · Review before Travel Tuesday</p>
+          </div>
+        </div>
+        <div class="row">
+          <div class="metric"><small>Checking</small><b>$9,400</b></div>
+          <div class="metric"><small>Debt</small><b>$2,300</b></div>
+          <div class="metric"><small>Net Liquidity</small><b>$10,900</b></div>
+          <div class="metric"><small>Schengen Left</small><b>18 days</b></div>
+        </div>
+        <div class="panelGrid">
+          <div class="mini">
+            <small class="kicker">Forecast view</small>
+            <p><strong>Monthly + quarterly projection in one place</strong></p>
+            <p class="muted">Each row must show income, recurring costs, one-time costs, daily living spend, total cost/day, savings/loss, checking, debt and net liquidity.</p>
+          </div>
+          <div class="mini">
+            <small class="kicker">Timeline</small>
+            <p>Apr 08 · City A</p>
+            <p>May 16 · City B</p>
+            <p>Jun 19 · City C</p>
+            <p>Jul 02 · Home</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section card">
+    <h2>03 / Mobile UI/UX</h2>
+    <div class="mobileFrames">
+      <div class="phone">
+        <div class="status">09:41 · Offline ready · 2 changes pending sync</div>
+        <div class="appbar"><strong>Today</strong><span>⚙︎</span></div>
+        <div class="metric"><small>Projected New Savings</small><b>+$4,800</b></div>
+        <div class="row" style="grid-template-columns:1fr 1fr; margin-top:12px">
+          <div class="metric"><small>Checking</small><b>$9,400</b></div>
+          <div class="metric"><small>Daily Spend</small><b>$79</b></div>
+        </div>
+        <div class="mini" style="margin-top:12px"><small class="kicker">Risk</small><p><strong>June reserve pressure</strong></p><p class="muted">Travel + accommodation load may reduce checking below target.</p></div>
+        <span class="fab">+ Add expense</span>
+      </div>
+      <div class="phone">
+        <div class="status">Forecast · Month view</div>
+        <div class="appbar"><strong>Forecast</strong><span>Month / Quarter</span></div>
+        <div class="mini"><small class="kicker">April</small><p><strong>Income $7,055</strong></p><p class="muted">Cost/day $244 · Net -$262</p></div>
+        <div class="mini" style="margin-top:12px"><small class="kicker">Quarter view</small><p><strong>Q2</strong></p><p class="muted">Income, expense/day, savings/loss and ending liquidity shown together.</p></div>
+        <div class="mini" style="margin-top:12px"><small class="kicker">Travel & stay days</small><p>Schengen used: 72 / 90</p><p class="muted">Example itinerary remains within allowance.</p></div>
+      </div>
+      <div class="phone">
+        <div class="status">Workspace · Local AI available</div>
+        <div class="appbar"><strong>Workspace</strong><span>＋</span></div>
+        <div class="mini"><small class="kicker">Modules</small><p>Expenses</p><p>Trips</p><p>AI Insights</p><p>Custom Section</p></div>
+        <div class="mini" style="margin-top:12px"><small class="kicker">AI Suggestion</small><p><strong>To preserve your reserve, reduce daily living spend by $15 or make an optional trip.</strong></p></div>
+        <span class="fab">+ New module</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section card">
+    <h2>04 / Product and technical summary</h2>
+    <table class="table">
+      <tr><th>Area</th><th>Decision</th></tr>
+      <tr><td>Permanent sections</td><td>Today, Forecast, Workspace</td></tr>
+      <tr><td>Platforms</td><td>Responsive web/PWA first, Expo React Native phase 2, Tauri desktop phase 2</td></tr>
+      <tr><td>Backend</td><td>Fastify + TypeScript + MongoDB</td></tr>
+      <tr><td>Offline stores</td><td>Encrypted IndexedDB (web), SQLite/SQLCipher (mobile)</td></tr>
+      <tr><td>AI</td><td>Ollama + Qwen 3, local-first, provider abstraction</td></tr>
+      <tr><td>Hosting</td><td>Private self-hosted via Docker + Tailscale preferred; Vercel alternative</td></tr>
+      <tr><td>Core requirement</td><td>Tell the financial and travel story in under 30 seconds</td></tr>
+      <tr><td>Security</td><td>Mandatory DevSecOps gates, prompt injection testing, deletion verification</td></tr>
+    </table>
+  </section>
+
+  <section class="section card">
+    <h2>05 / Recommended repository placement</h2>
+    <div class="code">apps/north/
+  docs/
+    NORTH_Master_Spec.md
+    NORTH_Visual_Spec.html
+    BUILD_INSTRUCTIONS.md
+  apps/
+    web/
+    mobile/
+    api/
+  packages/
+    ui/
+    domain/
+    data/
+    ai/
+    config/
+  tests/
+    e2e/
+    security/
+    ai-evals/</div>
+    <p class="muted">This visual spec is JavaScript-free for reliable viewing on desktop and mobile. It complements the Markdown master specification and is intended for human review and agent handoff.</p>
+  </section>
+</div>
+</body>
+</html>
