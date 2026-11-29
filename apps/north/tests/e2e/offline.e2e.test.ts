@@ -108,4 +108,34 @@ describe("offline encrypted store", () => {
     expect(dbs).not.toContain("north");
     await ctx.close();
   });
+
+  it("lets the owner leave the demo, and start over from the lock screen", async () => {
+    const b = await launch();
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }); ctx.setDefaultTimeout(20_000);
+    const page = await ctx.newPage();
+    await page.goto(baseURL() + "/");
+    await loadDemo(page);
+    // leave the synthetic demo for an empty workspace, keeping the same passphrase
+    await page.getByRole("button", { name: "Leave demo" }).click();
+    const leave = page.getByRole("dialog", { name: /leave the demo/i });
+    await leave.getByRole("button", { name: /start my own workspace/i }).click();
+    await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Workspace" }).click();
+    await page.getByTestId("primary-total-workspace").getByText(/0 transactions · 0 commitments · 0 trips/).waitFor();
+    await expect(page.getByText(/Demo data \(synthetic\)/).count()).resolves.toBe(0);
+    // lock, then start over without knowing the passphrase
+    await page.getByRole("button", { name: /lock/i }).click();
+    await page.getByRole("button", { name: /start over on this device/i }).click();
+    const over = page.getByRole("dialog", { name: /start over/i });
+    await expect(over.getByRole("button", { name: /erase and start over/i }).isDisabled()).resolves.toBe(true);
+    await over.getByLabel("Type DELETE to confirm").fill("DELETE");
+    await over.getByRole("button", { name: /erase and start over/i }).click();
+    await page.getByLabel("Repeat passphrase").waitFor();                     // back to first-run setup
+    const dbs = await page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name));
+    expect(dbs).not.toContain("north-vault");
+    await page.getByLabel("Local passphrase", { exact: true }).fill("a different passphrase");
+    await page.getByLabel("Repeat passphrase").fill("a different passphrase");
+    await page.getByRole("button", { name: /start an empty workspace/i }).click();
+    await page.getByTestId("view-today").waitFor();
+    await ctx.close();
+  });
 });

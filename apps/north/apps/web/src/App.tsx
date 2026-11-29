@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type ReactElement } from "react";
 import { useStore } from "./store.tsx";
 import { useRoute, type Route } from "./route.ts";
 import { todayISO, prettyDate, prettyTime } from "./time.ts";
-import { Icon, Logo } from "./components/ui.tsx";
+import { Icon, Logo, Modal } from "./components/ui.tsx";
 import { CommandPalette, QuickAdd } from "./components/overlays.tsx";
 import { Today } from "./views/Today.tsx";
 import { Forecast } from "./views/Forecast.tsx";
@@ -29,6 +29,7 @@ export function App() {
   const [quick, setQuick] = useState(false);
   const [theme, setTheme] = useState(readTheme);
   const [focusId, setFocusId] = useState<string | null>(null);
+  const [leaveDemo, setLeaveDemo] = useState(false);
   const today = todayISO();
 
   useEffect(() => {
@@ -84,6 +85,7 @@ export function App() {
             </div>
             <button type="button" className="btn" onClick={() => setPalette(true)} aria-label="Search and commands (Ctrl K)"><Icon.search /><span className="desk-only">Search</span> <span className="kbd desk-only">Ctrl K</span></button>
             {ws && <button type="button" className="btn primary desk-only" onClick={() => setQuick(true)} aria-label="Quick add"><Icon.plus />Quick add</button>}
+            {phase === "ready" && ws?.demo && <button type="button" className="btn" onClick={() => setLeaveDemo(true)}>Leave demo</button>}
             {phase === "ready" && <button type="button" className="btn" onClick={lock} aria-label="Lock NORTH on this device">Lock</button>}
             <button type="button" className="btn icon" onClick={toggleTheme} aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}>{theme === "dark" ? <Icon.sun /> : <Icon.moon />}</button>
           </header>
@@ -113,6 +115,13 @@ export function App() {
       {ws && <button type="button" className="btn primary fab" aria-label="Quick add" onClick={() => setQuick(true)}><Icon.plus /></button>}
       <CommandPalette open={palette} onClose={() => setPalette(false)} go={goto} openQuickAdd={() => setQuick(true)} toggleTheme={toggleTheme} onFocusRecord={setFocusId} />
       {ws && <QuickAdd open={quick} onClose={() => setQuick(false)} />}
+      <Modal open={leaveDemo} onClose={() => setLeaveDemo(false)} title="Leave the demo?">
+        <p>The synthetic demo data is removed and you start with an empty workspace of your own. Your passphrase stays the same.</p>
+        <div className="controls">
+          <button className="btn primary" type="button" onClick={() => { dispatch({ type: "init", demo: false }); setLeaveDemo(false); goto("today"); }}>Start my own workspace</button>
+          <button className="btn" type="button" onClick={() => setLeaveDemo(false)}>Keep exploring</button>
+        </div>
+      </Modal>
     </>
   );
 }
@@ -123,7 +132,10 @@ function Onboarding() {
   const [error, setError] = useState<string | null>(null), [busy, setBusy] = useState(false);
   const start = async (demo: boolean) => {
     if (pass !== again) { setError("The two passphrases do not match."); return; }
-    setBusy(true); setError(await createVault(pass, demo)); setBusy(false);
+    setBusy(true);
+    const err = await createVault(pass, demo);
+    setError(err); setBusy(false);
+    if (!err) location.hash = "/today";                // a fresh start always opens on Today
   };
   return (
     <section className="onboard" aria-labelledby="welcome">
@@ -150,8 +162,9 @@ function Onboarding() {
 }
 
 function Unlock() {
-  const { unlock } = useStore();
+  const { unlock, wipeLocal } = useStore();
   const [pass, setPass] = useState("");
+  const [over, setOver] = useState(false), [typed, setTyped] = useState("");
   const [error, setError] = useState<string | null>(null), [busy, setBusy] = useState(false);
   return (
     <section className="onboard" aria-labelledby="locked-h">
@@ -161,6 +174,15 @@ function Unlock() {
         {error && <p role="alert" className="error">{error}</p>}
         <button className="btn primary" type="submit" disabled={busy}>{busy ? "Unlocking…" : "Unlock"}</button>
       </form>
+      <div className="card grid" style={{ gap: 8 }}>
+        <p className="small muted">Forgot the passphrase, or want a different one? NORTH has one owner per device, and the passphrase cannot be recovered. Starting over erases everything stored on this device; restore an encrypted backup afterwards if you have one.</p>
+        <button className="btn ghost danger" type="button" onClick={() => setOver(true)}>Start over on this device</button>
+      </div>
+      <Modal open={over} onClose={() => { setOver(false); setTyped(""); }} title="Start over on this device?">
+        <p>This erases the encrypted NORTH workspace on this device and returns to first-time setup. Backups you saved elsewhere are not affected.</p>
+        <label className="field">Type DELETE to confirm<input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" /></label>
+        <button className="btn danger" type="button" disabled={typed !== "DELETE"} onClick={() => { setOver(false); setTyped(""); void wipeLocal(); }}>Erase and start over</button>
+      </Modal>
     </section>
   );
 }
