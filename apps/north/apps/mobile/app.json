@@ -1,0 +1,17 @@
+{
+  "expo": {
+    "name": "NORTH",
+    "slug": "north",
+    "version": "0.1.0",
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#0D1420",
+    "icon": "../web/public/icon-512.png",
+    "ios": {
+      "supportsTablet": true,
+      "config": { "usesNonExemptEncryption": false },
+      "infoPlist": { "NSAppTransportSecurity": { "NSAllowsArbitraryLoads": false } }
+    },
+    "plugins": ["expo-secure-store"]
+  }
+}

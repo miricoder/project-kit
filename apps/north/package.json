@@ -5,7 +5,8 @@
   "type": "module",
   "workspaces": [
     "packages/*",
-    "apps/*"
+    "apps/web",
+    "apps/api"
   ],
   "scripts": {
     "test": "tsc -p tsconfig.json && npm run build:web && vitest run && vitest run -c vitest.e2e.config.ts",
