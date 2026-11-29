@@ -16,7 +16,7 @@ export function CommandPalette({ open, onClose, go, openQuickAdd, toggleTheme, o
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
   const input = useRef<HTMLInputElement>(null);
-  useEffect(() => { if (open) { setQ(""); setActive(0); setTimeout(() => input.current?.focus(), 0); } }, [open]);
+  useEffect(() => { if (open) { setQ(""); setActive(0); } }, [open]);
 
   const items = useMemo<Cmd[]>(() => {
     const done = (f: () => void) => () => { onClose(); f(); };
@@ -49,7 +49,7 @@ export function CommandPalette({ open, onClose, go, openQuickAdd, toggleTheme, o
   const listId = "palette-list";
   return (
     <Modal open={open} onClose={onClose} title="Search and commands" className="palette" label="Command palette">
-      <input ref={input} className="input" role="combobox" aria-expanded="true" aria-controls={listId} aria-label="Search records or type a command"
+      <input ref={input} data-autofocus className="input" role="combobox" aria-expanded="true" aria-controls={listId} aria-label="Search records or type a command"
         aria-activedescendant={items[active] ? `opt-${items[active]!.id}` : undefined}
         placeholder="Search payees, trips, modules… or a command" value={q}
         onChange={(e) => { setQ(e.target.value); setActive(0); }}

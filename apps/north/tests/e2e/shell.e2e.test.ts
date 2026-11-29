@@ -78,7 +78,8 @@ describe("NORTH web shell", () => {
     await page.keyboard.press("Enter");
     await page.getByTestId("view-forecast").waitFor();
     await page.keyboard.press("Control+k");
-    await page.keyboard.type("Cafe Synthetic");
+    await palette.waitFor();
+    await palette.getByRole("combobox").pressSequentially("Cafe Synthetic");
     await page.getByRole("option", { name: /Cafe Synthetic/ }).first().waitFor();
     await page.keyboard.press("Enter");
     await page.getByTestId("view-workspace").waitFor();
