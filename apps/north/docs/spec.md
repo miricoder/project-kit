@@ -200,3 +200,153 @@ The public repository is a specification and synthetic-code workspace only. Exis
 
 ## Failure modes and rollback
 Offline network loss: durable outbox and clear pending state. Conflict: review, no financial overwrite. Model unavailable: deterministic fallback. Stale AI proposal: reject and recalculate. Malicious import: reject or quarantine without execution. Database unavailable: retain local edits, retry safely. Wipe interruption: durable job, revocation fence and truthful pending receipt. Deployment failure: restore previous tested artifact and compatible schema, rehearse migrations on synthetic data and verify health; never restore erased records. Native free signing expiration: re-sign with same bundle ID or use installed PWA. Strongest counterargument: custom encrypted sync plus multiple clients and AI creates substantial complexity for one owner; validate the offline PWA and deterministic domain engine first, then add native and sync only when independently tested.
+
+---
+
+# Project Kit plan sections
+
+> Added during Project Kit import validation (`pk qa` lint). Everything above this line is
+> the owner-supplied contract and is unchanged. These sections restate it in the structure
+> the pipeline checks, and point at it rather than replace it. Where the two disagree, the
+> text above wins, except where an ADR in `docs/adr/` records an accepted resolution.
+
+## Architecture
+
+```text
+ Desktop / phone browser (PWA)            iPhone (Expo, phase 4)
+   apps/web  React+Vite+SW                  apps/mobile  Expo RN
+     | encrypted IndexedDB + outbox           | SQLCipher + Keychain + outbox
+     +---------------+------------------------+
+                     | HTTPS (Tailscale Serve, same origin), cookie+CSRF / bearer
+                     v
+            apps/api  Fastify /v1  --- packages/ai (policy gateway) --- Ollama (loopback)
+                     |                         \
+                     v                          `-- opt-in external adapters (egress allowlist)
+            MongoDB north_<env>  (replica set, scoped user)      deletion-jobs DB (no content)
+
+ packages/domain  pure TS: ledger, recurrence, forecast, travel, Schengen  (used by web, mobile, api)
+ packages/contracts  Zod schemas + OpenAPI;  packages/storage  repositories, migrations, outbox
+ packages/design  tokens + accessible patterns;  packages/test-fixtures  synthetic data only
+```
+
+| Component | Owns | Depends on |
+|---|---|---|
+| `packages/domain` | Money (integer minor units), postings, recurrence, forecast, rate derivation, travel cost links, Schengen 90/180 | nothing (pure, deterministic, versioned `ENGINE_VERSION`) |
+| `packages/contracts` | Zod schemas for every entity, API request/response, AI proposal, archive manifest; OpenAPI output | domain types |
+| `packages/storage` | Local repositories (IndexedDB/SQLite adapters), AES-GCM record envelope, outbox, migrations | contracts |
+| `packages/ai` | `ModelProvider` interface, `mock` and `localOllama` adapters, prompt templates, schema + policy validator, tool allowlist | contracts, domain |
+| `packages/design` | NORTH tokens (Midnight/Slate/Ice/Signal/Mist, semantic, neutrals), type scale, tabular numerals, focus rings | none |
+| `apps/web` | Today / Forecast / Workspace shell, 17 screens, service worker, quick add, command palette, search, import/export/wipe UI | domain, contracts, storage, design |
+| `apps/api` | Auth (single owner), sync push/pull, imports, AI proposal apply, exports, wipe jobs, receipts, rate limits | contracts, domain, ai, MongoDB driver |
+| `apps/mobile` | Native iPhone shell (phase 4) with SQLCipher storage | domain, contracts, storage, design |
+| `infra/` | Docker Compose (api, web static, mongo replica set, ollama), Tailscale Serve config, backup job | — |
+| `tests/` | `security/`, `ai-evals/`, `e2e/`, golden finance/Schengen suites; release-gate evidence checker | all of the above |
+
+## Decisions
+
+Full records in `docs/adr/`. Each names what lost.
+
+| Decision | Chosen | Rejected | Why |
+|---|---|---|---|
+| Location | `apps/north` in project-kit, branch-only, synthetic data | Separate private repo now | Owner instruction; repo is public so fixtures are synthetic and secrets live only in owner-controlled stores (ADR-0001) |
+| Workspace tooling | npm workspaces, pinned lockfile, Node 22 | pnpm (spec suggestion) | Matches PANKRA and `pk ship audit` (runs `npm audit`); one less tool (ADR-0002) |
+| Web client | React + TypeScript + Vite PWA | Expo web (PANKRA pattern); Next.js | Spec mandates Vite PWA; no SSR needed; static shell served same-origin (ADR-0003) |
+| Money | Integer minor units (`number`, safe-integer checked) per ISO-4217 exponent; rates as decimal strings | Floating point; bignum money library | Exact, fast, serializable; overflow guarded by property tests (ADR-0004) |
+| Calendar dates | In-house `PlainDate` on epoch-day integers, exhaustively tested; UTC instants + IANA zone for legs | Temporal polyfill; moment/date-fns local dates | Spec allows "tested equivalent"; no DST drift for date-only maths; small bundle (ADR-0005) |
+| Navigation labels | Today · Forecast · Workspace (route `/forecast` hosts Plan & Forecast) | "Plan & Forecast" label | Brand spec is authority for interaction labels; content identical (ADR-0006) |
+| Sync | Own outbox protocol: opId idempotency, baseVersion, epoch fences, server cursor | Atlas Device Sync (EOL 2025); CRDT libraries; last-write-wins | Money conflicts must reach a human; wipe fences need epochs (ADR-0007) |
+| Owner auth | Single enrolled passkey (WebAuthn) + one-time recovery codes; HttpOnly cookie + CSRF on web | Password login; hosted OIDC | No public signup, phishing-resistant, no third-party dependency; OIDC kept as fallback option (ADR-0008, owner to confirm) |
+| Web local encryption | WebCrypto AES-256-GCM per record, PBKDF2-SHA256 600k key from local passphrase, non-extractable key in memory only | Argon2id via WASM; unencrypted IndexedDB | Native API, no `wasm-unsafe-eval` in CSP; meets OWASP iteration guidance (ADR-0009) |
+| AI | `ModelProvider` with `mock` + `localOllama` (Qwen3 4B default, pinned digest); remote adapters off by default | Direct vendor SDK; LangGraph now | Provider independence, no subscription; typed orchestration is enough for v1 (ADR-0010) |
+| Hosting | Docker Compose on owner's always-on host, Tailscale Serve (never Funnel); `pk ship` target `docker` | GitHub Pages; Vercel (evaluated alternative) | Private, local inference, no public surface; Vercel kept only for an owner-approved web shell (ADR-0011) |
+| iPhone | PWA first; Expo native via free Personal Team (7-day re-sign) in phase 4 | TestFlight/App Store (paid) | Owner's free account; PWA avoids weekly re-sign (ADR-0012) |
+| Release gate | Deterministic `tests/release-gate` evidence checker in the `pk` test command + CI required jobs | LLM review of results | Gates are mechanical; LLM cannot approve its own failures (ADR-0013) |
+
+**Reused from existing work:** PANKRA's Fastify + Zod + official MongoDB driver layering, `MONGODB_URI` environment key naming (values never read), provider-adapter pattern, Vitest at the project root, and `pk ship` docker target (`skills/devops/references/targets.md`).
+
+## Data model
+
+| Entity | Fields | Lives in |
+|---|---|---|
+| accounts | kind, currency, snapshotAsOf, openingAmountMinor, reserveMinor, source | Mongo `north_<env>.accounts`; local store |
+| ledgerTransactions | type (expense/income/transfer/card-payment/refund/opening-balance), date, payee, postings[{accountId, amountMinor, currency}], category, importId, matchedCommitmentId, receiptIds | `ledgerTransactions` |
+| commitments | amountMinor, recurrence, effectiveRange, dayPolicy, fundingAccount, status, optionalGroup, linkedTripId, supersededBy | `commitments` |
+| incomeRules | netAmountMinor, anchorDate, intervalDays, overrides, accountId | `incomeRules` |
+| trips / legs / stays | party, zone, local dates, instants + IANA zone, rateRule, bookingStatus, confirmation (encrypted), source, linkedCostIds | `trips`, `legs`, `stays` |
+| scenarios | baseRevision, overrides, optionalGroups, dateRange, name | `scenarios` |
+| rateProfiles | location, category, sampleWindow, observed/estimated, sourceIds, exclusions, confidence | `rateProfiles` |
+| imports / attachments | sourceHash, format, storageKey, size, reviewStatus, parserVersion, rowFingerprints | `imports`, attachment store |
+| modules / goals | typed field schema, config, widgetRefs, targets, pinned | `modules`, `goals` |
+| devices / sessions / changes | deviceId, rev, cursor, opId (unique per owner), epoch, scoped token hash | `devices`, `sessions`, `changes` |
+| aiProposals | intent, diff, sourceRefs, model + digest, promptHash, baseRevision, status, expiry, consent | `aiProposals` |
+| deletionJobs | jobId, epoch, status, scope, verified counts, retention caveats (no financial data) | separate `north_<env>_ops` database |
+
+Common fields: UUID `id`, server-derived `ownerId`, `createdAt`, `updatedAt`, `version`, `deletedAt`, `schemaVersion`. Indexes as listed in §06.
+
+- **Schema versioning:** every document and local record carries `schemaVersion`; `packages/storage/migrations/NNNN-name.ts` exports `up` and `down`; the API refuses to start against a database whose recorded version is newer than it knows.
+- **Migration:** forward migrations run in a transaction on a replica set after a preflight backup; **reverse:** each migration ships a tested `down`. Migrations that drop data are split into an additive release then a removal release, so rollback never needs the removed data. Legacy `journey-v8` import is one-way by design (originals are kept unmodified).
+
+## Interfaces
+
+- **HTTP `/v1`** (OpenAPI from `packages/contracts`): `POST /auth/session`, `POST /auth/refresh`, `POST /auth/logout`, `GET /bootstrap`, `POST /sync/push`, `GET /sync/pull?cursor=`, `POST /imports/preview`, `POST /imports/commit`, `POST /forecast/verify`, `POST /ai/proposals`, `POST /ai/proposals/{id}/apply`, `POST /exports`, `POST /wipe/prepare`, `POST /wipe/confirm`, `GET /wipe/{jobId}`, `GET /healthz`. Errors: `CONFLICT`, `STALE_EPOCH`, `OFFLINE`, `AUTH_REQUIRED`, `MODEL_UNAVAILABLE`, `VALIDATION`, `RATE_LIMITED`.
+- **Domain** (pure): `forecast(ledger, rules, scenario, range) -> PeriodTable`; `schengen(presence, proposal, ruleVersion) -> {perDay, maxStay, earliestEntry, flags}`; `deriveRate(transactions, window, exclusions) -> RateProfile`; `applyCommand(state, command) -> {state, events}`.
+- **AI**: `ModelProvider.generate({messages, schema, timeoutMs, maxOutputTokens, signal}) -> {json, model, digest}`; `Gateway.propose(intent, scopedContext) -> Proposal | Refusal`; `Gateway.apply(proposalId, baseRevision)` only via typed domain command.
+- **Sync record**: `{opId, entityId, entityType, baseVersion, patch, deviceId, epoch}`.
+- **Archive** `.north`: AES-GCM container, manifest `{formatVersion, engineVersion, counts, hashes, currency, range}`.
+- **Release evidence** `evidence/manifest.json`: required job results, report digests, artifact digest, security fixture violation count.
+
+## Failure modes
+
+| What goes wrong | System does | Scenario |
+|---|---|---|
+| Network lost mid-edit | Commits locally with durable outbox, shows Sync pending (N), recalculates offline | Edit offline and restart |
+| Acknowledgement lost after server commit | Retry with same opId commits once; queue clears only on durable ack | Synchronize idempotently after reconnect |
+| Two devices edit the same amount | Presents both values for explicit choice; never overwrites | Resolve conflicting financial edits |
+| Ollama or MongoDB down | Deterministic views stay live; unavailable services named; edits queued | Degrade gracefully when model or database is unavailable |
+| Model output malformed or invents values | Rejected by schema + policy; no proposal | Reject malformed model output |
+| Prompt injection in prompt, receipt or CSV | Treated as data; no tool, egress, disclosure or mutation | Reject direct and indirect prompt injection |
+| AI proposal applied after ledger changed | Stale revision rejected; fresh proposal required | Confirm an AI proposal with revision checking |
+| Malformed or hostile import | Rejected or quarantined; nothing executes; no outbound call | Reject hostile import content |
+| Oversized or disguised file | Refused before parsing | Reject an oversized or disguised import file |
+| Same import approved twice | Fingerprints prevent duplicates | Import legacy data without duplication |
+| Unauthorized or cross-owner request | Rejected without existence leak | Deny access to another owner's records |
+| NoSQL operator injection | Schema validation rejects; no data disclosed | Enforce API ownership and input policy |
+| Replay from a revoked session | AUTH_REQUIRED; journal unchanged | Reject a replayed operation from a revoked session |
+| Tampered or wrong-key archive | Restore refused; live data unchanged | Restore a portable backup |
+| Wipe interrupted | Durable job resumes; receipt reports only verified outcomes | Resume an interrupted wipe |
+| Stale device reconnects after wipe | Old-epoch mutations refused | Wipe data without stale resurrection |
+| Release has failed test, scan or AI check | Deterministic gate blocks deploy | Block deployment on missing security evidence |
+| Production health check fails | Previous artifact restored and smoke checked; erased data stays erased | Roll back a failed release |
+| Free iOS profile expires | Re-sign procedure and PWA fallback documented | Handle expired iOS personal provisioning |
+| External adapter pointed at internal address | Refused before connecting | Block outbound requests to private addresses |
+| High-severity dependency advisory | Security gate FAIL; launch refused | Fail the release on a high-severity dependency |
+
+## Rollback
+
+| Layer | How | Tested by |
+|---|---|---|
+| Code | Re-deploy the previous signed image digest with `docker compose` on the host (images retained by tag); `pk ship rollback` records it | Roll back a failed release; `/launch` rollback drill |
+| Data | Each migration's tested `down`; additive-then-remove releases; preflight encrypted backup before migrate; wipe epochs re-applied after any restore so erased data is not resurrected | Migration up/down tests on synthetic replica set; Wipe data without stale resurrection |
+| Local clients | Service worker keeps previous shell version until the new one activates; local schema `down` migrations | Edit offline and restart |
+| iPhone | Re-install previous tag from Xcode with the same bundle ID; PWA fallback | Handle expired iOS personal provisioning |
+
+## Security and privacy
+
+| Concern | Handling |
+|---|---|
+| Sensitive data | Financial and travel data only in the owner's local encrypted stores and private Mongo; never in the repo, CI, judge briefs or bundles; booking references encrypted at field level |
+| Secrets | `MONGODB_URI` per environment, session signing key and backup key in the host's secret store / Docker secrets; none with `VITE_`/`EXPO_PUBLIC_` prefixes; gitleaks + `pk ship audit` on every iteration |
+| Database isolation | `north_dev`, `north_test`, `north_prod` with separate least-privilege users (readWrite on own DB only); test runs cannot reach prod; no shared admin account |
+| AI | Local-only by default; model is untrusted; policy enforced outside the model; tool allowlist; no AI-initiated wipe/export/delete; audit records redacted |
+| What gets logged | Request id, route, status, latency, error code; never payloads, payees, amounts, tokens or connection strings (asserted by test) |
+| Web | CSP without inline/eval, strict CORS, HttpOnly Secure SameSite cookies + CSRF, no tokens in localStorage, output rendered as text |
+| Supply chain | Lockfile, pinned actions by SHA, `npm audit`/OSV, SBOM (CycloneDX), image digests; high/critical blocks release |
+| Release | Owner approval required; same artifact digest from staging to production |
+
+## Not built
+
+Carried from §01 non-goals and phase plan: multi-user sharing; bank credential scraping or live bank feeds; automatic financial transactions, ticket purchases or bookings; public App Store/TestFlight distribution; financial, legal or immigration advice (Schengen output is planning aid, verify with the EU calculator); arbitrary user scripts/HTML in custom modules; unrestricted agent shell or database access; remote/commercial LLM by default; Tauri desktop wrapper (phase 2+ optional); on-device iPhone model; public GitHub Pages deployment.
+
+## Strongest counter-argument
+
+For one owner, this is a lot of machinery: a custom encrypted sync protocol, three local stores, a policy-gated AI layer, a native app and a private server, each of which can lose data in a new way. A spreadsheet-grade offline PWA with a deterministic engine and encrypted file export would deliver most of the "30-second story" value at a fraction of the risk. The design mitigates this by sequencing (offline PWA and domain engine first, sync and native only after independent tests pass), but the judges should weigh whether v1 should stop at phase 2 and treat sync, native and AI as later releases.

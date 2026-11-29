@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "project": "north",
+  "created_at": "2026-11-29T17:18:26+00:00",
+  "updated_at": "2026-11-29T17:18:26+00:00",
+  "mode": "auto",
+  "budget": {
+    "max_usd": 25.0,
+    "spent_usd": 0.0
+  },
+  "phases": {
+    "ideate": {
+      "status": "skipped",
+      "artifacts": [],
+      "skipped_reason": "plan imported from /home/user/project-kit/apps/north/docs without this phase's artifact",
+      "skipped_at": "2026-11-29T17:18:26+00:00"
+    },
+    "proposal": {
+      "status": "skipped",
+      "artifacts": [],
+      "skipped_reason": "plan imported from /home/user/project-kit/apps/north/docs without this phase's artifact",
+      "skipped_at": "2026-11-29T17:18:26+00:00"
+    },
+    "design": {
+      "status": "complete",
+      "artifacts": [
+        "docs/spec.md",
+        "docs/acceptance.feature"
+      ],
+      "completed_at": "2026-11-29T17:18:26+00:00"
+    },
+    "handover": {
+      "status": "not started",
+      "artifacts": []
+    },
+    "verdict": {
+      "status": "not started",
+      "artifacts": []
+    },
+    "initiate": {
+      "status": "not started",
+      "artifacts": []
+    },
+    "build": {
+      "status": "not started",
+      "artifacts": []
+    },
+    "devops": {
+      "status": "not started",
+      "artifacts": []
+    },
+    "test": {
+      "status": "not started",
+      "artifacts": []
+    },
+    "security": {
+      "status": "not started",
+      "artifacts": []
+    },
+    "launch": {
+      "status": "not started",
+      "artifacts": []
+    }
+  },
+  "gates": {
+    "judge": {
+      "status": "not started",
+      "ruling": null,
+      "round": 0,
+      "open_fixes": [],
+      "decided_at": null
+    },
+    "test": {
+      "status": "not started",
+      "ruling": null,
+      "round": 0,
+      "open_fixes": [],
+      "decided_at": null
+    },
+    "security": {
+      "status": "not started",
+      "ruling": null,
+      "round": 0,
+      "open_fixes": [],
+      "decided_at": null
+    }
+  },
+  "rounds": [],
+  "resume_point": "run /handover (the judge panel), or skip it: pk state waive judge --reason \"...\"",
+  "imports": [
+    {
+      "from": "/home/user/project-kit/apps/north/docs",
+      "artifacts": [
+        "docs/acceptance.feature",
+        "docs/spec.md"
+      ],
+      "copied": [],
+      "at": "2026-11-29T17:18:26+00:00"
+    }
+  ]
+}

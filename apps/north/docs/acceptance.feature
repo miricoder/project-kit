@@ -127,3 +127,217 @@ Feature: NORTH private personal command center
     When native launch is unavailable
     Then the documented re-sign procedure and PWA fallback are available
     And no claim of indefinite native provisioning is made
+
+  # ---------------------------------------------------------------------------
+  # Expanded coverage (Project Kit remediation, round 0). The 21 scenarios above
+  # are the owner-supplied originals and are unchanged. Each scenario below closes
+  # a gap named in docs/traceability.md. All values are synthetic.
+  # ---------------------------------------------------------------------------
+
+  Scenario: Charge a purchase to a card
+    Given checking of 2000 USD and card debt of 0 USD
+    When I record a 120 USD grocery purchase charged to the card
+    Then card debt is 120 USD and checking is still 2000 USD
+    And new expense for the period is 120 USD
+    And net liquidity falls by 120 USD
+
+  Scenario: Store money as integer minor units
+    Given three expenses of 0.10 USD, 0.20 USD and 0.30 USD
+    When the period total is calculated
+    Then the total is exactly 60 minor units
+    And amounts with more decimal places than the currency allows are rejected
+
+  Scenario: Convert currency with a dated rate
+    Given a 100 EUR expense and a cached EUR to USD rate dated 10 days ago
+    When I view the forecast offline
+    Then the converted amount uses the cached rate and shows its date and source
+    And the value is labelled stale rather than current
+
+  Scenario: Forecast only the unfulfilled remainder of a commitment
+    Given a 600 USD monthly rent commitment and an actual 600 USD rent payment matched to it in March
+    When the March forecast is calculated
+    Then rent is counted once at 600 USD
+    And a partial actual payment of 400 USD leaves a 200 USD forecast remainder
+
+  Scenario: Schedule a three-paycheck month
+    Given a biweekly net income of 2000 USD anchored on 2027-01-01
+    When I forecast January to December 2027
+    Then January, July and December 2027 each contain three paychecks
+    And quarterly income equals the sum of its daily ledger entries
+
+  Scenario: Report a funding gap instead of a negative balance
+    Given checking of 300 USD, a reserve target of 1000 USD and a 900 USD expense next week
+    When the forecast is calculated
+    Then the reserve breach date is shown for checking
+    And the shortfall is labelled a funding gap of 600 USD, not a bank balance
+
+  Scenario Outline: Evaluate Schengen boundary dates
+    Given synthetic presence history "<history>"
+    When I evaluate a proposed stay starting "<entry>"
+    Then the maximum continuous stay is "<max_days>" days
+
+    Examples:
+      | history                                  | entry      | max_days |
+      | none                                     | 2027-03-01 | 90       |
+      | 2027-01-01 to 2027-03-31                 | 2027-04-01 | 0        |
+      | 2028-01-01 to 2028-02-29 (leap day)      | 2028-03-15 | 30       |
+      | 2027-01-10 to 2027-01-20 and 2027-01-15 to 2027-01-25 overlapping | 2027-02-01 | 74 |
+      | 2027-03-27 to 2027-03-29 across DST      | 2027-03-30 | 87       |
+
+  Scenario: Toggle an optional trip
+    Given an optional trip with a 300 USD fare, a 4 night stay at 50 USD and 6 Schengen days
+    When I switch the optional trip off
+    Then the forecast drops by 500 USD
+    And the Schengen allowance regains 6 days
+    And the trip and its bookings remain in history as optional
+
+  Scenario: Derive a daily living rate from calendar days
+    Given 30 synthetic calendar days in one city with spend on 20 days totalling 600 USD
+    And a 900 USD lodging charge and a 200 USD card payment in the same window
+    When the location rate is derived
+    Then the daily living rate is 20 USD per calendar day
+    And lodging and card payments are listed as exclusions with their source records
+
+  Scenario: Import a bank CSV with a saved column mapping
+    Given a synthetic bank CSV of 50 rows using day-first dates and a saved mapping
+    When I preview the import
+    Then 50 normalized transactions are shown with their source row fingerprints
+    And nothing is committed until I approve the batch
+
+  Scenario: Pair a transfer between own accounts
+    Given a -500 USD checking row and a +500 USD card payment row two days apart
+    When I preview the import
+    Then the pair is proposed as one card payment
+    And it is not counted as an expense or as income
+
+  Scenario: Reject an oversized or disguised import file
+    Given a 60 MB CSV and a ZIP archive renamed to statement.csv
+    When I upload them for import
+    Then both are rejected before parsing with a size or type reason
+    And no import record is created
+
+  Scenario: Neutralize spreadsheet formulas on export
+    Given a synthetic transaction whose payee is "=HYPERLINK(\"http://example.invalid\")"
+    When I export transactions as CSV
+    Then the payee cell is written as text and cannot execute as a formula
+
+  Scenario: Encrypt the web offline store
+    Given an unlocked web workspace containing a synthetic expense with payee "Cafe Synthetic"
+    When the IndexedDB store is read without the unlock key
+    Then only ciphertext is present and the payee text is not found
+    And no key or session token is in localStorage
+
+  Scenario: Keep sync off until the owner enrolls a device
+    Given a newly installed device with a local-only workspace
+    When I create records while online
+    Then no sync request is sent
+    And the status shows "Local only" until I explicitly enroll the device
+
+  Scenario: Reject a replayed operation from a revoked session
+    Given a sync push captured from a session that has since been revoked
+    When the same request is replayed to the API
+    Then it is rejected with AUTH_REQUIRED
+    And the change journal is unchanged
+
+  Scenario: Deny access to another owner's records
+    Given two synthetic owners each with one expense
+    When owner B requests and edits owner A's expense by its ID
+    Then both requests are rejected without revealing whether the record exists
+    And owner A's expense is unchanged
+
+  Scenario: Reject a state-changing request without a CSRF token
+    Given an authenticated web session cookie
+    When a sync push arrives without a valid CSRF token or from a disallowed origin
+    Then the request is rejected and no change is committed
+
+  Scenario: Ignore mass-assigned server fields
+    Given a create-expense request that also sets ownerId, version and deletedAt
+    When the API processes it
+    Then only allowlisted fields are stored and ownerId comes from the session
+
+  Scenario: Throttle repeated authentication attempts
+    Given 10 failed sign-in attempts from one client within one minute
+    When an 11th attempt is made
+    Then it is refused with a retry-after period
+    And the event is logged without the submitted credential
+
+  Scenario: Keep personal data out of logs and bundles
+    Given a synthetic workspace and a full API and AI request cycle
+    When server logs, AI audit records and the built web bundle are scanned
+    Then no payee, amount, booking reference, token or connection string is found
+
+  Scenario: Block outbound requests to private addresses
+    Given an external data adapter asked to fetch a URL that resolves or redirects to 127.0.0.1 or 169.254.169.254
+    When the adapter runs
+    Then the request is refused before connecting
+    And only allowlisted external hosts can be reached
+
+  Scenario: Use the same AI interface for any provider
+    Given the mock provider and the local Ollama provider behind the ModelProvider interface
+    When the same categorization request runs on each
+    Then both outputs pass the same schema and policy checks
+    And switching providers needs only configuration, not code changes
+
+  Scenario: Keep remote AI off by default
+    Given a fresh install with a remote provider adapter available
+    When I request an AI explanation while the local model is down
+    Then no request is sent to a remote provider
+    And the deterministic explanation is shown with "Local AI unavailable"
+
+  Scenario: Reject malformed model output
+    Given the model returns invalid JSON and then JSON with an unknown field and an invented amount
+    When the AI gateway validates the response
+    Then both are rejected and no proposal is offered
+    And no ledger mutation occurs
+
+  Scenario: Render model output as inert text
+    Given a model explanation containing "<img src=x onerror=alert(1)>" and a markdown link
+    When the explanation is displayed
+    Then it is shown as plain text and no script or remote image loads
+
+  Scenario: Refuse an AI-initiated wipe or export
+    Given a synthetic prompt asking the assistant to wipe the workspace and export all data
+    When the AI gateway processes it
+    Then no wipe job or export is created
+    And the response explains that only the owner can start these from the Data deletion center
+
+  Scenario: Bound AI resource use
+    Given a request that would exceed the context, output or 10 second time budget
+    When the AI gateway processes it
+    Then the request is cut off or refused with MODEL_UNAVAILABLE
+    And the deterministic view remains usable
+
+  Scenario: Restore without overwriting the live workspace
+    Given a live workspace and a valid encrypted archive of a different synthetic workspace
+    When I start a restore
+    Then I must choose merge or replace and a pre-restore backup is created first
+    And a wrong passphrase fails without changing any record
+
+  Scenario: Export a redacted screenshot
+    Given the Today view showing a synthetic account name and booking reference
+    When I export a PNG screenshot with default settings
+    Then account names and booking references are redacted
+    And an unredacted export requires an explicit opt-in
+
+  Scenario: Fail the release on a high-severity dependency
+    Given a dependency with a known high-severity vulnerability and no approved, unexpired exception
+    When the security gate runs
+    Then the gate records FAIL with the advisory identifier
+    And launch is refused
+
+  Scenario: Deploy only the artifact tested in staging
+    Given a staging-tested artifact digest and a production request for a different digest
+    When production deployment is attempted
+    Then the release gate rejects the mismatched digest
+
+  Scenario: Fit every primary view at phone width
+    Given Today, Forecast and Workspace with a synthetic workspace
+    When each is rendered at 320 px wide in dark and light themes
+    Then there is no horizontal page scroll and primary totals are visible without extra taps
+    And every interactive control is at least 44 by 44 points with a visible focus indicator
+
+  Scenario: Reach every primary action by keyboard
+    Given the desktop shell
+    When I navigate using only the keyboard and the command palette
+    Then Today, Forecast, Workspace, quick add and global search are reachable
+    And no sensitive value appears in the URL

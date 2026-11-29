@@ -1,0 +1,22 @@
+{
+  "passed": false,
+  "checks": {
+    "lint": {
+      "passed": true,
+      "problems": []
+    },
+    "a11y": {
+      "passed": true,
+      "problems": []
+    },
+    "judge": {
+      "passed": false,
+      "problems": [
+        {
+          "check": "judge",
+          "detail": "judge gate not passed (not judged yet)"
+        }
+      ]
+    }
+  }
+}
