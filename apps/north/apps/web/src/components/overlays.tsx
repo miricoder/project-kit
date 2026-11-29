@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { parseAmount, type Transaction } from "@north/domain";
 import { useStore } from "../store.tsx";
 import { usd } from "../fmt.ts";
@@ -16,10 +16,11 @@ export function CommandPalette({ open, onClose, go, openQuickAdd, toggleTheme, o
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
   const input = useRef<HTMLInputElement>(null);
-  useEffect(() => { if (open) { setQ(""); setActive(0); } }, [open]);
+  // Reset on close, never on open: clearing on open can race with the first keystrokes.
+  const close = () => { setQ(""); setActive(0); onClose(); };
 
   const items = useMemo<Cmd[]>(() => {
-    const done = (f: () => void) => () => { onClose(); f(); };
+    const done = (f: () => void) => () => { close(); f(); };
     const cmds: Cmd[] = [
       { id: "go-today", label: "Go to Today", hint: "G T", run: done(() => go("today")) },
       { id: "go-forecast", label: "Go to Forecast", hint: "G F", run: done(() => go("forecast")) },
@@ -48,7 +49,7 @@ export function CommandPalette({ open, onClose, go, openQuickAdd, toggleTheme, o
 
   const listId = "palette-list";
   return (
-    <Modal open={open} onClose={onClose} title="Search and commands" className="palette" label="Command palette">
+    <Modal open={open} onClose={close} title="Search and commands" className="palette" label="Command palette">
       <input ref={input} data-autofocus className="input" role="combobox" aria-expanded="true" aria-controls={listId} aria-label="Search records or type a command"
         aria-activedescendant={items[active] ? `opt-${items[active]!.id}` : undefined}
         placeholder="Search payees, trips, modules… or a command" value={q}

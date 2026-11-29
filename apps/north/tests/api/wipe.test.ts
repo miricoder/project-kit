@@ -1,6 +1,7 @@
-import { afterAll, describe, expect, it } from "vitest";
-import { app, signIn, stopMongo, OWNER_A, OWNER_B, ORIGIN } from "./harness.ts";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { app, signIn, stopMongo, OWNER_A, OWNER_B, ORIGIN, mongo } from "./harness.ts";
 
+beforeAll(mongo, 180_000);                 // starting the replica set can be slow; it is not part of any scenario
 afterAll(stopMongo, 60_000);
 const put = (id: string, deviceId: string, epoch = 0) => ({ deviceId, epoch, ops: [{ opId: crypto.randomUUID(), entityType: "transactions", entityId: id, baseVersion: 0, op: "put", deviceId, epoch, data: { id, payee: "Wipe Synthetic", postings: [{ accountId: "chk", amountMinor: -100 }] } }] });
 const ownerCounts = async (h: Awaited<ReturnType<typeof app>>, ownerId: string) => {

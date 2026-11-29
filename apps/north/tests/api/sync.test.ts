@@ -1,7 +1,8 @@
-import { afterAll, describe, expect, it } from "vitest";
-import { app, signIn, stopMongo, OWNER_A, ORIGIN } from "./harness.ts";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { app, signIn, stopMongo, OWNER_A, ORIGIN, mongo } from "./harness.ts";
 import { MemoryOutbox, pushOnce, type SyncTransport, type QueuedOp } from "@north/storage";
 
+beforeAll(mongo, 180_000);                 // starting the replica set can be slow; it is not part of any scenario
 afterAll(stopMongo, 60_000);
 
 const op = (over: Partial<QueuedOp> = {}): QueuedOp => ({

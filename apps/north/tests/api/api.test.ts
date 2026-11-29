@@ -1,8 +1,9 @@
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { readdirSync, readFileSync, existsSync } from "node:fs";
-import { app, signIn, stopMongo, OWNER_A, OWNER_B, ORIGIN } from "./harness.ts";
+import { app, signIn, stopMongo, OWNER_A, OWNER_B, ORIGIN, mongo } from "./harness.ts";
 import { assertDatabaseForEnv, safeFetch, isPrivateAddress } from "../../apps/api/src/app.ts";
 
+beforeAll(mongo, 180_000);                 // starting the replica set can be slow; it is not part of any scenario
 afterAll(stopMongo, 60_000);
 const expense = (payee = "Synthetic Grocer", amountMinor = -4_250) => ({ id: crypto.randomUUID(), type: "expense", date: "2027-03-02", payee, category: "groceries", postings: [{ accountId: "chk", amountMinor }] });
 
