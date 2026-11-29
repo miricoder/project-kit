@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useReducer,
 import { validateModule, validateRecord, type CustomModule, type LegacyPreview, type ModuleDraft, type Transaction, type Trip } from "@north/domain";
 import { demoWorkspace, emptyWorkspace, type Workspace } from "@north/test-fixtures";
 import { Vault, vaultExists, destroyVault } from "@north/storage";
+import { api, ApiError, applyRecord, eraseEverything, linkDevice, resolveConflict, signIn, syncOnce, type Link, type Receipt } from "./sync.ts";
 import { todayISO, nowISO } from "./time.ts";
 
 export type Action =
@@ -19,6 +20,7 @@ export type Action =
   | { type: "set-transactions"; transactions: Transaction[] }
   | { type: "import-legacy"; preview: LegacyPreview }
   | { type: "replace-workspace"; ws: Workspace }
+  | { type: "remote"; ws: Workspace }
   | { type: "patch"; patch: Partial<Pick<Workspace, "accounts" | "transactions" | "rules" | "trips" | "presence">> }
   | { type: "reset" };
 
@@ -47,6 +49,7 @@ function reducer(state: State, a: Action): State {
     case "add-module": return { ...state, ws: touch({ ...ws, modules: [...ws.modules, a.module] }) };
     case "add-module-record": return { ...state, ws: touch({ ...ws, modules: ws.modules.map((m) => m.id === a.moduleId ? { ...m, records: [...m.records, a.record] } : m) }) };
     case "replace-workspace": return { ...state, ws: touch(a.ws) };
+    case "remote": return { ...state, ws: a.ws };
     case "patch": return { ...state, ws: touch({ ...ws, ...a.patch }) };
     case "set-transactions": return { ...state, ws: touch({ ...ws, transactions: a.transactions }) };
     case "import-legacy": {
@@ -70,6 +73,14 @@ interface Ctx {
   createModule: (d: ModuleDraft) => string[] | null;
   addModuleRecord: (m: CustomModule, input: Record<string, unknown>) => string[] | null;
   wipeLocal: () => Promise<void>;
+  server: { link: Link | null; syncing: boolean; error: string | null; count: number };
+  signInServer: (token: string) => Promise<string | null>;
+  serverHasData: () => Promise<boolean>;
+  linkThisDevice: (choice: "server" | "merge") => Promise<string | null>;
+  syncNow: () => Promise<void>;
+  resolve: (recordId: string, keep: "mine" | "theirs") => Promise<void>;
+  eraseAll: (token: string) => Promise<string | null>;
+  receipt: Receipt | null; clearReceipt: () => void; notice: string | null;
 }
 const StoreCtx = createContext<Ctx | null>(null);
 
@@ -82,6 +93,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [queued, setQueued] = useState(0);
+  const remoteSkip = useRef<string[] | "all" | null>(null);
+  const wsRef = useRef<Workspace | null>(null);
+  wsRef.current = state.ws;
+  const [link, setLinkState] = useState<Link | null>(null);
+  const linkRef = useRef<Link | null>(null);
+  const setLink = (l: Link | null) => { linkRef.current = l; setLinkState(l); };
+  const [syncing, setSyncing] = useState(false);
+  const [syncCount, setSyncCount] = useState(0);
+  const syncingRef = useRef(false);
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [receipt, setReceipt] = useState<Receipt | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     // Slice 4 kept an unencrypted store named "north"; remove it so no plaintext copy lingers.
@@ -97,7 +120,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const v = vault.current;
     if (phase !== "ready" || !state.ws || !v) return;
     const first = fresh.current; fresh.current = false;
-    (first ? v.baseline(state.ws as unknown as Record<string, unknown>) : v.save(state.ws as unknown as Record<string, unknown>))
+    const skip = remoteSkip.current; remoteSkip.current = null;
+    const doc = state.ws as unknown as Record<string, unknown>;
+    (first || skip === "all" ? v.save(doc, { queue: false }) : v.save(doc, { skip: new Set(skip ?? []) }))
       .then(() => v.outboxCount()).then((n) => { setQueued(n); setSavedAt(nowISO()); setSaveError(null); })
       .catch((e: unknown) => setSaveError(e instanceof Error ? e.message : "could not save locally"));
   }, [state.ws, phase]);
@@ -117,10 +142,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     vault.current = v;
     dispatch({ type: "load", ws: doc && (doc as unknown as Workspace).schemaVersion === 1 ? (doc as unknown as Workspace) : null });
     setQueued(await v.outboxCount());
+    setLink(await v.loadLink<Link>().catch(() => null));
     setPhase("ready");
     return null;
   }, []);
-  const lock = useCallback(() => { vault.current = null; dispatch({ type: "reset" }); setPhase("locked"); }, []);
+  const lock = useCallback(() => { vault.current = null; setLink(null); dispatch({ type: "reset" }); setPhase("locked"); }, []);
 
   const createModule = useCallback((d: ModuleDraft) => {
     const v = validateModule(d);
@@ -134,10 +160,104 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     dispatch({ type: "add-module-record", moduleId: m.id, record: v.value });
     return null;
   }, []);
-  const wipeLocal = useCallback(async () => { vault.current = null; await destroyVault(); dispatch({ type: "reset" }); setQueued(0); setPhase("setup"); }, []);
+  const wipeLocal = useCallback(async () => { vault.current = null; setLink(null); await destroyVault(); dispatch({ type: "reset" }); setQueued(0); setPhase("setup"); }, []);
 
-  const value = useMemo<Ctx>(() => ({ ...state, dispatch, phase, online, savedAt, saveError, queued, createVault, unlock, lock, createModule, addModuleRecord, wipeLocal }),
-    [state, phase, online, savedAt, saveError, queued, createVault, unlock, lock, createModule, addModuleRecord, wipeLocal]);
+  // ---- Private server
+  const saveLink = useCallback(async (l: Link) => { await vault.current?.saveLink(l); setLink(l); }, []);
+  const applyRemote = useCallback((ws: Workspace, records: string[] | "all") => { remoteSkip.current = records; dispatch({ type: "remote", ws }); }, []);
+  const handleError = useCallback(async (e: unknown) => {
+    const err = e instanceof ApiError ? e : new ApiError(0, "OFFLINE");
+    if (err.code === "STALE_EPOCH") {
+      setNotice("Your NORTH workspace was erased on the server, so this device's copy has been cleared too.");
+      await wipeLocal();
+      return;
+    }
+    setServerError(err.status === 401 ? "Signed out of the server — sign in again." : err.status === 0 ? "Server not reachable — changes wait on this device." : `Sync failed (${err.code}).`);
+  }, [wipeLocal]);
+  const syncNow = useCallback(async () => {
+    const v = vault.current, l = linkRef.current;
+    if (!v || !l?.linked || syncingRef.current) return;
+    syncingRef.current = true; setSyncing(true);
+    try {
+      await syncOnce({ vault: v, getWs: () => wsRef.current, applyRemote, link: l, saveLink });
+      setServerError(null);
+    } catch (e) { await handleError(e); }
+    finally {
+      if (vault.current) setQueued(await vault.current.outboxCount());
+      syncingRef.current = false; setSyncing(false); setSyncCount((n) => n + 1);
+    }
+  }, [applyRemote, saveLink, handleError]);
+  const signInServer = useCallback(async (token: string) => {
+    try {
+      const csrf = await signIn(token);
+      const l: Link = linkRef.current ? { ...linkRef.current, csrf } : { origin: location.origin, csrf, linked: false, epoch: 0, cursor: "0", versions: {}, conflicts: [] };
+      await saveLink(l); setServerError(null);
+      return null;
+    } catch (e) {
+      const err = e as ApiError;
+      return err.status === 401 ? "That token was not accepted." : err.status === 429 ? "Too many attempts — wait a minute and try again." : "The server could not be reached.";
+    }
+  }, [saveLink]);
+  const serverHasData = useCallback(async () => {
+    const l = linkRef.current;
+    if (!l) return false;
+    const b = await api<{ records: number }>(l.csrf, "GET", "/v1/bootstrap");
+    return b.records > 0;
+  }, []);
+  const linkThisDevice = useCallback(async (choice: "server" | "merge") => {
+    const v = vault.current, l = linkRef.current;
+    if (!v || !l) return "Sign in first.";
+    try {
+      const linked = await linkDevice({ vault: v, getWs: () => wsRef.current, applyRemote, saveLink, csrf: l.csrf }, choice);
+      setLink(linked);
+      await new Promise((r) => setTimeout(r, 50));
+      await syncNow();
+      return null;
+    } catch (e) { await handleError(e); return "Linking failed."; }
+  }, [applyRemote, saveLink, syncNow, handleError]);
+  const resolve = useCallback(async (recordId: string, keep: "mine" | "theirs") => {
+    const l = linkRef.current, v = vault.current, ws = wsRef.current;
+    if (!l || !v || !ws) return;
+    const r = resolveConflict(l, recordId, keep);
+    if (r.theirs) {
+      applyRemote(applyRecord(ws, recordId, r.theirs.data as Record<string, unknown> | null), [recordId]);
+      const ops = (await v.pendingOps()).filter((o) => o.entityId === recordId).map((o) => o.opId);
+      await v.removeOps(ops);
+    }
+    await saveLink(r.link);
+    setQueued(await v.outboxCount());
+  }, [applyRemote, saveLink]);
+  const eraseAll = useCallback(async (token: string) => {
+    const l = linkRef.current;
+    if (!l) return "Sign in first.";
+    try {
+      const r = await eraseEverything(l.csrf, token);
+      setReceipt(r);
+      await wipeLocal();
+      return null;
+    } catch (e) {
+      const err = e as ApiError;
+      return err.status === 401 ? "That token was not accepted, so nothing was erased." : err.status === 400 ? "Type DELETE NORTH exactly." : "The server could not be reached; nothing was erased.";
+    }
+  }, [wipeLocal]);
+
+  // Sync automatically: shortly after local changes, when the network returns, and every minute.
+  useEffect(() => {
+    if (!link?.linked || !online || phase !== "ready") return;
+    const t = setTimeout(() => void syncNow(), 1500);
+    return () => clearTimeout(t);
+  }, [queued, online, link?.linked, phase, syncNow]);
+  useEffect(() => {
+    if (!link?.linked || phase !== "ready") return;
+    const t = setInterval(() => { if (navigator.onLine) void syncNow(); }, 60_000);
+    return () => clearInterval(t);
+  }, [link?.linked, phase, syncNow]);
+
+  const value = useMemo<Ctx>(() => ({ ...state, dispatch, phase, online, savedAt, saveError, queued, createVault, unlock, lock, createModule, addModuleRecord, wipeLocal,
+    server: { link, syncing, error: serverError, count: syncCount }, signInServer, serverHasData, linkThisDevice, syncNow, resolve, eraseAll,
+    receipt, clearReceipt: () => setReceipt(null), notice }),
+    [state, phase, online, savedAt, saveError, queued, createVault, unlock, lock, createModule, addModuleRecord, wipeLocal,
+      link, syncing, syncCount, serverError, signInServer, serverHasData, linkThisDevice, syncNow, resolve, eraseAll, receipt, notice]);
   return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>;
 }
 

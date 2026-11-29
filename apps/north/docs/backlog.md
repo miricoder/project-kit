@@ -95,3 +95,10 @@
 - **Scenarios:** Import a NORTH template with every record type; Import one file that covers several accounts and categories; Pair a card payment across separate imports; Set opening balances for a new workspace; Create, edit and delete a recurring commitment; Plan a trip with a flight and a stay
 - **Touches:** packages/domain (imports, template), apps/web (Workspace editors, import center), docs/import-template.md
 - **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes
+
+## Slice 14: Connect the app to the private server
+- **Delivers:** sign in to the owner's server from the app, link devices, two-way sync with offline queue and conflict choice, AI through the server's local model with approval, and erase-everything with a receipt
+- **Proposal phase:** 3 Private sync (added by owner request 2026-11-29)
+- **Scenarios:** Sign in to the private server from the app; Link a second device and sync both ways; Upload offline edits after reconnecting; Resolve a sync conflict in the app; Ask the local AI through the server and approve its proposal; Erase everything from the app with a verifiable receipt
+- **Touches:** apps/web (server card, sync engine, assistant, erase flow), packages/storage (link metadata), apps/api (bootstrap), tests/e2e (real API + MongoDB)
+- **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes

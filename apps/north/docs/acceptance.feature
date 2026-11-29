@@ -382,3 +382,43 @@ Feature: NORTH private personal command center
     When I add a trip with a 300 USD flight and a 5 night Schengen stay at 80 USD per night
     Then the forecast includes 700 USD for the trip
     And the Schengen allowance shows 6 fewer days
+
+  # ---------------------------------------------------------------------------
+  # Added 2026-11-29 (owner request): connecting the app to the private server.
+  # ---------------------------------------------------------------------------
+
+  Scenario: Sign in to the private server from the app
+    Given NORTH is opened from the owner's private server
+    When I enter a wrong enrollment token and then the right one
+    Then the wrong token is refused and the right one shows the device as connected
+    And no token or session secret is kept in browser storage
+
+  Scenario: Link a second device and sync both ways
+    Given a phone linked to the server with a synthetic expense of 42.50 USD
+    When a laptop signs in and links with "Use the server's copy"
+    Then the laptop shows the expense
+    And an expense added on the laptop appears on the phone after it syncs
+
+  Scenario: Upload offline edits after reconnecting
+    Given a linked device that goes offline
+    When I add an expense while offline
+    Then the status shows 1 change waiting
+    And after reconnecting and syncing the server has the expense and nothing is waiting
+
+  Scenario: Resolve a sync conflict in the app
+    Given two linked devices that change the same rent amount to 1600 USD and 1700 USD
+    When the second device syncs
+    Then it shows both values and asks which to keep
+    And the kept value is saved on the server without overwriting silently
+
+  Scenario: Ask the local AI through the server and approve its proposal
+    Given a linked device and a local model on the server
+    When I ask for savings and the model proposes lowering a commitment
+    Then the proposal shows the before and after amounts
+    And the commitment changes only after I approve it
+
+  Scenario: Erase everything from the app with a verifiable receipt
+    Given a linked device with synced synthetic data
+    When I re-enter the enrollment token, type DELETE NORTH and confirm
+    Then the server records are erased and a receipt with verified zero counts is shown
+    And this device returns to first-time setup

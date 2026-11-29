@@ -188,7 +188,9 @@ export async function buildApp(cfg: ApiConfig): Promise<AppHandle> {
   app.get("/v1/bootstrap", async (req) => {
     const s = await session(req);
     NoQuery.parse(req.query);
-    return { transactions: await txns.countDocuments({ ownerId: s.ownerId, deletedAt: null }) };
+    const ownerDoc = await db.collection("owners").findOne({ ownerId: s.ownerId });
+    return { transactions: await txns.countDocuments({ ownerId: s.ownerId, deletedAt: null }), epoch: Number(ownerDoc?.epoch ?? 0),
+      records: await db.collection("syncRecords").countDocuments({ ownerId: s.ownerId, deleted: { $ne: true } }) };
   });
 
   app.post("/v1/transactions", async (req, reply: FastifyReply) => {

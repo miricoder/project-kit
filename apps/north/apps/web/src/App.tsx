@@ -4,6 +4,7 @@ import { useRoute, type Route } from "./route.ts";
 import { todayISO, prettyDate, prettyTime } from "./time.ts";
 import { Icon, Logo, Modal } from "./components/ui.tsx";
 import { InstallButton, UpdateBanner } from "./install.tsx";
+import { ReceiptDialog } from "./components/server.tsx";
 import { CommandPalette, QuickAdd } from "./components/overlays.tsx";
 import { Today } from "./views/Today.tsx";
 import { Forecast } from "./views/Forecast.tsx";
@@ -24,7 +25,7 @@ function readTheme(): "dark" | "light" {
 }
 
 export function App() {
-  const { ws, dispatch, online, savedAt, saveError, phase, queued, lock } = useStore();
+  const { ws, dispatch, online, savedAt, saveError, phase, queued, lock, server, receipt, clearReceipt, notice } = useStore();
   const [route, go] = useRoute();
   const [palette, setPalette] = useState(false);
   const [quick, setQuick] = useState(false);
@@ -95,13 +96,16 @@ export function App() {
 
           <div className="status" data-testid="status-strip" role="status" aria-live="polite">
             <span className={`chip ${online ? "ok" : "warn"}`}><span className="dot" />{online ? "Online" : "Offline — working locally"}</span>
-            <span className="chip"><span className="dot" />Local only · sync off{queued > 0 ? ` · ${queued} change${queued === 1 ? "" : "s"} queued` : ""}</span>
+            {server.link?.linked
+              ? <span className={`chip ${queued ? "warn" : "ok"}`}><span className="dot" />Sync on · {queued ? `${queued} change${queued === 1 ? "" : "s"} waiting` : "up to date"}</span>
+              : <span className="chip"><span className="dot" />Local only · sync off{queued > 0 ? ` · ${queued} change${queued === 1 ? "" : "s"} queued` : ""}</span>}
             <span className="chip off"><span className="dot" />Local AI unavailable</span>
             <span className={`chip ${saveError ? "off" : "ok"}`}><span className="dot" />{saveError ? `Not saved: ${saveError}` : savedAt ? `Saved on device ${prettyTime(savedAt)}` : "Offline ready"}</span>
             {ws && <span className="chip">Data as of {prettyTime(ws.updatedAt)}</span>}
           </div>
 
           <UpdateBanner />
+          {notice && <p role="alert" className="card callout danger">{notice}</p>}
           {ws && <p className="mobile-summary small muted">Net liquidity <strong className="num" style={{ color: "var(--text)" }}>{usd0(liquidity)}</strong></p>}
 
           <main id="main" tabIndex={-1} style={{ outline: "none" }}>
@@ -119,6 +123,7 @@ export function App() {
       {ws && <button type="button" className="btn primary fab" aria-label="Quick add" onClick={() => setQuick(true)}><Icon.plus /></button>}
       <CommandPalette open={palette} onClose={() => setPalette(false)} go={goto} openQuickAdd={() => setQuick(true)} toggleTheme={toggleTheme} onFocusRecord={setFocusId} />
       {ws && <QuickAdd open={quick} onClose={() => setQuick(false)} />}
+      <ReceiptDialog receipt={receipt} onClose={clearReceipt} />
       <Modal open={leaveDemo} onClose={() => setLeaveDemo(false)} title="Leave the demo?">
         <p>The synthetic demo data is removed and you start with an empty workspace of your own. Your passphrase stays the same.</p>
         <div className="controls">

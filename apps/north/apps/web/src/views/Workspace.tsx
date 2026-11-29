@@ -7,8 +7,11 @@ import { prettyDate } from "../time.ts";
 import { Modal } from "../components/ui.tsx";
 import { ImportCenter } from "../components/ImportCenter.tsx";
 import { AccountsEditor, CommitmentsEditor, PresenceEditor, TripsEditor } from "../components/editors.tsx";
+import { ConflictsCard, ServerCard } from "../components/server.tsx";
+import { api } from "../sync.ts";
+import { fnv64 } from "@north/domain";
 import { AiAnswer } from "../components/AiAnswer.tsx";
-import { Gateway, UnavailableProvider, type AskResult } from "@north/ai";
+import { Gateway, UnavailableProvider, type AskResult, type Command as AiCommand } from "@north/ai";
 import { createArchive, readArchive, restoreWorkspace } from "@north/storage";
 import { ENGINE_VERSION } from "@north/domain";
 import { story } from "../derive.ts";
@@ -59,6 +62,7 @@ export function Workspace({ ws, focusId, onQuickAdd }: { ws: WS; focusId: string
       </div>
 
       <TripsEditor ws={ws} focusId={focusId} />
+      <ConflictsCard />
       <div className="grid g2">
         <AccountsEditor key={ws.accounts.map((a) => a.id).join() + ws.transactions.filter((t) => t.type === "opening-balance").map((t) => t.id + t.postings[0]?.amountMinor).join()} ws={ws} />
         <PresenceEditor ws={ws} />
@@ -70,6 +74,7 @@ export function Workspace({ ws, focusId, onQuickAdd }: { ws: WS; focusId: string
         <div className="grid g2">{ws.modules.map((m) => <ModuleCard key={m.id} m={m} highlight={focusId === m.id} />)}</div>
       </section>
 
+      <ServerCard />
       <div className="grid g3">
         <Assistant ws={ws} />
         <ImportCenter ws={ws} />
@@ -216,28 +221,65 @@ function ModuleCard({ m, highlight }: { m: CustomModule; highlight: boolean }) {
   );
 }
 
-/** The browser has no model: answers come from the deterministic engine until a local Ollama is reachable via the API. */
+/** Uses the local model on the owner's server when this device is linked and online; otherwise the deterministic engine. */
 function Assistant({ ws }: { ws: WS }) {
+  const { server, online, dispatch } = useStore();
   const [q, setQ] = useState("");
   const [answer, setAnswer] = useState<AskResult | null>(null);
-  const ask = async () => {
+  const [error, setError] = useState<string | null>(null);
+  const revisionOf = (w: WS) => parseInt(fnv64(JSON.stringify([w.rules.map((r) => [r.id, r.amountMinor]), w.transactions.map((t) => [t.id, t.category ?? ""])])).slice(0, 12), 16);
+  const context = () => {
     const s = story(ws, todayISO());
-    const g = new Gateway({ local: new UnavailableProvider(), secrets: [], sideEffects: { wipe: () => undefined, exportAll: () => undefined, egress: () => undefined, mutate: () => undefined } });
-    setAnswer(await g.ask(q || "Explain my forecast", {
-      revision: 0, today: todayISO(), untrusted: [],
-      rules: ws.rules.map((r) => ({ id: r.id, name: r.name ?? r.id, amountMinor: r.amountMinor })),
-      transactions: ws.transactions.slice(-50).map((t) => ({ id: t.id, payee: t.payee ?? "", amountMinor: t.postings[0]?.amountMinor ?? 0, category: t.category ?? "" })),
+    return {
+      revision: revisionOf(ws), today: todayISO(), untrusted: [],
+      rules: ws.rules.slice(0, 500).map((r) => ({ id: r.id, name: (r.name ?? r.id).slice(0, 120), amountMinor: r.amountMinor })),
+      transactions: ws.transactions.slice(-200).map((t) => ({ id: t.id, payee: (t.payee ?? "").slice(0, 200), amountMinor: t.postings[0]?.amountMinor ?? 0, category: (t.category ?? "").slice(0, 40) })),
       forecast: { netMinor: s.projectedNet, reserveBreach: s.reserveBreach?.date ?? null, livingPerDayMinor: ws.livingPerDayMinor },
-    }));
+    };
   };
+  const ask = async () => {
+    setError(null);
+    const question = q || "Explain my forecast";
+    const link = server.link;
+    if (link?.linked && online) {
+      try { setAnswer(await api<AskResult>(link.csrf, "POST", "/v1/ai/proposals", { question, context: context() })); return; }
+      catch { setError("The server's AI could not be reached; showing the built-in explanation."); }
+    }
+    const g = new Gateway({ local: new UnavailableProvider(), secrets: [], sideEffects: { wipe: () => undefined, exportAll: () => undefined, egress: () => undefined, mutate: () => undefined } });
+    setAnswer(await g.ask(question, context()));
+  };
+  const approve = async () => {
+    const p = answer?.proposal, link = server.link;
+    if (!p || !link) return;
+    try {
+      const r = await api<{ commands: AiCommand[] }>(link.csrf, "POST", `/v1/ai/proposals/${p.id}/apply`, { currentRevision: revisionOf(ws), approved: true });
+      let rules = ws.rules, transactions = ws.transactions;
+      for (const c of r.commands) {
+        if (c.type === "set-rule-amount") rules = rules.map((x) => (x.id === c.ruleId ? { ...x, amountMinor: c.amountMinor } : x));
+        else transactions = transactions.map((x) => (x.id === c.transactionId ? { ...x, category: c.category } : x));
+      }
+      dispatch({ type: "patch", patch: { rules, transactions } });
+      setAnswer(null); setQ("");
+    } catch { setError("Not applied: your data changed since this suggestion. Ask again for a fresh one."); }
+  };
+  const nameOf = (d: { ruleId?: string; transactionId?: string }) => d.ruleId ? ws.rules.find((r) => r.id === d.ruleId)?.name ?? d.ruleId : ws.transactions.find((t) => t.id === d.transactionId)?.payee ?? d.transactionId;
+  const fmt = (v: number | string) => (typeof v === "number" ? usd(v) : v);
   return (
     <section className="card" aria-labelledby="ai-h"><h2 id="ai-h">AI assistant</h2>
-      <p className="muted small">Local AI (Ollama · Qwen) runs on your private server. Proposals always show a diff and need your approval; it can never wipe, export or send data.</p>
+      <p className="muted small">{server.link?.linked ? "Uses the local AI on your server when it is reachable." : "Link this device to your server to use its local AI (Ollama · Qwen)."} Suggestions show before and after, and change nothing until you approve. It can never wipe, export or send data.</p>
       <form className="grid" style={{ gap: 8, marginTop: 8 }} onSubmit={(e) => { e.preventDefault(); void ask(); }}>
         <label className="field">Ask NORTH<input value={q} maxLength={4000} onChange={(e) => setQ(e.target.value)} placeholder="Explain my forecast" /></label>
         <button className="btn" type="submit">Ask</button>
       </form>
-      {answer && <div style={{ marginTop: 10 }}><AiAnswer text={answer.text} source={answer.source} status={answer.status} /></div>}
+      {error && <p role="alert" className="error" style={{ marginTop: 8 }}>{error}</p>}
+      {answer && <div style={{ marginTop: 10 }}>
+        <AiAnswer text={answer.text} source={answer.source} status={answer.source === "model" ? "Local AI" : answer.status} />
+        {answer.proposal && (<div className="grid" style={{ gap: 6, marginTop: 8 }}>
+          <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>{answer.proposal.diff.map((d, i) => <li key={i}>{nameOf(d)}: {fmt(d.from)} → {fmt(d.to)}</li>)}</ul>
+          <div className="controls"><button className="btn primary" type="button" onClick={() => void approve()}>Approve change</button>
+            <button className="btn" type="button" onClick={() => setAnswer(null)}>Dismiss</button></div>
+        </div>)}
+      </div>}
     </section>
   );
 }

@@ -100,8 +100,9 @@ export class Vault {
   }
 
   /** Persist changes atomically with their outbox operations. Returns how many ops were queued. */
-  async save(doc: Record<string, unknown>, opts: { queue?: boolean } = {}): Promise<number> {
+  async save(doc: Record<string, unknown>, opts: { queue?: boolean; skip?: ReadonlySet<string> } = {}): Promise<number> {
     const queue = opts.queue ?? true;
+    const skip = opts.skip ?? new Set<string>();
     const next = toRecords(doc);
     const { put, del } = diffRecords(this.last, next);
     if (!put.length && !del.length) return 0;
@@ -110,7 +111,7 @@ export class Vault {
     const ops: OutboxOp[] = [
       ...put.map((id) => ({ opId: crypto.randomUUID(), entityId: id, entityType: id.split("/")[0]!, baseVersion: this.versions.get(id) ?? 0, op: "put" as const, deviceId: this.device.deviceId, epoch: this.device.epoch, at: now })),
       ...del.map((id) => ({ opId: crypto.randomUUID(), entityId: id, entityType: id.split("/")[0]!, baseVersion: this.versions.get(id) ?? 0, op: "delete" as const, deviceId: this.device.deviceId, epoch: this.device.epoch, at: now })),
-    ].filter((o) => queue && (o.entityType !== "doc" || !["updatedAt"].includes(o.entityId.slice(4))));
+    ].filter((o) => queue && !skip.has(o.entityId) && (o.entityType !== "doc" || !["updatedAt"].includes(o.entityId.slice(4))));
     const outbox = await Promise.all(ops.map((o) => encryptRecord(this.key, `outbox/${o.opId}`, RECORD_SCHEMA, o)));
     const db = await open();
     try {
@@ -128,6 +129,46 @@ export class Vault {
 
   /** A new workspace is the local baseline: stored, but not queued as individual changes. */
   baseline(doc: Record<string, unknown>): Promise<number> { return this.save(doc, { queue: false }); }
+
+  /** Decrypted pending operations, oldest first. */
+  async pendingOps(): Promise<OutboxOp[]> {
+    const db = await open();
+    try {
+      const rows = await req(db.transaction(OUTBOX).objectStore(OUTBOX).getAll()) as EncryptedRecord[];
+      const ops = await Promise.all(rows.map((r) => decryptRecord<OutboxOp>(this.key, r)));
+      return ops.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+    } finally { db.close(); }
+  }
+
+  /** Remove acknowledged operations (or all of them when the server copy replaces this device's). */
+  async removeOps(opIds: readonly string[] | "all"): Promise<void> {
+    const db = await open();
+    try {
+      const t = db.transaction(OUTBOX, "readwrite");
+      if (opIds === "all") t.objectStore(OUTBOX).clear(); else for (const id of opIds) t.objectStore(OUTBOX).delete(`outbox/${id}`);
+      await done(t);
+    } finally { db.close(); }
+  }
+
+  /** Queue every current record (first link of a device that merges into the server). */
+  async queueAll(doc: Record<string, unknown>): Promise<number> {
+    this.last = new Map();
+    return this.save(doc);
+  }
+
+  /** Server link settings (CSRF token, cursor, versions), encrypted with the vault key. */
+  async saveLink(link: unknown): Promise<void> {
+    const rec = await encryptRecord(this.key, "meta/link", RECORD_SCHEMA, link);
+    const db = await open();
+    try { const t = db.transaction(META, "readwrite"); t.objectStore(META).put(rec, "link"); await done(t); } finally { db.close(); }
+  }
+  async loadLink<T>(): Promise<T | null> {
+    const db = await open();
+    try {
+      const rec = await req(db.transaction(META).objectStore(META).get("link")) as EncryptedRecord | undefined;
+      return rec ? await decryptRecord<T>(this.key, rec) : null;
+    } finally { db.close(); }
+  }
 
   async outboxCount(): Promise<number> {
     const db = await open();
