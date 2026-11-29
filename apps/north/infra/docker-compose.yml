@@ -1,0 +1,51 @@
+# NORTH on the owner's always-on host. Nothing listens publicly: the API binds to loopback and
+# Tailscale Serve (never Funnel) publishes it as https://<host>.<tailnet>.ts.net.
+# Secrets are files outside the repo: ./secrets/*.txt (chmod 600), never committed.
+name: north-${NORTH_ENV:-prod}
+services:
+  api:
+    image: north-api:${NORTH_IMAGE_TAG:?set NORTH_IMAGE_TAG to the staging-tested digest tag}
+    restart: unless-stopped
+    ports: ["127.0.0.1:${NORTH_PORT:-8787}:8787"]
+    environment:
+      NORTH_ENV: ${NORTH_ENV:-prod}
+      NORTH_DB_NAME: north_${NORTH_ENV:-prod}
+      NORTH_ORIGIN: ${NORTH_ORIGIN:?https URL from tailscale serve}
+      NORTH_MONGODB_URI_FILE: /run/secrets/mongodb_uri
+      NORTH_OWNER_TOKEN_SHA256_FILE: /run/secrets/owner_token_sha256
+      NORTH_OLLAMA_URL: http://ollama:11434
+      NORTH_OLLAMA_MODEL: ${NORTH_OLLAMA_MODEL:-qwen3:4b}
+      NORTH_OLLAMA_DIGEST: ${NORTH_OLLAMA_DIGEST:?pin the model digest from `ollama show --modelfile`}
+    secrets: [mongodb_uri, owner_token_sha256]
+    depends_on: [mongo]
+    networks: [app, ai]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  mongo:
+    image: mongo:8.0
+    restart: unless-stopped
+    command: ["--replSet", "rs0", "--bind_ip_all", "--auth", "--keyFile", "/run/secrets/mongo_keyfile"]
+    volumes: [mongo-data:/data/db, ./mongo/init-users.js:/docker-entrypoint-initdb.d/init-users.js:ro]
+    environment:
+      MONGO_INITDB_ROOT_USERNAME_FILE: /run/secrets/mongo_root_user
+      MONGO_INITDB_ROOT_PASSWORD_FILE: /run/secrets/mongo_root_password
+    secrets: [mongo_keyfile, mongo_root_user, mongo_root_password, north_app_password]
+    networks: [app]
+  ollama:
+    image: ollama/ollama:latest # pin by digest on the host before production
+    restart: unless-stopped
+    volumes: [ollama-models:/root/.ollama]
+    networks: [ai]               # no ports published; reachable only from the api container
+networks:
+  app: { internal: true }
+  ai: { internal: true }
+volumes: { mongo-data: {}, ollama-models: {} }
+secrets:
+  mongodb_uri: { file: ./secrets/mongodb_uri.txt }
+  owner_token_sha256: { file: ./secrets/owner_token_sha256.txt }
+  mongo_keyfile: { file: ./secrets/mongo_keyfile }
+  mongo_root_user: { file: ./secrets/mongo_root_user.txt }
+  mongo_root_password: { file: ./secrets/mongo_root_password.txt }
+  north_app_password: { file: ./secrets/north_app_password.txt }

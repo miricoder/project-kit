@@ -1,0 +1,22 @@
+# PROPOSED workflow for .github/workflows/north.yml — NOT installed. It changes shared CI, which
+# BUILD_INSTRUCTIONS.md says needs the owner's explicit approval. Scoped to apps/north only;
+# never deploys and never touches GitHub Pages. Actions must be pinned by SHA before enabling.
+name: north
+on:
+  push: { paths: ["apps/north/**"], branches-ignore: [main] }
+  pull_request: { paths: ["apps/north/**"] }
+permissions: { contents: read }
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    defaults: { run: { working-directory: apps/north } }
+    steps:
+      - uses: actions/checkout@v4            # pin to SHA
+      - uses: actions/setup-node@v4          # pin to SHA
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm test                        # unit, golden, API (real Mongo), security, AI policy, e2e, release gate
+      - run: npm audit --audit-level=high
+      - name: secrets scan
+        uses: gitleaks/gitleaks-action@v2    # pin to SHA

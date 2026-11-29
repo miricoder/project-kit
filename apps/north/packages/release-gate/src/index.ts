@@ -60,3 +60,6 @@ export async function guardedDeploy(ev: Evidence, requestedDigest: string, deplo
   if (decision.reasons.length) throw new Error("release refused:\n- " + decision.reasons.join("\n- "));
   await deployer.deploy(requestedDigest);
 }
+
+export * from "./supply.ts";
+export * from "./rollout.ts";
