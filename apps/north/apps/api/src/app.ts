@@ -89,7 +89,10 @@ async function serveStatic(dir: string, url: string, reply: FastifyReply) {
     .header("cache-control", immutable ? "public, max-age=31536000, immutable" : "no-cache").send(body);
 }
 
-class HttpError extends Error { constructor(public status: number, public code: string) { super(code); } }
+class HttpError extends Error {
+  readonly status: number; readonly code: string;
+  constructor(status: number, code: string) { super(code); this.status = status; this.code = code; }
+}
 
 export async function buildApp(cfg: ApiConfig): Promise<AppHandle> {
   assertDatabaseForEnv(cfg.env, cfg.dbName);

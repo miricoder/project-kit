@@ -57,7 +57,8 @@ export function fromRecords(records: Map<string, string>, arrays: readonly strin
 export class Vault {
   private last = new Map<string, string>();
   private versions = new Map<string, number>();
-  private constructor(private key: CryptoKey, private device: DeviceMeta) {}
+  private key: CryptoKey; private device: DeviceMeta;
+  private constructor(key: CryptoKey, device: DeviceMeta) { this.key = key; this.device = device; }
 
   static async create(passphrase: string): Promise<Vault> {
     const { key, meta } = await createKey(passphrase);

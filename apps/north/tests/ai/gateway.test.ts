@@ -64,6 +64,7 @@ describe("AI gateway", () => {
   });
 
   it("Scenario: Use the same AI interface for any provider", async () => {
+    expect(() => new OllamaProvider({ baseUrl: "http://host.docker.internal:11434", model: "q", digest: "d" })).not.toThrow();
     const answer = { kind: "proposal", intent: "categorize", changes: [{ transactionId: "t-1", field: "category", from: "uncategorized", to: "groceries" }], explanation: "Market purchase.", citations: ["t-1"] };
     const mock = new MockProvider(() => JSON.stringify(answer));
     const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ model: "qwen3:4b", message: { role: "assistant", content: JSON.stringify(answer) } }), { status: 200 }));

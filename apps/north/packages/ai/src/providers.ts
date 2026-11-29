@@ -8,7 +8,8 @@ export interface ModelProvider {
 /** Deterministic scripted provider for tests and CI. Never calls the network. */
 export class MockProvider implements ModelProvider {
   readonly id = "mock"; readonly digest = "mock";
-  constructor(private fn: (messages: ChatMessage[], signal: AbortSignal) => string | Promise<string>) {}
+  private fn: (messages: ChatMessage[], signal: AbortSignal) => string | Promise<string>;
+  constructor(fn: (messages: ChatMessage[], signal: AbortSignal) => string | Promise<string>) { this.fn = fn; }
   async generate(req: { messages: ChatMessage[]; signal: AbortSignal }): Promise<string> { return this.fn(req.messages, req.signal); }
 }
 
@@ -18,7 +19,8 @@ export class UnavailableProvider implements ModelProvider {
   async generate(): Promise<string> { throw Object.assign(new Error("no local model configured"), { code: "MODEL_UNAVAILABLE" }); }
 }
 
-const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost", "[::1]", "::1", "ollama"]);
+/** Loopback, the compose service name, or the Docker Desktop host alias (Ollama running natively on the same Mac). */
+const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost", "[::1]", "::1", "ollama", "host.docker.internal"]);
 
 /** Local Ollama (Qwen3 4B/8B by default). Refuses any non-local base URL: no silent remote inference. */
 export class OllamaProvider implements ModelProvider {

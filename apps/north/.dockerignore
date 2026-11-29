@@ -1,0 +1,13 @@
+# Keep host builds, secrets and test material out of the image (host node_modules may be macOS binaries).
+**/node_modules
+**/dist
+.git
+tests
+coverage
+test-results
+playwright-report
+qa
+infra/secrets
+**/.env
+**/.env.*
+apps/mobile

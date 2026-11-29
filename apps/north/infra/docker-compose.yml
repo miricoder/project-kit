@@ -13,12 +13,13 @@ services:
       NORTH_ORIGIN: ${NORTH_ORIGIN:?https URL from tailscale serve}
       NORTH_MONGODB_URI_FILE: /run/secrets/mongodb_uri
       NORTH_OWNER_TOKEN_SHA256_FILE: /run/secrets/owner_token_sha256
-      NORTH_OLLAMA_URL: http://ollama:11434
-      NORTH_OLLAMA_MODEL: ${NORTH_OLLAMA_MODEL:-qwen3:4b}
+      # Ollama runs natively on the Mac (Apple GPU); Docker Desktop reaches it as host.docker.internal.
+      NORTH_OLLAMA_URL: ${NORTH_OLLAMA_URL:-http://host.docker.internal:11434}
+      NORTH_OLLAMA_MODEL: ${NORTH_OLLAMA_MODEL:-qwen3:8b}
       NORTH_OLLAMA_DIGEST: ${NORTH_OLLAMA_DIGEST:?pin the model digest from `ollama show --modelfile`}
     secrets: [mongodb_uri, owner_token_sha256]
-    depends_on: [mongo]
-    networks: [app, ai]
+    depends_on: { mongo: { condition: service_healthy } }
+    networks: [app, egress]         # "egress" only to reach Ollama on the Mac; the API makes no other outbound calls
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]
@@ -26,22 +27,19 @@ services:
   mongo:
     image: mongo:8.0
     restart: unless-stopped
-    command: ["--replSet", "rs0", "--bind_ip_all", "--auth", "--keyFile", "/run/secrets/mongo_keyfile"]
-    volumes: [mongo-data:/data/db, ./mongo/init-users.js:/docker-entrypoint-initdb.d/init-users.js:ro]
+    entrypoint: ["/bin/bash", "/north/start.sh"]
+    healthcheck: { test: ["CMD", "/bin/bash", "/north/healthcheck.sh"], interval: 5s, timeout: 10s, retries: 30, start_period: 20s }
+    volumes: [mongo-data:/data/db, ./mongo/init-users.js:/docker-entrypoint-initdb.d/init-users.js:ro, ./mongo/start.sh:/north/start.sh:ro, ./mongo/healthcheck.sh:/north/healthcheck.sh:ro]
     environment:
+      NORTH_ENV: ${NORTH_ENV:-prod}
       MONGO_INITDB_ROOT_USERNAME_FILE: /run/secrets/mongo_root_user
       MONGO_INITDB_ROOT_PASSWORD_FILE: /run/secrets/mongo_root_password
     secrets: [mongo_keyfile, mongo_root_user, mongo_root_password, north_app_password]
     networks: [app]
-  ollama:
-    image: ollama/ollama:latest # pin by digest on the host before production
-    restart: unless-stopped
-    volumes: [ollama-models:/root/.ollama]
-    networks: [ai]               # no ports published; reachable only from the api container
 networks:
   app: { internal: true }
-  ai: { internal: true }
-volumes: { mongo-data: {}, ollama-models: {} }
+  egress: {}
+volumes: { mongo-data: {} }
 secrets:
   mongodb_uri: { file: ./secrets/mongodb_uri.txt }
   owner_token_sha256: { file: ./secrets/owner_token_sha256.txt }
