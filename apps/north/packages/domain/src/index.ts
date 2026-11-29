@@ -10,4 +10,5 @@ export * from "./modules.ts";
 export * from "./imports.ts";
 export * from "./rates.ts";
 export * from "./legacy.ts";
-export const ENGINE_VERSION = "0.6.0";
+export * from "./template.ts";
+export const ENGINE_VERSION = "0.7.0";

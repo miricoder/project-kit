@@ -6,6 +6,7 @@ import { usd } from "../fmt.ts";
 import { prettyDate } from "../time.ts";
 import { Modal } from "../components/ui.tsx";
 import { ImportCenter } from "../components/ImportCenter.tsx";
+import { AccountsEditor, CommitmentsEditor, PresenceEditor, TripsEditor } from "../components/editors.tsx";
 import { AiAnswer } from "../components/AiAnswer.tsx";
 import { Gateway, UnavailableProvider, type AskResult } from "@north/ai";
 import { createArchive, readArchive, restoreWorkspace } from "@north/storage";
@@ -54,41 +55,14 @@ export function Workspace({ ws, focusId, onQuickAdd }: { ws: WS; focusId: string
           </ul>
         </section>
 
-        <section className="card" aria-labelledby="com-h">
-          <h2 id="com-h">Recurring commitments &amp; income</h2>
-          <ul className="list">
-            {ws.rules.map((r) => (
-              <li key={r.id} id={`rec-${r.id}`} className={focusId === r.id ? "highlight" : undefined}>
-                <span className="grow"><strong>{r.name ?? r.id}</strong><br />
-                  <span className="small muted">{r.schedule.type === "monthly" ? `monthly, day ${r.schedule.day}` : r.schedule.type === "every-n-days" ? `every ${r.schedule.interval} days` : r.schedule.type === "once" ? `once, ${prettyDate(r.schedule.date, true)}` : "daily"} · <span className={`badge ${r.certainty === "committed" ? "committed" : "estimate"}`}>{r.certainty}</span></span></span>
-                <span className={`num ${r.kind === "income" ? "pos" : ""}`}>{r.kind === "income" ? "+" : ""}{usd(r.amountMinor)}</span>
-                <button type="button" className="btn" aria-pressed={r.status === "paused"} onClick={() => dispatch({ type: "toggle-rule", id: r.id })}>{r.status === "paused" ? "Resume" : "Pause"}<span className="sr-only"> {r.name}</span></button>
-              </li>))}
-            {!ws.rules.length && <li className="muted">No commitments yet.</li>}
-          </ul>
-        </section>
+        <CommitmentsEditor ws={ws} focusId={focusId} />
       </div>
 
-      <section className="card" aria-labelledby="trip-h">
-        <h2 id="trip-h">Trips</h2>
-        <div className="grid g3">
-          {ws.trips.map((t) => {
-            const total = tripCosts(t).reduce((s, c) => s + c.amountMinor, 0);
-            return (
-              <article key={t.id} id={`rec-${t.id}`} className={`metric${focusId === t.id ? " highlight" : ""}`}>
-                <small>{t.status}{t.optional ? " · optional" : ""}</small>
-                <strong>{t.name}</strong>
-                <span className="num">{usd(total)} · {t.party} traveler{t.party > 1 ? "s" : ""}</span>
-                {t.stays.map((s) => (
-                  <label key={s.id} className="field">Check-out in {s.city} ({prettyDate(s.checkIn)} in)
-                    <input type="date" value={s.checkOut} min={s.checkIn} onChange={(e) => e.target.value && dispatch({ type: "set-stay-checkout", tripId: t.id, stayId: s.id, checkOut: e.target.value })} />
-                  </label>))}
-                <label className="check"><input type="checkbox" checked={t.optional} onChange={() => dispatch({ type: "toggle-trip-optional", id: t.id })} /> Optional (excluded by “Skip optional trips”)</label>
-              </article>);
-          })}
-          {!ws.trips.length && <p className="muted">No trips yet.</p>}
-        </div>
-      </section>
+      <TripsEditor ws={ws} focusId={focusId} />
+      <div className="grid g2">
+        <AccountsEditor key={ws.accounts.map((a) => a.id).join() + ws.transactions.filter((t) => t.type === "opening-balance").map((t) => t.id + t.postings[0]?.amountMinor).join()} ws={ws} />
+        <PresenceEditor ws={ws} />
+      </div>
 
       <section aria-labelledby="mod-h" className="grid">
         <h2 id="mod-h" style={{ fontSize: 17 }}>Custom modules</h2>

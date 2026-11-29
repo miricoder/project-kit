@@ -88,3 +88,10 @@
 - **Scenarios:** Handle expired iOS personal provisioning
 - **Touches:** apps/mobile, docs/runbooks/ios.md, scripts/install-ios.sh
 - **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes
+
+## Slice 13: Import existing data and enter real data
+- **Delivers:** a NORTH CSV template (and ChatGPT prompt) covering accounts, transactions, recurring rules, trips and Schengen history; Account and Category columns in bank CSVs; card payments matched across imports; editors for opening balances, recurring commitments, trips and past Schengen stays
+- **Proposal phase:** 2 Travel & migration (added by owner request 2026-11-29)
+- **Scenarios:** Import a NORTH template with every record type; Import one file that covers several accounts and categories; Pair a card payment across separate imports; Set opening balances for a new workspace; Create, edit and delete a recurring commitment; Plan a trip with a flight and a stay
+- **Touches:** packages/domain (imports, template), apps/web (Workspace editors, import center), docs/import-template.md
+- **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes

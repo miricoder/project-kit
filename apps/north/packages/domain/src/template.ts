@@ -1,0 +1,184 @@
+/**
+ * The NORTH import template: one CSV that can carry a whole plan — accounts with opening
+ * balances, transactions, recurring rules, trips (flights and stays) and past Schengen stays.
+ * Designed so an assistant such as ChatGPT can produce it; every row is validated, bad rows are
+ * quarantined with a reason, and ids are deterministic so re-importing adds nothing.
+ */
+import { parseAmount } from "./money.ts";
+import { parts } from "./plaindate.ts";
+import { cleanPayee, commitImport, fnv64, previewImport, type Candidate, type ImportPreview } from "./imports.ts";
+import type { Account, AccountKind, Transaction } from "./ledger.ts";
+import type { Rule, Schedule } from "./recurrence.ts";
+import type { Presence, Zone } from "./schengen.ts";
+import type { Trip } from "./travel.ts";
+
+export const NORTH_TEMPLATE_COLUMNS = ["type", "date", "end_date", "description", "amount", "account", "account_kind", "category", "frequency", "trip", "zone", "optional", "reserve"] as const;
+export const NORTH_TEMPLATE_HEADER = NORTH_TEMPLATE_COLUMNS.join(",");
+const TYPES = ["account", "transaction", "recurring", "flight", "stay", "schengen"] as const;
+const KINDS: AccountKind[] = ["checking", "cash", "card", "savings"];
+
+export interface TemplateState { accounts: Account[]; transactions: Transaction[]; rules: Rule[]; trips: Trip[]; presence: Presence[] }
+export interface TemplateResult {
+  accounts: Account[]; openings: Transaction[]; transactions: ImportPreview; rules: Rule[]; trips: Trip[]; presence: Presence[];
+  quarantined: Array<{ row: number; reason: string }>;
+  counts: { accounts: number; transactions: number; rules: number; trips: number; flights: number; stays: number; presence: number; duplicates: number };
+}
+
+export function isNorthTemplate(rows: string[][]): boolean {
+  const h = (rows[0] ?? []).map((x) => x.trim().toLowerCase());
+  return h.includes("type") && h.includes("description") && h.includes("amount") && rows.slice(1).some((r) => TYPES.includes((r[h.indexOf("type")] ?? "").trim().toLowerCase() as never));
+}
+
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "x";
+function isoDate(v: string, what: string): string {
+  const t = v.trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) throw new Error(`${what} must be YYYY-MM-DD (got "${t.slice(0, 20)}")`);
+  parts(t);
+  return t;
+}
+function money(v: string, what: string): number {
+  try { return parseAmount(v.replace(/[$€£\s]/g, ""), "USD").minor; } catch { throw new Error(`${what} is not an amount (got "${v.slice(0, 20)}")`); }
+}
+function text(v: string, what: string): string {
+  const c = cleanPayee(v);
+  if (c.error) throw new Error(`${what}: ${c.error}`);
+  if (!c.payee) throw new Error(`${what} is required`);
+  return c.payee;
+}
+function schedule(freq: string, first: string): Schedule {
+  const f = freq.trim().toLowerCase().replace(/_/g, " ");
+  if (f === "monthly") return { type: "monthly", day: Number(first.slice(8, 10)) };
+  if (f === "weekly") return { type: "every-n-days", anchor: first, interval: 7 };
+  if (f === "biweekly" || f === "every 2 weeks") return { type: "every-n-days", anchor: first, interval: 14 };
+  if (f === "once" || f === "") return { type: "once", date: first };
+  const n = /^every (\d{1,3}) days$/.exec(f);
+  if (n && Number(n[1]) >= 1) return { type: "every-n-days", anchor: first, interval: Number(n[1]) };
+  throw new Error(`frequency "${freq.slice(0, 30)}" is not one of monthly, weekly, biweekly, once, every N days`);
+}
+const zoneOf = (v: string): Zone => { const z = v.trim().toLowerCase(); return z === "schengen" ? "schengen" : z === "non-schengen" || z === "non schengen" ? "non-schengen" : "unknown"; };
+const yes = (v: string) => /^(yes|y|true|1)$/i.test(v.trim());
+
+export function parseNorthTemplate(rows: string[][], importId: string, state: TemplateState): TemplateResult {
+  const header = (rows[0] ?? []).map((x) => x.trim().toLowerCase());
+  const get = (r: string[], c: (typeof NORTH_TEMPLATE_COLUMNS)[number]) => { const i = header.indexOf(c); return i >= 0 ? (r[i] ?? "").trim() : ""; };
+  const out: TemplateResult = { accounts: [], openings: [], transactions: { ready: [], duplicates: [], quarantined: [], pairs: [], matches: [] }, rules: [], trips: [], presence: [], quarantined: [],
+    counts: { accounts: 0, transactions: 0, rules: 0, trips: 0, flights: 0, stays: 0, presence: 0, duplicates: 0 } };
+  const accounts = [...state.accounts];
+  const accountByName = (name: string) => accounts.find((a) => a.name.toLowerCase() === name.toLowerCase() || a.id === name);
+  const trips = new Map<string, Trip>();
+  const existingIds = new Set([...state.rules.map((r) => r.id), ...state.trips.flatMap((t) => [t.id, ...t.legs.map((l) => l.id), ...t.stays.map((s) => s.id)]), ...state.presence.map((p) => p.id ?? ""), ...state.transactions.map((t) => t.id)]);
+  const dup = () => { out.counts.duplicates++; };
+  const ordered = rows.slice(1).map((r, i) => ({ r, row: i + 2, type: get(r, "type").toLowerCase() }))
+    .sort((a, b) => (a.type === "account" ? -1 : 0) - (b.type === "account" ? -1 : 0)); // accounts first, so later rows can name them
+  const candidates: Candidate[] = [];
+
+  for (const { r, row, type } of ordered) {
+    try {
+      if (!TYPES.includes(type as never)) throw new Error(`type "${type.slice(0, 20)}" is not one of ${TYPES.join(", ")}`);
+      const acct = (required: boolean) => {
+        const name = get(r, "account");
+        if (!name && !required) return accounts.find((a) => a.kind === "checking")?.id ?? "chk";
+        const a = accountByName(name);
+        if (!a) throw new Error(`unknown account "${name.slice(0, 60)}" — add an account row for it first`);
+        return a.id;
+      };
+      if (type === "account") {
+        const name = text(get(r, "description") || get(r, "account"), "account name");
+        const kind = get(r, "account_kind").toLowerCase() as AccountKind;
+        if (!KINDS.includes(kind)) throw new Error(`account_kind must be one of ${KINDS.join(", ")}`);
+        const date = isoDate(get(r, "date"), "date");
+        const balance = money(get(r, "amount") || "0", "amount");
+        const reserve = get(r, "reserve") ? Math.abs(money(get(r, "reserve"), "reserve")) : undefined;
+        let a = accountByName(name);
+        if (a) dup();
+        else {
+          a = { id: `acct-${slug(name)}`, kind, currency: "USD", name, ...(reserve !== undefined ? { reserveMinor: reserve } : {}) };
+          accounts.push(a); out.accounts.push(a); out.counts.accounts++;
+        }
+        const id = `ob-${a.id}`;
+        const amountMinor = kind === "card" ? -Math.abs(balance) : balance;    // card balances are always money owed
+        if (existingIds.has(id)) continue;
+        out.openings.push({ id, type: "opening-balance", date, payee: "Opening balance", postings: [{ accountId: a.id, amountMinor }], status: "actual" });
+        existingIds.add(id);
+      } else if (type === "transaction") {
+        const amount = money(get(r, "amount"), "amount");
+        if (amount === 0) throw new Error("amount is zero");
+        const p = cleanPayee(get(r, "description"));
+        if (p.error) throw new Error(p.error);
+        candidates.push({ date: isoDate(get(r, "date"), "date"), payee: p.payee || "Transaction", amountMinor: amount, accountId: acct(false), currency: "USD",
+          type: amount < 0 ? "expense" : "income", flags: p.flags, fingerprint: "", ...(get(r, "category") ? { category: get(r, "category").toLowerCase().slice(0, 40) } : {}),
+          source: { importId, row, file: "north-template.csv" } });
+      } else if (type === "recurring") {
+        const name = text(get(r, "description"), "description");
+        const amount = money(get(r, "amount"), "amount");
+        const first = isoDate(get(r, "date"), "date");
+        const end = get(r, "end_date") ? isoDate(get(r, "end_date"), "end_date") : undefined;
+        const sched = schedule(get(r, "frequency"), first);
+        const accountId = acct(false);
+        const id = `tpl:rule:${fnv64(`${name}|${amount}|${JSON.stringify(sched)}|${accountId}`)}`;
+        if (existingIds.has(id)) { dup(); continue; }
+        existingIds.add(id);
+        out.rules.push({ id, name, kind: amount < 0 ? "expense" : "income", amountMinor: Math.abs(amount), currency: "USD", accountId, schedule: sched,
+          certainty: "committed", category: get(r, "category").toLowerCase() || (amount < 0 ? "general" : "income"),
+          ...(sched.type !== "once" ? { effectiveFrom: first } : {}), ...(end ? { effectiveTo: end } : {}) });
+        out.counts.rules++;
+      } else if (type === "flight" || type === "stay") {
+        const tripName = text(get(r, "trip") || "Trip", "trip");
+        const tripId = `tpl:trip:${slug(tripName)}`;
+        let trip = trips.get(tripId) ?? state.trips.find((t) => t.id === tripId);
+        if (!trip) { trip = { id: tripId, name: tripName, status: "planned", optional: yes(get(r, "optional")), party: 1, currency: "USD", legs: [], stays: [] }; }
+        trip = { ...trip, legs: [...trip.legs], stays: [...trip.stays] };
+        const zone = zoneOf(get(r, "zone"));
+        const date = isoDate(get(r, "date"), "date");
+        const cost = Math.abs(money(get(r, "amount") || "0", "amount"));
+        if (type === "flight") {
+          const label = text(get(r, "description") || "Flight", "description");
+          const id = `${tripId}:leg:${fnv64(`${date}|${label}|${cost}`)}`;
+          if (existingIds.has(id)) { dup(); continue; }
+          existingIds.add(id);
+          trip.legs.push({ id, date, fromZone: "unknown", toZone: zone, fareMinor: cost, pricing: "quote", label });
+          out.counts.flights++;
+        } else {
+          const city = text(get(r, "description") || "Stay", "city");
+          const out_ = isoDate(get(r, "end_date"), "end_date (check-out)");
+          if (out_ < date) throw new Error("check-out is before check-in");
+          const id = `${tripId}:stay:${fnv64(`${date}|${out_}|${city}`)}`;
+          if (existingIds.has(id)) { dup(); continue; }
+          existingIds.add(id);
+          trip.stays.push({ id, city, zone, checkIn: date, checkOut: out_, nightlyMinor: cost });
+          out.counts.stays++;
+        }
+        trips.set(tripId, trip);
+      } else if (type === "schengen") {
+        const from = isoDate(get(r, "date"), "date"), to = isoDate(get(r, "end_date") || get(r, "date"), "end_date");
+        if (to < from) throw new Error("end_date is before date");
+        const zone = get(r, "zone") ? zoneOf(get(r, "zone")) : "schengen";
+        const id = `tpl:hist:${from}:${to}:${zone}`;
+        if (existingIds.has(id)) { dup(); continue; }
+        existingIds.add(id);
+        out.presence.push({ id, from, to, zone, status: "actual", source: "import" });
+        out.counts.presence++;
+      }
+    } catch (e) { out.quarantined.push({ row, reason: (e as Error).message }); }
+  }
+  out.trips = [...trips.values()];
+  out.counts.trips = out.trips.filter((t) => !state.trips.some((x) => x.id === t.id)).length;
+  out.transactions = previewImport(candidates, [...state.transactions, ...out.openings], accounts);
+  out.counts.transactions = out.transactions.ready.length + out.transactions.pairs.length + out.transactions.matches.length;
+  out.counts.duplicates += out.transactions.duplicates.length;
+  out.quarantined.push(...out.transactions.quarantined);
+  out.quarantined.sort((a, b) => a.row - b.row);
+  return out;
+}
+
+/** Apply an approved template preview. Pure: returns new collections, idempotent by id. */
+export function applyTemplate<T extends TemplateState>(state: T, r: TemplateResult): T {
+  const trips = [...state.trips];
+  for (const t of r.trips) { const i = trips.findIndex((x) => x.id === t.id); if (i >= 0) trips[i] = t; else trips.push(t); }
+  return {
+    ...state,
+    accounts: [...state.accounts, ...r.accounts],
+    transactions: commitImport([...state.transactions, ...r.openings], r.transactions),
+    rules: [...state.rules, ...r.rules], trips, presence: [...state.presence, ...r.presence],
+  };
+}

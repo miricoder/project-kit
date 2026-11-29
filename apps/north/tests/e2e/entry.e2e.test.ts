@@ -1,0 +1,102 @@
+import { afterAll, describe, expect, it } from "vitest";
+import type { Page } from "playwright";
+import { baseURL, closeBrowser, launch, PASSPHRASE } from "./helpers.ts";
+
+afterAll(closeBrowser);
+
+async function emptyWorkspace(): Promise<{ page: Page; close: () => Promise<void> }> {
+  const ctx = await (await launch()).newContext({ viewport: { width: 1280, height: 900 } }); ctx.setDefaultTimeout(20_000);
+  const page = await ctx.newPage();
+  await page.goto(baseURL() + "/");
+  await page.getByLabel("Local passphrase", { exact: true }).fill(PASSPHRASE);
+  await page.getByLabel("Repeat passphrase").fill(PASSPHRASE);
+  await page.getByRole("button", { name: /start an empty workspace/i }).click();
+  await page.getByTestId("view-today").waitFor();
+  return { page, close: () => ctx.close() };
+}
+const nav = (page: Page, to: string) => page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: to }).click();
+const firstOfNextMonth = () => { const d = new Date(); const n = new Date(d.getFullYear(), d.getMonth() + 1, 1); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-01`; };
+const inDays = (k: number) => { const d = new Date(); d.setDate(d.getDate() + k); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+
+describe("entering real data", () => {
+  it("Scenario: Set opening balances for a new workspace", async () => {
+    const { page, close } = await emptyWorkspace();
+    await nav(page, "Workspace");
+    const card = page.getByRole("region", { name: /accounts & balances/i });
+    await card.getByLabel("Opening balance for Checking").fill("5000");
+    await card.getByLabel("Opening balance for Cash").fill("1000");
+    await card.getByLabel("Amount owed on Credit card").fill("800");
+    await card.getByRole("button", { name: /save balances/i }).click();
+    await nav(page, "Today");
+    await expect(page.getByTestId("net-liquidity-value").innerText()).resolves.toBe("$5,200.00");
+    await expect(page.getByTestId("metric-debt").innerText()).resolves.toMatch(/\$800\.00/);
+    await nav(page, "Workspace");
+    await page.getByTestId("primary-total-workspace").getByText(/^0 transactions/).waitFor();   // opening balances are not income or expense
+    await close();
+  });
+
+  it("Scenario: Create, edit and delete a recurring commitment", async () => {
+    const { page, close } = await emptyWorkspace();
+    await nav(page, "Workspace");
+    const com = page.getByRole("region", { name: /recurring commitments/i });
+    await com.getByRole("button", { name: /add commitment/i }).click();
+    const form = page.getByRole("form", { name: /commitment/i });
+    await form.getByLabel("Name").fill("Rent");
+    await form.getByLabel("Amount (USD)").fill("1500");
+    await form.getByLabel("Frequency").selectOption("monthly");
+    await form.getByLabel("First date").fill(firstOfNextMonth());
+    await form.getByRole("button", { name: /save commitment/i }).click();
+    await com.getByRole("button", { name: /edit rent/i }).click();
+    await page.getByRole("form", { name: /commitment/i }).getByLabel("Amount (USD)").fill("1600");
+    await page.getByRole("form", { name: /commitment/i }).getByRole("button", { name: /save commitment/i }).click();
+    await expect(com.getByText(/^Rent$/).count()).resolves.toBe(1);
+    await nav(page, "Forecast");
+    const rows = page.locator(".period-table tbody tr:not(.partial)");
+    await expect(rows.first().innerText()).resolves.toMatch(/\$1,600/);
+    await expect(page.locator(".period-table tbody").innerText()).resolves.not.toMatch(/\$1,500/);
+    await nav(page, "Workspace");
+    await com.getByRole("button", { name: /delete rent/i }).click();
+    await page.getByRole("dialog", { name: /delete this commitment/i }).getByRole("button", { name: /^delete$/i }).click();
+    await nav(page, "Forecast");
+    await expect(page.locator(".period-table tbody").innerText()).resolves.not.toMatch(/\$1,600/);
+    await close();
+  });
+
+  it("Scenario: Plan a trip with a flight and a stay", async () => {
+    const { page, close } = await emptyWorkspace();
+    await nav(page, "Forecast");
+    await expect(page.getByTestId("sch-low").innerText()).resolves.toMatch(/90 days/);
+    await nav(page, "Workspace");
+    const trips = page.getByRole("region", { name: /^trips$/i });
+    await trips.getByRole("button", { name: /add trip/i }).click();
+    const form = page.getByRole("form", { name: /new trip/i });
+    await form.getByLabel("Trip name").fill("Spring loop");
+    await form.getByLabel("Flight date").fill(inDays(20));
+    await form.getByLabel("Flight cost (USD)").fill("300");
+    await form.getByLabel("Stay city").fill("Synthport");
+    await form.getByLabel("Stay zone").selectOption("schengen");
+    await form.getByLabel("Check-in").fill(inDays(20));
+    await form.getByLabel("Check-out").fill(inDays(25));
+    await form.getByLabel("Price per night (USD)").fill("80");
+    await form.getByRole("button", { name: /save trip/i }).click();
+    await trips.getByText("Spring loop", { exact: true }).waitFor();
+    await expect(trips.innerText()).resolves.toMatch(/\$700\.00/);
+    await nav(page, "Forecast");
+    await expect(page.getByTestId("sch-low").innerText()).resolves.toMatch(/84 days/);
+    const oneTime = await page.locator(".period-table tbody tr").evaluateAll((trs) => trs.reduce((s, tr) => s + Number((tr.children[3]?.textContent ?? "0").replace(/[$,]/g, "")), 0));
+    expect(oneTime).toBe(700);
+    await close();
+  });
+
+  it("imports a NORTH template file through the import center", async () => {
+    const { page, close } = await emptyWorkspace();
+    const { TEMPLATE_EXAMPLE } = await import("../../apps/web/src/template-text.ts");
+    await nav(page, "Workspace");
+    await page.getByLabel("Choose a file to import").setInputFiles({ name: "north.csv", mimeType: "text/csv", buffer: Buffer.from(TEMPLATE_EXAMPLE) });
+    await page.getByTestId("template-preview").getByText(/3<\/?strong>|3 accounts|accounts/).first().waitFor();
+    await expect(page.getByTestId("template-preview").innerText()).resolves.toMatch(/3\s*accounts.*2\s*transactions.*3\s*recurring.*1\s*trips.*0\s*quarantined/s);
+    await page.getByRole("button", { name: /approve import/i }).click();
+    await page.getByTestId("primary-total-workspace").getByText(/2 transactions · 3 commitments · 1 trips/).waitFor();
+    await close();
+  });
+});

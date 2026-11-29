@@ -1,8 +1,9 @@
 import { useState } from "react";
 import {
-  commitImport, exportTransactionsCsv, importLegacyV8, mapCsv, parseCsv, previewImport, sniffImport,
-  type CsvMapping, type ImportPreview, type LegacyPreview,
+  applyTemplate, commitImport, exportTransactionsCsv, importLegacyV8, isNorthTemplate, mapCsv, parseCsv, parseNorthTemplate, previewImport, sniffImport,
+  type CsvMapping, type ImportPreview, type LegacyPreview, type TemplateResult,
 } from "@north/domain";
+import { CHATGPT_PROMPT, TEMPLATE_EXAMPLE } from "../template-text.ts";
 import type { Workspace } from "@north/test-fixtures";
 import { useStore } from "../store.tsx";
 import { usd } from "../fmt.ts";
@@ -12,7 +13,8 @@ type Stage =
   | { kind: "idle" }
   | { kind: "map"; name: string; rows: string[][] }
   | { kind: "csv"; name: string; preview: ImportPreview }
-  | { kind: "legacy"; name: string; preview: LegacyPreview };
+  | { kind: "legacy"; name: string; preview: LegacyPreview }
+  | { kind: "template"; name: string; result: TemplateResult };
 
 /** Import center: every file is previewed; nothing changes until the owner approves. */
 export function ImportCenter({ ws }: { ws: Workspace }) {
@@ -38,6 +40,10 @@ export function ImportCenter({ ws }: { ws: Workspace }) {
     try {
       const rows = parseCsv(sniff.text);
       if (rows.length < 2) throw new Error("No data rows found");
+      if (isNorthTemplate(rows)) {
+        setStage({ kind: "template", name: file.name, result: parseNorthTemplate(rows, crypto.randomUUID(), ws) });
+        return;
+      }
       const h = rows[0]!.map((x) => x.toLowerCase());
       const guess = (...k: string[]) => rows[0]![h.findIndex((x) => k.some((y) => x.includes(y)))] ?? rows[0]![0]!;
       setMap((m) => ({ ...m, date: guess("date", "posted"), payee: guess("description", "payee", "merchant", "name"), amount: guess("amount", "value") }));
@@ -48,7 +54,7 @@ export function ImportCenter({ ws }: { ws: Workspace }) {
   const runPreview = () => {
     if (stage.kind !== "map") return;
     try {
-      const mapping = { name: "custom", ...map } as CsvMapping;
+      const mapping = { name: "custom", ...map, accounts: ws.accounts } as CsvMapping;
       const cands = mapCsv(stage.rows, mapping, crypto.randomUUID(), stage.name);
       setStage({ kind: "csv", name: stage.name, preview: previewImport(cands, ws.transactions, ws.accounts) });
     } catch (e) { setError(e instanceof Error ? e.message : "Mapping failed"); }
@@ -69,16 +75,20 @@ export function ImportCenter({ ws }: { ws: Workspace }) {
           {(["date", "payee", "amount"] as const).map((k) => (
             <label key={k} className="field">{k[0]!.toUpperCase() + k.slice(1)} column
               <select value={map[k] ?? ""} onChange={(e) => setMap({ ...map, [k]: e.target.value })}>{stage.rows[0]!.map((c) => <option key={c}>{c}</option>)}</select></label>))}
+          <label className="field">Account column (optional)
+            <select value={map.accountColumn ?? ""} onChange={(e) => setMap({ ...map, accountColumn: e.target.value || undefined })}><option value="">— one account for the whole file —</option>{stage.rows[0]!.map((c) => <option key={c}>{c}</option>)}</select></label>
+          <label className="field">Category column (optional)
+            <select value={map.categoryColumn ?? ""} onChange={(e) => setMap({ ...map, categoryColumn: e.target.value || undefined })}><option value="">— none —</option>{stage.rows[0]!.map((c) => <option key={c}>{c}</option>)}</select></label>
           <label className="field">Date format<select value={map.dateFormat} onChange={(e) => setMap({ ...map, dateFormat: e.target.value as CsvMapping["dateFormat"] })}>
             <option>MM/DD/YYYY</option><option>DD/MM/YYYY</option><option>YYYY-MM-DD</option></select></label>
-          <label className="field">Account<select value={map.accountId} onChange={(e) => setMap({ ...map, accountId: e.target.value })}>{ws.accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
+          <label className="field">{map.accountColumn ? "Fallback account" : "Account"}<select value={map.accountId} onChange={(e) => setMap({ ...map, accountId: e.target.value })}>{ws.accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
           <label className="check"><input type="checkbox" checked={map.negativeIsExpense} onChange={(e) => setMap({ ...map, negativeIsExpense: e.target.checked })} /> Negative amounts are spending</label>
           <button className="btn primary" type="submit">Preview {stage.rows.length - 1} rows</button>
         </form>)}
 
       {stage.kind === "csv" && (
         <div className="grid" style={{ marginTop: 12, gap: 10 }}>
-          <p><strong>{stage.preview.ready.length}</strong> new · <strong>{stage.preview.pairs.length}</strong> transfers paired · <strong>{stage.preview.duplicates.length}</strong> duplicates skipped · <strong>{stage.preview.quarantined.length}</strong> quarantined</p>
+          <p><strong>{stage.preview.ready.length}</strong> new · <strong>{stage.preview.pairs.length + stage.preview.matches.length}</strong> transfers paired · <strong>{stage.preview.duplicates.length}</strong> duplicates skipped · <strong>{stage.preview.quarantined.length}</strong> quarantined</p>
           {stage.preview.quarantined.length > 0 && <details><summary>Quarantined rows</summary><ul className="small">{stage.preview.quarantined.slice(0, 50).map((q) => <li key={q.row}>Row {q.row}: {q.reason}</li>)}</ul></details>}
           <div className="tablewrap"><table><thead><tr><th scope="col">Date</th><th scope="col">Payee</th><th scope="col" className="n">Amount</th><th scope="col">Flags</th></tr></thead>
             <tbody>{stage.preview.ready.slice(0, 15).map((c) => <tr key={c.fingerprint}><td>{prettyDate(c.date, true)}</td><td>{c.payee}</td><td className="n">{usd(c.amountMinor)}</td><td className="small warn-t">{c.flags.join(", ")}</td></tr>)}</tbody></table></div>
@@ -91,6 +101,19 @@ export function ImportCenter({ ws }: { ws: Workspace }) {
             <button className="btn" type="button" onClick={() => setStage({ kind: "idle" })}>Discard</button>
           </div>
         </div>)}
+
+      {stage.kind === "template" && (() => { const c = stage.result.counts; return (
+        <div className="grid" style={{ marginTop: 12, gap: 10 }} data-testid="template-preview">
+          <p>NORTH template: <strong>{c.accounts}</strong> accounts · <strong>{c.transactions}</strong> transactions · <strong>{c.rules}</strong> recurring · <strong>{c.trips}</strong> trips ({c.flights} flights, {c.stays} stays) · <strong>{c.presence}</strong> Schengen stays · <strong>{c.duplicates}</strong> already imported · <strong>{stage.result.quarantined.length}</strong> quarantined</p>
+          {stage.result.quarantined.length > 0 && <details open><summary>Rows not imported</summary><ul className="small">{stage.result.quarantined.slice(0, 50).map((q) => <li key={q.row}>Row {q.row}: {q.reason}</li>)}</ul></details>}
+          <div className="controls">
+            <button className="btn primary" type="button" onClick={() => {
+              dispatch({ type: "patch", patch: applyTemplate(ws, stage.result) });
+              setDone(`Imported from ${stage.name}. Check Today and Forecast.`); setStage({ kind: "idle" });
+            }}>Approve import</button>
+            <button className="btn" type="button" onClick={() => setStage({ kind: "idle" })}>Discard</button>
+          </div>
+        </div>); })()}
 
       {stage.kind === "legacy" && (
         <div className="grid" style={{ marginTop: 12, gap: 10 }}>
@@ -106,6 +129,11 @@ export function ImportCenter({ ws }: { ws: Workspace }) {
         </div>)}
 
       <div className="controls" style={{ marginTop: 14 }}>
+        <button className="btn" type="button" onClick={() => {
+          const url = URL.createObjectURL(new Blob([TEMPLATE_EXAMPLE], { type: "text/csv" }));
+          const a = document.createElement("a"); a.href = url; a.download = "north-import-template.csv"; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }}>Download NORTH template</button>
+        <button className="btn" type="button" onClick={() => { navigator.clipboard?.writeText(CHATGPT_PROMPT).then(() => setDone("ChatGPT prompt copied."), () => setError("Could not copy; the prompt is in docs/import-template.md")); }}>Copy ChatGPT prompt</button>
         <button className="btn" type="button" onClick={() => {
           const url = URL.createObjectURL(new Blob([exportTransactionsCsv(ws.transactions)], { type: "text/csv" }));
           const a = document.createElement("a"); a.href = url; a.download = "north-transactions.csv"; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);

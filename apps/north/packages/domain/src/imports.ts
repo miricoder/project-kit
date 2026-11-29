@@ -54,6 +54,8 @@ export function parseCsv(text: string): string[][] {
 export interface CsvMapping {
   name: string; date: string; dateFormat: "YYYY-MM-DD" | "MM/DD/YYYY" | "DD/MM/YYYY"; payee: string;
   amount: string; accountId: string; currency: string; negativeIsExpense: boolean; category?: string;
+  /** Optional per-row account column (matched to account names or ids, case-insensitive). */
+  accountColumn?: string; categoryColumn?: string; accounts?: Array<{ id: string; name: string }>;
 }
 export interface Candidate {
   date: string; payee: string; amountMinor: number; accountId: string; currency: string; type: "expense" | "income";
@@ -87,11 +89,24 @@ function toIsoDate(s: string, fmt: CsvMapping["dateFormat"]): string {
 export function mapCsv(rows: string[][], map: CsvMapping, importId: string, file = "import.csv"): Candidate[] {
   const [header, ...body] = rows;
   if (!header) return [];
+  const optional = (name?: string) => (name ? header.findIndex((h) => h.trim().toLowerCase() === name.toLowerCase()) : -1);
   const col = (name: string) => { const i = header.findIndex((h) => h.trim().toLowerCase() === name.toLowerCase()); if (i < 0) throw new Error(`column "${name}" not found`); return i; };
-  const ci = { date: col(map.date), payee: col(map.payee), amount: col(map.amount) };
+  const ci = { date: col(map.date), payee: col(map.payee), amount: col(map.amount),
+    account: optional(map.accountColumn), category: optional(map.categoryColumn) };
+  const byName = new Map((map.accounts ?? []).flatMap((a) => [[a.name.trim().toLowerCase(), a.id], [a.id.toLowerCase(), a.id]] as Array<[string, string]>));
   return body.map((r, i) => {
     const source = { importId, row: i + 2, file };
-    const base: Candidate = { date: "", payee: "", amountMinor: 0, accountId: map.accountId, currency: map.currency, type: "expense", flags: [], fingerprint: "", source, ...(map.category ? { category: map.category } : {}) };
+    const rowCategory = ci.category >= 0 ? (r[ci.category] ?? "").trim().toLowerCase().replace(/[^a-z0-9 -]/g, "").slice(0, 40) : "";
+    const category = rowCategory || map.category;
+    let accountId = map.accountId;
+    let accountError: string | undefined;
+    if (ci.account >= 0) {
+      const raw = (r[ci.account] ?? "").trim();
+      const found = byName.get(raw.toLowerCase());
+      if (found) accountId = found; else accountError = `Unknown account "${raw.slice(0, 60)}" — add it first or fix the name`;
+    }
+    const base: Candidate = { date: "", payee: "", amountMinor: 0, accountId, currency: map.currency, type: "expense", flags: [], fingerprint: "", source, ...(category ? { category } : {}) };
+    if (accountError) return { ...base, error: accountError };
     try { base.date = toIsoDate(r[ci.date] ?? "", map.dateFormat); } catch (e) { return { ...base, error: `Invalid date: ${(e as Error).message}` }; }
     let amount: number;
     try { amount = parseAmount((r[ci.amount] ?? "").replace(/[$€£\s]/g, ""), map.currency).minor; } catch { return { ...base, error: `Invalid amount "${r[ci.amount] ?? ""}"` }; }
@@ -112,13 +127,15 @@ export function fnv64(s: string): string {
 export interface ImportPreview {
   ready: Candidate[]; duplicates: Candidate[]; quarantined: Array<{ row: number; reason: string }>;
   pairs: Array<{ out: Candidate; in: Candidate; type: "card-payment" | "transfer" }>;
+  /** Rows that complete a transaction imported earlier (the other side of a transfer or card payment). */
+  matches: Array<{ candidate: Candidate; existingId: string; type: "card-payment" | "transfer" }>;
 }
 
 export function previewImport(cands: Candidate[], existing: readonly Transaction[], accounts: readonly Account[]): ImportPreview {
-  const known = new Set(existing.map((t) => t.fingerprint).filter(Boolean));
+  const known = new Set(existing.flatMap((t) => [t.fingerprint, ...(t.pairedFingerprints ?? [])]).filter(Boolean));
   const byId = new Map(accounts.map((a) => [a.id, a]));
   const seen = new Map<string, number>();
-  const out: ImportPreview = { ready: [], duplicates: [], quarantined: [], pairs: [] };
+  const out: ImportPreview = { ready: [], duplicates: [], quarantined: [], pairs: [], matches: [] };
   for (const c of cands) {
     if (c.error) { out.quarantined.push({ row: c.source.row, reason: c.error }); continue; }
     if (!byId.has(c.accountId)) { out.quarantined.push({ row: c.source.row, reason: `Unknown account ${c.accountId}` }); continue; }
@@ -137,6 +154,18 @@ export function previewImport(cands: Candidate[], existing: readonly Transaction
     out.pairs.push({ out: a, in: b, type: byId.get(b.accountId)?.kind === "card" || byId.get(a.accountId)?.kind === "card" ? "card-payment" : "transfer" });
   }
   out.ready = out.ready.filter((c) => !used.has(c));
+  // Match against single-sided transactions already in the ledger (an earlier file for the other account).
+  const taken = new Set<string>();
+  for (const c of out.ready) {
+    const e = existing.find((t) => !taken.has(t.id) && (t.type === "expense" || t.type === "income") && t.postings.length === 1
+      && t.postings[0]!.accountId !== c.accountId && t.postings[0]!.amountMinor === -c.amountMinor && Math.abs(diffDays(t.date, c.date)) <= 3
+      && byId.has(t.postings[0]!.accountId));
+    if (!e) continue;
+    taken.add(e.id); used.add(c);
+    const card = byId.get(c.accountId)?.kind === "card" || byId.get(e.postings[0]!.accountId)?.kind === "card";
+    out.matches.push({ candidate: c, existingId: e.id, type: card ? "card-payment" : "transfer" });
+  }
+  out.ready = out.ready.filter((c) => !used.has(c));
   return out;
 }
 
@@ -152,7 +181,14 @@ export function commitImport(existing: readonly Transaction[], p: ImportPreview)
     const fp = fnv64(`${out.fingerprint}|${inn.fingerprint}`);
     if (!have.has(fp)) add.push({ id: `imp:${fp}`, type, date: out.date, payee: out.payee || inn.payee, postings: [{ accountId: out.accountId, amountMinor: out.amountMinor }, { accountId: inn.accountId, amountMinor: inn.amountMinor }], importId: out.source.importId, fingerprint: fp, status: "actual" });
   }
-  return [...existing, ...add];
+  const merged = existing.map((t) => {
+    const m = p.matches.find((x) => x.existingId === t.id);
+    if (!m) return t;
+    const legs = [t.postings[0]!, { accountId: m.candidate.accountId, amountMinor: m.candidate.amountMinor }].sort((a, b) => a.amountMinor - b.amountMinor);
+    const { category: _spending, ...rest } = t;            // a transfer is not spending, so it has no spending category
+    return { ...rest, type: m.type, postings: legs, pairedFingerprints: [...(t.pairedFingerprints ?? []), m.candidate.fingerprint] };
+  });
+  return [...merged, ...add];
 }
 
 /** CSV export with spreadsheet-formula neutralization on every text cell (OWASP CSV injection). */

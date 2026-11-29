@@ -341,3 +341,44 @@ Feature: NORTH private personal command center
     When I navigate using only the keyboard and the command palette
     Then Today, Forecast, Workspace, quick add and global search are reachable
     And no sensitive value appears in the URL
+
+  # ---------------------------------------------------------------------------
+  # Added 2026-11-29 (owner request): importing existing data and entering real data.
+  # ---------------------------------------------------------------------------
+
+  Scenario: Import a NORTH template with every record type
+    Given a synthetic NORTH template CSV with 2 accounts, 3 transactions, 2 recurring rules, a trip with one flight and one stay, and one past Schengen stay
+    When I preview and approve the import
+    Then the accounts show their opening balances and the forecast includes the recurring rules and trip costs
+    And the past Schengen stay counts against the 90/180 allowance
+    And importing the same file again adds nothing
+
+  Scenario: Import one file that covers several accounts and categories
+    Given a CSV with Account and Category columns covering a checking account and a card
+    When I preview the import
+    Then each row is assigned to its named account with its category
+    And a row naming an unknown account is quarantined with a reason
+
+  Scenario: Pair a card payment across separate imports
+    Given a checking import already containing a -500 USD card payment
+    When I import a card CSV containing the matching +500 USD payment two days later
+    Then the two rows become one card payment
+    And it is counted neither as an expense nor as income
+
+  Scenario: Set opening balances for a new workspace
+    Given an empty workspace
+    When I enter checking 5000 USD, cash 1000 USD and card debt 800 USD
+    Then Today shows net liquidity of 5200 USD
+    And the balances are recorded as opening balances, not income or expense
+
+  Scenario: Create, edit and delete a recurring commitment
+    Given an empty workspace with a checking account
+    When I add a monthly rent of 1500 USD on day 1 and then change it to 1600 USD
+    Then the forecast shows rent of 1600 USD each month and only one rent rule exists
+    And deleting the rule removes it from the forecast
+
+  Scenario: Plan a trip with a flight and a stay
+    Given an empty workspace with a checking account
+    When I add a trip with a 300 USD flight and a 5 night Schengen stay at 80 USD per night
+    Then the forecast includes 700 USD for the trip
+    And the Schengen allowance shows 6 fewer days
