@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "north",
   "created_at": "2026-11-29T17:18:26+00:00",
-  "updated_at": "2026-11-29T18:03:46+00:00",
+  "updated_at": "2026-11-29T18:06:39+00:00",
   "mode": "yolo",
   "budget": {
     "max_usd": 25.0,
@@ -157,6 +157,12 @@
       "name": "Imports and living rates",
       "started_at": "2026-11-29T18:02:36+00:00",
       "completed_at": "2026-11-29T18:03:46+00:00"
+    },
+    "7": {
+      "status": "complete",
+      "name": "Private API, auth and Mongo security",
+      "started_at": "2026-11-29T18:04:42+00:00",
+      "completed_at": "2026-11-29T18:06:39+00:00"
     }
   }
 }
