@@ -1,0 +1,90 @@
+# Backlog: north
+
+> From docs/spec.md and docs/acceptance.feature. Judge gate WAIVED by the owner on 2026-11-29
+> ("skip the judge panel and proceed directly to build"). Order is build order. A slice is
+> done when its scenarios pass. Security regression suites start in slice 1 and stay in the
+> test command for every later slice.
+
+## Slice 1: Ledger core and release gate
+- **Delivers:** exact money and double-entry ledger (checking, cash, card debt, net liquidity), plus the deterministic release-evidence checker that every later slice runs
+- **Proposal phase:** 1 Local core
+- **Scenarios:** Reconcile a card repayment; Charge a purchase to a card; Store money as integer minor units; Block deployment on missing security evidence; Deploy only the artifact tested in staging
+- **Touches:** packages/domain (money, ledger), tests/release-gate, root test command
+- **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes
+
+## Slice 2: Forecast engine
+- **Delivers:** month/quarter/arbitrary-period forecast from recurring rules, income schedules, FX and reserves
+- **Proposal phase:** 1 Local core
+- **Scenarios:** Forecast arbitrary periods; Forecast only the unfulfilled remainder of a commitment; Schedule a three-paycheck month; Report a funding gap instead of a negative balance; Convert currency with a dated rate
+- **Touches:** packages/domain (plaindate, recurrence, forecast, fx)
+- **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes
+
+## Slice 3: Travel and Schengen
+- **Delivers:** trips/stays linked to costs, optional trips, rolling 90/180 calculator
+- **Proposal phase:** 2 Travel & migration
+- **Scenarios:** Link accommodation cost to dates; Compute rolling Schengen presence; Evaluate Schengen boundary dates; Toggle an optional trip
+- **Touches:** packages/domain (travel, schengen)
+- **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes
+
+## Slice 4: Web shell — Today, Forecast, Workspace
+- **Delivers:** the NORTH desktop and mobile PWA with the 30-second story, forecast table, workspace modules
+- **Proposal phase:** 1 Local core
+- **Scenarios:** Show the 30 second story; Fit every primary view at phone width; Reach every primary action by keyboard; Add a bounded custom module
+- **Touches:** apps/web, packages/design, packages/test-fixtures
+- **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes
+
+## Slice 5: Encrypted offline store
+- **Delivers:** local-first encrypted IndexedDB with durable outbox; works offline after install
+- **Proposal phase:** 1 Local core
+- **Scenarios:** Edit offline and restart; Encrypt the web offline store; Keep sync off until the owner enrolls a device
+- **Touches:** packages/storage, apps/web service worker
+- **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes
+
+## Slice 6: Imports and living rates
+- **Delivers:** bank CSV and journey-v8 import with preview, dedupe, transfer pairing, hostile-file rejection, safe CSV export, daily rate derivation
+- **Proposal phase:** 2 Travel & migration
+- **Scenarios:** Import legacy data without duplication; Reject hostile import content; Import a bank CSV with a saved column mapping; Pair a transfer between own accounts; Reject an oversized or disguised import file; Neutralize spreadsheet formulas on export; Derive a daily living rate from calendar days
+- **Touches:** packages/domain (imports, rates), apps/web import center
+- **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes
+
+## Slice 7: Private API, auth and Mongo security
+- **Delivers:** Fastify /v1 API with single-owner auth, isolated north_<env> databases, input policy
+- **Proposal phase:** 3 Private sync
+- **Scenarios:** Enforce API ownership and input policy; Deny access to another owner's records; Reject a state-changing request without a CSRF token; Ignore mass-assigned server fields; Throttle repeated authentication attempts; Keep personal data out of logs and bundles; Block outbound requests to private addresses
+- **Touches:** apps/api, packages/contracts
+- **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes
+
+## Slice 8: Sync
+- **Delivers:** idempotent push/pull with conflict review and replay protection
+- **Proposal phase:** 3 Private sync
+- **Scenarios:** Synchronize idempotently after reconnect; Resolve conflicting financial edits; Reject a replayed operation from a revoked session
+- **Touches:** apps/api sync, packages/storage outbox
+- **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes
+
+## Slice 9: AI gateway (local Ollama / Qwen)
+- **Delivers:** provider-independent AI explanations and proposals with policy gate and owner approval
+- **Proposal phase:** 5 AI
+- **Scenarios:** Reject direct and indirect prompt injection; Confirm an AI proposal with revision checking; Use the same AI interface for any provider; Keep remote AI off by default; Reject malformed model output; Render model output as inert text; Refuse an AI-initiated wipe or export; Bound AI resource use; Degrade gracefully when model or database is unavailable
+- **Touches:** packages/ai, apps/api, apps/web AI panel
+- **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes
+
+## Slice 10: Backup, restore, screenshots and wipe
+- **Delivers:** encrypted .north archives, redacted screenshots, full wipe with receipt and epoch fence
+- **Proposal phase:** 3 Private sync
+- **Scenarios:** Restore a portable backup; Restore without overwriting the live workspace; Export a redacted screenshot; Wipe data without stale resurrection; Resume an interrupted wipe
+- **Touches:** packages/storage, apps/api wipe jobs, apps/web data center
+- **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes
+
+## Slice 11: Release, rollback and supply chain
+- **Delivers:** Docker/Tailscale deployment, CI with required security jobs, rollback
+- **Proposal phase:** 6 Release
+- **Scenarios:** Roll back a failed release; Fail the release on a high-severity dependency
+- **Touches:** infra/, .github workflow (north-scoped), tests/release-gate
+- **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes
+
+## Slice 12: Native iPhone
+- **Delivers:** Expo native shell installable from Xcode with the free Personal Team, PWA fallback
+- **Proposal phase:** 4 Native iOS
+- **Scenarios:** Handle expired iOS personal provisioning
+- **Touches:** apps/mobile, docs/runbooks/ios.md, scripts/install-ios.sh
+- **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes

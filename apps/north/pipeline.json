@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "north",
   "created_at": "2026-11-29T17:18:26+00:00",
-  "updated_at": "2026-11-29T17:18:26+00:00",
-  "mode": "auto",
+  "updated_at": "2026-11-29T17:33:26+00:00",
+  "mode": "yolo",
   "budget": {
     "max_usd": 25.0,
     "spent_usd": 0.0
@@ -30,19 +30,26 @@
       "completed_at": "2026-11-29T17:18:26+00:00"
     },
     "handover": {
-      "status": "not started",
-      "artifacts": []
+      "status": "skipped",
+      "artifacts": [],
+      "skipped_reason": "judge gate waived: Owner chose to skip the judge panel and proceed directly to build (2026-11-29); OpenAI judge seat had no credit",
+      "skipped_at": "2026-11-29T17:30:40+00:00"
     },
     "verdict": {
-      "status": "not started",
-      "artifacts": []
+      "status": "skipped",
+      "artifacts": [],
+      "skipped_reason": "judge gate waived: Owner chose to skip the judge panel and proceed directly to build (2026-11-29); OpenAI judge seat had no credit",
+      "skipped_at": "2026-11-29T17:30:40+00:00"
     },
     "initiate": {
-      "status": "not started",
-      "artifacts": []
+      "status": "complete",
+      "artifacts": [
+        "docs/backlog.md"
+      ],
+      "completed_at": "2026-11-29T17:31:11+00:00"
     },
     "build": {
-      "status": "not started",
+      "status": "in progress",
       "artifacts": []
     },
     "devops": {
@@ -64,11 +71,12 @@
   },
   "gates": {
     "judge": {
-      "status": "not started",
-      "ruling": null,
+      "status": "complete",
+      "ruling": "WAIVED",
       "round": 0,
       "open_fixes": [],
-      "decided_at": null
+      "decided_at": "2026-11-29T17:30:40+00:00",
+      "waived_reason": "Owner chose to skip the judge panel and proceed directly to build (2026-11-29); OpenAI judge seat had no credit"
     },
     "test": {
       "status": "not started",
@@ -85,8 +93,17 @@
       "decided_at": null
     }
   },
-  "rounds": [],
-  "resume_point": "run /handover (the judge panel), or skip it: pk state waive judge --reason \"...\"",
+  "rounds": [
+    {
+      "gate": "judge",
+      "round": 0,
+      "ruling": "WAIVED",
+      "open_fixes": [],
+      "at": "2026-11-29T17:30:40+00:00",
+      "reason": "Owner chose to skip the judge panel and proceed directly to build (2026-11-29); OpenAI judge seat had no credit"
+    }
+  ],
+  "resume_point": "run /build",
   "imports": [
     {
       "from": "/home/user/project-kit/apps/north/docs",
@@ -97,5 +114,19 @@
       "copied": [],
       "at": "2026-11-29T17:18:26+00:00"
     }
-  ]
+  ],
+  "build": {
+    "test_command": "npm test",
+    "tests": [
+      "tests"
+    ]
+  },
+  "slices": {
+    "1": {
+      "status": "complete",
+      "name": "Ledger core and release gate",
+      "started_at": "2026-11-29T17:32:35+00:00",
+      "completed_at": "2026-11-29T17:33:26+00:00"
+    }
+  }
 }

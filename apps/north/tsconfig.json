@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "target": "ES2022", "module": "ESNext", "moduleResolution": "Bundler",
+    "strict": true, "noUncheckedIndexedAccess": true, "exactOptionalPropertyTypes": false,
+    "jsx": "react-jsx", "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["node"], "skipLibCheck": true, "noEmit": true,
+    "allowImportingTsExtensions": true, "isolatedModules": true, "resolveJsonModule": true,
+    "baseUrl": ".",
+    "paths": {
+      "@north/domain": ["packages/domain/src/index.ts"],
+      "@north/release-gate": ["packages/release-gate/src/index.ts"]
+    }
+  },
+  "include": ["packages", "apps", "tests"],
+  "exclude": ["**/node_modules", "**/dist"]
+}
