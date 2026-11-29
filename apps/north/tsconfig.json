@@ -10,7 +10,8 @@
       "@north/domain": ["packages/domain/src/index.ts"],
       "@north/release-gate": ["packages/release-gate/src/index.ts"],
       "@north/test-fixtures": ["packages/test-fixtures/src/index.ts"],
-      "@north/storage": ["packages/storage/src/index.ts"]
+      "@north/storage": ["packages/storage/src/index.ts"],
+      "@north/ai": ["packages/ai/src/index.ts"]
     }
   },
   "include": ["packages", "apps", "tests"],

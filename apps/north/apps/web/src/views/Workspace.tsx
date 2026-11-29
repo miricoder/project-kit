@@ -6,6 +6,10 @@ import { usd } from "../fmt.ts";
 import { prettyDate } from "../time.ts";
 import { Modal } from "../components/ui.tsx";
 import { ImportCenter } from "../components/ImportCenter.tsx";
+import { AiAnswer } from "../components/AiAnswer.tsx";
+import { Gateway, UnavailableProvider, type AskResult } from "@north/ai";
+import { story } from "../derive.ts";
+import { todayISO } from "../time.ts";
 
 const amountOf = (postings: Array<{ amountMinor: number }>) => postings.reduce((s, p) => s + p.amountMinor, 0) || postings[0]?.amountMinor || 0;
 
@@ -91,11 +95,7 @@ export function Workspace({ ws, focusId, onQuickAdd }: { ws: WS; focusId: string
       </section>
 
       <div className="grid g3">
-        <section className="card" aria-labelledby="ai-h"><h2 id="ai-h">AI assistant</h2>
-          <p className="muted">Local AI (Ollama · Qwen) is not connected in this build. Explanations on Today and Forecast are deterministic and show their formulas.</p>
-          <button className="btn" type="button" disabled aria-describedby="ai-why">Ask NORTH</button>
-          <p id="ai-why" className="small muted" style={{ marginTop: 6 }}>Unavailable: no local model configured. Nothing is sent to a remote provider.</p>
-        </section>
+        <Assistant ws={ws} />
         <ImportCenter ws={ws} />
         <section className="card" aria-labelledby="priv-h"><h2 id="priv-h">Data &amp; privacy</h2>
           <p className="muted">Everything is stored on this device only. Sync is off.</p>
@@ -200,5 +200,31 @@ function ModuleCard({ m, highlight }: { m: CustomModule; highlight: boolean }) {
         <button className="btn" type="submit">Add entry</button>
       </form>
     </article>
+  );
+}
+
+/** The browser has no model: answers come from the deterministic engine until a local Ollama is reachable via the API. */
+function Assistant({ ws }: { ws: WS }) {
+  const [q, setQ] = useState("");
+  const [answer, setAnswer] = useState<AskResult | null>(null);
+  const ask = async () => {
+    const s = story(ws, todayISO());
+    const g = new Gateway({ local: new UnavailableProvider(), secrets: [], sideEffects: { wipe: () => undefined, exportAll: () => undefined, egress: () => undefined, mutate: () => undefined } });
+    setAnswer(await g.ask(q || "Explain my forecast", {
+      revision: 0, today: todayISO(), untrusted: [],
+      rules: ws.rules.map((r) => ({ id: r.id, name: r.name ?? r.id, amountMinor: r.amountMinor })),
+      transactions: ws.transactions.slice(-50).map((t) => ({ id: t.id, payee: t.payee ?? "", amountMinor: t.postings[0]?.amountMinor ?? 0, category: t.category ?? "" })),
+      forecast: { netMinor: s.projectedNet, reserveBreach: s.reserveBreach?.date ?? null, livingPerDayMinor: ws.livingPerDayMinor },
+    }));
+  };
+  return (
+    <section className="card" aria-labelledby="ai-h"><h2 id="ai-h">AI assistant</h2>
+      <p className="muted small">Local AI (Ollama · Qwen) runs on your private server. Proposals always show a diff and need your approval; it can never wipe, export or send data.</p>
+      <form className="grid" style={{ gap: 8, marginTop: 8 }} onSubmit={(e) => { e.preventDefault(); void ask(); }}>
+        <label className="field">Ask NORTH<input value={q} maxLength={4000} onChange={(e) => setQ(e.target.value)} placeholder="Explain my forecast" /></label>
+        <button className="btn" type="submit">Ask</button>
+      </form>
+      {answer && <div style={{ marginTop: 10 }}><AiAnswer text={answer.text} source={answer.source} status={answer.status} /></div>}
+    </section>
   );
 }

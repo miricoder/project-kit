@@ -8,11 +8,14 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { MongoClient, type Db } from "mongodb";
 import { z } from "zod";
 
+import { Gateway, UnavailableProvider, type ModelProvider } from "../../../packages/ai/src/index.ts";
 export { safeFetch, isPrivateAddress } from "./egress.ts";
 
 export interface ApiConfig {
   env: "dev" | "test" | "prod"; dbName: string; client: MongoClient; origin: string;
   owners: Array<{ ownerId: string; tokenSha256: string }>; sessionTtlMs: number; logSink?: (line: string) => void;
+  /** Local model (Ollama). Absent => deterministic answers only. Remote providers are never wired by default. */
+  model?: ModelProvider;
   /** Serve the built PWA same-origin (behind Tailscale Serve). */
   staticDir?: string;
 }
@@ -258,6 +261,40 @@ export async function buildApp(cfg: ApiConfig): Promise<AppHandle> {
       out.push({ entityType: c.entityType, entityId: c.entityId, version: c.version, op: c.op, data: r && r.version === c.version ? r.data : undefined });
     }
     return { changes: out, nextCursor: String(list.at(-1)?.seq ?? q.cursor) };
+  });
+
+  const AiContext = z.object({
+    revision: z.number().int().min(0), today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    rules: z.array(z.object({ id: z.string().max(80), name: z.string().max(120), amountMinor: z.number().int() }).strict()).max(500),
+    transactions: z.array(z.object({ id: z.string().max(120), payee: z.string().max(200), amountMinor: z.number().int(), category: z.string().max(40) }).strict()).max(500),
+    forecast: z.object({ netMinor: z.number().int(), reserveBreach: z.string().max(10).nullable(), livingPerDayMinor: z.number().int() }).strict(),
+    untrusted: z.array(z.object({ source: z.string().max(20), id: z.string().max(80), text: z.string().max(4000) }).strict()).max(20),
+  }).strict();
+  const gateways = new Map<string, Gateway>();
+  const gatewayFor = (ownerId: string) => {
+    let g = gateways.get(ownerId);
+    if (!g) {
+      g = new Gateway({ local: cfg.model ?? new UnavailableProvider(), secrets: [], sideEffects: {
+        wipe: () => { throw new Error("blocked"); }, exportAll: () => { throw new Error("blocked"); }, egress: () => { throw new Error("blocked"); },
+        mutate: () => undefined, // commands are returned to the owner's device, which applies them to its ledger
+      } });
+      gateways.set(ownerId, g);
+    }
+    return g;
+  };
+  app.post("/v1/ai/proposals", async (req) => {
+    const s = await mutating(req);
+    const body = z.object({ question: z.string().max(4000), context: AiContext }).strict().parse(req.body);
+    const r = await gatewayFor(s.ownerId).ask(body.question, body.context);
+    log({ event: "ai", source: r.source, code: r.code ?? "ok" }); // never the question or answer text
+    return r;
+  });
+  app.post("/v1/ai/proposals/:id/apply", async (req) => {
+    const s = await mutating(req);
+    const { id } = IdParam.parse(req.params);
+    const body = z.object({ currentRevision: z.number().int().min(0), approved: z.literal(true) }).strict().parse(req.body);
+    try { return { commands: gatewayFor(s.ownerId).apply(id, { currentRevision: body.currentRevision, approved: body.approved }) }; }
+    catch (e) { throw new HttpError(409, /STALE/.test((e as Error).message) ? "CONFLICT" : "CONFLICT"); }
   });
 
   await app.ready();

@@ -10,6 +10,7 @@ export default defineConfig({
       "@north/release-gate": r("./packages/release-gate/src/index.ts"),
       "@north/test-fixtures": r("./packages/test-fixtures/src/index.ts"),
       "@north/storage": r("./packages/storage/src/index.ts"),
+      "@north/ai": r("./packages/ai/src/index.ts"),
     },
   },
   test: {

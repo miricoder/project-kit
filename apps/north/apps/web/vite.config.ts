@@ -23,6 +23,7 @@ export default defineConfig({
       "@north/domain": r("../../packages/domain/src/index.ts"),
       "@north/test-fixtures": r("../../packages/test-fixtures/src/index.ts"),
       "@north/storage": r("../../packages/storage/src/index.ts"),
+      "@north/ai": r("../../packages/ai/src/index.ts"),
     },
   },
   build: { outDir: "dist", sourcemap: false, assetsInlineLimit: 0, target: "es2022" },
