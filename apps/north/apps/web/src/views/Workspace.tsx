@@ -8,6 +8,8 @@ import { Modal } from "../components/ui.tsx";
 import { ImportCenter } from "../components/ImportCenter.tsx";
 import { AiAnswer } from "../components/AiAnswer.tsx";
 import { Gateway, UnavailableProvider, type AskResult } from "@north/ai";
+import { createArchive, readArchive, restoreWorkspace } from "@north/storage";
+import { ENGINE_VERSION } from "@north/domain";
 import { story } from "../derive.ts";
 import { todayISO } from "../time.ts";
 
@@ -98,7 +100,8 @@ export function Workspace({ ws, focusId, onQuickAdd }: { ws: WS; focusId: string
         <Assistant ws={ws} />
         <ImportCenter ws={ws} />
         <section className="card" aria-labelledby="priv-h"><h2 id="priv-h">Data &amp; privacy</h2>
-          <p className="muted">Everything is stored on this device only. Sync is off.</p>
+          <p className="muted">Everything is encrypted on this device. Sync is off.</p>
+          <BackupRestore ws={ws} />
           <WipeLocal />
         </section>
       </div>
@@ -111,6 +114,42 @@ export function Workspace({ ws, focusId, onQuickAdd }: { ws: WS; focusId: string
         </div>
       </Modal>
       <NewModule open={newModule} onClose={() => setNewModule(false)} />
+    </div>
+  );
+}
+
+function download(bytes: BlobPart, name: string, type: string) {
+  const url = URL.createObjectURL(new Blob([bytes], { type })); const a = document.createElement("a");
+  a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function BackupRestore({ ws }: { ws: WS }) {
+  const { dispatch } = useStore();
+  const [pass, setPass] = useState("");
+  const [mode, setMode] = useState<"merge" | "replace" | "">("");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const backup = async () => download((await createArchive(ws as never, pass, { engineVersion: ENGINE_VERSION })) as BlobPart, `north-backup-${todayISO()}.north`, "application/octet-stream");
+  return (
+    <div className="grid" style={{ gap: 8, margin: "10px 0" }}>
+      <label className="field">Backup passphrase<input type="password" autoComplete="new-password" value={pass} onChange={(e) => setPass(e.target.value)} /></label>
+      <button className="btn" type="button" disabled={pass.length < 10} onClick={() => backup().then(() => setMsg({ ok: true, text: "Encrypted backup saved to this device." }), (e: Error) => setMsg({ ok: false, text: e.message }))}>Download encrypted backup</button>
+      <fieldset style={{ border: 0, padding: 0, margin: 0 }}><legend className="small muted">Restore mode</legend>
+        <label className="check"><input type="radio" name="mode" checked={mode === "merge"} onChange={() => setMode("merge")} /> Merge (keep current records)</label>
+        <label className="check"><input type="radio" name="mode" checked={mode === "replace"} onChange={() => setMode("replace")} /> Replace current workspace</label>
+      </fieldset>
+      <label className="field">Restore from a .north file
+        <input type="file" accept=".north" disabled={!mode || pass.length < 10} onChange={async (e) => {
+          const f = e.target.files?.[0]; e.target.value = "";
+          if (!f || !mode) return;
+          const r = await readArchive(new Uint8Array(await f.arrayBuffer()), pass);
+          if (!r.ok) { setMsg({ ok: false, text: r.reason }); return; }
+          try {
+            const next = await restoreWorkspace(ws as never, r, { mode, backup });
+            dispatch({ type: "replace-workspace", ws: next as unknown as WS });
+            setMsg({ ok: true, text: `Restored ${Object.entries(r.manifest.counts).map(([k, v]) => `${v} ${k}`).join(", ")} (${mode}). A pre-restore backup was downloaded first.` });
+          } catch (err) { setMsg({ ok: false, text: (err as Error).message }); }
+        }} /></label>
+      {msg && <p role={msg.ok ? "status" : "alert"} className={msg.ok ? "pos small" : "error"}>{msg.text}</p>}
     </div>
   );
 }

@@ -55,7 +55,7 @@ export function demoWorkspace(today: string, now: string): Workspace {
     { id: "trip-lisbon", name: "Synthport conference", status: "booked", optional: false, party: 1, currency: "USD",
       legs: [{ id: "lg1", date: d(26), fromZone: "non-schengen", toZone: "schengen", fareMinor: 68_000, pricing: "quote", label: "Flight NA→Synthport" },
              { id: "lg2", date: d(40), fromZone: "schengen", toZone: "non-schengen", fareMinor: 0, pricing: "quote", label: "Return (included)" }],
-      stays: [{ id: "st1", city: "Synthport", zone: "schengen", checkIn: d(26), checkOut: d(40), nightlyMinor: 9_500 }] },
+      stays: [{ id: "st1", city: "Synthport", zone: "schengen", checkIn: d(26), checkOut: d(40), nightlyMinor: 9_500, confirmation: "SYNBK7Q" }] },
     { id: "trip-alps", name: "Optional mountain week", status: "planned", optional: true, party: 2, currency: "USD",
       legs: [{ id: "lg3", date: d(96), fromZone: "non-schengen", toZone: "schengen", fareMinor: 41_000, pricing: "per-passenger", label: "Train to Testberg" },
              { id: "lg4", date: d(103), fromZone: "schengen", toZone: "non-schengen", fareMinor: 0, pricing: "quote", label: "Return" }],

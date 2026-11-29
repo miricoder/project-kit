@@ -4,7 +4,7 @@
  * payload-free logs. No generic query endpoint exists (spec §06).
  */
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { MongoClient, type Db } from "mongodb";
 import { z } from "zod";
 
@@ -14,12 +14,22 @@ export { safeFetch, isPrivateAddress } from "./egress.ts";
 export interface ApiConfig {
   env: "dev" | "test" | "prod"; dbName: string; client: MongoClient; origin: string;
   owners: Array<{ ownerId: string; tokenSha256: string }>; sessionTtlMs: number; logSink?: (line: string) => void;
+  /** How long encrypted backups outside the app may still hold data (reported on the receipt). */
+  backupRetentionDays?: number;
+  /** HMAC key for deletion receipts; a per-process random key is used if absent. */
+  receiptKey?: string;
   /** Local model (Ollama). Absent => deterministic answers only. Remote providers are never wired by default. */
   model?: ModelProvider;
   /** Serve the built PWA same-origin (behind Tailscale Serve). */
   staticDir?: string;
 }
-export interface AppHandle { app: FastifyInstance; db: Db; close: () => Promise<void> }
+export interface AppHandle {
+  app: FastifyInstance; db: Db; ops: Db; close: () => Promise<void>;
+  /** Test hook to simulate a crash after a wipe step. */
+  wipeHooks: { failAfter?: string };
+  /** Deletion worker: resume every interrupted wipe job; returns their receipts. */
+  resumeWipes: () => Promise<Record<string, unknown>[]>;
+}
 
 /** Connect with the API's own driver; TLS and credentials come from the URI held in the secret store. */
 export const connectMongo = (uri: string): Promise<MongoClient> => new MongoClient(uri, { appName: "north-api", maxPoolSize: 10 }).connect();
@@ -224,6 +234,7 @@ export async function buildApp(cfg: ApiConfig): Promise<AppHandle> {
     const ownerDoc = await owners.findOne({ ownerId: s.ownerId });
     const epoch = Number(ownerDoc?.epoch ?? 0);
     if (body.epoch !== epoch) throw new HttpError(409, "STALE_EPOCH");
+    await db.collection("devices").updateOne({ ownerId: s.ownerId, deviceId: body.deviceId }, { $set: { lastSeen: new Date(), epoch } }, { upsert: true });
     for (const o of body.ops) {
       if (o.epoch !== epoch) { results.push({ opId: o.opId, status: "rejected", code: "STALE_EPOCH" }); continue; }
       const dbSession = cfg.client.startSession();
@@ -297,6 +308,86 @@ export async function buildApp(cfg: ApiConfig): Promise<AppHandle> {
     catch (e) { throw new HttpError(409, /STALE/.test((e as Error).message) ? "CONFLICT" : "CONFLICT"); }
   });
 
+  // ---- Wipe (spec §07): durable job in a separate ops database that holds no financial data.
+  const ops = cfg.client.db(`${cfg.dbName}_ops`);
+  const jobs = ops.collection("deletionJobs");
+  await jobs.createIndex({ jobId: 1 }, { unique: true });
+  const hooks: { failAfter?: string } = {};
+  const receiptKey = cfg.receiptKey ?? randomBytes(32).toString("hex");
+  const CONTENT = ["ledgerTransactions", "syncRecords", "changes", "syncOps", "aiProposals", "imports", "devices", "sessions"];
+  const WipePrepare = z.object({ token: z.string().min(16).max(200), confirmation: z.literal("DELETE NORTH") }).strict();
+
+  app.post("/v1/wipe/prepare", async (req) => {
+    const s = await mutating(req);
+    const body = WipePrepare.parse(req.body);
+    const owner = cfg.owners.find((o) => o.ownerId === s.ownerId);
+    if (!owner || !same(owner.tokenSha256, sha(body.token))) { log({ event: "wipe_reauth_failed" }); throw new HttpError(401, "AUTH_REQUIRED"); }
+    const devices = (await db.collection("devices").find({ ownerId: s.ownerId }).toArray()).map((d) => String(d.deviceId));
+    const jobId = crypto.randomUUID();
+    await jobs.insertOne({ jobId, ownerId: s.ownerId, status: "prepared", createdAt: new Date(), steps: {}, devices });
+    log({ event: "wipe_prepared" });
+    return { jobId, scopes: ["server records", "sync journal", "AI proposals", "imports", "sessions", "device registrations"], devices,
+      retention: { backupRetentionDays: cfg.backupRetentionDays ?? 0 },
+      notes: ["Exports and screenshots you saved yourself cannot be erased remotely.", "Offline devices are wiped when they next connect, or by clearing them locally."] };
+  });
+
+  async function runWipe(jobId: string): Promise<Record<string, unknown>> {
+    const job = await jobs.findOne({ jobId });
+    if (!job) throw new HttpError(404, "NOT_FOUND");
+    const ownerId = String(job.ownerId);
+    await jobs.updateOne({ jobId }, { $set: { status: "running", startedAt: job.startedAt ?? new Date() } });
+    const step = async (name: string, run: () => Promise<unknown>) => {
+      const cur = await jobs.findOne({ jobId });
+      if (cur?.steps?.[name] === "done") return;
+      await run();
+      await jobs.updateOne({ jobId }, { $set: { [`steps.${name}`]: "done" } });
+      if (hooks.failAfter === name) throw new Error(`simulated crash after ${name}`);
+    };
+    await step("revoke", () => sessions.deleteMany({ ownerId }));
+    await step("epoch", () => owners.updateOne({ ownerId }, { $inc: { epoch: 1 } }, { upsert: true }));
+    await step("delete", async () => { for (const c of CONTENT) await db.collection(c).deleteMany({ ownerId }); gateways.delete(ownerId); });
+    const verifiedCounts: Record<string, number> = {};
+    for (const c of CONTENT) verifiedCounts[c] = await db.collection(c).countDocuments({ ownerId });
+    const epochNow = Number((await owners.findOne({ ownerId }))?.epoch ?? 0);
+    const retentionDays = cfg.backupRetentionDays ?? 0;
+    const devices = (job.devices ?? []) as string[];
+    const clean = Object.values(verifiedCounts).every((n) => n === 0);
+    const status = !clean ? "failed" : devices.length ? "pending_devices" : retentionDays > 0 ? "pending_retention" : "completed";
+    const receipt: Record<string, unknown> = {
+      operationId: jobId, scope: "owner workspace", timestamp: new Date().toISOString(), verifiedCounts,
+      keyRevocation: `all sessions revoked; sync epoch rotated to ${epochNow}, so older devices cannot write`,
+      devices: { pending: devices, note: "Each device clears its local store when it next connects; until then it holds its own encrypted copy." },
+      backups: { retentionDays, expiresAt: new Date(Date.now() + retentionDays * 86_400_000).toISOString() },
+      limitations: ["Copies you exported or screenshotted yourself are not reachable by NORTH.", "Backups taken by your hosting provider follow its own retention."],
+      status,
+    };
+    receipt.signature = createHmac("sha256", receiptKey).update(JSON.stringify(receipt)).digest("hex");
+    await jobs.updateOne({ jobId }, { $set: { status, finishedAt: new Date(), receipt } });
+    log({ event: "wipe_finished", status });
+    return receipt;
+  }
+
+  app.post("/v1/wipe/confirm", async (req) => {
+    const s = await mutating(req);
+    const { jobId } = z.object({ jobId: z.string().regex(UUID) }).strict().parse(req.body);
+    const job = await jobs.findOne({ jobId, ownerId: s.ownerId, status: "prepared" });
+    if (!job || Date.now() - new Date(job.createdAt).getTime() > 10 * 60_000) throw new HttpError(404, "NOT_FOUND");
+    return runWipe(jobId);
+  });
+  app.get("/v1/wipe/:id", async (req) => {
+    const s = await session(req);
+    const { id } = IdParam.parse(req.params);
+    const job = await jobs.findOne({ jobId: id, ownerId: s.ownerId });
+    if (!job) throw new HttpError(404, "NOT_FOUND");
+    return job.receipt ?? { status: job.status };
+  });
+
+  const resumeWipes = async () => {
+    const out: Record<string, unknown>[] = [];
+    for (const j of await jobs.find({ status: "running" }).toArray()) out.push(await runWipe(String(j.jobId)));
+    return out;
+  };
+
   await app.ready();
-  return { app, db, close: async () => { await app.close(); await cfg.client.close(); } };
+  return { app, db, ops, wipeHooks: hooks, resumeWipes, close: async () => { await app.close(); await cfg.client.close(); } };
 }

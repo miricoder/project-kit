@@ -18,6 +18,7 @@ export type Action =
   | { type: "delete-module"; id: string }
   | { type: "set-transactions"; transactions: Transaction[] }
   | { type: "import-legacy"; preview: LegacyPreview }
+  | { type: "replace-workspace"; ws: Workspace }
   | { type: "reset" };
 
 interface State { ws: Workspace | null; loaded: boolean }
@@ -44,6 +45,7 @@ function reducer(state: State, a: Action): State {
     case "set-living": return { ...state, ws: touch({ ...ws, livingPerDayMinor: a.minor }) };
     case "add-module": return { ...state, ws: touch({ ...ws, modules: [...ws.modules, a.module] }) };
     case "add-module-record": return { ...state, ws: touch({ ...ws, modules: ws.modules.map((m) => m.id === a.moduleId ? { ...m, records: [...m.records, a.record] } : m) }) };
+    case "replace-workspace": return { ...state, ws: touch(a.ws) };
     case "set-transactions": return { ...state, ws: touch({ ...ws, transactions: a.transactions }) };
     case "import-legacy": {
       const ids = new Set(ws.presence.map((p) => p.id));

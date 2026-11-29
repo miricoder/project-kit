@@ -4,10 +4,18 @@ import { addDays } from "@north/domain";
 import { story, timeline } from "../derive.ts";
 import { usd, usd0 } from "../fmt.ts";
 import { monthName, prettyDate } from "../time.ts";
-import { Metric, RunwayChart, ScenarioBars, Timeline } from "../components/ui.tsx";
+import { Metric, Modal, RunwayChart, ScenarioBars, Timeline } from "../components/ui.tsx";
+import { useRef, useState } from "react";
+import { exportScreenshot, UNREDACTED_OPT_IN } from "../capture.ts";
 
 export function Today({ ws, today, onQuickAdd, go }: { ws: Workspace; today: string; onQuickAdd: () => void; go: (r: "forecast" | "workspace") => void }) {
   const s = useMemo(() => story(ws, today), [ws, today]);
+  const root = useRef<HTMLDivElement>(null);
+  const [shot, setShot] = useState(false);
+  const [unredacted, setUnredacted] = useState(false);
+  const [shotError, setShotError] = useState<string | null>(null);
+  const lodging = useMemo(() => timeline(ws, today, addDays(today, 365)).find((i) => i.kind === "lodging" && i.confirmation), [ws, today]);
+  const checkingName = ws.accounts.find((a) => a.kind === "checking")?.name;
   const upcoming = useMemo(() => timeline(ws, today, addDays(today, 120)).slice(0, 6), [ws, today]);
   const risk = s.fundingGap
     ? { tone: "danger", title: "Funding gap", body: `${usd0(s.fundingGap.amountMinor)} short on ${prettyDate(s.fundingGap.date, true)}. A forecast gap, not a real negative balance.` }
@@ -16,7 +24,7 @@ export function Today({ ws, today, onQuickAdd, go }: { ws: Workspace; today: str
       : { tone: "ok", title: "No reserve risk", body: `Checking stays above ${usd0(s.reserve)} through ${prettyDate(s.endDate, true)}.` };
 
   return (
-    <div className="grid" data-testid="view-today">
+    <div className="grid" data-testid="view-today" ref={root}>
       <section className="hero" aria-labelledby="story-h">
         <div>
           <span className="kicker">30-second story</span>
@@ -31,7 +39,7 @@ export function Today({ ws, today, onQuickAdd, go }: { ws: Workspace; today: str
       </section>
 
       <section aria-label="Key metrics" className="grid g4">
-        <Metric id="metric-checking" label="Checking" value={usd(s.checking)} badge="actual" why={s.formulas.checking} />
+        <Metric id="metric-checking" label="Checking" value={usd(s.checking)} badge="actual" why={s.formulas.checking} note={checkingName ? <span data-sensitive="account">{checkingName}</span> : undefined} />
         <Metric id="metric-cash" label="Physical cash" value={usd(s.cash)} badge="actual" />
         <Metric id="metric-debt" label="Card debt" value={usd(s.debt)} tone={s.debt > 0 ? "warn-t" : undefined} badge="actual" why={s.formulas.debt} />
         <Metric id="metric-net-liquidity" valueTestId="net-liquidity-value" label="Net liquidity" value={usd(s.netLiquidity)} badge="actual" why={s.formulas.netLiquidity} />
@@ -59,6 +67,7 @@ export function Today({ ws, today, onQuickAdd, go }: { ws: Workspace; today: str
           {s.nextTrip ? (<>
             <h3 style={{ margin: "6px 0" }}>{s.nextTrip.title}</h3>
             <p className="muted">{prettyDate(s.nextTrip.date, true)} · {s.nextTrip.detail}</p>
+            {lodging?.confirmation && <p className="small muted">Hotel ref <span className="mono" data-sensitive="booking">{lodging.confirmation}</span></p>}
             <p className="small"><span className={`badge ${s.nextTrip.status === "optional" ? "optional" : s.nextTrip.status === "committed" ? "committed" : "estimate"}`}>{s.nextTrip.status}</span></p>
           </>) : <p className="muted" style={{ marginTop: 6 }}>No trips planned. Add one in Workspace.</p>}
         </article>
@@ -79,9 +88,23 @@ export function Today({ ws, today, onQuickAdd, go }: { ws: Workspace; today: str
             <button className="btn primary" type="button" onClick={onQuickAdd}>Add expense or income</button>
             <button className="btn" type="button" onClick={() => go("workspace")}>Plan a trip or edit commitments</button>
             <button className="btn" type="button" onClick={() => go("forecast")}>Open the forecast</button>
+            <button className="btn" type="button" onClick={() => setShot(true)}>Save screenshot</button>
           </div>
         </article>
       </section>
+      <Modal open={shot} onClose={() => { setShot(false); setUnredacted(false); setShotError(null); }} title="Save a screenshot of Today">
+        <p className="muted">Saved to this device as a PNG. Account names and booking references are hidden unless you choose otherwise. Screenshots are not backups.</p>
+        <label className="check"><input type="checkbox" checked={unredacted} onChange={(e) => setUnredacted(e.target.checked)} /> {UNREDACTED_OPT_IN}</label>
+        {shotError && <p role="alert" className="error">{shotError}</p>}
+        <button className="btn primary" type="button" onClick={async () => {
+          try {
+            const blob = await exportScreenshot(root.current!, unredacted ? { unredacted: true, optIn: UNREDACTED_OPT_IN } : {});
+            const url = URL.createObjectURL(blob); const a = document.createElement("a");
+            a.href = url; a.download = `north-today-${today}${unredacted ? "" : "-redacted"}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+            setShot(false);
+          } catch (e) { setShotError(e instanceof Error ? e.message : "Could not create the image"); }
+        }}>Save {unredacted ? "unredacted" : "redacted"} PNG</button>
+      </Modal>
     </div>
   );
 }

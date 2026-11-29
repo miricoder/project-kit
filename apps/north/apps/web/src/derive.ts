@@ -33,7 +33,7 @@ export function runForecast(ws: Workspace, today: string, horizonDays: number, s
   });
 }
 
-export interface TimelineItem { date: string; kind: "flight" | "lodging" | "money"; title: string; detail: string; amountMinor?: number; status: string }
+export interface TimelineItem { date: string; kind: "flight" | "lodging" | "money"; title: string; detail: string; amountMinor?: number; status: string; confirmation?: string }
 
 export function timeline(ws: Workspace, from: string, to: string): TimelineItem[] {
   const items: TimelineItem[] = [];
@@ -43,7 +43,7 @@ export function timeline(ws: Workspace, from: string, to: string): TimelineItem[
     for (const l of t.legs) if (l.date >= from && l.date <= to)
       items.push({ date: l.date, kind: "flight", title: l.label ?? "Travel", detail: t.name, amountMinor: tripCosts({ ...t, stays: [], legs: [l] })[0]?.amountMinor, status });
     for (const s of t.stays) if (s.checkIn >= from && s.checkIn <= to)
-      items.push({ date: s.checkIn, kind: "lodging", title: `Stay · ${s.city}`, detail: `${diffDays(s.checkOut, s.checkIn)} nights to ${prettyDate(s.checkOut)}`, amountMinor: diffDays(s.checkOut, s.checkIn) * s.nightlyMinor, status });
+      items.push({ date: s.checkIn, kind: "lodging", title: `Stay · ${s.city}`, detail: `${diffDays(s.checkOut, s.checkIn)} nights to ${prettyDate(s.checkOut)}`, amountMinor: diffDays(s.checkOut, s.checkIn) * s.nightlyMinor, status, ...(s.confirmation ? { confirmation: s.confirmation } : {}) });
   }
   for (const r of ws.rules) if (r.schedule.type === "once" && r.schedule.date >= from && r.schedule.date <= to)
     items.push({ date: r.schedule.date, kind: "money", title: r.name ?? "One-time", detail: r.category ?? "", amountMinor: r.amountMinor, status: r.certainty });
