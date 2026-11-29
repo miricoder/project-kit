@@ -4,4 +4,6 @@ export * from "./plaindate.ts";
 export * from "./fx.ts";
 export * from "./recurrence.ts";
 export * from "./forecast.ts";
-export const ENGINE_VERSION = "0.2.0";
+export * from "./schengen.ts";
+export * from "./travel.ts";
+export const ENGINE_VERSION = "0.3.0";
