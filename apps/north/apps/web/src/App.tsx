@@ -1,0 +1,134 @@
+import { useCallback, useEffect, useState, type ReactElement } from "react";
+import { useStore } from "./store.tsx";
+import { useRoute, type Route } from "./route.ts";
+import { todayISO, prettyDate, prettyTime } from "./time.ts";
+import { Icon, Logo } from "./components/ui.tsx";
+import { CommandPalette, QuickAdd } from "./components/overlays.tsx";
+import { Today } from "./views/Today.tsx";
+import { Forecast } from "./views/Forecast.tsx";
+import { Workspace } from "./views/Workspace.tsx";
+import { snapshot } from "@north/domain";
+import { usd0 } from "./fmt.ts";
+
+const NAV: Array<{ r: Route; label: string; icon: () => ReactElement }> = [
+  { r: "today", label: "Today", icon: Icon.today },
+  { r: "forecast", label: "Forecast", icon: Icon.forecast },
+  { r: "workspace", label: "Workspace", icon: Icon.workspace },
+];
+const TITLES: Record<Route, string> = { today: "Today", forecast: "Plan & Forecast", workspace: "Workspace" };
+
+function readTheme(): "dark" | "light" {
+  try { const t = localStorage.getItem("north.theme"); if (t === "light" || t === "dark") return t; } catch { /* storage unavailable */ }
+  return "dark";
+}
+
+export function App() {
+  const { ws, loaded, dispatch, online, savedAt, saveError } = useStore();
+  const [route, go] = useRoute();
+  const [palette, setPalette] = useState(false);
+  const [quick, setQuick] = useState(false);
+  const [theme, setTheme] = useState(readTheme);
+  const [focusId, setFocusId] = useState<string | null>(null);
+  const today = todayISO();
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#0D1420" : "#F7F9FC");
+    try { localStorage.setItem("north.theme", theme); } catch { /* per-viewer convenience only */ }
+  }, [theme]);
+  const toggleTheme = useCallback(() => setTheme((t) => (t === "dark" ? "light" : "dark")), []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setPalette(true); }
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (e.key === "/" && !["INPUT", "TEXTAREA", "SELECT"].includes(tag)) { e.preventDefault(); setPalette(true); }
+    };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, []);
+  useEffect(() => { document.title = `${TITLES[route]} · NORTH`; }, [route]);
+
+  const goto = useCallback((r: Route) => { go(r); setTimeout(() => document.getElementById("main")?.focus(), 0); }, [go]);
+  const pinned = ws?.modules.filter((m) => m.pinned) ?? [];
+  const nav = (where: "side" | "bottom") => (
+    <nav aria-label="Primary" className={where === "bottom" ? "bottomnav" : undefined}>
+      {NAV.map((n) => (
+        <a key={n.r} href={`#/${n.r}`} className="navlink" aria-current={route === n.r ? "page" : undefined}
+          onClick={(e) => { e.preventDefault(); setFocusId(null); goto(n.r); }}>
+          <n.icon />{n.label}
+        </a>))}
+    </nav>
+  );
+
+  const liquidity = ws ? snapshot(ws.accounts, ws.transactions.filter((t) => t.date <= today), ws.currency).netLiquidityMinor : 0;
+
+  return (
+    <>
+      <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById("main")?.focus(); }}>Skip to content</a>
+      <div className="app">
+        <aside className="sidebar" aria-label="Sidebar">
+          <div className="brand"><Logo /><div><b>NORTH</b><small>Personal Command Center</small></div></div>
+          {nav("side")}
+          {pinned.length > 0 && <><span className="sub">Pinned modules</span>
+            {pinned.map((m) => <a key={m.id} href="#/workspace" className="navlink" onClick={(e) => { e.preventDefault(); goto("workspace"); setFocusId(m.id); }}>{m.name}</a>)}</>}
+          {ws && <button type="button" className="btn ghost" style={{ justifyContent: "flex-start", marginTop: 8 }} onClick={() => setQuick(true)}><Icon.plus />Quick add</button>}
+          <p className="foot">Know where you’re headed.</p>
+        </aside>
+
+        <div className="main">
+          <header className="topbar">
+            <div className="ctx">
+              <small>{prettyDate(today, true)}{ws?.demo ? " · Demo data (synthetic)" : ""}</small>
+              <h1>{TITLES[route]}</h1>
+            </div>
+            <button type="button" className="btn" onClick={() => setPalette(true)} aria-label="Search and commands (Ctrl K)"><Icon.search /><span className="desk-only">Search</span> <span className="kbd desk-only">Ctrl K</span></button>
+            {ws && <button type="button" className="btn primary desk-only" onClick={() => setQuick(true)} aria-label="Quick add"><Icon.plus />Quick add</button>}
+            <button type="button" className="btn icon" onClick={toggleTheme} aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}>{theme === "dark" ? <Icon.sun /> : <Icon.moon />}</button>
+          </header>
+
+          <div className="status" data-testid="status-strip" role="status" aria-live="polite">
+            <span className={`chip ${online ? "ok" : "warn"}`}><span className="dot" />{online ? "Online" : "Offline — working locally"}</span>
+            <span className="chip"><span className="dot" />Local only · sync off</span>
+            <span className="chip off"><span className="dot" />Local AI unavailable</span>
+            <span className={`chip ${saveError ? "off" : "ok"}`}><span className="dot" />{saveError ? `Not saved: ${saveError}` : savedAt ? `Saved on device ${prettyTime(savedAt)}` : "Offline ready"}</span>
+            {ws && <span className="chip">Data as of {prettyTime(ws.updatedAt)}</span>}
+          </div>
+
+          {ws && <p className="mobile-summary small muted">Net liquidity <strong className="num" style={{ color: "var(--text)" }}>{usd0(liquidity)}</strong></p>}
+
+          <main id="main" tabIndex={-1} style={{ outline: "none" }}>
+            {!loaded ? <p className="muted">Opening your workspace…</p>
+              : !ws ? <Onboarding onStart={(demo) => dispatch({ type: "init", demo })} />
+              : route === "today" ? <Today ws={ws} today={today} onQuickAdd={() => setQuick(true)} go={goto} />
+              : route === "forecast" ? <Forecast ws={ws} today={today} />
+              : <Workspace ws={ws} focusId={focusId} onQuickAdd={() => setQuick(true)} />}
+          </main>
+        </div>
+      </div>
+      {nav("bottom")}
+      {ws && <button type="button" className="btn primary fab" aria-label="Quick add" onClick={() => setQuick(true)}><Icon.plus /></button>}
+      <CommandPalette open={palette} onClose={() => setPalette(false)} go={goto} openQuickAdd={() => setQuick(true)} toggleTheme={toggleTheme} onFocusRecord={setFocusId} />
+      {ws && <QuickAdd open={quick} onClose={() => setQuick(false)} />}
+    </>
+  );
+}
+
+function Onboarding({ onStart }: { onStart: (demo: boolean) => void }) {
+  return (
+    <section className="onboard" aria-labelledby="welcome">
+      <div className="hero" style={{ gridTemplateColumns: "1fr" }}>
+        <div>
+          <span className="kicker">Welcome</span>
+          <h2 id="welcome">NORTH — know where you’re headed.</h2>
+          <p className="muted">A private command center for money, travel and plans. Everything stays on this device; sync and AI are off until you turn them on.</p>
+        </div>
+      </div>
+      <div className="actions">
+        <button className="btn primary" type="button" onClick={() => onStart(true)}>Explore with synthetic demo data</button>
+        <button className="btn" type="button" onClick={() => onStart(false)}>Start an empty workspace</button>
+      </div>
+      <p className="small muted">The demo uses invented names and amounts generated from today’s date. You can clear it any time in Workspace → Data &amp; privacy.</p>
+    </section>
+  );
+}

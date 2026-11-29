@@ -10,12 +10,13 @@ export interface ForecastInput {
 }
 export interface DayRow {
   date: string; incomeMinor: number; expenseMinor: number; actualExpenseMinor: number; projectedExpenseMinor: number;
-  actualIncomeMinor: number; projectedIncomeMinor: number; checkingEndMinor: number; debtEndMinor: number; netLiquidityEndMinor: number;
+  actualIncomeMinor: number; projectedIncomeMinor: number; recurringMinor: number; oneTimeMinor: number; livingMinor: number;
+  checkingEndMinor: number; debtEndMinor: number; netLiquidityEndMinor: number;
 }
 export interface PeriodRow {
   label: string; from: string; to: string; partial: boolean; days: number;
   incomeMinor: number; expenseMinor: number; actualExpenseMinor: number; projectedExpenseMinor: number;
-  netMinor: number; costPerDayMinor: number; checkingEndMinor: number; debtEndMinor: number; netLiquidityEndMinor: number;
+  recurringMinor: number; oneTimeMinor: number; livingMinor: number; netMinor: number; costPerDayMinor: number; checkingEndMinor: number; debtEndMinor: number; netLiquidityEndMinor: number;
 }
 export interface ForecastResult {
   days: DayRow[]; months: PeriodRow[]; quarters: PeriodRow[];
@@ -49,12 +50,13 @@ export function forecast(input: ForecastInput): ForecastResult {
 
   const fx: ForecastResult["fx"] = [];
   const overdue: ForecastResult["overdue"] = [];
-  const projByDay = new Map<string, { exp: number; inc: number }>();
-  const addProj = (date: string, accountId: string, kind: "income" | "expense", amt: number) => {
+  type Proj = { exp: number; inc: number; recurring: number; oneTime: number; living: number };
+  const projByDay = new Map<string, Proj>();
+  const addProj = (date: string, accountId: string, kind: "income" | "expense", amt: number, tag: "recurring" | "oneTime" | "living") => {
     if (amt === 0) return;
     flows.push({ date, accountId, amountMinor: kind === "income" ? amt : -amt, projected: true });
-    const cur = projByDay.get(date) ?? { exp: 0, inc: 0 };
-    if (kind === "income") cur.inc += amt; else cur.exp += amt;
+    const cur = projByDay.get(date) ?? { exp: 0, inc: 0, recurring: 0, oneTime: 0, living: 0 };
+    if (kind === "income") cur.inc += amt; else { cur.exp += amt; cur[tag] += amt; }
     projByDay.set(date, cur);
   };
   const tomorrow = addDays(today, 1);
@@ -69,6 +71,7 @@ export function forecast(input: ForecastInput): ForecastResult {
       amount = c.money.minor;
       fx.push({ ruleId: rule.id, rate: c.rate, rateDate: c.rateDate, source: c.source, stale: c.stale, label: c.label });
     }
+    const tag = rule.schedule.type === "once" ? "oneTime" : "recurring";
     for (const date of occurrences(rule, from, to)) {
       // Actual transactions matched to this commitment in the same month fulfil it.
       const [mFrom, mTo] = monthBounds(monthKey(date));
@@ -77,13 +80,13 @@ export function forecast(input: ForecastInput): ForecastResult {
         .reduce((s, t) => s + (rule.kind === "expense" ? expenseOf(t) : incomeOf(t)), 0);
       const remainder = Math.max(0, amount - fulfilled);
       if (remainder === 0) continue;
-      if (date > today) addProj(date, rule.accountId, rule.kind, remainder);
-      else if (tomorrow <= to) { overdue.push({ ruleId: rule.id, date, remainderMinor: remainder }); addProj(tomorrow, rule.accountId, rule.kind, remainder); }
+      if (date > today) addProj(date, rule.accountId, rule.kind, remainder, tag);
+      else if (tomorrow <= to) { overdue.push({ ruleId: rule.id, date, remainderMinor: remainder }); addProj(tomorrow, rule.accountId, rule.kind, remainder, tag); }
     }
   }
   const living = scenario.dailyLivingMinor ?? 0;
   const livingAccount = accounts.find((a) => a.kind === "checking")?.id;
-  if (living && livingAccount) for (const d of eachDay(from, to)) if (d > today) addProj(d, livingAccount, "expense", living);
+  if (living && livingAccount) for (const d of eachDay(from, to)) if (d > today) addProj(d, livingAccount, "expense", living, "living");
 
   const checkingIds = accounts.filter((a) => a.kind === "checking").map((a) => a.id);
   const sumKind = (pred: (a: Account) => boolean) => accounts.filter(pred).reduce((s, a) => s + balances.get(a.id)!, 0);
@@ -98,7 +101,7 @@ export function forecast(input: ForecastInput): ForecastResult {
   const days: DayRow[] = eachDay(from, to).map((date) => {
     for (const f of flowsByDay.get(date) ?? []) balances.set(f.accountId, balances.get(f.accountId)! + f.amountMinor);
     const a = actualByDay.get(date) ?? { exp: 0, inc: 0 };
-    const p = projByDay.get(date) ?? { exp: 0, inc: 0 };
+    const p = projByDay.get(date) ?? { exp: 0, inc: 0, recurring: 0, oneTime: 0, living: 0 };
     const checking = checkingIds.reduce((s, id) => s + balances.get(id)!, 0);
     const card = sumKind((x) => x.kind === "card");
     for (const acc of accounts) if (!reserveBreach && acc.reserveMinor !== undefined && balances.get(acc.id)! < acc.reserveMinor)
@@ -106,7 +109,8 @@ export function forecast(input: ForecastInput): ForecastResult {
     if (checking < 0) { gapDate ??= date; worst = Math.min(worst, checking); }
     return {
       date, incomeMinor: a.inc + p.inc, expenseMinor: a.exp + p.exp, actualExpenseMinor: a.exp, projectedExpenseMinor: p.exp,
-      actualIncomeMinor: a.inc, projectedIncomeMinor: p.inc, checkingEndMinor: checking,
+      actualIncomeMinor: a.inc, projectedIncomeMinor: p.inc, recurringMinor: p.recurring, oneTimeMinor: p.oneTime, livingMinor: p.living,
+      checkingEndMinor: checking,
       debtEndMinor: card === 0 ? 0 : -card, netLiquidityEndMinor: sumKind(() => true),
     };
   });
@@ -121,7 +125,8 @@ export function forecast(input: ForecastInput): ForecastResult {
       return {
         label, from: rows[0]!.date, to: last.date, partial: rows[0]!.date !== bFrom || last.date !== bTo, days: rows.length,
         incomeMinor: s("incomeMinor"), expenseMinor: s("expenseMinor"), actualExpenseMinor: s("actualExpenseMinor"),
-        projectedExpenseMinor: s("projectedExpenseMinor"), netMinor: s("incomeMinor") - s("expenseMinor"),
+        projectedExpenseMinor: s("projectedExpenseMinor"), recurringMinor: s("recurringMinor"), oneTimeMinor: s("oneTimeMinor"),
+        livingMinor: s("livingMinor"), netMinor: s("incomeMinor") - s("expenseMinor"),
         costPerDayMinor: Math.round(s("expenseMinor") / rows.length),
         checkingEndMinor: last.checkingEndMinor, debtEndMinor: last.debtEndMinor, netLiquidityEndMinor: last.netLiquidityEndMinor,
       };

@@ -6,4 +6,5 @@ export * from "./recurrence.ts";
 export * from "./forecast.ts";
 export * from "./schengen.ts";
 export * from "./travel.ts";
-export const ENGINE_VERSION = "0.3.0";
+export * from "./modules.ts";
+export const ENGINE_VERSION = "0.4.0";

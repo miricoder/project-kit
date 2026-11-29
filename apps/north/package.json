@@ -8,15 +8,18 @@
     "apps/*"
   ],
   "scripts": {
-    "test": "tsc -p tsconfig.json && vitest run",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "test": "tsc -p tsconfig.json && vitest run && vitest run -c vitest.e2e.config.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test:e2e": "vitest run -c vitest.e2e.config.ts"
   },
   "engines": {
     "node": "22.x"
   },
   "devDependencies": {
     "@types/node": "22.20.7",
+    "axe-core": "4.10.2",
     "fast-check": "4.11.0",
+    "playwright": "1.63.0",
     "typescript": "5.9.3",
     "vitest": "5.1.2"
   }

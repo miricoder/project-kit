@@ -8,6 +8,7 @@ export default defineConfig({
     alias: {
       "@north/domain": r("./packages/domain/src/index.ts"),
       "@north/release-gate": r("./packages/release-gate/src/index.ts"),
+      "@north/test-fixtures": r("./packages/test-fixtures/src/index.ts"),
     },
   },
   test: {

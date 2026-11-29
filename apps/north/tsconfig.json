@@ -8,7 +8,8 @@
     "baseUrl": ".",
     "paths": {
       "@north/domain": ["packages/domain/src/index.ts"],
-      "@north/release-gate": ["packages/release-gate/src/index.ts"]
+      "@north/release-gate": ["packages/release-gate/src/index.ts"],
+      "@north/test-fixtures": ["packages/test-fixtures/src/index.ts"]
     }
   },
   "include": ["packages", "apps", "tests"],

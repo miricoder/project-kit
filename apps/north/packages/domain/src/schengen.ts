@@ -66,7 +66,8 @@ export function schengen(presence: readonly Presence[], range: { from: string; t
     for (const d of eachDay(p.from, p.to)) unknown.add(epochDay(d));
   }
   const sch = valid.filter((x) => x.zone === "schengen").sort((a, b) => (a.from < b.from ? -1 : 1));
-  for (let i = 1; i < sch.length; i++) if (sch[i]!.from <= sch[i - 1]!.to)
+  // Legs and stays of one trip share dates by design; only overlaps between sources are suspicious.
+  for (let i = 1; i < sch.length; i++) if (sch[i]!.from <= sch[i - 1]!.to && (sch[i]!.source === undefined || sch[i]!.source !== sch[i - 1]!.source))
     flags.push({ kind: "overlap", from: sch[i]!.from, to: sch[i - 1]!.to, detail: "overlapping stays counted once" });
   const days = presenceSet(valid);
   const perDay = eachDay(range.from, range.to).filter((d) => days.has(epochDay(d))).map((date) => {

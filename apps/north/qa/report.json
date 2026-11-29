@@ -1,7 +1,7 @@
 {
   "passed": true,
   "checks": {
-    "backlog": {
+    "lint": {
       "passed": true,
       "problems": []
     }
