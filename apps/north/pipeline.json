@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "north",
   "created_at": "2026-11-29T17:18:26+00:00",
-  "updated_at": "2026-11-29T20:34:28+00:00",
+  "updated_at": "2026-11-30T18:02:24+00:00",
   "mode": "yolo",
   "budget": {
     "max_usd": 25.0,
@@ -56,7 +56,7 @@
     "devops": {
       "status": "blocked",
       "artifacts": [],
-      "blocked_reason": "Staging must run on the owner's private Docker+Tailscale host (unreachable from this cloud session), and the north CI workflow (ci/north-ci.yml) needs owner approval to be installed in the repository's .github/workflows"
+      "blocked_reason": "Owner runs once on their Mac from apps/north: ../../skills/devops/scripts/vercel.sh setup --project north --branch claude/great-dijkstra-uk0r1q --scope miricoders-projects (connects Git so pushes deploy). CI workflow (ci/north-ci.yml) still awaits owner approval."
     },
     "test": {
       "status": "not started",
@@ -105,7 +105,7 @@
       "reason": "Owner chose to skip the judge panel and proceed directly to build (2026-11-29); OpenAI judge seat had no credit"
     }
   ],
-  "resume_point": "blocked before /devops: devops is blocked: Staging must run on the owner's private Docker+Tailscale host (unreachable from this cloud session), and the north CI workflow (ci/north-ci.yml) needs owner approval to be installed in the repository's .github/workflows",
+  "resume_point": "blocked before /devops: devops is blocked: Owner runs once on their Mac from apps/north: ../../skills/devops/scripts/vercel.sh setup --project north --branch claude/great-dijkstra-uk0r1q --scope miricoders-projects (connects Git so pushes deploy). CI workflow (ci/north-ci.yml) still awaits owner approval.",
   "imports": [
     {
       "from": "/home/user/project-kit/apps/north/docs",
@@ -211,14 +211,15 @@
   },
   "ship": {
     "deploys": [],
-    "target": "docker",
-    "health": "/v1/healthz",
+    "target": "vercel",
+    "health": "/",
     "env": [
       "NORTH_ENV",
       "NORTH_ORIGIN",
       "NORTH_MONGODB_URI_FILE",
       "NORTH_OWNER_TOKEN_SHA256_FILE",
       "NORTH_OLLAMA_DIGEST"
-    ]
+    ],
+    "service": "north"
   }
 }

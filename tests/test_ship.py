@@ -152,6 +152,12 @@ class ShipTest(unittest.TestCase):
 
     # ------------------------------------------------------------------ smoke and record
 
+    def test_vercel_is_a_deploy_target(self):
+        out = self.ok("config", "--target", "vercel", "--health", "/")
+        self.assertIn('"vercel"', json.dumps(out))
+        with self.assertRaises(SystemExit):
+            self.pk("config", "--target", "netlify-typo")
+
     def test_smoke_reports_up_and_down(self):
         self.assertTrue(ship.smoke(self.url, "/health")["ok"])
         Health.status = 503
