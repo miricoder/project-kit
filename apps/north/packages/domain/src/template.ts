@@ -21,7 +21,9 @@ export interface TemplateState { accounts: Account[]; transactions: Transaction[
 export interface TemplateResult {
   accounts: Account[]; openings: Transaction[]; transactions: ImportPreview; rules: Rule[]; trips: Trip[]; presence: Presence[];
   quarantined: Array<{ row: number; reason: string }>;
-  counts: { accounts: number; transactions: number; rules: number; trips: number; flights: number; stays: number; presence: number; duplicates: number };
+  /** Imported, but probably not what the owner meant (e.g. travel entered only as money). */
+  warnings: Array<{ row: number; reason: string }>;
+  counts: { accounts: number; transactions: number; rules: number; recurring: number; oneTime: number; trips: number; flights: number; stays: number; presence: number; duplicates: number };
 }
 
 export function isNorthTemplate(rows: string[][]): boolean {
@@ -57,12 +59,13 @@ function schedule(freq: string, first: string): Schedule {
 }
 const zoneOf = (v: string): Zone => { const z = v.trim().toLowerCase(); return z === "schengen" ? "schengen" : z === "non-schengen" || z === "non schengen" ? "non-schengen" : "unknown"; };
 const yes = (v: string) => /^(yes|y|true|1)$/i.test(v.trim());
+const TRAVEL_LIKE = /travel|lodging|flight|hotel|trip|stay|nights?|→|[A-Z]{3}\s*[–—-]\s*[A-Z]{3}/i;
 
 export function parseNorthTemplate(rows: string[][], importId: string, state: TemplateState): TemplateResult {
   const header = (rows[0] ?? []).map((x) => x.trim().toLowerCase());
   const get = (r: string[], c: (typeof NORTH_TEMPLATE_COLUMNS)[number]) => { const i = header.indexOf(c); return i >= 0 ? (r[i] ?? "").trim() : ""; };
-  const out: TemplateResult = { accounts: [], openings: [], transactions: { ready: [], duplicates: [], quarantined: [], pairs: [], matches: [] }, rules: [], trips: [], presence: [], quarantined: [],
-    counts: { accounts: 0, transactions: 0, rules: 0, trips: 0, flights: 0, stays: 0, presence: 0, duplicates: 0 } };
+  const out: TemplateResult = { accounts: [], openings: [], transactions: { ready: [], duplicates: [], quarantined: [], pairs: [], matches: [] }, rules: [], trips: [], presence: [], quarantined: [], warnings: [],
+    counts: { accounts: 0, transactions: 0, rules: 0, recurring: 0, oneTime: 0, trips: 0, flights: 0, stays: 0, presence: 0, duplicates: 0 } };
   const accounts = [...state.accounts];
   const accountByName = (name: string) => accounts.find((a) => a.name.toLowerCase() === name.toLowerCase() || a.id === name);
   const trips = new Map<string, Trip>();
@@ -118,10 +121,17 @@ export function parseNorthTemplate(rows: string[][], importId: string, state: Te
         const id = `tpl:rule:${fnv64(`${name}|${amount}|${JSON.stringify(sched)}|${accountId}`)}`;
         if (existingIds.has(id)) { dup(); continue; }
         existingIds.add(id);
+        const optional = yes(get(r, "optional"));
+        const tripName = get(r, "trip");
         out.rules.push({ id, name, kind: amount < 0 ? "expense" : "income", amountMinor: Math.abs(amount), currency: "USD", accountId, schedule: sched,
-          certainty: "committed", category: get(r, "category").toLowerCase() || (amount < 0 ? "general" : "income"),
+          certainty: optional ? "optional" : "committed", category: get(r, "category").toLowerCase() || (amount < 0 ? "general" : "income"),
+          ...(optional ? { optionalGroup: tripName ? `tpl:trip:${slug(tripName)}` : `tpl:opt:${slug(name)}` } : {}),
+          ...(tripName ? { linkedTripId: `tpl:trip:${slug(tripName)}` } : {}),
           ...(sched.type !== "once" ? { effectiveFrom: first } : {}), ...(end ? { effectiveTo: end } : {}) });
         out.counts.rules++;
+        if (sched.type === "once") out.counts.oneTime++; else out.counts.recurring++;
+        if (amount < 0 && TRAVEL_LIKE.test(`${name} ${get(r, "category")}`) && /flight|fly|→|lodging|hotel|hostel|airbnb|stay|nights?|×|\b[A-Z]{3}\s*[–—-]\s*[A-Z]{3}\b/i.test(name))
+          out.warnings.push({ row, reason: `"${name.slice(0, 60)}" is travel entered only as a cost: it is in the forecast but does not count toward Schengen days. Add it as a flight or stay row.` });
       } else if (type === "flight" || type === "stay") {
         const tripName = text(get(r, "trip") || "Trip", "trip");
         const tripId = `tpl:trip:${slug(tripName)}`;

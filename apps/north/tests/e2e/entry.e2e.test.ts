@@ -96,7 +96,7 @@ describe("entering real data", () => {
     await page.getByTestId("template-preview").getByText(/3<\/?strong>|3 accounts|accounts/).first().waitFor();
     await expect(page.getByTestId("template-preview").innerText()).resolves.toMatch(/3\s*accounts.*2\s*transactions.*3\s*recurring.*1\s*trips.*0\s*quarantined/s);
     await page.getByRole("button", { name: /approve import/i }).click();
-    await page.getByTestId("primary-total-workspace").getByText(/2 transactions · 3 commitments · 1 trips/).waitFor();
+    await page.getByTestId("primary-total-workspace").getByText(/2 transactions · 4 commitments · 1 trips/).waitFor();
     await close();
   });
 });

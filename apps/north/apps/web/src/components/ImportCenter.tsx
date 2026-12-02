@@ -104,7 +104,8 @@ export function ImportCenter({ ws }: { ws: Workspace }) {
 
       {stage.kind === "template" && (() => { const c = stage.result.counts; return (
         <div className="grid" style={{ marginTop: 12, gap: 10 }} data-testid="template-preview">
-          <p>NORTH template: <strong>{c.accounts}</strong> accounts · <strong>{c.transactions}</strong> transactions · <strong>{c.rules}</strong> recurring · <strong>{c.trips}</strong> trips ({c.flights} flights, {c.stays} stays) · <strong>{c.presence}</strong> Schengen stays · <strong>{c.duplicates}</strong> already imported · <strong>{stage.result.quarantined.length}</strong> quarantined</p>
+          <p>NORTH template: <strong>{c.accounts}</strong> accounts · <strong>{c.transactions}</strong> transactions · <strong>{c.recurring}</strong> recurring · <strong>{c.oneTime}</strong> one-time costs · <strong>{c.trips}</strong> trips ({c.flights} flights, {c.stays} stays) · <strong>{c.presence}</strong> Schengen stays · <strong>{c.duplicates}</strong> already imported · <strong>{stage.result.quarantined.length}</strong> quarantined</p>
+          {stage.result.warnings.length > 0 && <details open><summary>Check before approving ({stage.result.warnings.length})</summary><ul className="small warn-t">{stage.result.warnings.slice(0, 50).map((w) => <li key={w.row}>Row {w.row}: {w.reason}</li>)}</ul></details>}
           {stage.result.quarantined.length > 0 && <details open><summary>Rows not imported</summary><ul className="small">{stage.result.quarantined.slice(0, 50).map((q) => <li key={q.row}>Row {q.row}: {q.reason}</li>)}</ul></details>}
           <div className="controls">
             <button className="btn primary" type="button" onClick={() => {

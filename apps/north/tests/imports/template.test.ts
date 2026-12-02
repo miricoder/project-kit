@@ -25,7 +25,7 @@ describe("NORTH template", () => {
     const empty = { accounts: [] as Account[], transactions: [] as Transaction[], rules: [], trips: [], presence: [] };
     const r = parseNorthTemplate(rows, "tpl-1", empty);
     expect(r.quarantined).toEqual([]);
-    expect(r.counts).toEqual({ accounts: 2, transactions: 3, rules: 2, trips: 1, flights: 1, stays: 1, presence: 1, duplicates: 0 });
+    expect(r.counts).toEqual({ accounts: 2, transactions: 3, rules: 2, recurring: 2, oneTime: 0, trips: 1, flights: 1, stays: 1, presence: 1, duplicates: 0 });
     const ws = applyTemplate(empty, r);
     const s = snapshot(ws.accounts, ws.transactions.filter((t) => t.date <= "2027-01-01"), "USD");
     expect(s.checkingMinor).toBe(500_000);
@@ -88,7 +88,8 @@ describe("downloadable template and ChatGPT prompt", () => {
     const { TEMPLATE_EXAMPLE, CHATGPT_PROMPT } = await import("../../apps/web/src/template-text.ts");
     const r = parseNorthTemplate(parseCsv(TEMPLATE_EXAMPLE), "t", { accounts: [], transactions: [], rules: [], trips: [], presence: [] });
     expect(r.quarantined).toEqual([]);
-    expect(r.counts).toMatchObject({ accounts: 3, transactions: 2, rules: 3, trips: 1, flights: 1, stays: 1, presence: 1 });
+    expect(r.counts).toMatchObject({ accounts: 3, transactions: 2, rules: 4, recurring: 3, oneTime: 1, trips: 1, flights: 1, stays: 1, presence: 1 });
+    expect(r.warnings).toEqual([]);
     const empty: Parameters<typeof applyTemplate>[0] = { accounts: [], transactions: [], rules: [], trips: [], presence: [] };
     const ws = applyTemplate(empty, r);
     expect(snapshot(ws.accounts, ws.transactions.filter((t) => t.date <= "2026-12-01"), "USD").debtMinor).toBe(80_000);

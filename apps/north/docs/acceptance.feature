@@ -422,3 +422,23 @@ Feature: NORTH private personal command center
     When I re-enter the enrollment token, type DELETE NORTH and confirm
     Then the server records are erased and a receipt with verified zero counts is shown
     And this device returns to first-time setup
+
+  # ---------------------------------------------------------------------------
+  # Added 2026-12-02 (owner's first real import): travel days and optional costs.
+  # ---------------------------------------------------------------------------
+
+  Scenario: Count Schengen days between flights
+    Given a flight into the Schengen area on 2027-05-31 and a flight out of it on 2027-06-19 with no stays entered
+    When the Schengen allowance is calculated
+    Then every day from 2027-05-31 to 2027-06-19 counts, 20 days in total
+
+  Scenario: Warn when travel is entered only as a cost
+    Given a template with a one-time "IAD–WAW flight" cost and a "Warsaw lodging" cost but no flight or stay rows for them
+    When I preview the import
+    Then both rows are listed as travel that will not count toward Schengen days
+    And they are still imported as costs
+
+  Scenario: Switch off an optional one-time cost from an import
+    Given a template cost row "Race entry" of 165 USD marked optional
+    When I switch off optional items in the forecast
+    Then the forecast drops by 165 USD

@@ -1,5 +1,5 @@
 import {
-  addDays, diffDays, forecast, maxStay, monthKey, remainingDays, schengen, snapshot, tripCosts, tripPresence, tripRules,
+  addDays, diffDays, forecast, journeyPresence, maxStay, monthKey, remainingDays, schengen, snapshot, tripCosts, tripPresence, tripRules,
   usedOn, presenceSet, ENGINE_VERSION, type ForecastResult, type Presence, type Rule, type Scenario,
 } from "@north/domain";
 import type { Workspace } from "@north/test-fixtures";
@@ -9,11 +9,12 @@ import { usd0 } from "./fmt.ts";
 export interface ScenarioDef { id: string; name: string; scenario: Scenario }
 
 export function scenarios(ws: Workspace): ScenarioDef[] {
-  const optional = ws.trips.filter((t) => t.optional).map((t) => t.id);
+  const optional = [...new Set([...ws.trips.filter((t) => t.optional).map((t) => t.id),
+    ...ws.rules.filter((r) => r.certainty === "optional" && r.optionalGroup).map((r) => r.optionalGroup!)])];
   return [
     { id: "base", name: "Current plan", scenario: { name: "Current plan", dailyLivingMinor: ws.livingPerDayMinor } },
     { id: "lean", name: "Lean living (−25%/day)", scenario: { name: "Lean living", dailyLivingMinor: Math.round(ws.livingPerDayMinor * 0.75) } },
-    { id: "no-optional", name: "Skip optional trips", scenario: { name: "Skip optional trips", dailyLivingMinor: ws.livingPerDayMinor, disabledGroups: optional } },
+    { id: "no-optional", name: "Skip optional items", scenario: { name: "Skip optional items", dailyLivingMinor: ws.livingPerDayMinor, disabledGroups: optional } },
   ];
 }
 
@@ -23,7 +24,7 @@ export function allRules(ws: Workspace): Rule[] {
 }
 
 export function allPresence(ws: Workspace, opts: { includeOptional?: boolean } = {}): Presence[] {
-  return [...ws.presence, ...ws.trips.flatMap((t) => tripPresence(t, opts))];
+  return [...ws.presence, ...ws.trips.flatMap((t) => tripPresence(t, opts)), ...journeyPresence(ws.trips, opts)];
 }
 
 export function runForecast(ws: Workspace, today: string, horizonDays: number, s: Scenario, from = today): ForecastResult {

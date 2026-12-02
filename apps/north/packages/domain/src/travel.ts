@@ -54,3 +54,22 @@ export function tripPresence(trip: Trip, opts: { includeOptional?: boolean } = {
     out.push({ id: `${l.id}:${z}`, from: l.date, to: l.date, zone: z, status, source: trip.id });
   return out;
 }
+
+/**
+ * Presence from the sequence of flights across all trips: landing in the Schengen area starts a
+ * span that runs to the next flight (the day you leave counts too). A last flight into the area
+ * with no later flight counts only its own day: nothing is invented.
+ */
+export function journeyPresence(trips: readonly Trip[], opts: { includeOptional?: boolean } = {}): Presence[] {
+  const legs = trips
+    .filter((t) => t.status !== "cancelled" && !(t.optional && opts.includeOptional === false))
+    .flatMap((t) => t.legs.map((l) => ({ l, status: t.status === "booked" ? "actual" as const : "proposed" as const, source: t.id })))
+    .sort((a, b) => (a.l.date < b.l.date ? -1 : a.l.date > b.l.date ? 1 : 0));
+  const out: Presence[] = [];
+  legs.forEach(({ l, status, source }, i) => {
+    if (l.toZone !== "schengen") return;
+    const next = legs[i + 1];
+    out.push({ id: `journey:${l.id}`, from: l.date, to: next ? next.l.date : l.date, zone: "schengen", status, source });
+  });
+  return out;
+}

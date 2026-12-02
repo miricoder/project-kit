@@ -102,3 +102,10 @@
 - **Scenarios:** Sign in to the private server from the app; Link a second device and sync both ways; Upload offline edits after reconnecting; Resolve a sync conflict in the app; Ask the local AI through the server and approve its proposal; Erase everything from the app with a verifiable receipt
 - **Touches:** apps/web (server card, sync engine, assistant, erase flow), packages/storage (link metadata), apps/api (bootstrap), tests/e2e (real API + MongoDB)
 - **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes
+
+## Slice 15: Travel days and optional costs from real imports
+- **Delivers:** Schengen presence derived from the sequence of flights (land in → leave), import warnings for travel entered only as costs, `optional` honoured on cost rows, clearer preview counts and a stricter ChatGPT prompt
+- **Proposal phase:** 2 Travel & migration (owner's first real import, 2026-12-02)
+- **Scenarios:** Count Schengen days between flights; Warn when travel is entered only as a cost; Switch off an optional one-time cost from an import
+- **Touches:** packages/domain (travel, template), apps/web (derive, import preview, template text)
+- **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes
