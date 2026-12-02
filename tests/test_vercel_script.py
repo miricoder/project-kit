@@ -47,7 +47,9 @@ class VercelScript(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         lines = [l for l in r.stdout.splitlines() if l.startswith("+")]
         self.assertEqual(lines[0], "+ vercel link --yes --project demo --scope team")
-        self.assertEqual(lines[1], "+ vercel git connect --yes")
+        self.assertEqual(lines[1], f"+ vercel link --yes --project demo --cwd {self.repo.resolve()} --scope team")
+        self.assertEqual(lines[2], "+ vercel git connect --yes")
+        lines = lines[1:]
         self.assertIn("project update demo --root-directory apps/demo --git-branch feature/x --framework other --node-version 22.x --yes --scope team", lines[2])
 
     def test_setup_refuses_missing_arguments_and_bad_names(self):
@@ -64,8 +66,9 @@ class VercelScript(unittest.TestCase):
 
     def test_deploy_rollback_and_promote(self):
         self.fake_node(22)
-        self.assertIn("+ vercel deploy --prod --yes", run(["deploy"], self.app, path_prefix=self.bin).stdout)
-        self.assertIn("+ vercel deploy --yes", run(["deploy", "--preview"], self.app, path_prefix=self.bin).stdout)
+        top = str(self.repo.resolve())
+        self.assertIn(f"+ vercel deploy --prod --yes --cwd {top}", run(["deploy"], self.app, path_prefix=self.bin).stdout)   # from the repo root
+        self.assertIn(f"+ vercel deploy --yes --cwd {top}", run(["deploy", "--preview"], self.app, path_prefix=self.bin).stdout)
         self.assertIn("+ vercel rollback --yes", run(["rollback"], self.app, path_prefix=self.bin).stdout)
         self.assertIn("+ vercel promote https://x.vercel.app --yes", run(["promote", "https://x.vercel.app"], self.app, path_prefix=self.bin).stdout)
         self.assertNotEqual(run(["promote", "not-a-url"], self.app, path_prefix=self.bin).returncode, 0)

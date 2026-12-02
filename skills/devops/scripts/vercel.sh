@@ -57,7 +57,11 @@ case "$cmd" in
     if [[ -z "${VERCEL_DRY_RUN:-}" ]] && ! "${CLI[@]}" whoami >/dev/null 2>&1; then
       fail "not logged in to Vercel; run: ${CLI[*]} login"
     fi
+    top=$(git rev-parse --show-toplevel)
+    # Link both the app folder and the repository root: with Root Directory set, the CLI must
+    # upload from the root and let Vercel descend into the app folder.
     run "${CLI[@]}" link --yes --project "$project" "${scope_args[@]}"
+    run "${CLI[@]}" link --yes --project "$project" --cwd "$top" "${scope_args[@]}"
     run "${CLI[@]}" git connect --yes
     run "${CLI[@]}" project update "$project" --root-directory "$root" --git-branch "$branch" --framework other --node-version "${node_major}.x" --yes "${scope_args[@]}"
     echo "Done. Every push to '$branch' now deploys '$project' to production (root directory: $root)."
@@ -65,7 +69,10 @@ case "$cmd" in
     ;;
   deploy)
     need_node
-    if [[ -n "$preview" ]]; then run "${CLI[@]}" deploy --yes "${scope_args[@]}"; else run "${CLI[@]}" deploy --prod --yes "${scope_args[@]}"; fi
+    git rev-parse --is-inside-work-tree >/dev/null 2>&1 || fail "run this inside the project's git checkout"
+    top=$(git rev-parse --show-toplevel)
+    # Upload from the repository root; Vercel applies the project's Root Directory (set by setup).
+    if [[ -n "$preview" ]]; then run "${CLI[@]}" deploy --yes --cwd "$top" "${scope_args[@]}"; else run "${CLI[@]}" deploy --prod --yes --cwd "$top" "${scope_args[@]}"; fi
     ;;
   status)
     [[ -n "$project" ]] || fail "status needs --project <name>"
