@@ -534,3 +534,21 @@ Feature: NORTH private personal command center
     Given notebook pages and cards
     When the workspace is saved
     Then each page and card is its own record, encrypted and synced like other records
+
+  # ---------------------------------------------------------------------------
+  # Added 2026-12-06 (owner feedback on Plan v1): typed day planning and scrolling.
+  # ---------------------------------------------------------------------------
+
+  Scenario: Open a day and plan it with priorities and deadlines
+    Given the Week page
+    When I tap Monday and add "Gym" (low, 07:00), "Pay rent" (high, 17:00) and "Call landlord" (high, 09:00)
+    And I give "Call landlord" a 30 minute duration, the category "Money" and a note
+    Then the day lists Call landlord, Pay rent, Gym in priority and deadline order with their details
+    And ticking Gym done moves it to Done and the day reads "3 plans · 1 done · 2 high · 30 min"
+    And the Week page shows the same summary and the plans in the same order
+
+  Scenario: Scroll the notebook overview with one finger
+    Given the Plan notebook on an iPhone-sized screen
+    Then Select is the active tool and a one-finger swipe scrolls the page
+    And no box inside the page scrolls on its own
+    And with the pen active, a two-finger swipe scrolls without leaving ink

@@ -192,4 +192,59 @@ describe("Plan notebook", () => {
     expect(buf.length).toBeGreaterThan(5_000);
     await close();
   });
+
+  it("Scenario: Open a day and plan it with priorities and deadlines", async () => {
+    const { page, close } = await planOnPhone();
+    await tapPage(page, 100, 150); // anywhere in Monday's frame (Select is the default tool)
+    const dayView = page.getByTestId("plan-day");
+    await dayView.waitFor();
+    const add = async (text: string, prio: string, time: string) => {
+      const f = page.getByRole("form", { name: "Add a plan" });
+      await f.getByLabel("New plan").fill(text);
+      await f.getByLabel("Priority").selectOption({ label: prio });
+      await f.getByLabel("Deadline").fill(time);
+      await f.getByRole("button", { name: "Add" }).click();
+    };
+    await add("Gym", "Low", "07:00");
+    await add("Pay rent", "High", "17:00");
+    await add("Call landlord", "High", "09:00");
+    const titles = () => page.getByTestId("plan-day-row").locator(".plan-row-title").allInnerTexts();
+    await expect(titles()).resolves.toEqual(["Call landlord", "Pay rent", "Gym"]);
+    // Open one plan for the rest of the planner details.
+    await page.getByRole("button", { name: /^Call landlord/ }).click();
+    await page.getByLabel("Duration (minutes)").fill("30");
+    await page.getByLabel("Category").fill("Money");
+    await page.getByLabel("Notes").fill("Ask about subletting May to June");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByTestId("plan-day-row").first().innerText()).resolves.toMatch(/High priority · by 09:00 · 30 min · Money[\s\S]*Ask about subletting/);
+    await page.getByRole("checkbox", { name: "Gym done" }).check();
+    await expect(page.getByRole("list", { name: "Done plans" }).innerText()).resolves.toMatch(/Gym/);
+    await expect(page.getByTestId("plan-day-summary-full").innerText()).resolves.toBe("3 plans · 1 done · 2 high · 30 min");
+    // Back on the week overview the day shows its plans in priority order.
+    await page.getByRole("button", { name: "‹ Week" }).click();
+    await expect(page.getByTestId("plan-day-summary").first().textContent()).resolves.toBe("3 plans · 1 done · 2 high · 30 min");
+    await expect(page.locator('[data-testid="plan-card"]').first().textContent()).resolves.toBe("09:00 Call landlord");
+    await close();
+  });
+
+  it("Scenario: Scroll the notebook overview with one finger", async () => {
+    const { page, close } = await planOnPhone();
+    // Select is the default tool, so a one-finger swipe scrolls the page instead of drawing.
+    await expect(page.getByRole("button", { name: "Select and move", exact: true }).getAttribute("aria-pressed")).resolves.toBe("true");
+    await expect(page.getByTestId("plan-page").evaluate((el) => getComputedStyle(el).touchAction)).resolves.toBe("pan-x pan-y");
+    // No box inside the page scrolls vertically; the whole screen does.
+    await expect(page.locator(".plan-scroll").evaluate((el) => el.scrollHeight - el.clientHeight)).resolves.toBeLessThanOrEqual(1);
+    // With the pen active, two fingers still scroll and leave no ink.
+    await tool(page, "Pen");
+    const box = (await page.getByTestId("plan-page").boundingBox())!;
+    const cdp = await page.context().newCDPSession(page);
+    const x = box.x + 150, y0 = Math.min(box.y + 300, 760);
+    const pts = (dy: number) => [{ x, y: y0 + dy, id: 1 }, { x: x + 60, y: y0 + dy, id: 2 }];
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: pts(0) });
+    for (let k = 1; k <= 10; k++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: pts(-k * 20) });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(50);
+    await expect(page.getByTestId("plan-stroke").count()).resolves.toBe(0);
+    await close();
+  });
 });

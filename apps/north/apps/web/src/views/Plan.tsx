@@ -3,7 +3,7 @@ import type { Workspace } from "@north/test-fixtures";
 import {
   PAGE_W, PAGE_H, CARD_W, CARD_H, weekFrames, matrixFrames, itemsByDay, livesOn, removeItem, newPage, starterNotebook, mondayOf,
   addDays, packPoints, strokePath, strokeHit, snapShape, wrapText, edgePoint, clampToPage, shortcutURL, reminderText, snapshot,
-  type PlanItem, type PlanPage, type PlanTemplate, type Rect, type Stroke, type NorthRef,
+  sortPlans, daySummary, formatMinutes, PRIORITIES, type Priority, type PlanItem, type PlanPage, type PlanTemplate, type Rect, type Stroke, type NorthRef,
 } from "@north/domain";
 import { useStore } from "../store.tsx";
 import { Modal } from "../components/ui.tsx";
@@ -24,7 +24,8 @@ const INKS = [
   { c: "#1b3a5c", n: "Blue ink" }, { c: "#1a1a1a", n: "Black ink" }, { c: "#a8321f", n: "Red ink" }, { c: "#2e7d5b", n: "Green ink" },
 ];
 const HIGHLIGHTS = [{ c: "#f2c94c", n: "Yellow" }, { c: "#7fd6a8", n: "Green" }, { c: "#8fc9ff", n: "Blue" }];
-const HAND = '"Bradley Hand", "Segoe Print", "Comic Sans MS", cursive';
+const SANS = "Inter, system-ui, -apple-system, sans-serif";
+const prioColor = (p?: Priority) => PRIORITIES.find((x) => x.id === (p ?? "medium"))!.color;
 const PAPER = "#fbf8f1", FRAME = "#fffdf8", FRAME_LINE = "#ddd3c1", LABEL = "#6b5d45";
 const now = () => new Date().toISOString();
 const uid = () => crypto.randomUUID();
@@ -59,7 +60,8 @@ export function Plan({ ws, today }: { ws: Workspace; today: string }) {
   const pages = useMemo(() => [...(ws.planPages ?? [])].sort((a, b) => a.order - b.order), [ws.planPages]);
   const [pageId, setPageId] = useState<string | null>(null);
   const page = pages.find((p) => p.id === pageId) ?? pages[0];
-  const [tool, setTool] = useState<Tool>("pen");
+  const [tool, setTool] = useState<Tool>("select");
+  const [day, setDay] = useState<string | null>(null);
   const [ink, setInk] = useState(INKS[0]!.c);
   const [hl, setHl] = useState(HIGHLIGHTS[0]!.c);
   const [zoom, setZoom] = useState(1);
@@ -116,9 +118,9 @@ export function Plan({ ws, today }: { ws: Workspace; today: string }) {
       for (const f of weekFrames(page.weekStart)) {
         if (!f.date) continue;
         const list = (byDay.get(f.date) ?? []).filter((i) => !page.placements[i.id]);
-        const fits = Math.max(0, Math.floor((f.h - 30) / 42));
-        list.slice(0, fits).forEach((it, i) => rects.set(it.id, { x: f.x + 6, y: f.y + 26 + i * 42, w: f.w - 12, h: 36 }));
-        if (list.length > fits) overflow.push({ x: f.x + f.w - 52, y: f.y + 17, n: list.length - fits });
+        const fits = Math.max(0, Math.floor((f.h - 46) / 33));
+        list.slice(0, fits).forEach((it, i) => rects.set(it.id, { x: f.x + 6, y: f.y + 40 + i * 33, w: f.w - 12, h: 29 }));
+        if (list.length > fits) overflow.push({ x: f.x + 9, y: f.y + f.h - 8, n: list.length - fits });
       }
     }
     for (const [id, p] of Object.entries(page.placements)) if (items.some((i) => i.id === id)) rects.set(id, { x: p.x, y: p.y, w: CARD_W, h: CARD_H });
@@ -148,8 +150,22 @@ export function Plan({ ws, today }: { ws: Workspace; today: string }) {
     setLiveD({ d: strokePath(s), tool: s.tool, color: inkColor(l.tool), size: s.size });
   };
 
+  // Two fingers always scroll, even while the pen is active: the stroke in progress is dropped.
+  const touches = useRef(new Map<number, { x: number; y: number }>());
+  const panning = useRef<{ x: number; y: number } | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const centre = () => { const v = [...touches.current.values()]; return { x: v.reduce((a, p) => a + p.x, 0) / v.length, y: v.reduce((a, p) => a + p.y, 0) / v.length }; };
   const onDown = (e: RPointerEvent<SVGSVGElement>) => {
     if (!page || (e.pointerType === "mouse" && e.button !== 0)) return;
+    if (e.pointerType === "touch") {
+      touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (touches.current.size >= 2) {
+        if (live.current) { clearTimeout(live.current.timer); live.current = null; setLiveD(null); }
+        erasing.current = null; drag.current = null; setDragPos(null);
+        panning.current = centre();
+        return;
+      }
+    }
     const [x, y] = toPage(e);
     if (tool === "pen" || tool === "highlighter") {
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -172,6 +188,12 @@ export function Plan({ ws, today }: { ws: Workspace; today: string }) {
     }, 550);
   };
   const onMove = (e: RPointerEvent<SVGSVGElement>) => {
+    if (touches.current.has(e.pointerId)) touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (panning.current) {
+      const c = centre(), dx = c.x - panning.current.x, dy = c.y - panning.current.y;
+      window.scrollBy(0, -dy); if (scrollRef.current) scrollRef.current.scrollLeft -= dx;
+      panning.current = c; return;
+    }
     if (drag.current) { moveDrag(e); return; }
     const l = live.current;
     if (l && !l.snapped) {
@@ -185,7 +207,9 @@ export function Plan({ ws, today }: { ws: Workspace; today: string }) {
       renderLive();
     } else if (erasing.current) { const [x, y] = toPage(e); eraseAt(x, y); }
   };
-  const onUp = () => {
+  const onUp = (e?: RPointerEvent<SVGSVGElement>) => {
+    if (e) touches.current.delete(e.pointerId);
+    if (panning.current) { if (touches.current.size < 2) panning.current = null; return; }
     if (drag.current) { endDrag(); return; }
     const l = live.current;
     if (l && page) {
@@ -232,7 +256,7 @@ export function Plan({ ws, today }: { ws: Workspace; today: string }) {
       setConnectFrom(null);
       return;
     }
-    if (tool !== "select") return;
+    if (tool !== "select" || !page?.placements[id]) return; // day rows open on tap (click), so a swipe still scrolls
     e.stopPropagation();
     const r = layout.rects.get(id); if (!r) return;
     const [x, y] = toPage(e);
@@ -279,9 +303,51 @@ export function Plan({ ws, today }: { ws: Workspace; today: string }) {
     }
   };
 
+  const onPageClick = (e: React.MouseEvent<SVGSVGElement>) => {
+    if (tool !== "select" || page?.template !== "week" || !page.weekStart) return;
+    const [x, y] = toPage(e);
+    const f = weekFrames(page.weekStart).find((w) => w.date && x >= w.x && x <= w.x + w.w && y >= w.y && y <= w.y + w.h);
+    if (f?.date) setDay(f.date);
+  };
+  const addPlan = (date: string, text: string, priority: Priority, time: string) => {
+    const it: PlanItem = { id: uid(), kind: "task", text: text.trim(), due: date, priority, time: time || undefined, createdAt: now() };
+    commit({ planItems: [...items, it] });
+  };
+  const toggleDone = (id: string) => commit({ planItems: items.map((i) => (i.id === id ? { ...i, done: !i.done } : i)) });
+
   if (!page) return <p className="muted" data-testid="view-plan">Opening your notebook…</p>;
   const sheetItem = sheet ? items.find((i) => i.id === sheet.id) : undefined;
   const drawing = tool === "pen" || tool === "highlighter" || tool === "eraser";
+
+  const sheetEl = sheetItem && sheet ? (
+    <CardSheet key={sheetItem.id} item={sheetItem} isNew={sheet.isNew} pages={pages} currentPage={page} categories={[...new Set(items.map((i) => i.category).filter((c): c is string => !!c))]}
+      north={sheetItem.ref ? northCard(ws, sheetItem.ref, today, schengenLeft) : undefined}
+      onClose={() => setSheet(null)}
+      onSave={(next, placeOn) => {
+        const planPages = (ws.planPages ?? []).map((p) => {
+          if (p.template === "week") return p;
+          const want = placeOn.includes(p.id), has = !!p.placements[next.id];
+          if (want === has) return p;
+          if (!want) { const { [next.id]: _gone, ...rest } = p.placements; return { ...p, placements: rest }; }
+          return { ...p, placements: { ...p.placements, [next.id]: freeSpot(p) } };
+        });
+        commit({ planItems: items.map((i) => (i.id === next.id ? next : i)), planPages });
+        setSheet(null);
+      }}
+      onDelete={() => { const r = removeItem(items, ws.planPages ?? [], sheetItem.id); commit({ planItems: r.items, planPages: r.pages }); setSheet(null); }}
+    />
+  ) : null;
+
+  if (day) {
+    return (
+      <div className="plan" data-testid="view-plan">
+        <DayPlanner date={day} today={today} items={sortPlans(items.filter((i) => i.due === day))}
+          onBack={() => { setDay(null); if (page.template === "week" && page.weekStart && (day < page.weekStart || day > addDays(page.weekStart, 6))) setPage({ ...page, weekStart: mondayOf(day) }); }}
+          onDay={(d) => setDay(d)} onAdd={(t, p, tm) => addPlan(day, t, p, tm)} onToggle={toggleDone} onOpen={(id) => setSheet({ id, isNew: false })} />
+        {sheetEl}
+      </div>
+    );
+  }
 
   return (
     <div className="plan" data-testid="view-plan">
@@ -298,19 +364,16 @@ export function Plan({ ws, today }: { ws: Workspace; today: string }) {
           <button key={t.id} type="button" className="tool" aria-label={t.label} title={t.label} aria-pressed={tool === t.id}
             onClick={() => { setTool(t.id); setConnectFrom(null); }}><span aria-hidden="true">{t.glyph}</span></button>
         ))}
-        <span className="sep" />
+        {(tool === "pen" || tool === "highlighter") && <><span className="sep" />
         {(tool === "highlighter" ? HIGHLIGHTS : INKS).map((c) => (
           <button key={c.c} type="button" className="swatch" aria-label={c.n} aria-pressed={(tool === "highlighter" ? hl : ink) === c.c}
             style={{ background: c.c }} onClick={() => (tool === "highlighter" ? setHl(c.c) : setInk(c.c))} />
-        ))}
+        ))}</>}
         <span className="sep" />
         <button type="button" className="tool" aria-label="Undo" disabled={!past.current.length} onClick={undo}>↶</button>
         <button type="button" className="tool" aria-label="Redo" disabled={!future.current.length} onClick={redo}>↷</button>
         <button type="button" className="tool" aria-label="Zoom out" disabled={zoom <= 1} onClick={() => setZoom((z) => Math.max(1, z - 0.5))}>−</button>
         <button type="button" className="tool" aria-label="Zoom in" disabled={zoom >= 2.5} onClick={() => setZoom((z) => Math.min(2.5, z + 0.5))}>+</button>
-        <span className="sep" />
-        <button type="button" className="btn" onClick={() => setNorthOpen(true)}>Add NORTH card</button>
-        <button type="button" className="btn" onClick={() => void sharePage()}>Share page</button>
       </div>
 
       {page.template === "week" && page.weekStart && (
@@ -321,15 +384,20 @@ export function Plan({ ws, today }: { ws: Workspace; today: string }) {
           {page.weekStart !== mondayOf(today) && <button type="button" className="btn ghost" onClick={() => setPage({ ...page, weekStart: mondayOf(today) })}>This week</button>}
         </div>
       )}
+      <div className="plan-actions controls">
+        <button type="button" className="btn" onClick={() => setNorthOpen(true)}>Add NORTH card</button>
+        <button type="button" className="btn" onClick={() => void sharePage()}>Share page</button>
+        {page.template === "week" && tool === "select" && <span className="small muted">Tap a day to open it.</span>}
+      </div>
       {tool === "connect" && <p className="small muted" role="status">{connectFrom ? "Now tap the card to connect it to." : "Tap the first card."}</p>}
       {tool === "note" && <p className="small muted" role="status">Tap the page to add a note{page.template === "week" ? "; tap inside a day to date it" : ""}.</p>}
-      {(tool === "pen" || tool === "highlighter") && <p className="small muted hint">Draw a circle, box or line and hold still at the end to snap it clean.</p>}
+      {(tool === "pen" || tool === "highlighter") && <p className="small muted hint">Hold still at the end of a circle, box or line to snap it clean. Two fingers scroll.</p>}
       {shareMsg && <p className="small muted" role="status">{shareMsg}</p>}
 
-      <div className="plan-scroll">
+      <div className="plan-scroll" ref={scrollRef}>
         <svg ref={svgRef} className={`plan-page${drawing ? " drawing" : ""}`} viewBox={`0 0 ${PAGE_W} ${PAGE_H}`} width={PAGE_W} height={PAGE_H}
           style={{ width: `min(${zoom * 100}%, ${zoom * 560}px)`, height: "auto" }} role="img" aria-label={`${page.name} page`} data-testid="plan-page"
-          onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
+          onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onClick={onPageClick}>
           <defs>
             <pattern id="pg-dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r="0.9" fill="#d6ccb8" /></pattern>
             <pattern id="pg-lines" width="24" height="24" patternUnits="userSpaceOnUse"><line x1="0" y1="23.5" x2="24" y2="23.5" stroke="#e3dccd" /></pattern>
@@ -341,7 +409,9 @@ export function Plan({ ws, today }: { ws: Workspace; today: string }) {
           {page.template === "week" && page.weekStart && weekFrames(page.weekStart).map((f) => (
             <g key={f.label}>
               <rect x={f.x} y={f.y} width={f.w} height={f.h} rx={10} fill={FRAME} stroke={f.date === today ? "#45bfff" : FRAME_LINE} strokeWidth={f.date === today ? 2 : 1} />
-              <text x={f.x + 9} y={f.y + 18} fontSize={13} fontWeight={800} fill={LABEL} fontFamily="Inter, system-ui, sans-serif">{f.label}{f.date ? ` ${Number(f.date.slice(8))}` : ""}</text>
+              <text x={f.x + 9} y={f.y + 18} fontSize={13} fontWeight={800} fill={LABEL} fontFamily={SANS}>{f.label}{f.date ? ` ${Number(f.date.slice(8))}` : ""}</text>
+              {f.date && <text x={f.x + 9} y={f.y + 32} fontSize={9.5} fill="#8a7b62" fontFamily={SANS} data-testid="plan-day-summary">{daySummary(byDay.get(f.date) ?? []).text}</text>}
+              {f.date && <text x={f.x + f.w - 14} y={f.y + 19} fontSize={14} fill="#8a7b62" fontFamily={SANS}>›</text>}
             </g>
           ))}
           {page.template === "matrix" && matrixFrames().map((f) => (
@@ -350,7 +420,7 @@ export function Plan({ ws, today }: { ws: Workspace; today: string }) {
               <text x={f.x + 9} y={f.y + 18} fontSize={12} fontWeight={800} fill={LABEL} fontFamily="Inter, system-ui, sans-serif">{f.label}</text>
             </g>
           ))}
-          {layout.overflow.map((o, i) => <text key={i} x={o.x} y={o.y} fontSize={11} fill={LABEL} fontFamily="Inter, system-ui, sans-serif">+{o.n} more</text>)}
+          {layout.overflow.map((o, i) => <text key={i} x={o.x} y={o.y} fontSize={10} fontWeight={700} fill={LABEL} fontFamily={SANS}>+{o.n} more · tap the day</text>)}
 
           {page.links.map((l) => {
             const a = rectOf(l.from, layout.rects, dragPos), b = rectOf(l.to, layout.rects, dragPos);
@@ -374,7 +444,8 @@ export function Plan({ ws, today }: { ws: Workspace; today: string }) {
             const elsewhere = livesOn(it, pages).filter((l) => l.pageId !== page.id);
             return (
               <g key={id} className="plan-card" data-testid="plan-card" data-text={it.text} role="button" aria-label={`Card: ${it.text || "empty note"}`}
-                onPointerDown={(e) => onCardDown(e, id)} style={{ touchAction: tool === "select" ? "none" : undefined }}>
+                onPointerDown={(e) => onCardDown(e, id)} style={{ touchAction: tool === "select" && page.placements[id] ? "none" : undefined }}
+                onClick={(e) => { e.stopPropagation(); if (tool === "select" && !page.placements[id]) setSheet({ id, isNew: false }); }}>
                 <CardShape it={it} r={r} compact={compact} north={it.ref ? northCard(ws, it.ref, today, schengenLeft) : undefined} selected={connectFrom === id} />
                 {!compact && elsewhere.length > 0 && <g>
                   <rect x={r.x} y={r.y + r.h + 4} width={Math.min(r.w, elsewhere[0]!.label.length * 5.6 + 12)} height={16} rx={8} fill="#efe7d6" />
@@ -394,24 +465,7 @@ export function Plan({ ws, today }: { ws: Workspace; today: string }) {
         </svg>
       </div>
 
-      {sheetItem && sheet && (
-        <CardSheet key={sheetItem.id} item={sheetItem} isNew={sheet.isNew} pages={pages} currentPage={page}
-          north={sheetItem.ref ? northCard(ws, sheetItem.ref, today, schengenLeft) : undefined}
-          onClose={() => setSheet(null)}
-          onSave={(next, placeOn) => {
-            const planPages = (ws.planPages ?? []).map((p) => {
-              if (p.template === "week") return p;
-              const want = placeOn.includes(p.id), has = !!p.placements[next.id];
-              if (want === has) return p;
-              if (!want) { const { [next.id]: _gone, ...rest } = p.placements; return { ...p, placements: rest }; }
-              return { ...p, placements: { ...p.placements, [next.id]: freeSpot(p) } };
-            });
-            commit({ planItems: items.map((i) => (i.id === next.id ? next : i)), planPages });
-            setSheet(null);
-          }}
-          onDelete={() => { const r = removeItem(items, ws.planPages ?? [], sheetItem.id); commit({ planItems: r.items, planPages: r.pages }); setSheet(null); }}
-        />
-      )}
+      {sheetEl}
 
       <LinkSheet link={page.links.find((l) => l.id === linkEdit)} onClose={() => setLinkEdit(null)}
         onSave={(label) => { setPage({ ...page, links: page.links.map((l) => (l.id === linkEdit ? { ...l, label: label.trim() || undefined } : l)) }); setLinkEdit(null); }}
@@ -455,20 +509,32 @@ function CardShape({ it, r, compact, north, selected }: { it: PlanItem; r: Rect;
       <text x={r.x + 11} y={r.y + (compact ? 29 : 43)} fontSize={compact ? 9.5 : 11} fill="#a8b4c2" fontFamily="Inter, system-ui, sans-serif">{wrapText(north.sub, compact ? 30 : 27, 1)[0]}</text>
       {bell}</g>);
   }
-  const lines = wrapText(it.text || "…", compact ? 22 : 18, compact ? 1 : 2);
   const task = it.kind === "task";
+  const bar = <rect x={r.x} y={r.y} width={4} height={r.h} rx={2} fill={prioColor(it.priority)} />;
+  const box = task && <rect x={r.x + 9} y={r.y + (compact ? 8 : 10)} width={12} height={12} rx={3} fill="none" stroke="#1b3a5c" strokeWidth={1.5} />;
+  const tick = task && it.done && <path d={`M${r.x + 11.5} ${r.y + (compact ? 14 : 16)} l2.5 2.5 l5 -6`} stroke="#1b3a5c" strokeWidth={1.8} fill="none" />;
+  const tx = r.x + (task ? 27 : 11);
+  if (compact) {
+    const label = `${it.time ? it.time + " " : ""}${it.text || "…"}`;
+    return (<g opacity={it.done ? 0.55 : 1}>{ring}
+      <rect x={r.x} y={r.y} width={r.w} height={r.h} rx={5} fill={task ? "#ffffff" : it.color ?? "#fbe7a6"} stroke="#e4dccb" />
+      {bar}{box}{tick}
+      <text x={tx} y={r.y + 18.5} fontSize={11.5} fontWeight={600} fill="#1d2a3a" fontFamily={SANS} textDecoration={it.done ? "line-through" : undefined}>{wrapText(label, task ? 22 : 25, 1)[0]}</text>
+      {bell}</g>);
+  }
+  const lines = wrapText(it.text || "…", 21, 2);
+  const meta = [it.due ? prettyDate(it.due) : "", it.time ?? "", it.category ?? ""].filter(Boolean).join(" · ");
   return (<g opacity={it.done ? 0.55 : 1}>{ring}
-    <rect x={r.x} y={r.y} width={r.w} height={r.h} rx={6} fill={task ? "#ffffff" : it.color ?? "#f6d37a"} stroke={task ? "#d9d0bf" : "none"} />
-    {task && <rect x={r.x + 7} y={r.y + (compact ? 11 : 12)} width={13} height={13} rx={3} fill="none" stroke="#1b3a5c" strokeWidth={1.6} />}
-    {task && it.done && <path d={`M${r.x + 9.5} ${r.y + (compact ? 17.5 : 18.5)} l3 3 l6 -7`} stroke="#1b3a5c" strokeWidth={2} fill="none" />}
+    <rect x={r.x} y={r.y} width={r.w} height={r.h} rx={7} fill={task ? "#ffffff" : it.color ?? "#fbe7a6"} stroke="#e4dccb" />
+    {bar}{box}{tick}
     {lines.map((l, i) => (
-      <text key={i} x={r.x + (task ? 26 : 9)} y={r.y + (compact ? 23 : 25) + i * 20} fontSize={compact ? 15 : 16} fill={task ? "#1b3a5c" : "#2a1d00"}
-        fontFamily={HAND} textDecoration={it.done ? "line-through" : undefined}>{l}</text>))}
+      <text key={i} x={tx} y={r.y + 20 + i * 16} fontSize={13} fontWeight={600} fill="#1d2a3a" fontFamily={SANS} textDecoration={it.done ? "line-through" : undefined}>{l}</text>))}
+    {meta && <text x={r.x + 11} y={r.y + r.h - 8} fontSize={9.5} fill="#7a6d57" fontFamily={SANS}>{meta}</text>}
     {bell}</g>);
 }
 
-function CardSheet({ item, isNew, pages, currentPage, north, onClose, onSave, onDelete }: {
-  item: PlanItem; isNew: boolean; pages: PlanPage[]; currentPage: PlanPage; north?: { title: string; sub: string };
+function CardSheet({ item, isNew, pages, currentPage, north, categories, onClose, onSave, onDelete }: {
+  item: PlanItem; isNew: boolean; pages: PlanPage[]; currentPage: PlanPage; north?: { title: string; sub: string }; categories: string[];
   onClose: () => void; onSave: (next: PlanItem, placeOn: string[]) => void; onDelete: () => void;
 }) {
   const [text, setText] = useState(item.text);
@@ -476,10 +542,17 @@ function CardSheet({ item, isNew, pages, currentPage, north, onClose, onSave, on
   const [due, setDue] = useState(item.due ?? "");
   const [remindAt, setRemindAt] = useState(item.remindAt ?? "");
   const [done, setDone] = useState(!!item.done);
+  const [priority, setPriority] = useState<Priority>(item.priority ?? "medium");
+  const [time, setTime] = useState(item.time ?? "");
+  const [duration, setDuration] = useState(item.durationMin ? String(item.durationMin) : "");
+  const [category, setCategory] = useState(item.category ?? "");
+  const [notes, setNotes] = useState(item.notes ?? "");
   const boards = pages.filter((p) => p.template !== "week");
   const [placeOn, setPlaceOn] = useState<string[]>(boards.filter((p) => p.placements[item.id]).map((p) => p.id));
   const [msg, setMsg] = useState<string | null>(null);
-  const draft: PlanItem = { ...item, text: text.trim() || (north?.title ?? ""), kind, due: due || undefined, remindAt: remindAt || undefined, done };
+  const draft: PlanItem = { ...item, text: text.trim() || (north?.title ?? ""), kind, due: due || undefined, remindAt: remindAt || undefined, done,
+    priority, time: time || undefined, durationMin: Number(duration) > 0 ? Math.round(Number(duration)) : undefined,
+    category: category.trim() || undefined, notes: notes.trim() || undefined };
   const places = livesOn(draft, pages.map((p) => (p.template === "week" ? p : { ...p, placements: placeOn.includes(p.id) ? { ...p.placements, [item.id]: { x: 0, y: 0 } } : Object.fromEntries(Object.entries(p.placements).filter(([k]) => k !== item.id)) })));
   const empty = !draft.text;
   const close = () => { if (isNew && empty) onDelete(); else onClose(); };
@@ -496,15 +569,25 @@ function CardSheet({ item, isNew, pages, currentPage, north, onClose, onSave, on
     <Modal open onClose={close} title={north ? north.title : isNew ? "New note" : "Card"}>
       <form className="grid" style={{ gap: 12 }} onSubmit={(e) => { e.preventDefault(); if (!empty) onSave(draft, placeOn); }}>
         {north ? <p className="muted">{north.sub} · live from your workspace</p>
-          : <label className="field">Text<textarea data-autofocus rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder="Write anything" /></label>}
+          : <label className="field">Text<textarea data-autofocus rows={2} value={text} onChange={(e) => setText(e.target.value)} placeholder="Write anything" /></label>}
         {!north && <div className="controls" role="radiogroup" aria-label="Card type">
           <label className="check"><input type="radio" name="kind" checked={kind === "note"} onChange={() => setKind("note")} /> Sticky note</label>
           <label className="check"><input type="radio" name="kind" checked={kind === "task"} onChange={() => setKind("task")} /> Task with checkbox</label>
         </div>}
+        <fieldset className="plan-prio" aria-label="Priority"><legend className="small muted">Priority</legend>
+          {PRIORITIES.map((p) => (
+            <label key={p.id} className="check"><input type="radio" name="priority" checked={priority === p.id} onChange={() => setPriority(p.id)} />
+              <span className="dot" style={{ background: p.color }} /> {p.label}</label>))}
+        </fieldset>
         <div className="grid g2" style={{ gap: 12 }}>
           <label className="field">Day (shows on Week pages)<input type="date" value={due} onChange={(e) => setDue(e.target.value)} /></label>
+          <label className="field">Deadline time<input type="time" value={time} onChange={(e) => setTime(e.target.value)} /></label>
           <label className="field">Remind me at<input type="datetime-local" value={remindAt} onChange={(e) => setRemindAt(e.target.value)} /></label>
+          <label className="field">Duration (minutes)<input type="number" min={0} step={5} inputMode="numeric" value={duration} onChange={(e) => setDuration(e.target.value)} placeholder="e.g. 30" /></label>
+          <label className="field">Category<input value={category} list="plan-categories" onChange={(e) => setCategory(e.target.value)} placeholder="e.g. Money, Travel, Health" maxLength={30} /></label>
         </div>
+        <datalist id="plan-categories">{categories.map((c) => <option key={c} value={c} />)}</datalist>
+        {!north && <label className="field">Notes<textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Details, links, addresses" /></label>}
         <label className="check"><input type="checkbox" checked={done} onChange={(e) => setDone(e.target.checked)} /> Done</label>
         {boards.length > 0 && <fieldset className="plan-places"><legend className="small muted">Show on</legend>
           {boards.map((p) => (
@@ -524,6 +607,50 @@ function CardSheet({ item, isNew, pages, currentPage, north, onClose, onSave, on
         </details>
       </form>
     </Modal>
+  );
+}
+
+function DayPlanner({ date, today, items, onBack, onDay, onAdd, onToggle, onOpen }: {
+  date: string; today: string; items: PlanItem[]; onBack: () => void; onDay: (d: string) => void;
+  onAdd: (text: string, p: Priority, time: string) => void; onToggle: (id: string) => void; onOpen: (id: string) => void;
+}) {
+  const [text, setText] = useState(""), [prio, setPrio] = useState<Priority>("medium"), [time, setTime] = useState("");
+  const sum = daySummary(items);
+  const open = items.filter((i) => !i.done), done = items.filter((i) => i.done);
+  const long = new Date(date + "T12:00:00").toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+  const row = (i: PlanItem) => (
+    <li key={i.id} className={`plan-row${i.done ? " done" : ""}`} data-testid="plan-day-row">
+      <input type="checkbox" checked={!!i.done} onChange={() => onToggle(i.id)} aria-label={`${i.text} done`} />
+      <button type="button" className="plan-row-main" onClick={() => onOpen(i.id)}>
+        <span className="plan-row-title"><span className="dot" style={{ background: prioColor(i.priority) }} aria-hidden="true" />{i.text}</span>
+        <span className="plan-row-meta small muted">
+          {[PRIORITIES.find((p) => p.id === (i.priority ?? "medium"))!.label + " priority", i.time && `by ${i.time}`, i.durationMin && formatMinutes(i.durationMin),
+            i.category, i.remindAt && !i.done && `⏰ ${i.remindAt.replace("T", " ")}`].filter(Boolean).join(" · ")}
+        </span>
+        {i.notes && <span className="small muted plan-row-notes">{i.notes}</span>}
+      </button>
+    </li>
+  );
+  return (
+    <section className="plan-day" aria-labelledby="plan-day-h" data-testid="plan-day">
+      <div className="controls plan-day-head">
+        <button type="button" className="btn" onClick={onBack}>‹ Week</button>
+        <button type="button" className="btn" aria-label="Previous day" onClick={() => onDay(addDays(date, -1))}>‹</button>
+        <button type="button" className="btn" aria-label="Next day" onClick={() => onDay(addDays(date, 1))}>›</button>
+        {date !== today && <button type="button" className="btn ghost" onClick={() => onDay(today)}>Today</button>}
+      </div>
+      <h2 id="plan-day-h">{long}</h2>
+      <p className="muted" data-testid="plan-day-summary-full">{sum.text}</p>
+      <form className="card plan-add" aria-label="Add a plan" onSubmit={(e) => { e.preventDefault(); if (!text.trim()) return; onAdd(text, prio, time); setText(""); setTime(""); setPrio("medium"); }}>
+        <label className="field plan-add-text">New plan<input value={text} onChange={(e) => setText(e.target.value)} placeholder="Type a plan and press Add" maxLength={120} enterKeyHint="done" /></label>
+        <label className="field">Priority<select value={prio} onChange={(e) => setPrio(e.target.value as Priority)}>{PRIORITIES.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select></label>
+        <label className="field">Deadline<input type="time" value={time} onChange={(e) => setTime(e.target.value)} /></label>
+        <button className="btn primary" type="submit" disabled={!text.trim()}>Add</button>
+      </form>
+      {items.length === 0 && <p className="muted">Nothing planned yet. Add plans above; tap a plan for reminders, duration, category and notes.</p>}
+      {open.length > 0 && <ul className="plan-rows" aria-label="Open plans">{open.map(row)}</ul>}
+      {done.length > 0 && <><h3 className="small muted" style={{ marginTop: 16 }}>Done</h3><ul className="plan-rows" aria-label="Done plans">{done.map(row)}</ul></>}
+    </section>
   );
 }
 

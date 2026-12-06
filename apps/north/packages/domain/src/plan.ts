@@ -28,7 +28,48 @@ export interface PlanItem {
   remindAt?: string;
   done?: boolean;
   ref?: NorthRef;
+  /** Planner details (owner feedback 2026-12-06): typed plans with their own priority and deadline. */
+  priority?: Priority;
+  /** Deadline time on the item's day, "HH:MM". */
+  time?: string;
+  /** Planned duration in minutes. */
+  durationMin?: number;
+  category?: string;
+  notes?: string;
   createdAt: string;
+}
+
+export type Priority = "high" | "medium" | "low";
+export const PRIORITIES: Array<{ id: Priority; label: string; color: string }> = [
+  { id: "high", label: "High", color: "#d9534f" },
+  { id: "medium", label: "Medium", color: "#e0a325" },
+  { id: "low", label: "Low", color: "#4a9d7c" },
+];
+const RANK: Record<Priority, number> = { high: 0, medium: 1, low: 2 };
+
+/** Planner order: open before done, then priority (high first), then deadline time, then creation. */
+export function sortPlans<T extends Pick<PlanItem, "done" | "priority" | "time" | "createdAt">>(list: readonly T[]): T[] {
+  return [...list].sort((a, b) => Number(!!a.done) - Number(!!b.done)
+    || RANK[a.priority ?? "medium"] - RANK[b.priority ?? "medium"]
+    || (a.time ?? "99:99").localeCompare(b.time ?? "99:99")
+    || a.createdAt.localeCompare(b.createdAt));
+}
+
+/** One line about a day: how many plans, how many open and high priority, and planned time. */
+export function daySummary(list: readonly PlanItem[]): { total: number; open: number; high: number; minutes: number; text: string } {
+  const open = list.filter((i) => !i.done);
+  const high = open.filter((i) => i.priority === "high").length;
+  const minutes = open.reduce((s, i) => s + (i.durationMin ?? 0), 0);
+  const parts = [`${list.length} plan${list.length === 1 ? "" : "s"}`];
+  if (list.length && open.length < list.length) parts.push(`${list.length - open.length} done`);
+  if (high) parts.push(`${high} high`);
+  if (minutes) parts.push(formatMinutes(minutes));
+  return { total: list.length, open: open.length, high, minutes, text: list.length ? parts.join(" · ") : "No plans" };
+}
+
+export function formatMinutes(m: number): string {
+  const h = Math.floor(m / 60), r = m % 60;
+  return h ? (r ? `${h} h ${r} min` : `${h} h`) : `${r} min`;
 }
 
 export interface Stroke {
@@ -104,7 +145,7 @@ export function itemsByDay(items: readonly PlanItem[], weekStart: string): Map<s
   const out = new Map<string, PlanItem[]>();
   for (let i = 0; i < 7; i++) out.set(addDays(weekStart, i), []);
   for (const it of items) if (it.due && out.has(it.due)) out.get(it.due)!.push(it);
-  for (const list of out.values()) list.sort((a, b) => Number(!!a.done) - Number(!!b.done) || a.createdAt.localeCompare(b.createdAt));
+  for (const [k, list] of out) out.set(k, sortPlans(list));
   return out;
 }
 

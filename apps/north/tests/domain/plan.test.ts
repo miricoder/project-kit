@@ -3,7 +3,7 @@ import fc from "fast-check";
 import {
   mondayOf, weekFrames, itemsByDay, livesOn, removeItem, dueReminders, upcomingReminders, reminderText, shortcutURL,
   packPoints, unpackPoints, strokePath, strokeHit, snapShape, wrapText, edgePoint, clampToPage, newPage, starterNotebook,
-  PAGE_W, PAGE_H, CARD_H, type PlanItem, type PlanPage, type Stroke,
+  PAGE_W, PAGE_H, CARD_H, sortPlans, daySummary, formatMinutes, type PlanItem, type PlanPage, type Stroke,
 } from "@north/domain";
 import { toRecords, fromRecords } from "@north/storage";
 
@@ -136,5 +136,24 @@ describe("plan notebook: storage", () => {
     expect([...recs.keys()].sort()).toEqual(["doc/schemaVersion", "planItems/i1", "planPages/b1"]);
     const back = fromRecords(recs, ["planItems", "planPages"]);
     expect((back.planPages as PlanPage[])[0]!.id).toBe("b1");
+  });
+});
+
+describe("plan notebook: day planner", () => {
+  it("Scenario: Open a day and plan it with priorities and deadlines", () => {
+    const list = [
+      item("gym", { text: "Gym", priority: "low", time: "07:00", durationMin: 60 }),
+      item("rent", { text: "Pay rent", priority: "high", time: "17:00", durationMin: 15 }),
+      item("call", { text: "Call landlord", priority: "high", time: "09:00", durationMin: 30 }),
+      item("read", { text: "Read lease", durationMin: 45, done: true }),
+      item("plain", { text: "No details" }),
+    ];
+    expect(sortPlans(list).map((i) => i.id)).toEqual(["call", "rent", "plain", "gym", "read"]);
+    expect(daySummary(list).text).toBe("5 plans · 1 done · 2 high · 1 h 45 min");
+    expect(daySummary([]).text).toBe("No plans");
+    expect(formatMinutes(90)).toBe("1 h 30 min");
+    // Week frames use the same order.
+    const byDay = itemsByDay(list.map((i) => ({ ...i, due: "2027-03-01" })), "2027-03-01");
+    expect(byDay.get("2027-03-01")!.map((i) => i.id)).toEqual(["call", "rent", "plain", "gym", "read"]);
   });
 });

@@ -44,3 +44,10 @@ asked for the mix, Plan Notebook (6).
 - Notifications while NORTH is closed need Web Push (a push service and VAPID keys): Phase 3.
 - PDF export is not in v1; pages share as PNG images.
 - Page records grow with ink; very dense pages produce larger sync records.
+
+## Amendment, 2026-12-06 (owner feedback on v1)
+The owner found handwriting-first cards hard to read and scrolling awkward. Typed planning is
+now the primary path: tapping a day opens a full-size day planner where each plan has a
+priority (high/medium/low), a deadline time, a reminder, a duration, a category and notes;
+plans sort by done, priority, then deadline. Cards render in the interface font. Select is the
+default tool so one finger scrolls; ink stays available and two fingers scroll while drawing.

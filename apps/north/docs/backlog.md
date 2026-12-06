@@ -130,3 +130,10 @@
 - **Scenarios:** Write on a notebook page with the pen; Undo the last change; Erase a stroke; Snap a rough shape into a clean one; A dated card shows on its day and on the board; Connect two cards with a labelled arrow; Add a live NORTH card; A reminder appears on Today when it is due; Send a card to iPhone Reminders; Share a page as an image; Planning stays encrypted on this device
 - **Touches:** packages/domain (plan), packages/test-fixtures (workspace shape), apps/web (Plan view, Today reminders, store/sync arrays, service worker), apps/api (entity types)
 - **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes
+
+## Slice 19: Day planner and easier scrolling (owner feedback on Plan v1)
+- **Delivers:** tap a day to open it full size; typed plans with priority, deadline time, reminder, duration, category and notes, sorted by priority and time, with a done list and a day summary; clear typed text on cards instead of handwriting font; Select as the default tool, a one-row toolbar, no inner scroll box, two-finger scrolling while drawing, and the status strip hidden on Plan on phones
+- **Proposal phase:** Planning mode (owner feedback 2026-12-06)
+- **Scenarios:** Open a day and plan it with priorities and deadlines; Scroll the notebook overview with one finger
+- **Touches:** packages/domain (plan: priority, sortPlans, daySummary), apps/web (Plan day view, editor, toolbar, App status strip, styles)
+- **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes

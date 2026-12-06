@@ -98,7 +98,7 @@ export function App() {
             <button type="button" className="btn icon" onClick={toggleTheme} aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}>{theme === "dark" ? <Icon.sun /> : <Icon.moon />}</button>
           </header>
 
-          <div className="status" data-testid="status-strip" role="status" aria-live="polite">
+          <div className={`status${route === "plan" ? " plan-hide" : ""}`} data-testid="status-strip" role="status" aria-live="polite">
             <span className={`chip ${online ? "ok" : "warn"}`}><span className="dot" />{online ? "Online" : "Offline — working locally"}</span>
             {server.link?.linked
               ? <span className={`chip ${queued ? "warn" : "ok"}`}><span className="dot" />Sync on · {queued ? `${queued} change${queued === 1 ? "" : "s"} waiting` : "up to date"}</span>
@@ -110,7 +110,7 @@ export function App() {
 
           <UpdateBanner />
           {notice && <p role="alert" className="card callout danger">{notice}</p>}
-          {ws && <p className="mobile-summary small muted">Net liquidity <strong className="num" style={{ color: "var(--text)" }}>{usd0(liquidity)}</strong></p>}
+          {ws && route !== "plan" && <p className="mobile-summary small muted">Net liquidity <strong className="num" style={{ color: "var(--text)" }}>{usd0(liquidity)}</strong></p>}
 
           <main id="main" tabIndex={-1} style={{ outline: "none" }}>
             {phase === "loading" ? <p className="muted">Opening your workspace…</p>
