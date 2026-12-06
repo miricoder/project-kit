@@ -181,7 +181,7 @@ describe("plan notebook: focus, moving, progress and carry-over", () => {
     expect(sortPlans(list).map((i) => i.id).at(-1)).toBe("z");
   });
 
-  it("Scenario: Move plans to a different day", () => {
+  it("Scenario: Move plans to different days", () => {
     const list = [
       item("a", { due: "2027-03-01", remindAt: "2027-03-01T09:00" }),
       item("b", { due: "2027-03-01", remindAt: "2027-02-28T18:00", stayed: true }),

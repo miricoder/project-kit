@@ -67,7 +67,7 @@ export function Plan({ ws, today }: { ws: Workspace; today: string }) {
     try { const f = JSON.parse(localStorage.getItem("north.plan.focus") ?? "null"); if (f && (f.kind === "all" || f.kind === "week" || (f.kind === "day" && /^\d{4}-\d{2}-\d{2}$/.test(f.date)))) return f; } catch { /* per-device convenience */ }
     return { kind: "all" };
   });
-  const [carryOpen, setCarryOpen] = useState(false);
+  const [resched, setResched] = useState<null | { mode: "carry" } | { mode: "day"; date: string } | { mode: "week" }>(null);
   const [ink, setInk] = useState(INKS[0]!.c);
   const [hl, setHl] = useState(HIGHLIGHTS[0]!.c);
   const [zoom, setZoom] = useState(1);
@@ -159,7 +159,7 @@ export function Plan({ ws, today }: { ws: Workspace; today: string }) {
     try { asked = localStorage.getItem("north.plan.carryAsked"); } catch { /* storage unavailable */ }
     if (asked === today) return;
     try { localStorage.setItem("north.plan.carryAsked", today); } catch { /* storage unavailable */ }
-    setCarryOpen(true);
+    setResched({ mode: "carry" });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [today]);
 
@@ -351,29 +351,41 @@ export function Plan({ ws, today }: { ws: Workspace; today: string }) {
   };
   const toggleDone = (id: string) => commit({ planItems: items.map((i) => (i.id === id ? withStatus(i, i.done ? "committed" : "done") : i)) });
   const setStatus = (id: string, st: PlanStatus) => commit({ planItems: items.map((i) => (i.id === id ? withStatus(i, st) : i)) });
-  const moveTo = (ids: string[], to: string) => commit({ planItems: movePlans(items, ids, to) });
   const setFocus = (f: PlanFocus) => {
     setFocusState(f);
     try { localStorage.setItem("north.plan.focus", JSON.stringify(f)); } catch { /* per-device convenience */ }
     const r = focusRange(f, today);
     if (r && page?.template === "week" && page.weekStart !== mondayOf(r.from)) setPage({ ...page, weekStart: mondayOf(r.from) });
   };
+  // The reschedule sheet: the daily prompt, a single day, or everything unfinished in view, any time.
+  const reschedItems = (() => {
+    if (!resched) return [];
+    if (resched.mode === "carry") return carry;
+    if (resched.mode === "day") return sortPlans(items.filter((i) => i.due === resched.date));
+    const r = range ?? (page?.template === "week" && page.weekStart ? { from: page.weekStart, to: addDays(page.weekStart, 6) } : focusRange({ kind: "week" }, today)!);
+    const inView = items.filter((i) => i.due && i.due >= r.from && i.due <= r.to && statusOf(i) !== "done");
+    return [...carry.filter((c) => !inView.includes(c)), ...sortPlans(inView).sort((x, y) => x.due!.localeCompare(y.due!))];
+  })();
   const carryEl = (
-    <CarryOver open={carryOpen && carry.length > 0} items={carry} today={today} onClose={() => setCarryOpen(false)}
+    <Reschedule open={!!resched && reschedItems.length > 0} items={reschedItems} today={today} carry={resched?.mode === "carry"}
+      title={resched?.mode === "carry" ? "Unfinished plans" : resched?.mode === "day" ? `Reschedule ${prettyDate(resched.date, true)}` : "Reschedule plans"}
+      onClose={() => setResched(null)}
       onApply={(decisions) => {
         let next = items;
         for (const [id, d] of decisions) {
-          if (d.kind === "move") next = movePlans(next, [id], d.date);
+          const it = next.find((i) => i.id === id); if (!it) continue;
+          if (d.kind === "move") { if (d.date !== it.due) next = movePlans(next, [id], d.date); }
           else if (d.kind === "done") next = next.map((i) => (i.id === id ? withStatus(i, "done") : i));
-          else next = next.map((i) => (i.id === id ? { ...i, stayed: true } : i));
+          else if (it.due && it.due < today && statusOf(it) !== "done") next = next.map((i) => (i.id === id ? { ...i, stayed: true } : i));
         }
-        commit({ planItems: next }); setCarryOpen(false);
+        if (next !== items) commit({ planItems: next });
+        setResched(null);
       }} />
   );
   const carryBanner = carry.length > 0 && (
     <div className="plan-carry-banner" role="status" data-testid="plan-carry-banner">
       <span><strong>{carry.length}</strong> unfinished plan{carry.length === 1 ? "" : "s"} from earlier days</span>
-      <button type="button" className="btn primary" onClick={() => setCarryOpen(true)}>Decide where they go</button>
+      <button type="button" className="btn primary" onClick={() => setResched({ mode: "carry" })}>Decide where they go</button>
     </div>
   );
 
@@ -406,7 +418,7 @@ export function Plan({ ws, today }: { ws: Workspace; today: string }) {
         <DayPlanner date={day} today={today} items={sortPlans(items.filter((i) => i.due === day))}
           onBack={() => { setDay(null); if (page.template === "week" && page.weekStart && (day < page.weekStart || day > addDays(page.weekStart, 6))) setPage({ ...page, weekStart: mondayOf(day) }); }}
           onDay={(d) => setDay(d)} onAdd={(t, p, tm) => addPlan(day, t, p, tm)} onToggle={toggleDone} onOpen={(id) => setSheet({ id, isNew: false })}
-          onStatus={setStatus} onMove={moveTo} banner={carryBanner} />
+          onStatus={setStatus} onReschedule={() => setResched({ mode: "day", date: day })} banner={carryBanner} />
         {sheetEl}
         {carryEl}
       </div>
@@ -467,6 +479,7 @@ export function Plan({ ws, today }: { ws: Workspace; today: string }) {
       </p>}
       <div className="plan-actions controls">
         <button type="button" className="btn" onClick={() => setNorthOpen(true)}>Add NORTH card</button>
+        <button type="button" className="btn" onClick={() => setResched({ mode: "week" })}>Reschedule…</button>
         <button type="button" className="btn" onClick={() => void sharePage()}>Share page</button>
         {page.template === "week" && tool === "select" && <span className="small muted">Tap a day to open it.</span>}
       </div>
@@ -704,30 +717,19 @@ function CardSheet({ item, isNew, pages, currentPage, north, categories, today, 
   );
 }
 
-function DayPlanner({ date, today, items, onBack, onDay, onAdd, onToggle, onOpen, onStatus, onMove, banner }: {
+function DayPlanner({ date, today, items, onBack, onDay, onAdd, onToggle, onOpen, onStatus, onReschedule, banner }: {
   date: string; today: string; items: PlanItem[]; onBack: () => void; onDay: (d: string) => void;
   onAdd: (text: string, p: Priority, time: string) => void; onToggle: (id: string) => void; onOpen: (id: string) => void;
-  onStatus: (id: string, s: PlanStatus) => void; onMove: (ids: string[], to: string) => void; banner: ReactNode;
+  onStatus: (id: string, s: PlanStatus) => void; onReschedule: () => void; banner: ReactNode;
 }) {
   const [text, setText] = useState(""), [prio, setPrio] = useState<Priority>("medium"), [time, setTime] = useState("");
-  const [picking, setPicking] = useState(false), [picked, setPicked] = useState<string[]>([]), [moveDate, setMoveDate] = useState(addDays(date, 1));
-  const [moved, setMoved] = useState<string | null>(null), [moveOpen, setMoveOpen] = useState(false);
-  useEffect(() => { setPicking(false); setPicked([]); setMoveDate(addDays(date, 1)); setMoveOpen(false); }, [date]);
   const sum = daySummary(items);
   const long = new Date(date + "T12:00:00").toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
-  const doMove = (ids: string[], to: string) => {
-    if (!ids.length || !to || to === date) return;
-    onMove(ids, to); setPicked([]); setPicking(false); setMoveOpen(false);
-    setMoved(`Moved ${ids.length} plan${ids.length === 1 ? "" : "s"} to ${prettyDate(to, true)}.`);
-  };
   const row = (i: PlanItem) => {
     const st = statusOf(i);
     return (
       <li key={i.id} className={`plan-row${st === "done" ? " done" : ""}`} data-testid="plan-day-row">
-        {picking
-          ? <input type="checkbox" checked={picked.includes(i.id)} aria-label={`Select ${i.text}`}
-              onChange={(e) => setPicked((s) => (e.target.checked ? [...s, i.id] : s.filter((x) => x !== i.id)))} />
-          : <input type="checkbox" checked={st === "done"} onChange={() => onToggle(i.id)} aria-label={`${i.text} done`} />}
+        <input type="checkbox" checked={st === "done"} onChange={() => onToggle(i.id)} aria-label={`${i.text} done`} />
         <button type="button" className="plan-row-main" onClick={() => onOpen(i.id)}>
           <span className="plan-row-title"><span className="dot" style={{ background: prioColor(i.priority) }} aria-hidden="true" />{i.text}</span>
           <span className="plan-row-meta small muted">
@@ -744,7 +746,6 @@ function DayPlanner({ date, today, items, onBack, onDay, onAdd, onToggle, onOpen
   };
   const groups = STATUSES.map((x) => ({ ...x, list: items.filter((i) => statusOf(i) === x.id) }))
     .sort((a, b) => ["in_progress", "committed", "tbd", "done"].indexOf(a.id) - ["in_progress", "committed", "tbd", "done"].indexOf(b.id));
-  const openIds = items.filter((i) => statusOf(i) !== "done").map((i) => i.id);
   return (
     <section className="plan-day" aria-labelledby="plan-day-h" data-testid="plan-day">
       <div className="controls plan-day-head">
@@ -762,34 +763,9 @@ function DayPlanner({ date, today, items, onBack, onDay, onAdd, onToggle, onOpen
         <label className="field">Deadline<input type="time" value={time} onChange={(e) => setTime(e.target.value)} /></label>
         <button className="btn primary" type="submit" disabled={!text.trim()}>Add</button>
       </form>
-      {items.length > 0 && !moveOpen && (
+      {items.length > 0 && (
         <div className="controls plan-move-closed">
-          <button type="button" className="btn" onClick={() => { setMoveOpen(true); setMoved(null); }}>Move plans to another day…</button>
-          {moved && <span className="small muted" role="status" data-testid="plan-moved">{moved}</span>}
-        </div>
-      )}
-      {items.length > 0 && moveOpen && (
-        <div className="card plan-move" aria-label="Move plans">
-          {!picking ? (
-            <div className="controls">
-              <button type="button" className="btn" onClick={() => setPicking(true)}>Select plans to move</button>
-              <button type="button" className="btn ghost" onClick={() => setMoveOpen(false)}>Close</button>
-              {openIds.length > 0 && <span className="small muted">or move all {openIds.length} unfinished to another day</span>}
-            </div>
-          ) : (
-            <div className="controls">
-              <button type="button" className="btn ghost" onClick={() => setPicked(items.map((i) => i.id))}>Select all</button>
-              <button type="button" className="btn ghost" onClick={() => { setPicking(false); setPicked([]); }}>Cancel</button>
-              <span className="small muted" role="status">{picked.length} selected</span>
-            </div>
-          )}
-          <div className="controls">
-            <label className="field">Move to<input type="date" value={moveDate} onChange={(e) => setMoveDate(e.target.value)} aria-label="Move to day" /></label>
-            <button type="button" className="chip" aria-label="Move to today" onClick={() => setMoveDate(today)}>Today</button>
-            <button type="button" className="chip" onClick={() => setMoveDate(addDays(date, 1))}>+1 day</button>
-            <button type="button" className="btn primary" disabled={!moveDate || moveDate === date || (picking ? !picked.length : !openIds.length)}
-              onClick={() => doMove(picking ? picked : openIds, moveDate)}>{picking ? `Move ${picked.length} selected` : "Move unfinished"}</button>
-          </div>
+          <button type="button" className="btn" onClick={onReschedule}>Move plans to other days…</button>
         </div>
       )}
       {items.length === 0 && <p className="muted">Nothing planned yet. Add plans above; tap a plan for reminders, duration, category and notes.</p>}
@@ -803,31 +779,44 @@ function DayPlanner({ date, today, items, onBack, onDay, onAdd, onToggle, onOpen
   );
 }
 
-type CarryDecision = { kind: "move"; date: string } | { kind: "done" } | { kind: "stay" };
-/** The prompt for unfinished plans left on earlier days: the owner decides where each one goes. */
-function CarryOver({ open, items, today, onClose, onApply }: {
-  open: boolean; items: PlanItem[]; today: string; onClose: () => void; onApply: (d: Array<[string, CarryDecision]>) => void;
+type Decision = { kind: "move"; date: string } | { kind: "done" } | { kind: "keep" };
+/**
+ * Choose a day for each plan, one by one or all at once. Used for the daily prompt about
+ * unfinished plans from earlier days, and any time from a day or the notebook.
+ */
+function Reschedule({ open, title, items, today, carry, onClose, onApply }: {
+  open: boolean; title: string; items: PlanItem[]; today: string; carry: boolean; onClose: () => void; onApply: (d: Array<[string, Decision]>) => void;
 }) {
+  const start = carry ? "today" : "keep";
   const [choice, setChoice] = useState<Record<string, string>>({});
   const [dates, setDates] = useState<Record<string, string>>({});
-  useEffect(() => { if (open) { setChoice({}); setDates({}); } }, [open]);
+  const [allDay, setAllDay] = useState("");
+  useEffect(() => { if (open) { setChoice({}); setDates({}); setAllDay(""); } }, [open]);
   const all = (c: string) => setChoice(Object.fromEntries(items.map((i) => [i.id, c])));
-  const decision = (i: PlanItem): CarryDecision => {
-    const c = choice[i.id] ?? "today";
+  const decision = (i: PlanItem): Decision => {
+    const c = choice[i.id] ?? start;
     if (c === "today") return { kind: "move", date: today };
     if (c === "tomorrow") return { kind: "move", date: addDays(today, 1) };
-    if (c === "pick") return { kind: "move", date: dates[i.id] || today };
-    return c === "done" ? { kind: "done" } : { kind: "stay" };
+    if (c === "pick") return dates[i.id] ? { kind: "move", date: dates[i.id]! } : { kind: "keep" };
+    return c === "done" ? { kind: "done" } : { kind: "keep" };
   };
+  const changes = items.filter((i) => { const d = decision(i); return d.kind !== "keep" ? !(d.kind === "move" && d.date === i.due) : carry; }).length;
   return (
-    <Modal open={open} onClose={onClose} title="Unfinished plans">
+    <Modal open={open} onClose={onClose} title={title}>
       <div className="grid" style={{ gap: 12 }} data-testid="plan-carry">
-        <p className="muted">These plans from earlier days are not done. Choose a day for each, mark it done, or leave it where it is.</p>
+        <p className="muted">{carry
+          ? "These plans from earlier days are not done. Choose a day for each, mark it done, or leave it where it is."
+          : "Choose a new day for each plan, or set them all at once. Plans you leave on Keep stay where they are."}</p>
         <div className="controls">
           <span className="small muted">All:</span>
           <button type="button" className="chip" onClick={() => all("today")}>Today</button>
           <button type="button" className="chip" onClick={() => all("tomorrow")}>Tomorrow</button>
-          <button type="button" className="chip" onClick={() => all("stay")}>Leave</button>
+          <button type="button" className="chip" onClick={() => all("keep")}>{carry ? "Leave" : "Keep"}</button>
+          <label className="chip"><span className="sr-only">Move all to a day</span>
+            <input type="date" aria-label="Move all to a day" value={allDay} onChange={(e) => {
+              const v = e.target.value; setAllDay(v); if (!v) return;
+              setChoice(Object.fromEntries(items.map((i) => [i.id, "pick"]))); setDates(Object.fromEntries(items.map((i) => [i.id, v])));
+            }} /></label>
         </div>
         <ul className="plan-rows">
           {items.map((i) => (
@@ -837,22 +826,22 @@ function CarryOver({ open, items, today, onClose, onApply }: {
                 <span className="small muted">{prettyDate(i.due!, true)} · {STATUSES.find((x) => x.id === statusOf(i))!.label}</span>
               </span>
               <span className="controls">
-                <select aria-label={`Where should ${i.text} go`} value={choice[i.id] ?? "today"} onChange={(e) => setChoice((c) => ({ ...c, [i.id]: e.target.value }))}>
+                <select aria-label={`Where should ${i.text} go`} value={choice[i.id] ?? start} onChange={(e) => setChoice((c) => ({ ...c, [i.id]: e.target.value }))}>
+                  <option value="keep">{carry ? "Leave on its day" : `Keep on ${prettyDate(i.due!)}`}</option>
                   <option value="today">Move to today</option>
                   <option value="tomorrow">Move to tomorrow</option>
                   <option value="pick">Pick a day…</option>
                   <option value="done">Mark done</option>
-                  <option value="stay">Leave on its day</option>
                 </select>
-                {choice[i.id] === "pick" && <input type="date" aria-label={`Day for ${i.text}`} value={dates[i.id] ?? ""} min={today}
+                {choice[i.id] === "pick" && <input type="date" aria-label={`Day for ${i.text}`} value={dates[i.id] ?? ""}
                   onChange={(e) => setDates((d) => ({ ...d, [i.id]: e.target.value }))} />}
               </span>
             </li>
           ))}
         </ul>
         <div className="controls">
-          <button type="button" className="btn primary" onClick={() => onApply(items.map((i) => [i.id, decision(i)]))}>Apply</button>
-          <button type="button" className="btn ghost" onClick={onClose}>Decide later</button>
+          <button type="button" className="btn primary" onClick={() => onApply(items.map((i) => [i.id, decision(i)]))}>{changes ? `Apply ${changes} change${changes === 1 ? "" : "s"}` : "Apply"}</button>
+          <button type="button" className="btn ghost" onClick={onClose}>{carry ? "Decide later" : "Cancel"}</button>
         </div>
       </div>
     </Modal>

@@ -141,7 +141,13 @@
 ## Slice 20: Focus, move, progress statuses and carry-over (owner feedback on Plan v2)
 - **Delivers:** a Focus bar (All, This week, Today, a picked day) that hides cards outside it, with a focused day filling the Week page; moving selected or all unfinished plans to another day, and Today/Tomorrow/Next Monday shortcuts in the editor; a status per plan (Committed, In progress, TBD, Done) grouped in the day view; a once-a-day prompt, a banner and a Today notice for unfinished plans from earlier days, each moved, marked done or left
 - **Proposal phase:** Planning mode (owner feedback 2026-12-06)
-- **Scenarios:** Plans saved before this update keep working; Focus on this week or one day; Move plans to a different day; Track each plan as Committed, In progress, Done or TBD; Decide where unfinished plans go on a new day
+- **Scenarios:** Plans saved before this update keep working; Focus on this week or one day; Move plans to different days; Track each plan as Committed, In progress, Done or TBD; Decide where unfinished plans go on a new day
 - **Touches:** packages/domain (plan: status, movePlans, carryOver, focusRange), apps/web (Plan focus bar, day view, editor, carry-over sheet, Today notice)
 - **Data:** new fields `status` and `stayed` are optional; no migration; `done` stays authoritative for Done
 - **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes
+
+## Slice 21: Reschedule any time, a different day per plan (owner feedback)
+- **Delivers:** one Reschedule sheet with a choice per plan (keep, today, tomorrow, a picked day, done) and "all at once" shortcuts; opened by the daily prompt, from a day ("Move plans to other days…") or from the notebook ("Reschedule…") at any time
+- **Scenarios:** Move plans to different days; Decide where unfinished plans go on a new day
+- **Touches:** apps/web (Plan view)
+- **Done when:** its scenarios pass as automated tests

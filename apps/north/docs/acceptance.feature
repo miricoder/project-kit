@@ -570,11 +570,12 @@ Feature: NORTH private personal command center
     And on the Week page a focused day fills the whole page
     And the focus is remembered on this device and Show all brings every card back
 
-  Scenario: Move plans to a different day
+  Scenario: Move plans to different days
     Given three plans on today
-    When I select two and move them three days ahead
-    Then they leave today and appear on that day
+    When I open "Move plans to other days" and send one plan three days ahead and another to tomorrow
+    Then each appears on its own new day and the third stays today
     And a single plan can be moved from its editor with Tomorrow
+    And from the notebook, Reschedule opens the same sheet any time and can move everything to one day
 
   Scenario: Track each plan as Committed, In progress, Done or TBD
     When I set statuses on four plans

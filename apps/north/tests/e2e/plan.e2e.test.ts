@@ -297,28 +297,40 @@ describe("Plan notebook", () => {
     await close();
   });
 
-  it("Scenario: Move plans to a different day", async () => {
+  it("Scenario: Move plans to different days", async () => {
     const { page, close } = await planOnPhone();
     await openToday(page);
     await addPlans(page, "Wrong day A", "Wrong day B", "Stays here");
-    const target = new Date(); target.setDate(target.getDate() + 3);
-    await page.getByRole("button", { name: "Move plans to another day…" }).click();
-    await page.getByRole("button", { name: "Select plans to move" }).click();
-    await page.getByRole("checkbox", { name: "Select Wrong day A" }).check();
-    await page.getByRole("checkbox", { name: "Select Wrong day B" }).check();
-    await page.getByLabel("Move to day").fill(ymd(target));
-    await page.getByRole("button", { name: "Move 2 selected" }).click();
-    await expect(page.getByTestId("plan-moved").innerText()).resolves.toMatch(/^Moved 2 plans to/);
-    await expect(page.getByTestId("plan-day-row").locator(".plan-row-title").allInnerTexts()).resolves.toEqual(["Stays here"]);
-    for (let k = 0; k < 3; k++) await page.getByRole("button", { name: "Next day" }).click();
-    await expect(page.getByTestId("plan-day-row").locator(".plan-row-title").allInnerTexts()).resolves.toEqual(["Wrong day A", "Wrong day B"]);
+    const inThree = new Date(); inThree.setDate(inThree.getDate() + 3);
+    // Each plan gets its own day in one step.
+    await page.getByRole("button", { name: "Move plans to other days…" }).click();
+    const sheet = page.getByTestId("plan-carry");
+    await sheet.getByLabel("Where should Wrong day A go").selectOption("pick");
+    await sheet.getByLabel("Day for Wrong day A").fill(ymd(inThree));
+    await sheet.getByLabel("Where should Wrong day B go").selectOption("tomorrow");
+    await sheet.getByRole("button", { name: "Apply 2 changes" }).click();
+    const titles = () => page.getByTestId("plan-day-row").locator(".plan-row-title").allInnerTexts();
+    await expect(titles()).resolves.toEqual(["Stays here"]);
+    await page.getByRole("button", { name: "Next day" }).click();
+    await expect(titles()).resolves.toEqual(["Wrong day B"]);
+    await page.getByRole("button", { name: "Next day" }).click();
+    await page.getByRole("button", { name: "Next day" }).click();
+    await expect(titles()).resolves.toEqual(["Wrong day A"]);
     // One plan can also be moved from its editor.
-    await page.getByRole("button", { name: /^Wrong day B/ }).click();
+    await page.getByRole("button", { name: /^Wrong day A/ }).click();
     await page.getByRole("button", { name: "Tomorrow" }).click();
     await page.getByRole("button", { name: "Save" }).click();
-    await page.getByRole("button", { name: "Today", exact: true }).click();
-    await page.getByRole("button", { name: "Next day" }).click();
-    await expect(page.getByTestId("plan-day-row").locator(".plan-row-title").allInnerTexts()).resolves.toEqual(["Wrong day B"]);
+    await expect(titles()).resolves.toEqual([]);
+    // Any time from the notebook: everything unfinished this week, all moved to one day at once.
+    await page.getByRole("button", { name: "‹ Week" }).click();
+    await page.getByRole("button", { name: "This week" }).first().click();
+    await page.getByRole("button", { name: "Reschedule…" }).click();
+    await expect(sheet.getByTestId("plan-carry-row").count()).resolves.toBeGreaterThanOrEqual(1);
+    const nextWeek = new Date(); nextWeek.setDate(nextWeek.getDate() + 14);
+    await sheet.getByLabel("Move all to a day").fill(ymd(nextWeek));
+    await sheet.getByRole("button", { name: /^Apply \d+ change/ }).click();
+    await openToday(page);
+    await expect(titles()).resolves.toEqual([]);
     expect(pageErrors(page)).toEqual([]);
     await close();
   });
@@ -355,8 +367,8 @@ describe("Plan notebook", () => {
     const sheet = page.getByTestId("plan-carry");
     await sheet.waitFor();
     await expect(sheet.getByTestId("plan-carry-row").locator(".plan-row-title").allInnerTexts()).resolves.toEqual(["Pay deposit", "Book dentist"]);
-    await sheet.getByLabel("Where should Book dentist go").selectOption("stay");
-    await sheet.getByRole("button", { name: "Apply" }).click();
+    await sheet.getByLabel("Where should Book dentist go").selectOption("keep");
+    await sheet.getByRole("button", { name: /^Apply/ }).click();
     await expect(page.getByTestId("plan-carry-banner").count()).resolves.toBe(0);
     await openToday(page);
     await expect(page.getByTestId("plan-day-row").locator(".plan-row-title").allInnerTexts()).resolves.toEqual(["Pay deposit"]);
