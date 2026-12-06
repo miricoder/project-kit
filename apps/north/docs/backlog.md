@@ -157,3 +157,10 @@
 - **Scenarios:** Send a card to iPhone Reminders; Add a plan to Calendar with an alert
 - **Touches:** packages/domain (plan: calendarFile), apps/web (Plan editor)
 - **Done when:** its scenarios pass as automated tests
+
+## Slice 23: Import is obvious on an empty workspace (owner report)
+- **Delivers:** a "Bring in your data" card on Today for an empty workspace (import, restore, add accounts, add a transaction); Workspace puts Import and Data & privacy first while empty and has an "Import data" button at the top
+- **Why it was missed:** slice 13 put import at the bottom of Workspace; tests reached it directly and the walkthroughs used the demo workspace, so no test looked at an empty workspace from Today on a phone
+- **Scenarios:** An empty workspace offers import first
+- **Touches:** apps/web (Today, Workspace, scrollTo)
+- **Done when:** its scenarios pass as automated tests

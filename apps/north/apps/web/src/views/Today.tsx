@@ -8,6 +8,7 @@ import { Metric, Modal, RunwayChart, ScenarioBars, Timeline } from "../component
 import { useRef, useState } from "react";
 import { exportScreenshot, UNREDACTED_OPT_IN } from "../capture.ts";
 import { PlanReminders } from "../components/PlanReminders.tsx";
+import { isEmptyWorkspace, scrollToWhenReady } from "../scrollTo.ts";
 
 export function Today({ ws, today, onQuickAdd, go }: { ws: Workspace; today: string; onQuickAdd: () => void; go: (r: "forecast" | "workspace" | "plan") => void }) {
   const s = useMemo(() => story(ws, today), [ws, today]);
@@ -26,6 +27,20 @@ export function Today({ ws, today, onQuickAdd, go }: { ws: Workspace; today: str
 
   return (
     <div className="grid" data-testid="view-today" ref={root}>
+      {isEmptyWorkspace(ws) && (
+        <section className="card callout" aria-labelledby="start-h" data-testid="get-started">
+          <span className="kicker">Get started</span>
+          <h2 id="start-h" style={{ margin: "6px 0" }}>Bring in your data</h2>
+          <p className="muted">This workspace is empty. Import a file you already have instead of typing everything in, or restore an encrypted backup.</p>
+          <div className="controls" style={{ marginTop: 10 }}>
+            <button className="btn primary" type="button" onClick={() => { go("workspace"); scrollToWhenReady("imp-h"); }}>Import a file</button>
+            <button className="btn" type="button" onClick={() => { go("workspace"); scrollToWhenReady("priv-h"); }}>Restore a backup</button>
+            <button className="btn" type="button" onClick={() => { go("workspace"); scrollToWhenReady("acct-h"); }}>Add accounts</button>
+            <button className="btn ghost" type="button" onClick={onQuickAdd}>Add a transaction</button>
+          </div>
+          <p className="small muted" style={{ marginTop: 8 }}>Import takes bank CSV exports, the NORTH spreadsheet template, and NORTH v8 backups. You see a preview first; nothing changes until you approve it.</p>
+        </section>
+      )}
       <section className="hero" aria-labelledby="story-h">
         <div>
           <span className="kicker">30-second story</span>

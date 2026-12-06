@@ -594,3 +594,10 @@ Feature: NORTH private personal command center
     Given a plan with a reminder time, a day and deadline, or only a day
     Then its calendar file starts at that time (or covers the day with a 09:00 alert) and carries an alert
     And text with commas, semicolons and new lines is escaped
+
+  # Added 2026-12-06 (owner report: no import option visible on an empty workspace).
+  Scenario: An empty workspace offers import first
+    Given a new empty workspace on a phone
+    Then Today shows "Bring in your data" with Import a file, Restore a backup, Add accounts and Add a transaction
+    And Import a file opens Workspace scrolled to the import center, which comes first while the workspace is empty
+    And after an import Today no longer shows the get-started card

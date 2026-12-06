@@ -16,6 +16,7 @@ import { createArchive, readArchive, restoreWorkspace } from "@north/storage";
 import { ENGINE_VERSION } from "@north/domain";
 import { story } from "../derive.ts";
 import { todayISO } from "../time.ts";
+import { isEmptyWorkspace, scrollToWhenReady } from "../scrollTo.ts";
 
 const amountOf = (postings: Array<{ amountMinor: number }>) => postings.reduce((s, p) => s + p.amountMinor, 0) || postings[0]?.amountMinor || 0;
 
@@ -26,9 +27,24 @@ export function Workspace({ ws, focusId, onQuickAdd, go }: { ws: WS; focusId: st
   useEffect(() => { if (focusId) document.getElementById(`rec-${focusId}`)?.scrollIntoView({ block: "center" }); }, [focusId]);
   const txns = [...ws.transactions].filter((t) => t.type !== "opening-balance").sort((a, b) => (a.date < b.date ? 1 : -1));
 
+  const empty = isEmptyWorkspace(ws);
+  // Import and restore come first while the workspace is empty, so bringing data in is the obvious first step.
+  const dataRow = (
+    <div className="grid g3">
+      {!empty && <Assistant ws={ws} />}
+      <ImportCenter ws={ws} />
+      <section className="card" aria-labelledby="priv-h"><h2 id="priv-h">Data &amp; privacy</h2>
+        <p className="muted">Everything is encrypted on this device. Sync is off.</p>
+        <BackupRestore ws={ws} />
+        <WipeLocal />
+      </section>
+      {empty && <Assistant ws={ws} />}
+    </div>
+  );
   return (
     <div className="grid" data-testid="view-workspace">
       <ImportSummary ws={ws} go={go} />
+      {empty && dataRow}
       <section className="card" aria-label="Workspace summary">
         <div className="controls" style={{ justifyContent: "space-between" }}>
           <div>
@@ -42,6 +58,7 @@ export function Workspace({ ws, focusId, onQuickAdd, go }: { ws: WS; focusId: st
           </div>
           <div className="controls">
             <button className="btn primary" type="button" onClick={onQuickAdd}>Add transaction</button>
+            <button className="btn" type="button" onClick={() => scrollToWhenReady("imp-h")}>Import data</button>
             <button className="btn" type="button" onClick={() => setNewModule(true)}>New module</button>
             <RenameWorkspace ws={ws} />
           </div>
@@ -79,15 +96,7 @@ export function Workspace({ ws, focusId, onQuickAdd, go }: { ws: WS; focusId: st
       </section>
 
       {(serverAvailable || server.link) && <ServerCard />}
-      <div className="grid g3">
-        <Assistant ws={ws} />
-        <ImportCenter ws={ws} />
-        <section className="card" aria-labelledby="priv-h"><h2 id="priv-h">Data &amp; privacy</h2>
-          <p className="muted">Everything is encrypted on this device. Sync is off.</p>
-          <BackupRestore ws={ws} />
-          <WipeLocal />
-        </section>
-      </div>
+      {!empty && dataRow}
 
       <Modal open={confirmDelete !== null} onClose={() => setConfirmDelete(null)} title="Delete this transaction?">
         <p>This removes it from the ledger and every forecast. It cannot be undone.</p>

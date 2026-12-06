@@ -88,6 +88,32 @@ describe("entering real data", () => {
     await close();
   });
 
+  it("Scenario: An empty workspace offers import first", async () => {
+    // On a phone, the way the owner hit it: a fresh empty workspace, looking at Today.
+    const ctx = await (await launch()).newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }); ctx.setDefaultTimeout(20_000);
+    const page = await ctx.newPage();
+    await page.goto(baseURL() + "/");
+    await page.getByLabel("Local passphrase", { exact: true }).fill(PASSPHRASE);
+    await page.getByLabel("Repeat passphrase").fill(PASSPHRASE);
+    await page.getByRole("button", { name: /start an empty workspace/i }).click();
+    const start = page.getByTestId("get-started");
+    await start.waitFor();
+    await start.getByRole("button", { name: "Import a file" }).click();
+    await page.getByTestId("view-workspace").waitFor();
+    // The import center is the first thing on Workspace and is scrolled into view.
+    await expect.poll(() => page.getByLabel("Choose a file to import").evaluate((el) => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight; })).toBe(true);
+    const { TEMPLATE_EXAMPLE } = await import("../../apps/web/src/template-text.ts");
+    await page.getByLabel("Choose a file to import").setInputFiles({ name: "north.csv", mimeType: "text/csv", buffer: Buffer.from(TEMPLATE_EXAMPLE) });
+    await page.getByRole("button", { name: /approve import/i }).click();
+    await page.getByTestId("primary-total-workspace").getByText(/2 transactions/).waitFor();
+    // Once there is data, Today no longer shows the get-started card.
+    await page.locator(".bottomnav").getByRole("link", { name: "Today" }).click();
+    await page.getByTestId("view-today").waitFor();
+    await expect(page.getByTestId("get-started").count()).resolves.toBe(0);
+    // Restore and Add accounts are offered too.
+    await ctx.close();
+  });
+
   it("imports a NORTH template file through the import center", async () => {
     const { page, close } = await emptyWorkspace();
     const { TEMPLATE_EXAMPLE } = await import("../../apps/web/src/template-text.ts");

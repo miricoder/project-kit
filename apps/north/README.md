@@ -61,6 +61,7 @@ to Mail; send follow-ups to iPhone Reminders; NORTH notifications later.
 | `/build` slice 20 | focus bar, move plans, Committed/In progress/TBD/Done, carry-over prompt; optional fields only; ADR-0014 amended | `apps/web/src/views/Plan.tsx`, `tests/e2e/plan.e2e.test.ts` |
 | `/build` slice 21 | Reschedule sheet: a different day per plan, any time (day view, notebook, daily prompt) | `apps/web/src/views/Plan.tsx` |
 | `/build` slice 22 | Reminders via share sheet (no setup), Calendar file with alert; Shortcut optional | `apps/web/src/views/Plan.tsx`, `packages/domain/src/plan.ts` |
+| `/build` slice 23 | empty workspace: import first (Today card, Workspace order) | `apps/web/src/views/Today.tsx`, `tests/e2e/entry.e2e.test.ts` |
 | Deploy + test | push to `north` → Vercel; owner tests on phone and laptop | https://north-blush.vercel.app |
 
 **Using it:** Plan tab → tap a day to open it and type plans with priority, deadline, reminder, duration, category and notes. Tools (☝ select, ✎ pen, ▬ highlighter, ⌫ eraser, ▢ note, → connect). Tap inside a day to add a dated note. Tap a card for its day, reminder, "Show on" pages, Add to Reminders and Share as text. "Share page" sends the page as an image to Mail. For Reminders, create the iPhone Shortcut "NORTH Reminder" once (Receive text → Add New Reminder).
@@ -80,6 +81,7 @@ Decisions and open questions for this feature are in `docs/proposal.md` (Risks) 
 | 15 | Schengen days between flights, import warnings, optional costs |
 | 16 | Re-importing an updated file without double counting; flexible column names |
 | 17 | Workspace name; "Import complete" summary |
+| 23 | Empty workspace offers import first |
 | 22 | Add to Reminders with no setup; Add to Calendar with alert |
 | 21 | Reschedule any time, a different day for each plan |
 | 20 | Focus, move plans between days, progress statuses, carry-over of unfinished plans |
