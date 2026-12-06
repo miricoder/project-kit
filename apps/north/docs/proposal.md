@@ -19,8 +19,10 @@ to Mail or a follow-up to iPhone Reminders.
 | 3 | **Timeline Canvas** | A time axis as the spine: ink and cards placed on dates, NORTH money and Schengen bands under it | Trips, deadlines, money over time |
 | 4 | **Mind Map Ink** | Hand-drawn branches from a central goal, auto-tidied | Breaking a goal down, brainstorming |
 | 5 | **Notebook Planner** | Pages with planner templates (week, priority matrix, trip, packing) | Structured weekly planning, printable pages |
+| 6 | **Plan Notebook** (mix of 2 + 5, added 2026-12-06) | Notebook pages whose templates are frames on a board; one card shows on the Week page and the Board page | Planner structure plus linked, live NORTH cards |
 
-Each option's key functions are shown in the design gallery (link in the hand-off message) and listed
+Each option's key functions are shown in the design gallery, `docs/design-options.json` rendered to
+`docs/design-options.html` by the /design skill's `scripts/gallery.py`, and listed
 in "What v1 does" below, which is shared by all five.
 
 ## What v1 does (all options)
@@ -75,3 +77,7 @@ in "What v1 does" below, which is shared by all five.
 Recommended: **Option 2, Plan Board**, with Option 1's pen tools inside it. It meets "draw, angle,
 correlate, collect" in one place and is the best fit for linking NORTH data. The owner decides; if none
 fits, research is repeated with their feedback.
+
+2026-12-06: the owner liked Options 2 and 5. Option 6, Plan Notebook, mixes them and is now the
+recommendation. Its cost: about 1–2 sessions more than Option 2 alone (8–14 sessions in total), because
+page and board views share one data model. Waiting for the owner to confirm 6.

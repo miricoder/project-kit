@@ -49,7 +49,8 @@ to Mail; send follow-ups to iPhone Reminders; NORTH notifications later.
 | Step | Status | Where |
 |---|---|---|
 | `/ideate` research | complete | `docs/research.md` |
-| `/proposal` scope + 5 design options | waiting for the owner's choice | `docs/proposal.md`, design gallery (Claude artifact) |
+| `/proposal` scope + 5 design options | owner liked 2 and 5; mixed Option 6 added, waiting for confirmation | `docs/proposal.md` |
+| Design gallery | rendered by `/design`'s `scripts/gallery.py` (Project Kit 0.9.3) | `docs/design-options.json` → `docs/design-options.html` |
 | `/design` spec + scenarios | next, after the choice | `docs/spec.md`, `docs/acceptance.feature` |
 | Judges | waived for NORTH (owner) | `pipeline.json` |
 | `/initiate` backlog slices | after design, with owner approval | `docs/backlog.md` |

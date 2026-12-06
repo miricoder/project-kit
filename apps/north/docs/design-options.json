@@ -1,0 +1,225 @@
+{
+ "title": "NORTH Planning Designs",
+ "heading": "Planning mode: six designs",
+ "lede": "A pen-and-paper board inside NORTH. Designs 1-5 are the original options; Design 6 mixes the two you liked, 2 Plan Board and 5 Notebook Planner. All share the same pen tools, NORTH cards, sharing to Mail and Reminders, and offline storage.",
+ "note": "Example content is invented. Recommendation now: 6, the mix of 2 and 5.",
+ "options": [
+  {
+   "id": "d1",
+   "name": "Infinite Paper",
+   "tag": "Free canvas, pen first",
+   "best": "Best for sketching anything, the closest to pen and paper and to Apple Notes.",
+   "functions": [
+    "Endless dotted, lined or blank paper; pinch to zoom, two fingers to pan",
+    "Pen, highlighter, eraser; draw a rough circle or box and hold to snap it into a clean shape",
+    "Lasso to move, resize and rotate handwriting and shapes together",
+    "Sticky notes, text, arrows, and drawn checkboxes that can become reminders"
+   ],
+   "tradeoff": "Freedom first: no built-in structure, so big plans can get messy.",
+   "svg": "<rect width=\"280\" height=\"54\" fill=\"#0b111b\"/><text x=\"16\" y=\"36\" font-family=\"Inter,sans-serif\" font-size=\"14\" font-weight=\"800\" fill=\"#eef4fb\">Planning · Spring ideas</text><text x=\"222\" y=\"36\" font-family=\"Inter,sans-serif\" font-size=\"12\" font-weight=\"600\" fill=\"#45bfff\">Share</text>\n    <path d=\"M30 110 C 60 95, 90 125, 120 104 S 170 96, 200 112\" stroke=\"#87d4ff\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/>\n    <text x=\"32\" y=\"150\" font-family=\"Caveat,cursive\" font-size=\"24\" font-weight=\"600\" fill=\"#87d4ff\">Lisbon → Porto by train?</text>\n    <ellipse cx=\"96\" cy=\"200\" rx=\"66\" ry=\"26\" fill=\"none\" stroke=\"#f0c26a\" stroke-width=\"2.5\" transform=\"rotate(-4 96 200)\"/>\n    <text x=\"52\" y=\"207\" font-family=\"Caveat,cursive\" font-size=\"22\" font-weight=\"600\" fill=\"#f0c26a\">budget $1,200</text>\n    <path d=\"M165 200 C 200 205, 215 230, 220 255\" stroke=\"#87d4ff\" stroke-width=\"2.5\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M212 248 L221 258 L226 246\" stroke=\"#87d4ff\" stroke-width=\"2.5\" fill=\"none\" stroke-linecap=\"round\"/>\n    <rect x=\"150\" y=\"262\" width=\"110\" height=\"78\" rx=\"6\" fill=\"#f0c26a\" transform=\"rotate(3 205 300)\"/>\n    <text x=\"160\" y=\"292\" font-family=\"Caveat,cursive\" font-size=\"20\" font-weight=\"700\" fill=\"#2a1d00\">book hotel</text><text x=\"160\" y=\"318\" font-family=\"Caveat,cursive\" font-size=\"20\" font-weight=\"700\" fill=\"#2a1d00\">by Mar 1 ⏰</text>\n    <rect x=\"26\" y=\"282\" width=\"104\" height=\"70\" rx=\"2\" fill=\"none\" stroke=\"#45bfff\" stroke-width=\"2\"/>\n    <text x=\"36\" y=\"312\" font-family=\"Caveat,cursive\" font-size=\"20\" font-weight=\"600\" fill=\"#87d4ff\">museums</text><text x=\"36\" y=\"338\" font-family=\"Caveat,cursive\" font-size=\"20\" font-weight=\"600\" fill=\"#87d4ff\">☐ tram pass</text>\n    <path d=\"M30 390 C 80 380, 140 410, 250 392\" stroke=\"#4fd3a0\" stroke-width=\"10\" stroke-opacity=\".35\" fill=\"none\" stroke-linecap=\"round\"/>\n    <text x=\"34\" y=\"398\" font-family=\"Caveat,cursive\" font-size=\"21\" font-weight=\"600\" fill=\"#87d4ff\">go early April — fewer crowds</text>\n    <text x=\"16\" y=\"470\" font-family=\"Inter,sans-serif\" font-size=\"10\" font-weight=\"500\" fill=\"#a8b4c2\">Shape snapped · Lasso: 3 items</text><rect x=\"14\" y=\"500\" width=\"252\" height=\"44\" rx=\"22\" fill=\"#131c2b\" stroke=\"#243246\"/><text x=\"36\" y=\"528\" font-size=\"16\" fill=\"#45bfff\" text-anchor=\"middle\">✎</text><text x=\"74\" y=\"528\" font-size=\"16\" fill=\"#a8b4c2\" text-anchor=\"middle\">▬</text><text x=\"112\" y=\"528\" font-size=\"16\" fill=\"#a8b4c2\" text-anchor=\"middle\">⌫</text><text x=\"150\" y=\"528\" font-size=\"16\" fill=\"#a8b4c2\" text-anchor=\"middle\">◌</text><text x=\"188\" y=\"528\" font-size=\"16\" fill=\"#a8b4c2\" text-anchor=\"middle\">□</text><text x=\"226\" y=\"528\" font-size=\"16\" fill=\"#a8b4c2\" text-anchor=\"middle\">→</text><circle cx=\"252\" cy=\"522\" r=\"7\" fill=\"#f0c26a\"/>",
+   "paper": "dots"
+  },
+  {
+   "id": "d2",
+   "name": "Plan Board",
+   "tag": "Cards, connections and frames",
+   "best": "Best for correlating and collecting pieces of a plan, and for linking NORTH data.",
+   "functions": [
+    "Cards for notes, checklists, decisions, and live NORTH items (trip, rent, Schengen days)",
+    "Labelled connectors (\"uses days\", \"offsets\") that stay attached when cards move",
+    "Frames to group a plan; collapse a frame into one card",
+    "Full pen layer on top: circle, annotate and sketch over cards",
+    "Any card → reminder with a date; shows on Today when due"
+   ],
+   "tradeoff": "A little more structured than free paper; the pen sits on top rather than being the whole page.",
+   "svg": "<rect width=\"280\" height=\"54\" fill=\"#0b111b\"/><text x=\"16\" y=\"36\" font-family=\"Inter,sans-serif\" font-size=\"14\" font-weight=\"800\" fill=\"#eef4fb\">Plan board · Summer plan</text><text x=\"222\" y=\"36\" font-family=\"Inter,sans-serif\" font-size=\"12\" font-weight=\"600\" fill=\"#45bfff\">Share</text>\n    <rect x=\"12\" y=\"66\" width=\"256\" height=\"200\" rx=\"14\" fill=\"none\" stroke=\"#2f4562\" stroke-dasharray=\"5 5\"/><text x=\"22\" y=\"84\" font-family=\"Inter,sans-serif\" font-size=\"10\" font-weight=\"700\" fill=\"#45bfff\">Frame · Before the move</text>\n    <rect x=\"22\" y=\"96\" width=\"116\" height=\"50\" rx=\"10\" fill=\"#182334\" stroke=\"#243246\"/><rect x=\"22\" y=\"96\" width=\"4\" height=\"50\" rx=\"2\" fill=\"#45bfff\"/><text x=\"34\" y=\"116\" font-family=\"Inter,sans-serif\" font-size=\"11\" font-weight=\"700\" fill=\"#eef4fb\">Spring trip</text><text x=\"34\" y=\"132\" font-family=\"Inter,sans-serif\" font-size=\"10\" font-weight=\"500\" fill=\"#a8b4c2\">May 3 – Jun 20 · $3,200</text>\n    <rect x=\"150\" y=\"96\" width=\"108\" height=\"50\" rx=\"10\" fill=\"#182334\" stroke=\"#243246\"/><rect x=\"150\" y=\"96\" width=\"4\" height=\"50\" rx=\"2\" fill=\"#f0c26a\"/><text x=\"162\" y=\"116\" font-family=\"Inter,sans-serif\" font-size=\"11\" font-weight=\"700\" fill=\"#eef4fb\">Rent</text><text x=\"162\" y=\"132\" font-family=\"Inter,sans-serif\" font-size=\"10\" font-weight=\"500\" fill=\"#a8b4c2\">$1,500.00 / month</text>\n    <rect x=\"22\" y=\"196\" width=\"116\" height=\"50\" rx=\"10\" fill=\"#182334\" stroke=\"#243246\"/><rect x=\"22\" y=\"196\" width=\"4\" height=\"50\" rx=\"2\" fill=\"#4fd3a0\"/><text x=\"34\" y=\"216\" font-family=\"Inter,sans-serif\" font-size=\"11\" font-weight=\"700\" fill=\"#eef4fb\">Schengen</text><text x=\"34\" y=\"232\" font-family=\"Inter,sans-serif\" font-size=\"10\" font-weight=\"500\" fill=\"#a8b4c2\">38 days left · Jun 20</text>\n    <rect x=\"150\" y=\"196\" width=\"108\" height=\"56\" rx=\"8\" fill=\"#f0c26a\"/><text x=\"158\" y=\"220\" font-family=\"Caveat,cursive\" font-size=\"19\" font-weight=\"700\" fill=\"#2a1d00\">sublet room?</text><text x=\"158\" y=\"242\" font-family=\"Caveat,cursive\" font-size=\"18\" font-weight=\"700\" fill=\"#2a1d00\">ask a friend</text>\n    <path d=\"M80 146 L80 196\" stroke=\"#87d4ff\" stroke-width=\"2\"/><path d=\"M75 188 L80 196 L85 188\" stroke=\"#87d4ff\" stroke-width=\"2\" fill=\"none\"/>\n    <text x=\"86\" y=\"176\" font-family=\"Inter,sans-serif\" font-size=\"9\" font-weight=\"600\" fill=\"#a8b4c2\">uses days</text>\n    <path d=\"M204 146 L204 196\" stroke=\"#87d4ff\" stroke-width=\"2\"/><path d=\"M199 188 L204 196 L209 188\" stroke=\"#87d4ff\" stroke-width=\"2\" fill=\"none\"/>\n    <text x=\"210\" y=\"176\" font-family=\"Inter,sans-serif\" font-size=\"9\" font-weight=\"600\" fill=\"#a8b4c2\">offsets</text>\n    <rect x=\"22\" y=\"290\" width=\"236\" height=\"58\" rx=\"10\" fill=\"#182334\" stroke=\"#243246\"/><rect x=\"22\" y=\"290\" width=\"4\" height=\"58\" rx=\"2\" fill=\"#45bfff\"/><text x=\"34\" y=\"310\" font-family=\"Inter,sans-serif\" font-size=\"11\" font-weight=\"700\" fill=\"#eef4fb\">Decision</text><text x=\"34\" y=\"326\" font-family=\"Inter,sans-serif\" font-size=\"10\" font-weight=\"500\" fill=\"#a8b4c2\">Keep apartment or sublet Apr–Jul?</text>\n    <path d=\"M140 266 L140 290\" stroke=\"#87d4ff\" stroke-width=\"2\"/>\n    <ellipse cx=\"200\" cy=\"320\" rx=\"54\" ry=\"22\" fill=\"none\" stroke=\"#f0c26a\" stroke-width=\"2.5\" transform=\"rotate(-6 200 320)\"/>\n    <text x=\"26\" y=\"390\" font-family=\"Caveat,cursive\" font-size=\"22\" font-weight=\"600\" fill=\"#87d4ff\">→ saves ~$4k if sublet</text>\n    <rect x=\"22\" y=\"410\" width=\"236\" height=\"50\" rx=\"10\" fill=\"#182334\" stroke=\"#243246\"/><rect x=\"22\" y=\"410\" width=\"4\" height=\"50\" rx=\"2\" fill=\"#f08a8a\"/><text x=\"34\" y=\"430\" font-family=\"Inter,sans-serif\" font-size=\"11\" font-weight=\"700\" fill=\"#eef4fb\">Reminder · Fri 10:00</text><text x=\"34\" y=\"446\" font-family=\"Inter,sans-serif\" font-size=\"10\" font-weight=\"500\" fill=\"#a8b4c2\">Call landlord about sublet</text>\n    <rect x=\"14\" y=\"500\" width=\"252\" height=\"44\" rx=\"22\" fill=\"#131c2b\" stroke=\"#243246\"/><text x=\"36\" y=\"528\" font-size=\"16\" fill=\"#45bfff\" text-anchor=\"middle\">✎</text><text x=\"74\" y=\"528\" font-size=\"16\" fill=\"#a8b4c2\" text-anchor=\"middle\">▬</text><text x=\"112\" y=\"528\" font-size=\"16\" fill=\"#a8b4c2\" text-anchor=\"middle\">⌫</text><text x=\"150\" y=\"528\" font-size=\"16\" fill=\"#a8b4c2\" text-anchor=\"middle\">◌</text><text x=\"188\" y=\"528\" font-size=\"16\" fill=\"#a8b4c2\" text-anchor=\"middle\">□</text><text x=\"226\" y=\"528\" font-size=\"16\" fill=\"#a8b4c2\" text-anchor=\"middle\">→</text><circle cx=\"252\" cy=\"522\" r=\"7\" fill=\"#f0c26a\"/>",
+   "paper": "dots"
+  },
+  {
+   "id": "d3",
+   "name": "Timeline Canvas",
+   "tag": "Plans placed on dates",
+   "best": "Best for trips, deadlines and money over time.",
+   "functions": [
+    "Weeks and months run across; pinch to zoom from days to a year",
+    "Drag trips, commitments and notes onto dates; handwrite notes pinned to a day",
+    "Bands under the timeline: Schengen days used and checking balance, updated as you plan",
+    "Move a trip and see the money and Schengen impact at once"
+   ],
+   "tradeoff": "Great for anything with a date; awkward for ideas that have none.",
+   "svg": "<rect width=\"280\" height=\"54\" fill=\"#0b111b\"/><text x=\"16\" y=\"36\" font-family=\"Inter,sans-serif\" font-size=\"14\" font-weight=\"800\" fill=\"#eef4fb\">Timeline · Apr – Jul 2027</text><text x=\"222\" y=\"36\" font-family=\"Inter,sans-serif\" font-size=\"12\" font-weight=\"600\" fill=\"#45bfff\">Share</text><line x1=\"20\" y1=\"70\" x2=\"20\" y2=\"470\" stroke=\"#1f2c3e\"/><text x=\"24\" y=\"84\" font-family=\"Inter,sans-serif\" font-size=\"11\" font-weight=\"700\" fill=\"#a8b4c2\">Apr</text><line x1=\"84\" y1=\"70\" x2=\"84\" y2=\"470\" stroke=\"#1f2c3e\"/><text x=\"88\" y=\"84\" font-family=\"Inter,sans-serif\" font-size=\"11\" font-weight=\"700\" fill=\"#a8b4c2\">May</text><line x1=\"148\" y1=\"70\" x2=\"148\" y2=\"470\" stroke=\"#1f2c3e\"/><text x=\"152\" y=\"84\" font-family=\"Inter,sans-serif\" font-size=\"11\" font-weight=\"700\" fill=\"#a8b4c2\">Jun</text><line x1=\"212\" y1=\"70\" x2=\"212\" y2=\"470\" stroke=\"#1f2c3e\"/><text x=\"216\" y=\"84\" font-family=\"Inter,sans-serif\" font-size=\"11\" font-weight=\"700\" fill=\"#a8b4c2\">Jul</text><rect x=\"40\" y=\"104\" width=\"226\" height=\"22\" rx=\"11\" fill=\"#45bfff\" fill-opacity=\".25\" stroke=\"#45bfff\"/><text x=\"48\" y=\"119\" font-family=\"Inter,sans-serif\" font-size=\"10\" font-weight=\"700\" fill=\"#eef4fb\">Spring trip · Lisbon base</text><rect x=\"104\" y=\"136\" width=\"40\" height=\"22\" rx=\"11\" fill=\"#4fd3a0\" fill-opacity=\".25\" stroke=\"#4fd3a0\"/><text x=\"108\" y=\"151\" font-family=\"Inter,sans-serif\" font-size=\"10\" font-weight=\"700\" fill=\"#eef4fb\">Oslo</text><rect x=\"186\" y=\"136\" width=\"44\" height=\"22\" rx=\"11\" fill=\"#f0c26a\" fill-opacity=\".25\" stroke=\"#f0c26a\"/><text x=\"189\" y=\"151\" font-family=\"Inter,sans-serif\" font-size=\"10\" font-weight=\"700\" fill=\"#eef4fb\">Rome</text><text x=\"30\" y=\"196\" font-family=\"Caveat,cursive\" font-size=\"21\" font-weight=\"600\" fill=\"#f0c26a\">visa letter!</text><path d=\"M70 200 L96 228\" stroke=\"#f0c26a\" stroke-width=\"2\"/><circle cx=\"98\" cy=\"232\" r=\"4\" fill=\"#f0c26a\"/><text x=\"150\" y=\"214\" font-family=\"Caveat,cursive\" font-size=\"21\" font-weight=\"600\" fill=\"#87d4ff\">race?</text><text x=\"200\" y=\"246\" font-family=\"Caveat,cursive\" font-size=\"20\" font-weight=\"600\" fill=\"#87d4ff\">tickets x2</text><text x=\"20\" y=\"292\" font-family=\"Inter,sans-serif\" font-size=\"10\" font-weight=\"700\" fill=\"#a8b4c2\">Schengen days used</text><path d=\"M20 340 L60 330 L100 300 L140 312 L180 280 L220 262 L262 250\" stroke=\"#4fd3a0\" stroke-width=\"2.5\" fill=\"none\"/><line x1=\"20\" y1=\"256\" x2=\"262\" y2=\"256\" stroke=\"#f08a8a\" stroke-dasharray=\"4 4\"/><text x=\"208\" y=\"252\" font-family=\"Inter,sans-serif\" font-size=\"9\" font-weight=\"700\" fill=\"#f08a8a\">90 limit</text><text x=\"20\" y=\"374\" font-family=\"Inter,sans-serif\" font-size=\"10\" font-weight=\"700\" fill=\"#a8b4c2\">Checking balance</text><path d=\"M20 430 L60 420 L100 440 L140 416 L180 432 L220 404 L262 396\" stroke=\"#45bfff\" stroke-width=\"2.5\" fill=\"none\"/><text x=\"20\" y=\"466\" font-family=\"Inter,sans-serif\" font-size=\"10\" font-weight=\"500\" fill=\"#a8b4c2\">Drag a card onto a date · pinch to zoom weeks</text><rect x=\"14\" y=\"500\" width=\"252\" height=\"44\" rx=\"22\" fill=\"#131c2b\" stroke=\"#243246\"/><text x=\"36\" y=\"528\" font-size=\"16\" fill=\"#45bfff\" text-anchor=\"middle\">✎</text><text x=\"74\" y=\"528\" font-size=\"16\" fill=\"#a8b4c2\" text-anchor=\"middle\">▬</text><text x=\"112\" y=\"528\" font-size=\"16\" fill=\"#a8b4c2\" text-anchor=\"middle\">⌫</text><text x=\"150\" y=\"528\" font-size=\"16\" fill=\"#a8b4c2\" text-anchor=\"middle\">◌</text><text x=\"188\" y=\"528\" font-size=\"16\" fill=\"#a8b4c2\" text-anchor=\"middle\">□</text><text x=\"226\" y=\"528\" font-size=\"16\" fill=\"#a8b4c2\" text-anchor=\"middle\">→</text><circle cx=\"252\" cy=\"522\" r=\"7\" fill=\"#f0c26a\"/>",
+   "paper": "plain"
+  },
+  {
+   "id": "d4",
+   "name": "Mind Map Ink",
+   "tag": "Goals broken into branches",
+   "best": "Best for brainstorming and breaking a goal into steps.",
+   "functions": [
+    "Start from a central goal; draw a line out and a branch appears",
+    "Branches tidy themselves into a clean map; collapse and expand them",
+    "Handwritten or typed nodes; tick a node to turn it into a reminder",
+    "Colour branches by area: money, travel, fitness, career"
+   ],
+   "tradeoff": "Strong for thinking things through; weaker for detailed schedules.",
+   "svg": "<rect width=\"280\" height=\"54\" fill=\"#0b111b\"/><text x=\"16\" y=\"36\" font-family=\"Inter,sans-serif\" font-size=\"14\" font-weight=\"800\" fill=\"#eef4fb\">Mind map · Year goals</text><text x=\"222\" y=\"36\" font-family=\"Inter,sans-serif\" font-size=\"12\" font-weight=\"600\" fill=\"#45bfff\">Share</text><path d=\"M140 270 C 101 280, 101 144, 62 150\" stroke=\"#45bfff\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/><ellipse cx=\"62\" cy=\"150\" rx=\"44\" ry=\"22\" fill=\"#131c2b\" stroke=\"#45bfff\" stroke-width=\"2\"/><text x=\"34\" y=\"157\" font-family=\"Caveat,cursive\" font-size=\"22\" font-weight=\"700\" fill=\"#eef4fb\">Money</text><path d=\"M140 270 C 179 280, 179 144, 218 150\" stroke=\"#4fd3a0\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/><ellipse cx=\"218\" cy=\"150\" rx=\"44\" ry=\"22\" fill=\"#131c2b\" stroke=\"#4fd3a0\" stroke-width=\"2\"/><text x=\"190\" y=\"157\" font-family=\"Caveat,cursive\" font-size=\"22\" font-weight=\"700\" fill=\"#eef4fb\">Travel</text><path d=\"M140 270 C 96 280, 96 384, 52 390\" stroke=\"#f0c26a\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/><ellipse cx=\"52\" cy=\"390\" rx=\"44\" ry=\"22\" fill=\"#131c2b\" stroke=\"#f0c26a\" stroke-width=\"2\"/><text x=\"24\" y=\"397\" font-family=\"Caveat,cursive\" font-size=\"22\" font-weight=\"700\" fill=\"#eef4fb\">Fitness</text><path d=\"M140 270 C 181 280, 181 384, 222 390\" stroke=\"#f08a8a\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/><ellipse cx=\"222\" cy=\"390\" rx=\"44\" ry=\"22\" fill=\"#131c2b\" stroke=\"#f08a8a\" stroke-width=\"2\"/><text x=\"194\" y=\"397\" font-family=\"Caveat,cursive\" font-size=\"22\" font-weight=\"700\" fill=\"#eef4fb\">Career</text><ellipse cx=\"140\" cy=\"270\" rx=\"62\" ry=\"30\" fill=\"#162b46\" stroke=\"#87d4ff\" stroke-width=\"2.5\"/><text x=\"94\" y=\"278\" font-family=\"Caveat,cursive\" font-size=\"26\" font-weight=\"700\" fill=\"#eef4fb\">Move to EU</text><text x=\"20\" y=\"108\" font-family=\"Caveat,cursive\" font-size=\"18\" font-weight=\"600\" fill=\"#a8b4c2\">✓ emergency fund</text><text x=\"150\" y=\"106\" font-family=\"Caveat,cursive\" font-size=\"18\" font-weight=\"600\" fill=\"#a8b4c2\">☐ Schengen plan</text><text x=\"18\" y=\"452\" font-family=\"Caveat,cursive\" font-size=\"18\" font-weight=\"600\" fill=\"#a8b4c2\">☐ half marathon</text><text x=\"164\" y=\"452\" font-family=\"Caveat,cursive\" font-size=\"18\" font-weight=\"600\" fill=\"#a8b4c2\">☐ CV update</text><text x=\"16\" y=\"478\" font-family=\"Inter,sans-serif\" font-size=\"10\" font-weight=\"500\" fill=\"#a8b4c2\">Branches tidy themselves · tap ☐ → reminder</text><rect x=\"14\" y=\"500\" width=\"252\" height=\"44\" rx=\"22\" fill=\"#131c2b\" stroke=\"#243246\"/><text x=\"36\" y=\"528\" font-size=\"16\" fill=\"#45bfff\" text-anchor=\"middle\">✎</text><text x=\"74\" y=\"528\" font-size=\"16\" fill=\"#a8b4c2\" text-anchor=\"middle\">▬</text><text x=\"112\" y=\"528\" font-size=\"16\" fill=\"#a8b4c2\" text-anchor=\"middle\">⌫</text><text x=\"150\" y=\"528\" font-size=\"16\" fill=\"#a8b4c2\" text-anchor=\"middle\">◌</text><text x=\"188\" y=\"528\" font-size=\"16\" fill=\"#a8b4c2\" text-anchor=\"middle\">□</text><text x=\"226\" y=\"528\" font-size=\"16\" fill=\"#a8b4c2\" text-anchor=\"middle\">→</text><circle cx=\"252\" cy=\"522\" r=\"7\" fill=\"#f0c26a\"/>",
+   "paper": "dots"
+  },
+  {
+   "id": "d5",
+   "name": "Notebook Planner",
+   "tag": "Pages and planner templates",
+   "best": "Best for structured weekly planning, like a paper planner.",
+   "functions": [
+    "Pages with templates: week, day, priority matrix, trip plan, packing list",
+    "Write directly on the page; highlighter and drawn checkboxes",
+    "Page tabs and thumbnails; export pages as a PDF to email or print",
+    "Fill a trip page from a NORTH trip automatically"
+   ],
+   "tradeoff": "Most like paper; least flexible for free-form linking.",
+   "svg": "<rect width=\"280\" height=\"560\" fill=\"#f4efe4\"/><rect width=\"280\" height=\"54\" fill=\"#0b111b\"/><text x=\"16\" y=\"36\" font-family=\"Inter,sans-serif\" font-size=\"14\" font-weight=\"800\" fill=\"#eef4fb\">Notebook · Week 15</text><text x=\"222\" y=\"36\" font-family=\"Inter,sans-serif\" font-size=\"12\" font-weight=\"600\" fill=\"#45bfff\">Share</text><rect x=\"14\" y=\"66\" width=\"122\" height=\"104\" rx=\"8\" fill=\"#fffdf8\" stroke=\"#d9d0bf\"/><text x=\"22\" y=\"84\" font-family=\"Inter,sans-serif\" font-size=\"11\" font-weight=\"800\" fill=\"#6b5d45\">Mon</text><rect x=\"144\" y=\"66\" width=\"122\" height=\"104\" rx=\"8\" fill=\"#fffdf8\" stroke=\"#d9d0bf\"/><text x=\"152\" y=\"84\" font-family=\"Inter,sans-serif\" font-size=\"11\" font-weight=\"800\" fill=\"#6b5d45\">Tue</text><rect x=\"14\" y=\"178\" width=\"122\" height=\"104\" rx=\"8\" fill=\"#fffdf8\" stroke=\"#d9d0bf\"/><text x=\"22\" y=\"196\" font-family=\"Inter,sans-serif\" font-size=\"11\" font-weight=\"800\" fill=\"#6b5d45\">Wed</text><rect x=\"144\" y=\"178\" width=\"122\" height=\"104\" rx=\"8\" fill=\"#fffdf8\" stroke=\"#d9d0bf\"/><text x=\"152\" y=\"196\" font-family=\"Inter,sans-serif\" font-size=\"11\" font-weight=\"800\" fill=\"#6b5d45\">Thu</text><rect x=\"14\" y=\"290\" width=\"122\" height=\"104\" rx=\"8\" fill=\"#fffdf8\" stroke=\"#d9d0bf\"/><text x=\"22\" y=\"308\" font-family=\"Inter,sans-serif\" font-size=\"11\" font-weight=\"800\" fill=\"#6b5d45\">Fri</text><rect x=\"144\" y=\"290\" width=\"122\" height=\"104\" rx=\"8\" fill=\"#fffdf8\" stroke=\"#d9d0bf\"/><text x=\"152\" y=\"308\" font-family=\"Inter,sans-serif\" font-size=\"11\" font-weight=\"800\" fill=\"#6b5d45\">Sat</text><text x=\"24\" y=\"108\" font-family=\"Caveat,cursive\" font-size=\"19\" font-weight=\"600\" fill=\"#1b3a5c\">☑ rent paid</text><text x=\"24\" y=\"132\" font-family=\"Caveat,cursive\" font-size=\"19\" font-weight=\"600\" fill=\"#1b3a5c\">☐ landlord call</text><text x=\"154\" y=\"108\" font-family=\"Caveat,cursive\" font-size=\"19\" font-weight=\"600\" fill=\"#1b3a5c\">gym 7:00</text><text x=\"154\" y=\"132\" font-family=\"Caveat,cursive\" font-size=\"19\" font-weight=\"600\" fill=\"#a8321f\">☐ visa form</text><text x=\"24\" y=\"220\" font-family=\"Caveat,cursive\" font-size=\"19\" font-weight=\"600\" fill=\"#1b3a5c\">flight check-in</text><path d=\"M24 230 L120 228\" stroke=\"#e4a93a\" stroke-width=\"9\" stroke-opacity=\".45\" stroke-linecap=\"round\"/><text x=\"154\" y=\"220\" font-family=\"Caveat,cursive\" font-size=\"19\" font-weight=\"600\" fill=\"#1b3a5c\">budget review</text><text x=\"154\" y=\"244\" font-family=\"Caveat,cursive\" font-size=\"18\" font-weight=\"600\" fill=\"#a8321f\">−$120 dining</text><text x=\"24\" y=\"332\" font-family=\"Caveat,cursive\" font-size=\"19\" font-weight=\"600\" fill=\"#1b3a5c\">pack ✓</text><text x=\"154\" y=\"332\" font-family=\"Caveat,cursive\" font-size=\"20\" font-weight=\"600\" fill=\"#1b3a5c\">Lisbon ✈</text><rect x=\"14\" y=\"410\" width=\"252\" height=\"70\" rx=\"8\" fill=\"#fffdf8\" stroke=\"#d9d0bf\"/><text x=\"22\" y=\"428\" font-family=\"Inter,sans-serif\" font-size=\"11\" font-weight=\"800\" fill=\"#6b5d45\">Priority matrix</text><line x1=\"140\" y1=\"434\" x2=\"140\" y2=\"474\" stroke=\"#d9d0bf\"/><text x=\"24\" y=\"458\" font-family=\"Caveat,cursive\" font-size=\"18\" font-weight=\"600\" fill=\"#a8321f\">urgent: visa</text><text x=\"148\" y=\"458\" font-family=\"Caveat,cursive\" font-size=\"18\" font-weight=\"600\" fill=\"#1b3a5c\">later: CV</text><rect x=\"14\" y=\"500\" width=\"252\" height=\"44\" rx=\"22\" fill=\"#0b111b\"/><text x=\"30\" y=\"527\" font-family=\"Inter,sans-serif\" font-size=\"11\" font-weight=\"700\" fill=\"#45bfff\">Week</text><text x=\"90\" y=\"527\" font-family=\"Inter,sans-serif\" font-size=\"11\" font-weight=\"700\" fill=\"#a8b4c2\">Matrix</text><text x=\"150\" y=\"527\" font-family=\"Inter,sans-serif\" font-size=\"11\" font-weight=\"700\" fill=\"#a8b4c2\">Trip</text><text x=\"210\" y=\"527\" font-family=\"Inter,sans-serif\" font-size=\"11\" font-weight=\"700\" fill=\"#a8b4c2\">Packing</text>",
+   "paper": "plain"
+  },
+  {
+   "id": "d6",
+   "name": "Plan Notebook",
+   "tag": "2 + 5 mixed: notebook pages that are boards",
+   "recommended": true,
+   "best": "Best of both: the calm structure of a paper planner, with cards you can link, move and see in more than one place.",
+   "functions": [
+    "A notebook of pages with tabs (Week, Board, Trip, Matrix, plus your own); each page is paper you write on",
+    "Templates are frames, not drawn lines: days of the week, matrix quadrants and trip sections are frames that cards snap into",
+    "One item, two views: a card dated Friday appears in Friday on the Week page and stays linked on the Board page; edit it once",
+    "Connectors and the free pen work on every page, so you can circle, annotate and link across days",
+    "Live NORTH cards (rent, trips, Schengen days) on any page; tick or date a card to make a reminder",
+    "Export a page as a PDF to email or print, or the board as an image"
+   ],
+   "tradeoff": "The most to build of the six: two page types share one data model, so it takes about 1-2 sessions more than Design 2 alone.",
+   "svg": "<rect width=\"280\" height=\"560\" fill=\"#f4efe4\"/><rect width=\"280\" height=\"54\" fill=\"#0b111b\"/><text x=\"16\" y=\"36\" font-family=\"Inter,sans-serif\" font-size=\"14\" font-weight=\"800\" fill=\"#eef4fb\">Notebook · Summer plan</text><text x=\"222\" y=\"36\" font-family=\"Inter,sans-serif\" font-size=\"12\" font-weight=\"600\" fill=\"#45bfff\">Share</text><rect x=\"0\" y=\"54\" width=\"280\" height=\"34\" fill=\"#e9e1d1\"/><rect x=\"10\" y=\"60\" width=\"48\" height=\"24\" rx=\"8\" fill=\"#fffdf8\" stroke=\"#d9d0bf\"/><text x=\"18\" y=\"76\" font-family=\"Inter,sans-serif\" font-size=\"10\" font-weight=\"700\" fill=\"#0d1420\">Week</text><rect x=\"64\" y=\"60\" width=\"48\" height=\"24\" rx=\"8\" fill=\"none\" stroke=\"none\"/><text x=\"72\" y=\"76\" font-family=\"Inter,sans-serif\" font-size=\"10\" font-weight=\"700\" fill=\"#6b5d45\">Board</text><rect x=\"118\" y=\"60\" width=\"48\" height=\"24\" rx=\"8\" fill=\"none\" stroke=\"none\"/><text x=\"126\" y=\"76\" font-family=\"Inter,sans-serif\" font-size=\"10\" font-weight=\"700\" fill=\"#6b5d45\">Trip</text><rect x=\"172\" y=\"60\" width=\"48\" height=\"24\" rx=\"8\" fill=\"none\" stroke=\"none\"/><text x=\"180\" y=\"76\" font-family=\"Inter,sans-serif\" font-size=\"10\" font-weight=\"700\" fill=\"#6b5d45\">Matrix</text><rect x=\"226\" y=\"60\" width=\"28\" height=\"24\" rx=\"8\" fill=\"none\" stroke=\"none\"/><text x=\"234\" y=\"76\" font-family=\"Inter,sans-serif\" font-size=\"10\" font-weight=\"700\" fill=\"#6b5d45\">+</text><rect x=\"10\" y=\"96\" width=\"126\" height=\"124\" rx=\"10\" fill=\"#fffdf8\" stroke=\"#d9d0bf\"/><text x=\"18\" y=\"112\" font-family=\"Inter,sans-serif\" font-size=\"10\" font-weight=\"800\" fill=\"#6b5d45\">Mon</text><rect x=\"144\" y=\"96\" width=\"126\" height=\"124\" rx=\"10\" fill=\"#fffdf8\" stroke=\"#d9d0bf\"/><text x=\"152\" y=\"112\" font-family=\"Inter,sans-serif\" font-size=\"10\" font-weight=\"800\" fill=\"#6b5d45\">Tue</text><rect x=\"10\" y=\"228\" width=\"126\" height=\"124\" rx=\"10\" fill=\"#fffdf8\" stroke=\"#d9d0bf\"/><text x=\"18\" y=\"244\" font-family=\"Inter,sans-serif\" font-size=\"10\" font-weight=\"800\" fill=\"#6b5d45\">Wed</text><rect x=\"144\" y=\"228\" width=\"126\" height=\"124\" rx=\"10\" fill=\"#fffdf8\" stroke=\"#d9d0bf\"/><text x=\"152\" y=\"244\" font-family=\"Inter,sans-serif\" font-size=\"10\" font-weight=\"800\" fill=\"#6b5d45\">Thu</text><rect x=\"18\" y=\"122\" width=\"110\" height=\"36\" rx=\"8\" fill=\"#182334\"/><rect x=\"18\" y=\"122\" width=\"4\" height=\"36\" rx=\"2\" fill=\"#f0c26a\"/><text x=\"28\" y=\"138\" font-family=\"Inter,sans-serif\" font-size=\"10\" font-weight=\"700\" fill=\"#eef4fb\">Rent</text><text x=\"28\" y=\"152\" font-family=\"Inter,sans-serif\" font-size=\"9\" font-weight=\"500\" fill=\"#a8b4c2\">$1,500.00 due</text><text x=\"20\" y=\"180\" font-family=\"Caveat,cursive\" font-size=\"18\" font-weight=\"600\" fill=\"#1b3a5c\">☐ call landlord</text><text x=\"20\" y=\"204\" font-family=\"Caveat,cursive\" font-size=\"17\" font-weight=\"600\" fill=\"#a8321f\">9:00 ⏰</text><text x=\"152\" y=\"124\" font-family=\"Caveat,cursive\" font-size=\"18\" font-weight=\"600\" fill=\"#1b3a5c\">gym 7:00</text><rect x=\"152\" y=\"134\" width=\"100\" height=\"40\" rx=\"6\" fill=\"#f0c26a\" transform=\"rotate(-3 202 154)\"/><text x=\"158\" y=\"160\" font-family=\"Caveat,cursive\" font-size=\"17\" font-weight=\"700\" fill=\"#2a1d00\">sublet room?</text><path d=\"M118 176 C 134 172, 142 162, 150 156\" stroke=\"#1b3a5c\" stroke-width=\"2\" fill=\"none\"/><path d=\"M142 152 L151 156 L143 162\" stroke=\"#1b3a5c\" stroke-width=\"2\" fill=\"none\"/><text x=\"18\" y=\"262\" font-family=\"Caveat,cursive\" font-size=\"18\" font-weight=\"600\" fill=\"#1b3a5c\">budget review</text><path d=\"M18 270 L118 268\" stroke=\"#e4a93a\" stroke-width=\"9\" stroke-opacity=\".45\" stroke-linecap=\"round\"/><text x=\"18\" y=\"292\" font-family=\"Caveat,cursive\" font-size=\"17\" font-weight=\"600\" fill=\"#a8321f\">−$120 dining</text><rect x=\"152\" y=\"252\" width=\"110\" height=\"36\" rx=\"8\" fill=\"#182334\"/><rect x=\"152\" y=\"252\" width=\"4\" height=\"36\" rx=\"2\" fill=\"#4fd3a0\"/><text x=\"162\" y=\"268\" font-family=\"Inter,sans-serif\" font-size=\"10\" font-weight=\"700\" fill=\"#eef4fb\">Flight → LIS</text><text x=\"162\" y=\"282\" font-family=\"Inter,sans-serif\" font-size=\"9\" font-weight=\"500\" fill=\"#a8b4c2\">Thu · Schengen 38 left</text><text x=\"152\" y=\"310\" font-family=\"Caveat,cursive\" font-size=\"18\" font-weight=\"600\" fill=\"#1b3a5c\">pack ✓</text><text x=\"152\" y=\"334\" font-family=\"Caveat,cursive\" font-size=\"18\" font-weight=\"600\" fill=\"#a8321f\">visa form!</text><rect x=\"10\" y=\"360\" width=\"260\" height=\"86\" rx=\"10\" fill=\"#fffdf8\" stroke=\"#d9d0bf\"/><text x=\"18\" y=\"376\" font-family=\"Inter,sans-serif\" font-size=\"10\" font-weight=\"800\" fill=\"#6b5d45\">Linked on Board page</text><rect x=\"20\" y=\"384\" width=\"70\" height=\"26\" rx=\"6\" fill=\"#182334\"/><text x=\"26\" y=\"401\" font-family=\"Inter,sans-serif\" font-size=\"9\" font-weight=\"700\" fill=\"#eef4fb\">Rent</text><rect x=\"104\" y=\"384\" width=\"70\" height=\"26\" rx=\"6\" fill=\"#f0c26a\"/><text x=\"110\" y=\"401\" font-family=\"Inter,sans-serif\" font-size=\"9\" font-weight=\"700\" fill=\"#2a1d00\">Sublet?</text><rect x=\"188\" y=\"384\" width=\"74\" height=\"26\" rx=\"6\" fill=\"#182334\"/><text x=\"194\" y=\"401\" font-family=\"Inter,sans-serif\" font-size=\"9\" font-weight=\"700\" fill=\"#eef4fb\">Schengen</text><path d=\"M90 397 L104 397 M174 397 L188 397\" stroke=\"#1b3a5c\" stroke-width=\"2\"/><text x=\"20\" y=\"432\" font-family=\"Inter,sans-serif\" font-size=\"9\" font-weight=\"600\" fill=\"#6b5d45\">Same cards, two views: page and board</text><text x=\"16\" y=\"476\" font-family=\"Inter,sans-serif\" font-size=\"10\" font-weight=\"500\" fill=\"#6b5d45\">Week template · cards snap into days</text><rect x=\"14\" y=\"500\" width=\"252\" height=\"44\" rx=\"22\" fill=\"#131c2b\" stroke=\"#243246\"/><text x=\"36\" y=\"528\" font-size=\"16\" fill=\"#45bfff\" text-anchor=\"middle\">✎</text><text x=\"74\" y=\"528\" font-size=\"16\" fill=\"#a8b4c2\" text-anchor=\"middle\">▬</text><text x=\"112\" y=\"528\" font-size=\"16\" fill=\"#a8b4c2\" text-anchor=\"middle\">⌫</text><text x=\"150\" y=\"528\" font-size=\"16\" fill=\"#a8b4c2\" text-anchor=\"middle\">◌</text><text x=\"188\" y=\"528\" font-size=\"16\" fill=\"#a8b4c2\" text-anchor=\"middle\">□</text><text x=\"226\" y=\"528\" font-size=\"16\" fill=\"#a8b4c2\" text-anchor=\"middle\">→</text><circle cx=\"252\" cy=\"522\" r=\"7\" fill=\"#f0c26a\"/>",
+   "paper": "plain"
+  }
+ ],
+ "shared": {
+  "title": "What all designs include",
+  "items": [
+   {
+    "title": "Pen and paper feel",
+    "text": "Pen, highlighter, eraser, lasso; smooth ink that follows your finger; Apple Pencil pressure on iPad; snap a rough circle or box into a clean shape."
+   },
+   {
+    "title": "Draw, angle, connect",
+    "text": "Move, resize and rotate anything; arrows stay attached when you move things; sticky notes and text."
+   },
+   {
+    "title": "NORTH cards",
+    "text": "Drop a trip, commitment, account or Schengen counter onto the board; it shows live dates, costs and days left."
+   },
+   {
+    "title": "Email it to yourself",
+    "text": "Share a board or a selection as an image or PDF through the iPhone share sheet: Mail, Messages, Files."
+   },
+   {
+    "title": "Send to Reminders",
+    "text": "Turn any item into an iPhone Reminder in one tap, through a one-time Shortcut, or share it as text."
+   },
+   {
+    "title": "NORTH notifications",
+    "text": "Reminders appear on Today when due; phone notifications with the app closed come in a later phase (needs a small push service)."
+   },
+   {
+    "title": "Private and offline",
+    "text": "Encrypted on your device like the rest of NORTH; works on a plane."
+   }
+  ]
+ },
+ "compare": {
+  "columns": [
+   "1 Paper",
+   "2 Board",
+   "3 Timeline",
+   "4 Mind map",
+   "5 Notebook",
+   "6 Mix"
+  ],
+  "rows": [
+   {
+    "need": "Feels like pen and paper",
+    "scores": [
+     3,
+     2,
+     2,
+     2,
+     3,
+     3
+    ]
+   },
+   {
+    "need": "Connect and correlate ideas",
+    "scores": [
+     1,
+     3,
+     2,
+     3,
+     1,
+     3
+    ]
+   },
+   {
+    "need": "Plan against dates",
+    "scores": [
+     1,
+     2,
+     3,
+     1,
+     2,
+     2
+    ]
+   },
+   {
+    "need": "Uses NORTH money, trips, Schengen",
+    "scores": [
+     1,
+     3,
+     3,
+     2,
+     2,
+     3
+    ]
+   },
+   {
+    "need": "Collect many pieces in one place",
+    "scores": [
+     2,
+     3,
+     2,
+     2,
+     2,
+     3
+    ]
+   },
+   {
+    "need": "Easy on a small phone screen",
+    "scores": [
+     2,
+     2,
+     2,
+     3,
+     3,
+     3
+    ]
+   },
+   {
+    "need": "Effort to build",
+    "scores": [
+     3,
+     2,
+     2,
+     2,
+     2,
+     1
+    ]
+   }
+  ]
+ },
+ "footer": "Higher dots are better; for effort, more dots means less to build. Reply with a number, a change to 6, or \"research again\"."
+}
