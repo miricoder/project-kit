@@ -121,10 +121,10 @@ def validate(spec: dict) -> dict:
     return spec
 
 
-def _paper(kind: str) -> str:
+def _paper(kind: str, oid: str) -> str:
     if kind == "plain":
         return ""
-    pid = f"pk-{kind}"
+    pid = f"pk-{kind}-{oid}"
     body = {
         "dots": '<circle cx="9" cy="9" r="1" fill="#26354b"/>',
         "lines": '<line x1="0" y1="17.5" x2="18" y2="17.5" stroke="#1f2c3e"/>',
@@ -185,7 +185,7 @@ def _option(opt: dict, n: int) -> str:
     fns = "".join(f"<li>{esc(f)}</li>" for f in opt["functions"])
     return f"""
   <article class="opt" id="{opt['id']}">
-    <div class="phone"><div class="screen"><svg viewBox="0 0 280 560" role="img" aria-label="Mockup of {esc(opt['name'])}">{_paper(opt.get('paper', 'plain'))}{opt['svg']}</svg></div></div>
+    <div class="phone"><div class="screen"><svg viewBox="0 0 280 560" role="img" aria-label="Mockup of {esc(opt['name'])}">{_paper(opt.get('paper', 'plain'), opt['id'])}{opt['svg']}</svg></div></div>
     <div>
       <span class="tag">{tag}</span>
       <h2>{esc(opt['name'])}{rec}</h2>

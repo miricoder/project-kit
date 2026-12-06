@@ -44,7 +44,7 @@ class Render(unittest.TestCase):
     def test_paper_and_brand(self):
         page = gallery.render(spec(options=[option(1, paper="dots"), option(2)],
                                    brand={"dark": {"accent": "#123456"}}))
-        self.assertIn('pattern id="pk-dots"', page)
+        self.assertIn('pattern id="pk-dots-d1"', page)
         self.assertIn("#123456", page)
 
     def test_compare_table(self):
