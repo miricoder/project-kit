@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "north",
   "created_at": "2026-11-29T17:18:26+00:00",
-  "updated_at": "2026-12-06T13:41:03+00:00",
+  "updated_at": "2026-12-06T14:01:49+00:00",
   "mode": "yolo",
   "budget": {
     "max_usd": 25.0,
@@ -56,7 +56,7 @@
     "devops": {
       "status": "blocked",
       "artifacts": [],
-      "blocked_reason": "Vercel project 'north' is connected to GitHub; owner sets Root Directory apps/north and Production Branch 'north' (Settings). CI workflow (ci/north-ci.yml) still awaits owner approval."
+      "blocked_reason": "Live on Vercel (north-blush.vercel.app) from branch 'north', deploying on every push. Remaining for /devops: owner approval to install the CI workflow (ci/north-ci.yml) in .github/workflows, then a tagged release."
     },
     "test": {
       "status": "not started",
@@ -105,7 +105,7 @@
       "reason": "Owner chose to skip the judge panel and proceed directly to build (2026-11-29); OpenAI judge seat had no credit"
     }
   ],
-  "resume_point": "blocked before /devops: devops is blocked: Vercel project 'north' is connected to GitHub; owner sets Root Directory apps/north and Production Branch 'north' (Settings). CI workflow (ci/north-ci.yml) still awaits owner approval.",
+  "resume_point": "blocked before /devops: devops is blocked: Live on Vercel (north-blush.vercel.app) from branch 'north', deploying on every push. Remaining for /devops: owner approval to install the CI workflow (ci/north-ci.yml) in .github/workflows, then a tagged release.",
   "imports": [
     {
       "from": "/home/user/project-kit/apps/north/docs",
@@ -222,7 +222,19 @@
     }
   },
   "ship": {
-    "deploys": [],
+    "deploys": [
+      {
+        "env": "staging",
+        "kind": "deploy",
+        "url": "https://north-blush.vercel.app",
+        "version": "ad501c9",
+        "at": "2026-12-06T14:01:49+00:00",
+        "smoke": {
+          "status": 200,
+          "ms": 160
+        }
+      }
+    ],
     "target": "vercel",
     "health": "/",
     "env": [
