@@ -20,7 +20,7 @@ import { todayISO } from "../time.ts";
 const amountOf = (postings: Array<{ amountMinor: number }>) => postings.reduce((s, p) => s + p.amountMinor, 0) || postings[0]?.amountMinor || 0;
 
 export function Workspace({ ws, focusId, onQuickAdd }: { ws: WS; focusId: string | null; onQuickAdd: () => void }) {
-  const { dispatch } = useStore();
+  const { dispatch, serverAvailable, server } = useStore();
   const [newModule, setNewModule] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   useEffect(() => { if (focusId) document.getElementById(`rec-${focusId}`)?.scrollIntoView({ block: "center" }); }, [focusId]);
@@ -36,6 +36,7 @@ export function Workspace({ ws, focusId, onQuickAdd }: { ws: WS; focusId: string
               {txns.length} transactions · {ws.rules.length} commitments · {ws.trips.length} trips · {ws.modules.length} modules
             </p>
             {ws.demo && <p className="small muted">Synthetic demo workspace — every name and amount is invented.</p>}
+            <p className="small muted" data-testid="build-id">NORTH version {__NORTH_BUILD__}</p>
           </div>
           <div className="controls">
             <button className="btn primary" type="button" onClick={onQuickAdd}>Add transaction</button>
@@ -74,7 +75,7 @@ export function Workspace({ ws, focusId, onQuickAdd }: { ws: WS; focusId: string
         <div className="grid g2">{ws.modules.map((m) => <ModuleCard key={m.id} m={m} highlight={focusId === m.id} />)}</div>
       </section>
 
-      <ServerCard />
+      {(serverAvailable || server.link) && <ServerCard />}
       <div className="grid g3">
         <Assistant ws={ws} />
         <ImportCenter ws={ws} />

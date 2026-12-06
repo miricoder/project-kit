@@ -83,7 +83,9 @@ async function serveStatic(dir: string, url: string, reply: FastifyReply) {
   const rel = normalize(decodeURIComponent(url.split("?")[0]!)).replace(/^([/\\]|\.\.[/\\])+/, "");
   let file = resolve(join(root, rel || "index.html"));
   if (!file.startsWith(root) || !extname(file)) file = join(root, "index.html");
-  const body = await readFile(file).catch(() => readFile(join(root, "index.html")));
+  let body: Buffer | string = await readFile(file).catch(() => readFile(join(root, "index.html")));
+  // Tell the app it is served by a NORTH API (it then offers "Private server"); no request needed to find out.
+  if (extname(file) === ".html" || !extname(file)) body = body.toString().replace("</head>", '<meta name="north-server" content="1" />\n  </head>');
   const immutable = file.includes(`${join(root, "assets")}`);
   return reply.header("content-type", TYPES[extname(file)] ?? "application/octet-stream").header("content-security-policy", WEB_CSP)
     .header("cache-control", immutable ? "public, max-age=31536000, immutable" : "no-cache").send(body);

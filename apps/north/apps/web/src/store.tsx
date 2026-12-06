@@ -81,6 +81,8 @@ interface Ctx {
   resolve: (recordId: string, keep: "mine" | "theirs") => Promise<void>;
   eraseAll: (token: string) => Promise<string | null>;
   receipt: Receipt | null; clearReceipt: () => void; notice: string | null;
+  /** Whether a NORTH API answers at this address (false on static hosting such as Vercel today). */
+  serverAvailable: boolean;
 }
 const StoreCtx = createContext<Ctx | null>(null);
 
@@ -105,6 +107,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [serverError, setServerError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // The NORTH API marks the page it serves; static hosting (Vercel) does not. No request is made to find out.
+  const serverAvailable = typeof document !== "undefined" && document.querySelector('meta[name="north-server"]') !== null;
 
   useEffect(() => {
     // Slice 4 kept an unencrypted store named "north"; remove it so no plaintext copy lingers.
@@ -255,7 +259,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<Ctx>(() => ({ ...state, dispatch, phase, online, savedAt, saveError, queued, createVault, unlock, lock, createModule, addModuleRecord, wipeLocal,
     server: { link, syncing, error: serverError, count: syncCount }, signInServer, serverHasData, linkThisDevice, syncNow, resolve, eraseAll,
-    receipt, clearReceipt: () => setReceipt(null), notice }),
+    receipt, clearReceipt: () => setReceipt(null), notice, serverAvailable }),
     [state, phase, online, savedAt, saveError, queued, createVault, unlock, lock, createModule, addModuleRecord, wipeLocal,
       link, syncing, syncCount, serverError, signInServer, serverHasData, linkThisDevice, syncNow, resolve, eraseAll, receipt, notice]);
   return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>;

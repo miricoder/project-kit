@@ -77,7 +77,7 @@ export function App() {
             {pinned.map((m) => <a key={m.id} href="#/workspace" className="navlink" onClick={(e) => { e.preventDefault(); goto("workspace"); setFocusId(m.id); }}>{m.name}</a>)}</>}
           {ws && <button type="button" className="btn ghost" style={{ justifyContent: "flex-start", marginTop: 8 }} onClick={() => setQuick(true)}><Icon.plus />Quick add</button>}
           <InstallButton className="btn ghost" />
-          <p className="foot">Know where you’re headed.</p>
+          <p className="foot">Know where you’re headed.<br /><span className="mono">v {__NORTH_BUILD__}</span></p>
         </aside>
 
         <div className="main">

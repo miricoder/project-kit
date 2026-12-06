@@ -119,4 +119,13 @@ describe("entering real data", () => {
     await page.getByTestId("primary-total-workspace").getByText(/2 transactions · 4 commitments · 1 trips/).waitFor();
     await close();
   });
+
+  it("shows the build version and hides the server card where no NORTH API exists (static hosting)", async () => {
+    const { page, close } = await emptyWorkspace();
+    await nav(page, "Workspace");
+    await expect(page.getByTestId("build-id").innerText()).resolves.toMatch(/NORTH version [0-9a-f]{7}|NORTH version dev/);
+    await page.waitForTimeout(500);
+    await expect(page.getByRole("region", { name: /private server/i }).count()).resolves.toBe(0);
+    await close();
+  });
 });
