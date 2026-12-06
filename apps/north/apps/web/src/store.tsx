@@ -21,7 +21,7 @@ export type Action =
   | { type: "import-legacy"; preview: LegacyPreview }
   | { type: "replace-workspace"; ws: Workspace }
   | { type: "remote"; ws: Workspace }
-  | { type: "patch"; patch: Partial<Pick<Workspace, "accounts" | "transactions" | "rules" | "trips" | "presence">> }
+  | { type: "patch"; patch: Partial<Pick<Workspace, "accounts" | "transactions" | "rules" | "trips" | "presence" | "name" | "lastImport">> }
   | { type: "reset" };
 
 interface State { ws: Workspace | null; loaded: boolean }

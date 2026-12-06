@@ -5,8 +5,14 @@
  */
 import { addDays, type Account, type CustomModule, type Rule, type Transaction, type Trip, type Presence } from "@north/domain";
 
+/** What the last file import added, kept until the owner marks it reviewed (stored encrypted with the workspace). */
+export interface ImportRecord { file: string; at: string; added: string[]; warnings: Array<{ row: number; reason: string }>; reviewed: boolean }
+
 export interface Workspace {
   schemaVersion: 1;
+  /** Owner-chosen name, to tell workspaces and devices apart. */
+  name?: string;
+  lastImport?: ImportRecord;
   demo: boolean;
   currency: string;
   accounts: Account[];
@@ -20,7 +26,7 @@ export interface Workspace {
 }
 
 export function emptyWorkspace(now: string): Workspace {
-  return { schemaVersion: 1, demo: false, currency: "USD", accounts: [
+  return { schemaVersion: 1, name: "My workspace", demo: false, currency: "USD", accounts: [
     { id: "chk", kind: "checking", currency: "USD", name: "Checking", reserveMinor: 0 },
     { id: "cash", kind: "cash", currency: "USD", name: "Cash" },
     { id: "card", kind: "card", currency: "USD", name: "Credit card" },
@@ -67,5 +73,5 @@ export function demoWorkspace(today: string, now: string): Workspace {
   const presence: Presence[] = [
     { id: "hist1", from: d(-120), to: d(-96), zone: "schengen", status: "actual", source: "manual (demo)" },
   ];
-  return { schemaVersion: 1, demo: true, currency: "USD", accounts, transactions, rules, trips, presence, modules: [], livingPerDayMinor: 7_000, updatedAt: now };
+  return { schemaVersion: 1, name: "Demo workspace", demo: true, currency: "USD", accounts, transactions, rules, trips, presence, modules: [], livingPerDayMinor: 7_000, updatedAt: now };
 }

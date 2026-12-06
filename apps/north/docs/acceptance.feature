@@ -458,3 +458,18 @@ Feature: NORTH private personal command center
     When I preview the import
     Then it is recognised as a NORTH template and every row is read
     And a recurring row without a frequency is imported as one-time with a warning
+
+  # ---------------------------------------------------------------------------
+  # Added 2026-12-06 (owner feedback): naming a workspace and finishing an import.
+  # ---------------------------------------------------------------------------
+
+  Scenario: Name and rename the workspace
+    Given a new empty workspace named "My workspace"
+    When I rename it to "Plan 2027"
+    Then "Plan 2027" is shown at the top of every view and survives a restart
+
+  Scenario: See when an import is complete and what to review
+    Given a NORTH template file with one travel row entered only as a cost
+    When I approve the import
+    Then an "Import complete" summary shows the file name, what was added and 1 item to check
+    And it offers to review Today and Forecast and stays until I mark it reviewed

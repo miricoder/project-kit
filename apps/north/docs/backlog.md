@@ -116,3 +116,10 @@
 - **Scenarios:** Re-import an updated file without double counting; Accept renamed and reordered template columns
 - **Touches:** packages/domain (template), apps/web (import center)
 - **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes
+
+## Slice 17: Workspace name and import completion
+- **Delivers:** an editable workspace name shown across the app; an "Import complete" summary with counts, items to check, review shortcuts and "Mark as reviewed"
+- **Proposal phase:** 2 Travel & migration (owner feedback 2026-12-06)
+- **Scenarios:** Name and rename the workspace; See when an import is complete and what to review
+- **Touches:** packages/test-fixtures (workspace shape), apps/web (store, App, Workspace, import center, sync doc keys)
+- **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes

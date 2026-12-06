@@ -19,7 +19,7 @@ import { todayISO } from "../time.ts";
 
 const amountOf = (postings: Array<{ amountMinor: number }>) => postings.reduce((s, p) => s + p.amountMinor, 0) || postings[0]?.amountMinor || 0;
 
-export function Workspace({ ws, focusId, onQuickAdd }: { ws: WS; focusId: string | null; onQuickAdd: () => void }) {
+export function Workspace({ ws, focusId, onQuickAdd, go }: { ws: WS; focusId: string | null; onQuickAdd: () => void; go: (r: "today" | "forecast" | "workspace") => void }) {
   const { dispatch, serverAvailable, server } = useStore();
   const [newModule, setNewModule] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
@@ -28,6 +28,7 @@ export function Workspace({ ws, focusId, onQuickAdd }: { ws: WS; focusId: string
 
   return (
     <div className="grid" data-testid="view-workspace">
+      <ImportSummary ws={ws} go={go} />
       <section className="card" aria-label="Workspace summary">
         <div className="controls" style={{ justifyContent: "space-between" }}>
           <div>
@@ -37,10 +38,12 @@ export function Workspace({ ws, focusId, onQuickAdd }: { ws: WS; focusId: string
             </p>
             {ws.demo && <p className="small muted">Synthetic demo workspace — every name and amount is invented.</p>}
             <p className="small muted" data-testid="build-id">NORTH version {__NORTH_BUILD__}</p>
+            {ws.lastImport?.reviewed && <p className="small muted">Last import: {ws.lastImport.file} on {new Date(ws.lastImport.at).toLocaleString()} · reviewed</p>}
           </div>
           <div className="controls">
             <button className="btn primary" type="button" onClick={onQuickAdd}>Add transaction</button>
             <button className="btn" type="button" onClick={() => setNewModule(true)}>New module</button>
+            <RenameWorkspace ws={ws} />
           </div>
         </div>
       </section>
@@ -281,6 +284,52 @@ function Assistant({ ws }: { ws: WS }) {
             <button className="btn" type="button" onClick={() => setAnswer(null)}>Dismiss</button></div>
         </div>)}
       </div>}
+    </section>
+  );
+}
+
+function RenameWorkspace({ ws }: { ws: WS }) {
+  const { dispatch } = useStore();
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState(ws.name ?? "My workspace");
+  const [error, setError] = useState<string | null>(null);
+  return (<>
+    <button className="btn" type="button" onClick={() => { setName(ws.name ?? "My workspace"); setOpen(true); }}>Rename workspace</button>
+    <Modal open={open} onClose={() => setOpen(false)} title="Rename workspace">
+      <form className="grid" style={{ gap: 10 }} aria-label="Rename workspace" onSubmit={(e) => {
+        e.preventDefault();
+        const n = name.replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, 60);
+        if (!n) { setError("Give it a name"); return; }
+        dispatch({ type: "patch", patch: { name: n } }); setOpen(false); setError(null);
+      }}>
+        <label className="field">Workspace name<input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} /></label>
+        <p className="small muted">Shown at the top of every screen, so you can tell this device's workspace apart from others.</p>
+        {error && <p role="alert" className="error">{error}</p>}
+        <button className="btn primary" type="submit">Save</button>
+      </form>
+    </Modal>
+  </>);
+}
+
+/** After an import: what came in, what to check, and where to review, until the owner marks it reviewed. */
+function ImportSummary({ ws, go }: { ws: WS; go: (r: "today" | "forecast" | "workspace") => void }) {
+  const { dispatch } = useStore();
+  const li = ws.lastImport;
+  if (!li || li.reviewed) return null;
+  const n = li.warnings.length;
+  return (
+    <section className={`card callout ${n ? "" : "ok"}`} aria-labelledby="imp-done-h" data-testid="import-summary">
+      <h2 id="imp-done-h">Import complete</h2>
+      <p><strong>{li.file}</strong> · {new Date(li.at).toLocaleString()}</p>
+      <p className="small">Added: {li.added.join(" · ") || "nothing new"}</p>
+      <p className={n ? "warn-t" : "pos"} style={{ marginTop: 6 }}>{n ? `${n} item${n === 1 ? "" : "s"} to check` : "Nothing to check"}</p>
+      {n > 0 && <details><summary>Show items to check</summary><ul className="small warn-t">{li.warnings.slice(0, 50).map((w) => <li key={w.row}>Row {w.row}: {w.reason}</li>)}</ul></details>}
+      <p className="small muted" style={{ marginTop: 6 }}>Review your balances on Today, then commitments, trips and Schengen days on Forecast. Edit anything below in Workspace.</p>
+      <div className="controls" style={{ marginTop: 10 }}>
+        <button className="btn" type="button" onClick={() => go("today")}>Review Today</button>
+        <button className="btn" type="button" onClick={() => go("forecast")}>Review Forecast</button>
+        <button className="btn primary" type="button" onClick={() => dispatch({ type: "patch", patch: { lastImport: { ...li, reviewed: true } } })}>Mark as reviewed</button>
+      </div>
     </section>
   );
 }

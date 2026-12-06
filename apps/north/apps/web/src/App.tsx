@@ -83,7 +83,7 @@ export function App() {
         <div className="main">
           <header className="topbar">
             <div className="ctx">
-              <small>{prettyDate(today, true)}{ws?.demo ? " · Demo data (synthetic)" : ""}</small>
+              <small>{ws && <><strong data-testid="workspace-name" style={{ color: "var(--text)" }}>{ws.name ?? "My workspace"}</strong> · </>}{prettyDate(today, true)}{ws?.demo ? " · Demo data (synthetic)" : ""}</small>
               <h1>{TITLES[route]}</h1>
             </div>
             <button type="button" className="btn" onClick={() => setPalette(true)} aria-label="Search and commands (Ctrl K)"><Icon.search /><span className="desk-only">Search</span> <span className="kbd desk-only">Ctrl K</span></button>
@@ -115,7 +115,7 @@ export function App() {
               : !ws ? <StartChoice onStart={(demo) => dispatch({ type: "init", demo })} />
               : route === "today" ? <Today ws={ws} today={today} onQuickAdd={() => setQuick(true)} go={goto} />
               : route === "forecast" ? <Forecast ws={ws} today={today} />
-              : <Workspace ws={ws} focusId={focusId} onQuickAdd={() => setQuick(true)} />}
+              : <Workspace ws={ws} focusId={focusId} onQuickAdd={() => setQuick(true)} go={goto} />}
           </main>
         </div>
       </div>

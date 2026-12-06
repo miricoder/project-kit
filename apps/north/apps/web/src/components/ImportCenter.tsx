@@ -4,6 +4,8 @@ import {
   type CsvMapping, type ImportPreview, type LegacyPreview, type TemplateResult,
 } from "@north/domain";
 import { CHATGPT_PROMPT, TEMPLATE_EXAMPLE } from "../template-text.ts";
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 import type { Workspace } from "@north/test-fixtures";
 import { useStore } from "../store.tsx";
 import { usd } from "../fmt.ts";
@@ -97,6 +99,9 @@ export function ImportCenter({ ws }: { ws: Workspace }) {
             <button className="btn primary" type="button" onClick={() => {
               const next = commitImport(ws.transactions, stage.preview);
               dispatch({ type: "set-transactions", transactions: next });
+              dispatch({ type: "patch", patch: { lastImport: { file: stage.name.slice(0, 80), at: new Date().toISOString(),
+                added: [plural(next.length - ws.transactions.length, "transaction")], warnings: [], reviewed: false } } });
+              scrollTo({ top: 0 });
               setDone(`Imported ${next.length - ws.transactions.length} transactions from ${stage.name}.`); setStage({ kind: "idle" });
             }}>Approve import</button>
             <button className="btn" type="button" onClick={() => setStage({ kind: "idle" })}>Discard</button>
@@ -115,7 +120,12 @@ export function ImportCenter({ ws }: { ws: Workspace }) {
           {stage.result.quarantined.length > 0 && <details open><summary>Rows not imported</summary><ul className="small">{stage.result.quarantined.slice(0, 50).map((q) => <li key={q.row}>Row {q.row}: {q.reason}</li>)}</ul></details>}
           <div className="controls">
             <button className="btn primary" type="button" onClick={() => {
-              dispatch({ type: "patch", patch: applyTemplate(stage.replace ? pruneTemplateData(ws) : ws, stage.result) });
+              const c = stage.result.counts;
+              const added = [plural(c.accounts, "account"), plural(c.transactions, "transaction"), plural(c.recurring, "recurring item"), plural(c.oneTime, "one-time cost"),
+                plural(c.trips, "trip"), plural(c.presence, "Schengen stay")].filter((x) => !x.startsWith("0 "));
+              dispatch({ type: "patch", patch: { ...applyTemplate(stage.replace ? pruneTemplateData(ws) : ws, stage.result),
+                lastImport: { file: stage.name.slice(0, 80), at: new Date().toISOString(), added, warnings: stage.result.warnings, reviewed: false } } });
+              scrollTo({ top: 0 });
               setDone(`Imported from ${stage.name}. Check Today and Forecast.`); setStage({ kind: "idle" });
             }}>Approve import</button>
             <button className="btn" type="button" onClick={() => setStage({ kind: "idle" })}>Discard</button>

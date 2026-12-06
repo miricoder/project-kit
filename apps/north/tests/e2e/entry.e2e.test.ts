@@ -128,4 +128,45 @@ describe("entering real data", () => {
     await expect(page.getByRole("region", { name: /private server/i }).count()).resolves.toBe(0);
     await close();
   });
+
+  it("Scenario: Name and rename the workspace", async () => {
+    const { page, close } = await emptyWorkspace();
+    await expect(page.getByTestId("workspace-name").innerText()).resolves.toBe("My workspace");
+    await nav(page, "Workspace");
+    await page.getByRole("button", { name: /rename workspace/i }).click();
+    const form = page.getByRole("form", { name: /rename workspace/i });
+    await form.getByLabel("Workspace name").fill("Plan 2027");
+    await form.getByRole("button", { name: /^save$/i }).click();
+    await expect(page.getByTestId("workspace-name").innerText()).resolves.toBe("Plan 2027");
+    await nav(page, "Forecast");
+    await expect(page.getByTestId("workspace-name").innerText()).resolves.toBe("Plan 2027");
+    await page.getByTestId("status-strip").getByText(/Saved on device/).waitFor();
+    await page.reload();
+    await page.getByLabel("Local passphrase", { exact: true }).fill(PASSPHRASE);
+    await page.getByRole("button", { name: /^unlock/i }).click();
+    await page.getByTestId("workspace-name").getByText("Plan 2027").waitFor();
+    await close();
+  });
+
+  it("Scenario: See when an import is complete and what to review", async () => {
+    const { page, close } = await emptyWorkspace();
+    await nav(page, "Workspace");
+    const { NORTH_TEMPLATE_HEADER } = await import("@north/domain");
+    const csv = [NORTH_TEMPLATE_HEADER, "account,2027-01-01,,Main Checking,1000,,checking,,,,,,", "recurring,2027-04-19,,IAD–WAW flight,-600,Main Checking,,travel,once,,,,"].join("\n");
+    await page.getByLabel("Choose a file to import").setInputFiles({ name: "plan.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+    await page.getByRole("button", { name: /approve import/i }).click();
+    const done = page.getByRole("region", { name: /import complete/i });
+    await done.waitFor();
+    const text = await done.innerText();
+    expect(text).toMatch(/plan\.csv/);
+    expect(text).toMatch(/1 account/);
+    expect(text).toMatch(/1 item to check/);
+    await done.getByRole("button", { name: /review forecast/i }).click();
+    await page.getByTestId("view-forecast").waitFor();
+    await nav(page, "Workspace");
+    await done.getByRole("button", { name: /mark as reviewed/i }).click();
+    await expect(page.getByRole("region", { name: /import complete/i }).count()).resolves.toBe(0);
+    await page.getByText(/Last import: plan\.csv .*reviewed/i).waitFor();
+    await close();
+  });
 });
