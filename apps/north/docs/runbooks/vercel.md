@@ -6,7 +6,7 @@ The app is a static PWA: Vercel serves code only; all data stays encrypted on th
 ## One-time setup (owner's Mac, from `apps/north`, Node 22, after `npx vercel@latest login`)
 
 ```bash
-../../skills/devops/scripts/vercel.sh setup --project north --branch claude/great-dijkstra-uk0r1q --scope miricoders-projects
+../../skills/devops/scripts/vercel.sh setup --project north --branch north --scope miricoders-projects
 ```
 
 This links the folder, connects the GitHub repository, and sets Root Directory `apps/north`,
