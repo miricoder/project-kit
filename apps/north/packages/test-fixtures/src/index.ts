@@ -3,7 +3,7 @@
  * generated relative to `today`, so no real person's records can be represented. Used for
  * the demo mode, tests and screenshots. Never replace with real data (ADR-0001).
  */
-import { addDays, type Account, type CustomModule, type Rule, type Transaction, type Trip, type Presence } from "@north/domain";
+import { addDays, type Account, type CustomModule, type Rule, type Transaction, type Trip, type Presence, type PlanItem, type PlanPage } from "@north/domain";
 
 /** What the last file import added, kept until the owner marks it reviewed (stored encrypted with the workspace). */
 export interface ImportRecord { file: string; at: string; added: string[]; warnings: Array<{ row: number; reason: string }>; reviewed: boolean }
@@ -21,6 +21,9 @@ export interface Workspace {
   trips: Trip[];
   presence: Presence[];
   modules: CustomModule[];
+  /** Planning mode (ADR-0014). Absent in workspaces created before it. */
+  planItems?: PlanItem[];
+  planPages?: PlanPage[];
   livingPerDayMinor: number;
   updatedAt: string;
 }

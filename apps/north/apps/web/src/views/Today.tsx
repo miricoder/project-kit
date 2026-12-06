@@ -7,8 +7,9 @@ import { monthName, prettyDate } from "../time.ts";
 import { Metric, Modal, RunwayChart, ScenarioBars, Timeline } from "../components/ui.tsx";
 import { useRef, useState } from "react";
 import { exportScreenshot, UNREDACTED_OPT_IN } from "../capture.ts";
+import { PlanReminders } from "../components/PlanReminders.tsx";
 
-export function Today({ ws, today, onQuickAdd, go }: { ws: Workspace; today: string; onQuickAdd: () => void; go: (r: "forecast" | "workspace") => void }) {
+export function Today({ ws, today, onQuickAdd, go }: { ws: Workspace; today: string; onQuickAdd: () => void; go: (r: "forecast" | "workspace" | "plan") => void }) {
   const s = useMemo(() => story(ws, today), [ws, today]);
   const root = useRef<HTMLDivElement>(null);
   const [shot, setShot] = useState(false);
@@ -72,6 +73,8 @@ export function Today({ ws, today, onQuickAdd, go }: { ws: Workspace; today: str
           </>) : <p className="muted" style={{ marginTop: 6 }}>No trips planned. Add one in Workspace.</p>}
         </article>
       </section>
+
+      <PlanReminders ws={ws} openPlan={() => go("plan")} />
 
       <section className="grid split" aria-label="Charts">
         <article className="card"><h2>Cash runway</h2><RunwayChart points={s.runway} reserve={s.reserve} label="Projected checking balance" /></article>

@@ -350,3 +350,33 @@ Carried from §01 non-goals and phase plan: multi-user sharing; bank credential 
 ## Strongest counter-argument
 
 For one owner, this is a lot of machinery: a custom encrypted sync protocol, three local stores, a policy-gated AI layer, a native app and a private server, each of which can lose data in a new way. A spreadsheet-grade offline PWA with a deterministic engine and encrypted file export would deliver most of the "30-second story" value at a fraction of the risk. The design mitigates this by sequencing (offline PWA and domain engine first, sync and native only after independent tests pass), but the judges should weigh whether v1 should stop at phase 2 and treat sync, native and AI as later releases.
+
+## Planning mode: Plan Notebook (added 2026-12-06, slice 18, ADR-0014)
+
+**Architecture.** `packages/domain/src/plan.ts` holds the pure model (pages, week layout,
+"lives on", reminders, ink paths, shape snapping, connector geometry). `apps/web/src/views/Plan.tsx`
+renders one page as an SVG (420 × 1000 page units) and handles pointer input (coalesced events,
+pen pressure, pointer capture). `apps/web/src/reminders.ts` notifies due reminders while the app is
+open; `components/PlanReminders.tsx` lists them on Today.
+
+**Data model.** Two workspace arrays, stored as encrypted vault records and synced:
+`planItems` {id, kind note|task|north, text, color?, due?, remindAt?, done?, ref?, createdAt} and
+`planPages` {id, name, template week|board|matrix|blank, weekStart?, order, placements{itemId→x,y},
+strokes[{id, tool pen|highlighter|shape, color, size, points[x,y,p…]}], links[{id, from, to, label?}],
+createdAt}. Older workspaces have neither array; the first visit to Plan creates a Week and a Board page.
+
+**Failure modes.**
+| What | Behaviour |
+|---|---|
+| A NORTH card's trip/commitment/account is deleted | the card says it was removed; nothing breaks |
+| A card is deleted | its placements and connectors are removed on every page |
+| Too many cards for a day frame | the frame shows "+N more" |
+| Share sheet unavailable or image rendering fails | the PNG downloads, or an error is shown; nothing is sent |
+| Notifications not allowed / app closed | reminders still list on Today; closed-app notifications are Phase 3 |
+| The "NORTH Reminder" Shortcut is not set up | iOS reports the missing shortcut; "Share as text" works without it |
+
+**Rollback.** Code: redeploy the previous Vercel build (`skills/devops/scripts/vercel.sh rollback`).
+Data: the arrays are additive; older builds ignore them, so no migration is needed either way.
+
+**Security.** Plan text and ink are encrypted like every other record; the share image is created
+on the device and only leaves it through the owner's own share action.

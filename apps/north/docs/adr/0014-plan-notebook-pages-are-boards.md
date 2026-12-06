@@ -1,0 +1,46 @@
+# ADR-0014: Plan Notebook — notebook pages that are also boards
+
+Status: accepted (owner chose design 6 on 2026-12-06; judges waived for NORTH)
+Date: 2026-12-06
+
+## Context
+The owner asked for a pen-and-paper planning mode: draw, angle, correlate and collect plans;
+email them to themselves; send items to iPhone Reminders; get reminders from the app. From six
+designs (docs/design-options.html) the owner liked Plan Board (2) and Notebook Planner (5) and
+asked for the mix, Plan Notebook (6).
+
+## Decision
+- One notebook of pages. Page templates: Week (seven day frames + Notes), Board (dotted),
+  Priority matrix, Lined. A new owner starts with a Week page and a Board page.
+- **One item, two views.** A card is a `planItems` record. A dated card appears in its day on
+  every Week page covering that date; the same card can be placed on any Board/Matrix/Lined
+  page (`placements` on the page). Editing it anywhere changes it everywhere; each card shows
+  where else it lives.
+- Ink is stored per page as strokes (points rounded to 0.1 page units) and drawn with
+  perfect-freehand 1.2.3 (MIT). "Draw and hold" snaps a rough line, circle or box clean.
+- Connectors are per page, between cards, with an optional label; they stay attached when a
+  card moves.
+- NORTH cards reference a trip, commitment, account or the Schengen counter and are computed
+  live from the workspace, never copied.
+- Pages are phone-proportioned (420 × 1000 page units) so they are readable on an iPhone
+  without zooming; desktop shows the page up to 560 px wide (zoom to 2.5×).
+- Storage: `planItems` and `planPages` are workspace arrays, so each item and page is its own
+  AES-GCM encrypted vault record and syncs like other records (API entity types extended).
+- Sharing: "Share page" renders the page to PNG and opens the iPhone share sheet (Mail,
+  Messages, Files); where that is unavailable the image is downloaded.
+- Reminders: a card can carry `remindAt`. Due reminders are listed on Today with Done; while
+  NORTH is open a notification is shown if the owner allowed notifications. "Send to iPhone
+  Reminders" opens the owner's one-time "NORTH Reminder" Shortcut with the card text;
+  "Share as text" works without the Shortcut.
+
+## Rejected alternatives
+- tldraw: needs a licence key and shows a watermark on the free tier.
+- Excalidraw: strong, but a large dependency whose own data model would sit beside NORTH's
+  encrypted records; the needed subset is small.
+- A free infinite canvas (design 1): the owner preferred planner structure.
+- Direct Reminders/EventKit access: not available to a web app; needs the native shell.
+
+## Consequences
+- Notifications while NORTH is closed need Web Push (a push service and VAPID keys): Phase 3.
+- PDF export is not in v1; pages share as PNG images.
+- Page records grow with ink; very dense pages produce larger sync records.

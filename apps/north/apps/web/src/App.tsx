@@ -9,15 +9,18 @@ import { CommandPalette, QuickAdd } from "./components/overlays.tsx";
 import { Today } from "./views/Today.tsx";
 import { Forecast } from "./views/Forecast.tsx";
 import { Workspace } from "./views/Workspace.tsx";
+import { Plan } from "./views/Plan.tsx";
+import { useReminderAlerts } from "./reminders.ts";
 import { snapshot } from "@north/domain";
 import { usd0 } from "./fmt.ts";
 
 const NAV: Array<{ r: Route; label: string; icon: () => ReactElement }> = [
   { r: "today", label: "Today", icon: Icon.today },
+  { r: "plan", label: "Plan", icon: Icon.plan },
   { r: "forecast", label: "Forecast", icon: Icon.forecast },
   { r: "workspace", label: "Workspace", icon: Icon.workspace },
 ];
-const TITLES: Record<Route, string> = { today: "Today", forecast: "Plan & Forecast", workspace: "Workspace" };
+const TITLES: Record<Route, string> = { today: "Today", plan: "Plan Notebook", forecast: "Forecast", workspace: "Workspace" };
 
 function readTheme(): "dark" | "light" {
   try { const t = localStorage.getItem("north.theme"); if (t === "light" || t === "dark") return t; } catch { /* storage unavailable */ }
@@ -33,6 +36,7 @@ export function App() {
   const [focusId, setFocusId] = useState<string | null>(null);
   const [leaveDemo, setLeaveDemo] = useState(false);
   const today = todayISO();
+  useReminderAlerts(phase === "ready" ? ws : null);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -114,13 +118,14 @@ export function App() {
               : phase === "locked" ? <Unlock />
               : !ws ? <StartChoice onStart={(demo) => dispatch({ type: "init", demo })} />
               : route === "today" ? <Today ws={ws} today={today} onQuickAdd={() => setQuick(true)} go={goto} />
+              : route === "plan" ? <Plan ws={ws} today={today} />
               : route === "forecast" ? <Forecast ws={ws} today={today} />
               : <Workspace ws={ws} focusId={focusId} onQuickAdd={() => setQuick(true)} go={goto} />}
           </main>
         </div>
       </div>
       {nav("bottom")}
-      {ws && <button type="button" className="btn primary fab" aria-label="Quick add" onClick={() => setQuick(true)}><Icon.plus /></button>}
+      {ws && route !== "plan" && <button type="button" className="btn primary fab" aria-label="Quick add" onClick={() => setQuick(true)}><Icon.plus /></button>}
       <CommandPalette open={palette} onClose={() => setPalette(false)} go={goto} openQuickAdd={() => setQuick(true)} toggleTheme={toggleTheme} onFocusRecord={setFocusId} />
       {ws && <QuickAdd open={quick} onClose={() => setQuick(false)} />}
       <ReceiptDialog receipt={receipt} onClose={clearReceipt} />

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
-export type Route = "today" | "forecast" | "workspace";
-export const ROUTES: Route[] = ["today", "forecast", "workspace"];
+export type Route = "today" | "plan" | "forecast" | "workspace";
+export const ROUTES: Route[] = ["today", "plan", "forecast", "workspace"];
 const parse = (): Route => { const r = location.hash.replace(/^#\//, "") as Route; return ROUTES.includes(r) ? r : "today"; };
 
 /** Hash routing: only the view name is ever in the URL — never filters, records or amounts. */

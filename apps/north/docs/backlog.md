@@ -123,3 +123,10 @@
 - **Scenarios:** Name and rename the workspace; See when an import is complete and what to review
 - **Touches:** packages/test-fixtures (workspace shape), apps/web (store, App, Workspace, import center, sync doc keys)
 - **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes
+
+## Slice 18: Plan Notebook (Planning mode v1)
+- **Delivers:** a Plan view with notebook pages (Week, Board, Priority matrix, Lined); pen, highlighter, eraser and draw-and-hold shape snapping; notes and tasks; one item shown on its day and on boards; labelled connectors; live NORTH cards; undo/redo; share a page as an image; reminders on Today, notifications while open, and "Send to iPhone Reminders"
+- **Proposal phase:** Planning mode Phases 0–2 (owner chose design 6 on 2026-12-06; ADR-0014)
+- **Scenarios:** Write on a notebook page with the pen; Undo the last change; Erase a stroke; Snap a rough shape into a clean one; A dated card shows on its day and on the board; Connect two cards with a labelled arrow; Add a live NORTH card; A reminder appears on Today when it is due; Send a card to iPhone Reminders; Share a page as an image; Planning stays encrypted on this device
+- **Touches:** packages/domain (plan), packages/test-fixtures (workspace shape), apps/web (Plan view, Today reminders, store/sync arrays, service worker), apps/api (entity types)
+- **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes

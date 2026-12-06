@@ -1,0 +1,195 @@
+import { afterAll, describe, expect, it } from "vitest";
+import type { BrowserContext, Page } from "playwright";
+import { baseURL, closeBrowser, launch, PASSPHRASE, pageErrors } from "./helpers.ts";
+
+afterAll(closeBrowser);
+
+/** iPhone-sized demo workspace (synthetic data), opened on the Plan notebook. */
+async function planOnPhone(): Promise<{ page: Page; ctx: BrowserContext; close: () => Promise<void> }> {
+  const ctx = await (await launch()).newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, colorScheme: "dark", acceptDownloads: true });
+  ctx.setDefaultTimeout(20_000);
+  const page = await ctx.newPage();
+  const errors: string[] = []; page.on("pageerror", (e) => errors.push(String(e))); (page as Page & { errors: string[] }).errors = errors;
+  await page.goto(baseURL() + "/");
+  await page.getByLabel("Local passphrase", { exact: true }).fill(PASSPHRASE);
+  await page.getByLabel("Repeat passphrase").fill(PASSPHRASE);
+  await page.getByRole("button", { name: /explore with synthetic demo data/i }).click();
+  await page.getByTestId("hero-story").waitFor({ timeout: 30_000 });
+  await openPlan(page);
+  return { page, ctx, close: () => ctx.close() };
+}
+const openPlan = async (page: Page) => {
+  await page.locator(".bottomnav").getByRole("link", { name: "Plan" }).click();
+  await page.getByTestId("plan-page").waitFor();
+};
+const tool = (page: Page, name: string) => page.getByRole("toolbar", { name: "Planning tools" }).getByRole("button", { name, exact: true }).click();
+
+/** Draw on the page in page units (420 wide), the way a finger would. */
+async function draw(page: Page, pts: Array<[number, number]>, holdMs = 0) {
+  const box = (await page.getByTestId("plan-page").boundingBox())!;
+  const k = box.width / 420;
+  const at = ([x, y]: [number, number]) => [box.x + x * k, box.y + y * k] as const;
+  await page.mouse.move(...at(pts[0]!)); await page.mouse.down();
+  for (const p of pts.slice(1)) await page.mouse.move(...at(p), { steps: 2 });
+  if (holdMs) await page.waitForTimeout(holdMs);
+  await page.mouse.up();
+}
+async function tapPage(page: Page, x: number, y: number) {
+  const box = (await page.getByTestId("plan-page").boundingBox())!;
+  const k = box.width / 420;
+  await page.mouse.click(box.x + x * k, box.y + y * k);
+}
+async function addNote(page: Page, x: number, y: number, text: string, extra?: (p: Page) => Promise<void>) {
+  await tool(page, "Add a note");
+  await tapPage(page, x, y);
+  await page.getByLabel("Text").fill(text);
+  if (extra) await extra(page);
+  await page.getByRole("button", { name: "Save" }).click();
+}
+const lock = async (page: Page) => {
+  await page.getByRole("button", { name: "Lock NORTH on this device" }).click();
+  await page.getByLabel("Local passphrase", { exact: true }).fill(PASSPHRASE);
+  await page.getByRole("button", { name: /^unlock/i }).click();
+  await page.getByTestId("plan-page").waitFor({ timeout: 30_000 });
+};
+const localStamp = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}T${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+
+describe("Plan notebook", () => {
+  it("Scenario: Write on a notebook page with the pen", async () => {
+    const { page, close } = await planOnPhone();
+    await expect(page.getByRole("tab").allInnerTexts()).resolves.toEqual(["Week", "Board"]);
+    await tool(page, "Pen");
+    await draw(page, Array.from({ length: 15 }, (_, i) => [60 + i * 6, 150 + (i % 4) * 3] as [number, number]));
+    await expect(page.getByTestId("plan-stroke").count()).resolves.toBe(1);
+    // It survives locking and unlocking (it is in the encrypted vault).
+    await lock(page);
+    await expect(page.getByTestId("plan-stroke").count()).resolves.toBe(1);
+    expect(pageErrors(page)).toEqual([]);
+    await close();
+  });
+
+  it("Scenario: Undo the last change", async () => {
+    const { page, close } = await planOnPhone();
+    await tool(page, "Pen");
+    await draw(page, [[50, 300], [90, 310], [130, 300]]);
+    await draw(page, [[50, 340], [90, 350], [130, 340]]);
+    await expect(page.getByTestId("plan-stroke").count()).resolves.toBe(2);
+    await tool(page, "Undo");
+    await expect(page.getByTestId("plan-stroke").count()).resolves.toBe(1);
+    await tool(page, "Redo");
+    await expect(page.getByTestId("plan-stroke").count()).resolves.toBe(2);
+    await close();
+  });
+
+  it("Scenario: Erase a stroke", async () => {
+    const { page, close } = await planOnPhone();
+    await tool(page, "Pen");
+    await draw(page, [[40, 400], [120, 400], [200, 400]]);
+    await tool(page, "Eraser");
+    await draw(page, [[120, 390], [120, 410]]);
+    await expect(page.getByTestId("plan-stroke").count()).resolves.toBe(0);
+    await close();
+  });
+
+  it("Scenario: Snap a rough shape into a clean one", async () => {
+    const { page, close } = await planOnPhone();
+    await tool(page, "Pen");
+    const ring = Array.from({ length: 30 }, (_, i) => { const a = (i / 29) * Math.PI * 2; return [200 + 60 * Math.cos(a), 330 + 40 * Math.sin(a)] as [number, number]; });
+    await draw(page, ring, 900); // hold still at the end
+    const d = await page.getByTestId("plan-stroke").first().getAttribute("d");
+    expect(d).toMatch(/^M[\d.]+ [\d.]+ L/); // clean outline, not freehand ink
+    await expect(page.getByTestId("plan-stroke").first().getAttribute("fill")).resolves.toBe("none");
+    await close();
+  });
+
+  it("Scenario: A dated card shows on its day and on the board", async () => {
+    const { page, close } = await planOnPhone();
+    // Tap inside Monday's frame: the note is dated to that Monday.
+    await addNote(page, 60, 80, "Call landlord", async (p) => {
+      await p.getByRole("checkbox", { name: /Board/ }).check();
+      await expect(p.getByTestId("plan-lives-on").innerText()).resolves.toMatch(/Week · Mon · Board/);
+    });
+    await expect(page.locator('[data-testid="plan-card"][data-text="Call landlord"]').count()).resolves.toBe(1);
+    await page.getByRole("tab", { name: "Board" }).click();
+    const card = page.locator('[data-testid="plan-card"][data-text="Call landlord"]');
+    await expect(card.count()).resolves.toBe(1);
+    await expect(card.getByTestId("plan-card-elsewhere").textContent()).resolves.toBe("Week · Mon");
+    // Edit it once on the board; the Week page shows the change.
+    await tool(page, "Select and move");
+    await card.click();
+    await page.getByLabel("Text").fill("Call landlord about sublet");
+    await page.getByRole("button", { name: "Save" }).click();
+    await page.getByRole("tab", { name: "Week" }).click();
+    await expect(page.locator('[data-testid="plan-card"][data-text="Call landlord about sublet"]').count()).resolves.toBe(1);
+    await close();
+  });
+
+  it("Scenario: Connect two cards with a labelled arrow", async () => {
+    const { page, close } = await planOnPhone();
+    await page.getByRole("tab", { name: "Board" }).click();
+    await addNote(page, 100, 100, "Sublet room?");
+    await addNote(page, 300, 300, "Rent");
+    await tool(page, "Connect two cards");
+    await page.locator('[data-testid="plan-card"][data-text="Sublet room?"]').click();
+    await page.locator('[data-testid="plan-card"][data-text="Rent"]').click();
+    await page.getByLabel("Label (optional)").fill("offsets");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByTestId("plan-link").textContent()).resolves.toBe("offsets");
+    // Dragging a card keeps the arrow attached.
+    await tool(page, "Select and move");
+    const before = await page.getByTestId("plan-link").locator("line").nth(1).getAttribute("x2");
+    const box = (await page.locator('[data-testid="plan-card"][data-text="Rent"]').boundingBox())!;
+    await page.mouse.move(box.x + 20, box.y + 10); await page.mouse.down();
+    await page.mouse.move(box.x - 60, box.y + 80, { steps: 6 }); await page.mouse.up();
+    await expect.poll(() => page.getByTestId("plan-link").locator("line").nth(1).getAttribute("x2")).not.toBe(before);
+    await close();
+  });
+
+  it("Scenario: Add a live NORTH card", async () => {
+    const { page, close } = await planOnPhone();
+    await page.getByRole("tab", { name: "Board" }).click();
+    await page.getByRole("button", { name: "Add NORTH card" }).click();
+    await page.getByRole("button", { name: "Schengen days" }).click();
+    const card = page.locator('[data-testid="plan-card"][data-text="Schengen days"]');
+    await expect(card.textContent()).resolves.toMatch(/\d+ \/ 90 days left/);
+    await page.getByRole("button", { name: "Add NORTH card" }).click();
+    await page.getByRole("button", { name: "Rent (demo)" }).click();
+    await expect(page.locator('[data-testid="plan-card"][data-text="Rent (demo)"]').textContent()).resolves.toMatch(/\$1,850 \/ month/);
+    await close();
+  });
+
+  it("Scenario: A reminder appears on Today when it is due", async () => {
+    const { page, close } = await planOnPhone();
+    const past = localStamp(new Date(Date.now() - 60_000));
+    await addNote(page, 250, 80, "Pay the deposit", async (p) => { await p.getByLabel("Remind me at").fill(past); });
+    await page.locator(".bottomnav").getByRole("link", { name: "Today" }).click();
+    const due = page.getByTestId("plan-reminder-due");
+    await expect(due.innerText()).resolves.toMatch(/Pay the deposit/);
+    await due.getByRole("button", { name: "Mark Pay the deposit done" }).click();
+    await expect(page.getByTestId("plan-reminder-due").count()).resolves.toBe(0);
+    await close();
+  });
+
+  it("Scenario: Send a card to iPhone Reminders", async () => {
+    const { page, close } = await planOnPhone();
+    await tool(page, "Add a note");
+    await tapPage(page, 60, 80);
+    await page.getByLabel("Text").fill("Book train & hotel");
+    await page.getByLabel("Remind me at").fill("2027-03-05T09:00");
+    const href = await page.getByTestId("plan-to-reminders").getAttribute("href");
+    expect(href).toBe("shortcuts://run-shortcut?name=NORTH%20Reminder&input=text&text=" + encodeURIComponent("Book train & hotel\n2027-03-05 09:00"));
+    await close();
+  });
+
+  it("Scenario: Share a page as an image", async () => {
+    const { page, close } = await planOnPhone();
+    await tool(page, "Pen");
+    await draw(page, [[40, 120], [100, 140], [160, 120]]);
+    const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Share page" }).click()]);
+    expect(dl.suggestedFilename()).toBe("north-week.png");
+    const buf = await (await dl.createReadStream()).toArray().then((c) => Buffer.concat(c as Buffer[]));
+    expect(buf.subarray(1, 4).toString()).toBe("PNG");
+    expect(buf.length).toBeGreaterThan(5_000);
+    await close();
+  });
+});

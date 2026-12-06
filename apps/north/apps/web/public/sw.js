@@ -35,3 +35,11 @@ self.addEventListener("fetch", (e) => {
     return res;
   })));
 });
+// Tapping a Plan reminder notification opens NORTH on Today, where due reminders are listed.
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+    for (const c of list) if ("focus" in c) { c.navigate?.(new URL("./#/today", self.registration.scope).href); return c.focus(); }
+    return self.clients.openWindow(new URL("./#/today", self.registration.scope).href);
+  }));
+});

@@ -81,3 +81,7 @@ fits, research is repeated with their feedback.
 2026-12-06: the owner liked Options 2 and 5. Option 6, Plan Notebook, mixes them and is now the
 recommendation. Its cost: about 1–2 sessions more than Option 2 alone (8–14 sessions in total), because
 page and board views share one data model. Waiting for the owner to confirm 6.
+
+**Decision, 2026-12-06:** the owner asked to implement it: **Option 6, Plan Notebook**. Built as slice 18
+(ADR-0014). v1 shares pages as PNG images (PDF later) and notifies only while NORTH is open (closed-app
+notifications are Phase 3).

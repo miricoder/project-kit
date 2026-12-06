@@ -54,7 +54,7 @@ const TxnPatch = z.object({ payee: z.string().max(200).optional(), category: z.s
 const IdParam = z.object({ id: z.string().regex(UUID) }).strict();
 const NoQuery = z.object({}).strict();
 const SignIn = z.object({ token: z.string().min(16).max(200), deviceName: z.string().max(60) }).strict();
-const ENTITY_TYPES = ["accounts", "transactions", "rules", "trips", "presence", "modules", "doc"] as const;
+const ENTITY_TYPES = ["accounts", "transactions", "rules", "trips", "presence", "modules", "planItems", "planPages", "doc"] as const;
 /** Reject keys that MongoDB could interpret as operators or paths, at any depth. */
 function safeKeys(v: unknown, depth = 0): boolean {
   if (depth > 12) return false;

@@ -49,13 +49,17 @@ to Mail; send follow-ups to iPhone Reminders; NORTH notifications later.
 | Step | Status | Where |
 |---|---|---|
 | `/ideate` research | complete | `docs/research.md` |
-| `/proposal` scope + 5 design options | owner liked 2 and 5; mixed Option 6 added, waiting for confirmation | `docs/proposal.md` |
-| Design gallery | rendered by `/design`'s `scripts/gallery.py` (Project Kit 0.9.3) | `docs/design-options.json` → `docs/design-options.html` |
-| `/design` spec + scenarios | next, after the choice | `docs/spec.md`, `docs/acceptance.feature` |
+| `/proposal` scope + design options | complete: owner chose **6, Plan Notebook** (mix of 2 and 5) | `docs/proposal.md`, `docs/design-options.json` → `.html` |
+| Design gallery | rendered by `/design`'s `scripts/gallery.py` (Project Kit 0.9.3) | `docs/design-options.html` |
+| `/design` spec + scenarios | complete: 11 scenarios, ADR-0014 | `docs/spec.md` (Planning mode), `docs/acceptance.feature`, `docs/adr/0014-*` |
 | Judges | waived for NORTH (owner) | `pipeline.json` |
-| `/initiate` backlog slices | after design, with owner approval | `docs/backlog.md` |
-| `/build` | Phase 0 ink prototype first, tested on the owner's iPhone | `apps/web`, `packages/*`, `tests/*` |
+| `/initiate` backlog slice | slice 18, started on the owner's "implement" | `docs/backlog.md` |
+| `/build` | complete: `pk slice done 18` passed (124 tests: 88 unit/API, 36 browser) | `packages/domain/src/plan.ts`, `apps/web/src/views/Plan.tsx`, `tests/domain/plan.test.ts`, `tests/e2e/plan.e2e.test.ts` |
 | Deploy + test | push to `north` → Vercel; owner tests on phone and laptop | https://north-blush.vercel.app |
+
+**Using it:** Plan tab → pick a tool (☝ select, ✎ pen, ▬ highlighter, ⌫ eraser, ▢ note, → connect). Tap inside a day to add a dated note. Tap a card for its day, reminder, "Show on" pages, Send to iPhone Reminders and Share as text. "Share page" sends the page as an image to Mail. For Reminders, create the iPhone Shortcut "NORTH Reminder" once (Receive text → Add New Reminder).
+
+**Not in v1:** notifications while NORTH is closed (Phase 3, needs a push service), PDF export, handwriting-to-text, sync of boards until cloud sync is on.
 
 Decisions and open questions for this feature are in `docs/proposal.md` (Risks) and `docs/research.md`
 (What nobody knows yet).
@@ -70,6 +74,7 @@ Decisions and open questions for this feature are in `docs/proposal.md` (Risks) 
 | 15 | Schengen days between flights, import warnings, optional costs |
 | 16 | Re-importing an updated file without double counting; flexible column names |
 | 17 | Workspace name; "Import complete" summary |
+| 18 | Plan Notebook: Week/Board/Matrix/Lined pages, pen and shapes, cards on days and boards, connectors, live NORTH cards, reminders, share as image |
 
 ## Repository layout
 

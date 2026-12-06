@@ -473,3 +473,64 @@ Feature: NORTH private personal command center
     When I approve the import
     Then an "Import complete" summary shows the file name, what was added and 1 item to check
     And it offers to review Today and Forecast and stays until I mark it reviewed
+
+  # ---------------------------------------------------------------------------
+  # Added 2026-12-06 (owner chose design 6, Plan Notebook): Planning mode v1.
+  # ---------------------------------------------------------------------------
+
+  Scenario: Write on a notebook page with the pen
+    Given a new notebook with a Week page and a Board page
+    When I draw a line with the pen on the Week page
+    Then the ink is on the page and is still there after locking and unlocking NORTH
+
+  Scenario: Undo the last change
+    Given two pen strokes on a page
+    When I tap Undo
+    Then only the first stroke remains
+    And Redo brings the second stroke back
+
+  Scenario: Erase a stroke
+    Given a pen stroke on a page
+    When I drag the eraser across it
+    Then the stroke is removed
+
+  Scenario: Snap a rough shape into a clean one
+    Given the pen tool
+    When I draw a rough circle and hold still at the end
+    Then the ink becomes a clean outline
+
+  Scenario: A dated card shows on its day and on the board
+    Given the Week page for this week
+    When I tap inside Monday to add the note "Call landlord" and also show it on the Board page
+    Then it appears in Monday on the Week page and on the Board page marked "Week · Mon"
+    And editing it on the Board page changes it on the Week page
+
+  Scenario: Connect two cards with a labelled arrow
+    Given two notes on the Board page
+    When I connect them and label the connector "offsets"
+    Then an arrow labelled "offsets" joins them and stays attached when I move a card
+
+  Scenario: Add a live NORTH card
+    Given a workspace with trips and commitments
+    When I add the Schengen days card and the Rent commitment card to the Board page
+    Then the cards show the days left out of 90 and the monthly rent from the workspace
+
+  Scenario: A reminder appears on Today when it is due
+    Given a note with a "Remind me at" time that has passed
+    When I open Today
+    Then the reminder is listed as due and marking it done removes it
+
+  Scenario: Send a card to iPhone Reminders
+    Given a note "Book train & hotel" with a reminder at 2027-03-05 09:00
+    When I choose "Send to iPhone Reminders"
+    Then the "NORTH Reminder" Shortcut is opened with the note text and time
+
+  Scenario: Share a page as an image
+    Given a page with ink on it
+    When I choose "Share page"
+    Then a PNG image of the page is offered to the share sheet, or saved where sharing is unavailable
+
+  Scenario: Planning stays encrypted on this device
+    Given notebook pages and cards
+    When the workspace is saved
+    Then each page and card is its own record, encrypted and synced like other records
