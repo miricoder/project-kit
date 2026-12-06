@@ -99,4 +99,24 @@ describe("entering real data", () => {
     await page.getByTestId("primary-total-workspace").getByText(/2 transactions · 4 commitments · 1 trips/).waitFor();
     await close();
   });
+
+  it("replaces the previous import when an updated file is imported (Re-import an updated file without double counting)", async () => {
+    const { page, close } = await emptyWorkspace();
+    const { TEMPLATE_EXAMPLE } = await import("../../apps/web/src/template-text.ts");
+    await nav(page, "Workspace");
+    const upload = async (csv: string) => {
+      await page.getByLabel("Choose a file to import").setInputFiles({ name: "north.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+      await page.getByTestId("template-preview").waitFor();
+    };
+    await upload(TEMPLATE_EXAMPLE);
+    await page.getByRole("button", { name: /approve import/i }).click();
+    await upload(TEMPLATE_EXAMPLE.replace("Rent,-1500.00", "Rent,-1600.00"));
+    await expect(page.getByLabel(/replace my previous import/i).isChecked()).resolves.toBe(true);
+    await page.getByRole("button", { name: /approve import/i }).click();
+    const com = page.getByRole("region", { name: /recurring commitments/i });
+    await com.getByText("$1,600.00").waitFor();
+    await expect(com.getByText("$1,500.00").count()).resolves.toBe(0);
+    await page.getByTestId("primary-total-workspace").getByText(/2 transactions · 4 commitments · 1 trips/).waitFor();
+    await close();
+  });
 });

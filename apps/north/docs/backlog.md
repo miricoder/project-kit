@@ -109,3 +109,10 @@
 - **Scenarios:** Count Schengen days between flights; Warn when travel is entered only as a cost; Switch off an optional one-time cost from an import
 - **Touches:** packages/domain (travel, template), apps/web (derive, import preview, template text)
 - **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes
+
+## Slice 16: Importing an updated file
+- **Delivers:** "Replace my previous import" so an updated file swaps out earlier template data while keeping hand-entered records; tolerant column names; warning for recurring rows without a frequency
+- **Proposal phase:** 2 Travel & migration (owner request 2026-12-06)
+- **Scenarios:** Re-import an updated file without double counting; Accept renamed and reordered template columns
+- **Touches:** packages/domain (template), apps/web (import center)
+- **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes

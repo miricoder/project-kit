@@ -442,3 +442,19 @@ Feature: NORTH private personal command center
     Given a template cost row "Race entry" of 165 USD marked optional
     When I switch off optional items in the forecast
     Then the forecast drops by 165 USD
+
+  # ---------------------------------------------------------------------------
+  # Added 2026-12-06 (owner request): importing an updated file.
+  # ---------------------------------------------------------------------------
+
+  Scenario: Re-import an updated file without double counting
+    Given a workspace that imported a NORTH template with rent of 1500 USD and a manually added gym commitment
+    When I import an updated file with rent of 1600 USD and choose "Replace my previous import"
+    Then there is exactly one rent commitment of 1600 USD
+    And the manually added gym commitment is kept
+
+  Scenario: Accept renamed and reordered template columns
+    Given a NORTH template whose columns are reordered, include "notes", and name the amount column "Amount (USD)"
+    When I preview the import
+    Then it is recognised as a NORTH template and every row is read
+    And a recurring row without a frequency is imported as one-time with a warning

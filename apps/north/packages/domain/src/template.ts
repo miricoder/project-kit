@@ -26,10 +26,27 @@ export interface TemplateResult {
   counts: { accounts: number; transactions: number; rules: number; recurring: number; oneTime: number; trips: number; flights: number; stays: number; presence: number; duplicates: number };
 }
 
+/** Column names compare without case, spaces, underscores or a bracketed unit: "Amount (USD)" = "amount", "End Date" = "end_date". */
+const normCol = (h: string) => h.toLowerCase().replace(/\([^)]*\)/g, "").replace(/[^a-z]/g, "");
+
 export function isNorthTemplate(rows: string[][]): boolean {
-  const h = (rows[0] ?? []).map((x) => x.trim().toLowerCase());
+  const h = (rows[0] ?? []).map(normCol);
   return h.includes("type") && h.includes("description") && h.includes("amount") && rows.slice(1).some((r) => TYPES.includes((r[h.indexOf("type")] ?? "").trim().toLowerCase() as never));
 }
+
+/** Everything an earlier NORTH template import created, removed so an updated file can replace it. Hand-entered records stay. */
+export function pruneTemplateData<T extends TemplateState>(state: T): T {
+  const fromTemplate = (id?: string) => Boolean(id?.startsWith("tpl:"));
+  return {
+    ...state,
+    rules: state.rules.filter((r) => !fromTemplate(r.id)),
+    trips: state.trips.filter((t) => !fromTemplate(t.id)),
+    presence: state.presence.filter((p) => !fromTemplate(p.id)),
+    transactions: state.transactions.filter((t) => !fromTemplate(t.importId)),
+  };
+}
+export const hasTemplateData = (state: TemplateState): boolean =>
+  state.rules.some((r) => r.id.startsWith("tpl:")) || state.trips.some((t) => t.id.startsWith("tpl:")) || state.transactions.some((t) => t.importId?.startsWith("tpl:"));
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "x";
 function isoDate(v: string, what: string): string {
@@ -61,9 +78,10 @@ const zoneOf = (v: string): Zone => { const z = v.trim().toLowerCase(); return z
 const yes = (v: string) => /^(yes|y|true|1)$/i.test(v.trim());
 const TRAVEL_LIKE = /travel|lodging|flight|hotel|trip|stay|nights?|→|[A-Z]{3}\s*[–—-]\s*[A-Z]{3}/i;
 
-export function parseNorthTemplate(rows: string[][], importId: string, state: TemplateState): TemplateResult {
-  const header = (rows[0] ?? []).map((x) => x.trim().toLowerCase());
-  const get = (r: string[], c: (typeof NORTH_TEMPLATE_COLUMNS)[number]) => { const i = header.indexOf(c); return i >= 0 ? (r[i] ?? "").trim() : ""; };
+export function parseNorthTemplate(rows: string[][], importIdIn: string, state: TemplateState): TemplateResult {
+  const importId = importIdIn.startsWith("tpl:") ? importIdIn : `tpl:${importIdIn}`;   // marks everything this import creates
+  const header = (rows[0] ?? []).map(normCol);
+  const get = (r: string[], c: (typeof NORTH_TEMPLATE_COLUMNS)[number]) => { const i = header.indexOf(normCol(c)); return i >= 0 ? (r[i] ?? "").trim() : ""; };
   const out: TemplateResult = { accounts: [], openings: [], transactions: { ready: [], duplicates: [], quarantined: [], pairs: [], matches: [] }, rules: [], trips: [], presence: [], quarantined: [], warnings: [],
     counts: { accounts: 0, transactions: 0, rules: 0, recurring: 0, oneTime: 0, trips: 0, flights: 0, stays: 0, presence: 0, duplicates: 0 } };
   const accounts = [...state.accounts];
@@ -101,7 +119,7 @@ export function parseNorthTemplate(rows: string[][], importId: string, state: Te
         const id = `ob-${a.id}`;
         const amountMinor = kind === "card" ? -Math.abs(balance) : balance;    // card balances are always money owed
         if (existingIds.has(id)) continue;
-        out.openings.push({ id, type: "opening-balance", date, payee: "Opening balance", postings: [{ accountId: a.id, amountMinor }], status: "actual" });
+        out.openings.push({ id, type: "opening-balance", date, payee: "Opening balance", postings: [{ accountId: a.id, amountMinor }], status: "actual", importId });
         existingIds.add(id);
       } else if (type === "transaction") {
         const amount = money(get(r, "amount"), "amount");
@@ -117,6 +135,7 @@ export function parseNorthTemplate(rows: string[][], importId: string, state: Te
         const first = isoDate(get(r, "date"), "date");
         const end = get(r, "end_date") ? isoDate(get(r, "end_date"), "end_date") : undefined;
         const sched = schedule(get(r, "frequency"), first);
+        if (!get(r, "frequency")) out.warnings.push({ row, reason: `"${name.slice(0, 60)}" has no frequency, so it was imported as a one-time cost on ${first}. Add monthly, weekly, biweekly or "every N days" if it repeats.` });
         const accountId = acct(false);
         const id = `tpl:rule:${fnv64(`${name}|${amount}|${JSON.stringify(sched)}|${accountId}`)}`;
         if (existingIds.has(id)) { dup(); continue; }
