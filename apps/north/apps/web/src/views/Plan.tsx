@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from "react";
 import type { Workspace } from "@north/test-fixtures";
 import {
   PAGE_W, PAGE_H, CARD_W, CARD_H, weekFrames, matrixFrames, itemsByDay, livesOn, removeItem, newPage, starterNotebook, mondayOf,
   addDays, packPoints, strokePath, strokeHit, snapShape, wrapText, edgePoint, clampToPage, shortcutURL, reminderText, snapshot,
-  sortPlans, daySummary, formatMinutes, PRIORITIES, type Priority, type PlanItem, type PlanPage, type PlanTemplate, type Rect, type Stroke, type NorthRef,
+  sortPlans, daySummary, formatMinutes, PRIORITIES, STATUSES, statusOf, withStatus, movePlans, carryOver, focusRange, inFocus,
+  type PlanStatus, type PlanFocus, type Priority, type PlanItem, type PlanPage, type PlanTemplate, type Rect, type Stroke, type NorthRef,
 } from "@north/domain";
 import { useStore } from "../store.tsx";
 import { Modal } from "../components/ui.tsx";
@@ -62,6 +63,11 @@ export function Plan({ ws, today }: { ws: Workspace; today: string }) {
   const page = pages.find((p) => p.id === pageId) ?? pages[0];
   const [tool, setTool] = useState<Tool>("select");
   const [day, setDay] = useState<string | null>(null);
+  const [focus, setFocusState] = useState<PlanFocus>(() => {
+    try { const f = JSON.parse(localStorage.getItem("north.plan.focus") ?? "null"); if (f && (f.kind === "all" || f.kind === "week" || (f.kind === "day" && /^\d{4}-\d{2}-\d{2}$/.test(f.date)))) return f; } catch { /* per-device convenience */ }
+    return { kind: "all" };
+  });
+  const [carryOpen, setCarryOpen] = useState(false);
   const [ink, setInk] = useState(INKS[0]!.c);
   const [hl, setHl] = useState(HIGHLIGHTS[0]!.c);
   const [zoom, setZoom] = useState(1);
@@ -110,22 +116,52 @@ export function Plan({ ws, today }: { ws: Workspace; today: string }) {
 
   // ------------------------------------------------------------- layout of the current page
   const byDay = useMemo(() => (page?.template === "week" && page.weekStart ? itemsByDay(items, page.weekStart) : new Map<string, PlanItem[]>()), [page, items]);
+  const range = useMemo(() => focusRange(focus, today), [focus, today]);
+  // A day in focus fills the whole Week page; otherwise the page shows the seven days and Notes.
+  const frames = useMemo(() => {
+    if (page?.template !== "week" || !page.weekStart) return [];
+    const all = weekFrames(page.weekStart);
+    const one = focus.kind === "day" ? all.find((f) => f.date === focus.date) : undefined;
+    return one ? [{ ...one, x: 12, y: 12, w: PAGE_W - 24, h: PAGE_H - 24 }] : all;
+  }, [page, focus]);
   const layout = useMemo(() => {
     const rects = new Map<string, Rect>();
     const overflow: Array<{ x: number; y: number; n: number }> = [];
-    if (!page) return { rects, overflow };
+    let hidden = 0;
+    if (!page) return { rects, overflow, hidden };
     if (page.template === "week" && page.weekStart) {
-      for (const f of weekFrames(page.weekStart)) {
+      for (const f of frames) {
         if (!f.date) continue;
+        if (!inFocus({ due: f.date }, range)) { hidden += (byDay.get(f.date) ?? []).length; continue; }
         const list = (byDay.get(f.date) ?? []).filter((i) => !page.placements[i.id]);
         const fits = Math.max(0, Math.floor((f.h - 46) / 33));
         list.slice(0, fits).forEach((it, i) => rects.set(it.id, { x: f.x + 6, y: f.y + 40 + i * 33, w: f.w - 12, h: 29 }));
         if (list.length > fits) overflow.push({ x: f.x + 9, y: f.y + f.h - 8, n: list.length - fits });
       }
     }
-    for (const [id, p] of Object.entries(page.placements)) if (items.some((i) => i.id === id)) rects.set(id, { x: p.x, y: p.y, w: CARD_W, h: CARD_H });
-    return { rects, overflow };
-  }, [page, byDay, items]);
+    for (const [id, p] of Object.entries(page.placements)) {
+      const it = items.find((i) => i.id === id); if (!it) continue;
+      if (!inFocus(it, range)) { hidden++; continue; }
+      rects.set(id, { x: p.x, y: p.y, w: CARD_W, h: CARD_H });
+    }
+    if (page.template === "week" && page.weekStart && frames.length === 1)
+      hidden += [...byDay.entries()].filter(([d]) => d !== frames[0]!.date).reduce((n, [, l]) => n + l.length, 0);
+    return { rects, overflow, hidden };
+  }, [page, byDay, items, range, frames]);
+  const carry = useMemo(() => carryOver(items, today), [items, today]);
+  // When Plan opens (once a day), prompt about unfinished plans left on earlier days.
+  const carryChecked = useRef<string | null>(null);
+  useEffect(() => {
+    if (carryChecked.current === today) return;
+    carryChecked.current = today;
+    if (!carry.length) return;
+    let asked: string | null = null;
+    try { asked = localStorage.getItem("north.plan.carryAsked"); } catch { /* storage unavailable */ }
+    if (asked === today) return;
+    try { localStorage.setItem("north.plan.carryAsked", today); } catch { /* storage unavailable */ }
+    setCarryOpen(true);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [today]);
 
   // ------------------------------------------------------------- pointer input
   const live = useRef<{ pts: Array<[number, number, number]>; tool: "pen" | "highlighter"; snapped: boolean; timer?: number } | null>(null);
@@ -235,7 +271,7 @@ export function Plan({ ws, today }: { ws: Workspace; today: string }) {
     if (!page) return;
     const item: PlanItem = { id: uid(), kind: "note", text: "", createdAt: now() };
     let placements = page.placements;
-    const day = page.template === "week" && page.weekStart ? weekFrames(page.weekStart).find((f) => f.date && x >= f.x && x <= f.x + f.w && y >= f.y && y <= f.y + f.h) : undefined;
+    const day = page.template === "week" && page.weekStart ? frames.find((f) => f.date && x >= f.x && x <= f.x + f.w && y >= f.y && y <= f.y + f.h) : undefined;
     if (day?.date) item.due = day.date;
     else placements = { ...placements, [item.id]: clampToPage(x - CARD_W / 2, y - CARD_H / 2) };
     commit({ planItems: [...items, item], planPages: (ws.planPages ?? []).map((p) => (p.id === page.id ? { ...page, placements } : p)) });
@@ -306,21 +342,47 @@ export function Plan({ ws, today }: { ws: Workspace; today: string }) {
   const onPageClick = (e: React.MouseEvent<SVGSVGElement>) => {
     if (tool !== "select" || page?.template !== "week" || !page.weekStart) return;
     const [x, y] = toPage(e);
-    const f = weekFrames(page.weekStart).find((w) => w.date && x >= w.x && x <= w.x + w.w && y >= w.y && y <= w.y + w.h);
+    const f = frames.find((w) => w.date && x >= w.x && x <= w.x + w.w && y >= w.y && y <= w.y + w.h);
     if (f?.date) setDay(f.date);
   };
   const addPlan = (date: string, text: string, priority: Priority, time: string) => {
     const it: PlanItem = { id: uid(), kind: "task", text: text.trim(), due: date, priority, time: time || undefined, createdAt: now() };
     commit({ planItems: [...items, it] });
   };
-  const toggleDone = (id: string) => commit({ planItems: items.map((i) => (i.id === id ? { ...i, done: !i.done } : i)) });
+  const toggleDone = (id: string) => commit({ planItems: items.map((i) => (i.id === id ? withStatus(i, i.done ? "committed" : "done") : i)) });
+  const setStatus = (id: string, st: PlanStatus) => commit({ planItems: items.map((i) => (i.id === id ? withStatus(i, st) : i)) });
+  const moveTo = (ids: string[], to: string) => commit({ planItems: movePlans(items, ids, to) });
+  const setFocus = (f: PlanFocus) => {
+    setFocusState(f);
+    try { localStorage.setItem("north.plan.focus", JSON.stringify(f)); } catch { /* per-device convenience */ }
+    const r = focusRange(f, today);
+    if (r && page?.template === "week" && page.weekStart !== mondayOf(r.from)) setPage({ ...page, weekStart: mondayOf(r.from) });
+  };
+  const carryEl = (
+    <CarryOver open={carryOpen && carry.length > 0} items={carry} today={today} onClose={() => setCarryOpen(false)}
+      onApply={(decisions) => {
+        let next = items;
+        for (const [id, d] of decisions) {
+          if (d.kind === "move") next = movePlans(next, [id], d.date);
+          else if (d.kind === "done") next = next.map((i) => (i.id === id ? withStatus(i, "done") : i));
+          else next = next.map((i) => (i.id === id ? { ...i, stayed: true } : i));
+        }
+        commit({ planItems: next }); setCarryOpen(false);
+      }} />
+  );
+  const carryBanner = carry.length > 0 && (
+    <div className="plan-carry-banner" role="status" data-testid="plan-carry-banner">
+      <span><strong>{carry.length}</strong> unfinished plan{carry.length === 1 ? "" : "s"} from earlier days</span>
+      <button type="button" className="btn primary" onClick={() => setCarryOpen(true)}>Decide where they go</button>
+    </div>
+  );
 
   if (!page) return <p className="muted" data-testid="view-plan">Opening your notebook…</p>;
   const sheetItem = sheet ? items.find((i) => i.id === sheet.id) : undefined;
   const drawing = tool === "pen" || tool === "highlighter" || tool === "eraser";
 
   const sheetEl = sheetItem && sheet ? (
-    <CardSheet key={sheetItem.id} item={sheetItem} isNew={sheet.isNew} pages={pages} currentPage={page} categories={[...new Set(items.map((i) => i.category).filter((c): c is string => !!c))]}
+    <CardSheet key={sheetItem.id} item={sheetItem} isNew={sheet.isNew} today={today} pages={pages} currentPage={page} categories={[...new Set(items.map((i) => i.category).filter((c): c is string => !!c))]}
       north={sheetItem.ref ? northCard(ws, sheetItem.ref, today, schengenLeft) : undefined}
       onClose={() => setSheet(null)}
       onSave={(next, placeOn) => {
@@ -343,8 +405,10 @@ export function Plan({ ws, today }: { ws: Workspace; today: string }) {
       <div className="plan" data-testid="view-plan">
         <DayPlanner date={day} today={today} items={sortPlans(items.filter((i) => i.due === day))}
           onBack={() => { setDay(null); if (page.template === "week" && page.weekStart && (day < page.weekStart || day > addDays(page.weekStart, 6))) setPage({ ...page, weekStart: mondayOf(day) }); }}
-          onDay={(d) => setDay(d)} onAdd={(t, p, tm) => addPlan(day, t, p, tm)} onToggle={toggleDone} onOpen={(id) => setSheet({ id, isNew: false })} />
+          onDay={(d) => setDay(d)} onAdd={(t, p, tm) => addPlan(day, t, p, tm)} onToggle={toggleDone} onOpen={(id) => setSheet({ id, isNew: false })}
+          onStatus={setStatus} onMove={moveTo} banner={carryBanner} />
         {sheetEl}
+        {carryEl}
       </div>
     );
   }
@@ -384,6 +448,23 @@ export function Plan({ ws, today }: { ws: Workspace; today: string }) {
           {page.weekStart !== mondayOf(today) && <button type="button" className="btn ghost" onClick={() => setPage({ ...page, weekStart: mondayOf(today) })}>This week</button>}
         </div>
       )}
+      {carryBanner}
+      <div className="plan-focus" role="group" aria-label="Focus">
+        <span className="small muted">Focus</span>
+        {([["all", "All"], ["week", "This week"], ["today", "Today"]] as const).map(([k, label]) => {
+          const on = k === "today" ? focus.kind === "day" && focus.date === today : focus.kind === k;
+          return <button key={k} type="button" className="chip" aria-pressed={on}
+            onClick={() => setFocus(k === "today" ? { kind: "day", date: today } : { kind: k })}>{label}</button>;
+        })}
+        <label className={`chip${focus.kind === "day" && focus.date !== today ? " on" : ""}`}>
+          <span className="sr-only">Focus on a day</span>
+          <input type="date" aria-label="Focus on a day" value={focus.kind === "day" ? focus.date : ""}
+            onChange={(e) => e.target.value && setFocus({ kind: "day", date: e.target.value })} />
+        </label>
+      </div>
+      {range && <p className="small muted" role="status" data-testid="plan-focus-status">
+        {focus.kind === "day" ? `Showing ${prettyDate(focus.date, true)} only` : "Showing this week only"}{layout.hidden ? ` · ${layout.hidden} card${layout.hidden === 1 ? "" : "s"} hidden` : ""} · <button type="button" className="linkish" onClick={() => setFocus({ kind: "all" })}>Show all</button>
+      </p>}
       <div className="plan-actions controls">
         <button type="button" className="btn" onClick={() => setNorthOpen(true)}>Add NORTH card</button>
         <button type="button" className="btn" onClick={() => void sharePage()}>Share page</button>
@@ -406,8 +487,8 @@ export function Plan({ ws, today }: { ws: Workspace; today: string }) {
           <rect width={PAGE_W} height={PAGE_H} fill={PAPER} />
           {page.template === "board" && <rect width={PAGE_W} height={PAGE_H} fill="url(#pg-dots)" />}
           {page.template === "blank" && <rect width={PAGE_W} height={PAGE_H} fill="url(#pg-lines)" />}
-          {page.template === "week" && page.weekStart && weekFrames(page.weekStart).map((f) => (
-            <g key={f.label}>
+          {page.template === "week" && page.weekStart && frames.map((f) => (
+            <g key={f.label} opacity={range && (!f.date || !inFocus({ due: f.date }, range)) ? 0.3 : 1} data-testid={f.date ? `plan-frame-${f.date}` : undefined}>
               <rect x={f.x} y={f.y} width={f.w} height={f.h} rx={10} fill={FRAME} stroke={f.date === today ? "#45bfff" : FRAME_LINE} strokeWidth={f.date === today ? 2 : 1} />
               <text x={f.x + 9} y={f.y + 18} fontSize={13} fontWeight={800} fill={LABEL} fontFamily={SANS}>{f.label}{f.date ? ` ${Number(f.date.slice(8))}` : ""}</text>
               {f.date && <text x={f.x + 9} y={f.y + 32} fontSize={9.5} fill="#8a7b62" fontFamily={SANS} data-testid="plan-day-summary">{daySummary(byDay.get(f.date) ?? []).text}</text>}
@@ -466,6 +547,7 @@ export function Plan({ ws, today }: { ws: Workspace; today: string }) {
       </div>
 
       {sheetEl}
+      {carryEl}
 
       <LinkSheet link={page.links.find((l) => l.id === linkEdit)} onClose={() => setLinkEdit(null)}
         onSave={(label) => { setPage({ ...page, links: page.links.map((l) => (l.id === linkEdit ? { ...l, label: label.trim() || undefined } : l)) }); setLinkEdit(null); }}
@@ -500,7 +582,9 @@ function freeSpot(p: PlanPage): { x: number; y: number } {
 
 function CardShape({ it, r, compact, north, selected }: { it: PlanItem; r: Rect; compact: boolean; north?: { title: string; sub: string; accent: string }; selected: boolean }) {
   const ring = selected ? <rect x={r.x - 3} y={r.y - 3} width={r.w + 6} height={r.h + 6} rx={10} fill="none" stroke="#45bfff" strokeWidth={2.5} /> : null;
-  const bell = it.remindAt && !it.done ? <text x={r.x + r.w - 16} y={r.y + 14} fontSize={10}>⏰</text> : null;
+  const st = statusOf(it);
+  const bell = it.remindAt && !it.done ? <text x={r.x + r.w - 16} y={r.y + 14} fontSize={10}>⏰</text>
+    : st === "in_progress" || st === "tbd" ? <text x={r.x + r.w - 14} y={r.y + 14} fontSize={10} fontWeight={800} fill={STATUSES.find((x) => x.id === st)!.color} fontFamily={SANS}>{STATUSES.find((x) => x.id === st)!.glyph}</text> : null;
   if (north) {
     return (<g>{ring}
       <rect x={r.x} y={r.y} width={r.w} height={r.h} rx={7} fill="#182334" />
@@ -533,15 +617,15 @@ function CardShape({ it, r, compact, north, selected }: { it: PlanItem; r: Rect;
     {bell}</g>);
 }
 
-function CardSheet({ item, isNew, pages, currentPage, north, categories, onClose, onSave, onDelete }: {
-  item: PlanItem; isNew: boolean; pages: PlanPage[]; currentPage: PlanPage; north?: { title: string; sub: string }; categories: string[];
+function CardSheet({ item, isNew, pages, currentPage, north, categories, today, onClose, onSave, onDelete }: {
+  item: PlanItem; isNew: boolean; today: string; pages: PlanPage[]; currentPage: PlanPage; north?: { title: string; sub: string }; categories: string[];
   onClose: () => void; onSave: (next: PlanItem, placeOn: string[]) => void; onDelete: () => void;
 }) {
   const [text, setText] = useState(item.text);
   const [kind, setKind] = useState(item.kind);
   const [due, setDue] = useState(item.due ?? "");
   const [remindAt, setRemindAt] = useState(item.remindAt ?? "");
-  const [done, setDone] = useState(!!item.done);
+  const [status, setStatus] = useState<PlanStatus>(statusOf(item));
   const [priority, setPriority] = useState<Priority>(item.priority ?? "medium");
   const [time, setTime] = useState(item.time ?? "");
   const [duration, setDuration] = useState(item.durationMin ? String(item.durationMin) : "");
@@ -550,7 +634,7 @@ function CardSheet({ item, isNew, pages, currentPage, north, categories, onClose
   const boards = pages.filter((p) => p.template !== "week");
   const [placeOn, setPlaceOn] = useState<string[]>(boards.filter((p) => p.placements[item.id]).map((p) => p.id));
   const [msg, setMsg] = useState<string | null>(null);
-  const draft: PlanItem = { ...item, text: text.trim() || (north?.title ?? ""), kind, due: due || undefined, remindAt: remindAt || undefined, done,
+  const draft: PlanItem = { ...item, text: text.trim() || (north?.title ?? ""), kind, due: due || undefined, remindAt: remindAt || undefined, status, done: status === "done",
     priority, time: time || undefined, durationMin: Number(duration) > 0 ? Math.round(Number(duration)) : undefined,
     category: category.trim() || undefined, notes: notes.trim() || undefined };
   const places = livesOn(draft, pages.map((p) => (p.template === "week" ? p : { ...p, placements: placeOn.includes(p.id) ? { ...p.placements, [item.id]: { x: 0, y: 0 } } : Object.fromEntries(Object.entries(p.placements).filter(([k]) => k !== item.id)) })));
@@ -580,7 +664,14 @@ function CardSheet({ item, isNew, pages, currentPage, north, categories, onClose
               <span className="dot" style={{ background: p.color }} /> {p.label}</label>))}
         </fieldset>
         <div className="grid g2" style={{ gap: 12 }}>
-          <label className="field">Day (shows on Week pages)<input type="date" value={due} onChange={(e) => setDue(e.target.value)} /></label>
+          <div className="field">
+            <label className="field">Day (change it to move the plan)<input type="date" value={due} onChange={(e) => setDue(e.target.value)} /></label>
+            <div className="controls plan-quickmove">
+              <button type="button" className="chip" onClick={() => setDue(today)}>Today</button>
+              <button type="button" className="chip" onClick={() => setDue(addDays(today, 1))}>Tomorrow</button>
+              <button type="button" className="chip" onClick={() => setDue(addDays(mondayOf(today), 7))}>Next Monday</button>
+            </div>
+          </div>
           <label className="field">Deadline time<input type="time" value={time} onChange={(e) => setTime(e.target.value)} /></label>
           <label className="field">Remind me at<input type="datetime-local" value={remindAt} onChange={(e) => setRemindAt(e.target.value)} /></label>
           <label className="field">Duration (minutes)<input type="number" min={0} step={5} inputMode="numeric" value={duration} onChange={(e) => setDuration(e.target.value)} placeholder="e.g. 30" /></label>
@@ -588,7 +679,10 @@ function CardSheet({ item, isNew, pages, currentPage, north, categories, onClose
         </div>
         <datalist id="plan-categories">{categories.map((c) => <option key={c} value={c} />)}</datalist>
         {!north && <label className="field">Notes<textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Details, links, addresses" /></label>}
-        <label className="check"><input type="checkbox" checked={done} onChange={(e) => setDone(e.target.checked)} /> Done</label>
+        <fieldset className="plan-prio" aria-label="Status"><legend className="small muted">Status</legend>
+          {STATUSES.map((x) => (
+            <label key={x.id} className="check"><input type="radio" name="status" checked={status === x.id} onChange={() => setStatus(x.id)} /> {x.label}</label>))}
+        </fieldset>
         {boards.length > 0 && <fieldset className="plan-places"><legend className="small muted">Show on</legend>
           {boards.map((p) => (
             <label key={p.id} className="check"><input type="checkbox" checked={placeOn.includes(p.id)}
@@ -610,27 +704,47 @@ function CardSheet({ item, isNew, pages, currentPage, north, categories, onClose
   );
 }
 
-function DayPlanner({ date, today, items, onBack, onDay, onAdd, onToggle, onOpen }: {
+function DayPlanner({ date, today, items, onBack, onDay, onAdd, onToggle, onOpen, onStatus, onMove, banner }: {
   date: string; today: string; items: PlanItem[]; onBack: () => void; onDay: (d: string) => void;
   onAdd: (text: string, p: Priority, time: string) => void; onToggle: (id: string) => void; onOpen: (id: string) => void;
+  onStatus: (id: string, s: PlanStatus) => void; onMove: (ids: string[], to: string) => void; banner: ReactNode;
 }) {
   const [text, setText] = useState(""), [prio, setPrio] = useState<Priority>("medium"), [time, setTime] = useState("");
+  const [picking, setPicking] = useState(false), [picked, setPicked] = useState<string[]>([]), [moveDate, setMoveDate] = useState(addDays(date, 1));
+  const [moved, setMoved] = useState<string | null>(null), [moveOpen, setMoveOpen] = useState(false);
+  useEffect(() => { setPicking(false); setPicked([]); setMoveDate(addDays(date, 1)); setMoveOpen(false); }, [date]);
   const sum = daySummary(items);
-  const open = items.filter((i) => !i.done), done = items.filter((i) => i.done);
   const long = new Date(date + "T12:00:00").toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
-  const row = (i: PlanItem) => (
-    <li key={i.id} className={`plan-row${i.done ? " done" : ""}`} data-testid="plan-day-row">
-      <input type="checkbox" checked={!!i.done} onChange={() => onToggle(i.id)} aria-label={`${i.text} done`} />
-      <button type="button" className="plan-row-main" onClick={() => onOpen(i.id)}>
-        <span className="plan-row-title"><span className="dot" style={{ background: prioColor(i.priority) }} aria-hidden="true" />{i.text}</span>
-        <span className="plan-row-meta small muted">
-          {[PRIORITIES.find((p) => p.id === (i.priority ?? "medium"))!.label + " priority", i.time && `by ${i.time}`, i.durationMin && formatMinutes(i.durationMin),
-            i.category, i.remindAt && !i.done && `⏰ ${i.remindAt.replace("T", " ")}`].filter(Boolean).join(" · ")}
-        </span>
-        {i.notes && <span className="small muted plan-row-notes">{i.notes}</span>}
-      </button>
-    </li>
-  );
+  const doMove = (ids: string[], to: string) => {
+    if (!ids.length || !to || to === date) return;
+    onMove(ids, to); setPicked([]); setPicking(false); setMoveOpen(false);
+    setMoved(`Moved ${ids.length} plan${ids.length === 1 ? "" : "s"} to ${prettyDate(to, true)}.`);
+  };
+  const row = (i: PlanItem) => {
+    const st = statusOf(i);
+    return (
+      <li key={i.id} className={`plan-row${st === "done" ? " done" : ""}`} data-testid="plan-day-row">
+        {picking
+          ? <input type="checkbox" checked={picked.includes(i.id)} aria-label={`Select ${i.text}`}
+              onChange={(e) => setPicked((s) => (e.target.checked ? [...s, i.id] : s.filter((x) => x !== i.id)))} />
+          : <input type="checkbox" checked={st === "done"} onChange={() => onToggle(i.id)} aria-label={`${i.text} done`} />}
+        <button type="button" className="plan-row-main" onClick={() => onOpen(i.id)}>
+          <span className="plan-row-title"><span className="dot" style={{ background: prioColor(i.priority) }} aria-hidden="true" />{i.text}</span>
+          <span className="plan-row-meta small muted">
+            {[PRIORITIES.find((p) => p.id === (i.priority ?? "medium"))!.label + " priority", i.time && `by ${i.time}`, i.durationMin && formatMinutes(i.durationMin),
+              i.category, i.remindAt && st !== "done" && `⏰ ${i.remindAt.replace("T", " ")}`].filter(Boolean).join(" · ")}
+          </span>
+          {i.notes && <span className="small muted plan-row-notes">{i.notes}</span>}
+        </button>
+        <select className={`plan-status s-${st}`} value={st} aria-label={`${i.text} status`} onChange={(e) => onStatus(i.id, e.target.value as PlanStatus)}>
+          {STATUSES.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
+        </select>
+      </li>
+    );
+  };
+  const groups = STATUSES.map((x) => ({ ...x, list: items.filter((i) => statusOf(i) === x.id) }))
+    .sort((a, b) => ["in_progress", "committed", "tbd", "done"].indexOf(a.id) - ["in_progress", "committed", "tbd", "done"].indexOf(b.id));
+  const openIds = items.filter((i) => statusOf(i) !== "done").map((i) => i.id);
   return (
     <section className="plan-day" aria-labelledby="plan-day-h" data-testid="plan-day">
       <div className="controls plan-day-head">
@@ -639,6 +753,7 @@ function DayPlanner({ date, today, items, onBack, onDay, onAdd, onToggle, onOpen
         <button type="button" className="btn" aria-label="Next day" onClick={() => onDay(addDays(date, 1))}>›</button>
         {date !== today && <button type="button" className="btn ghost" onClick={() => onDay(today)}>Today</button>}
       </div>
+      {banner}
       <h2 id="plan-day-h">{long}</h2>
       <p className="muted" data-testid="plan-day-summary-full">{sum.text}</p>
       <form className="card plan-add" aria-label="Add a plan" onSubmit={(e) => { e.preventDefault(); if (!text.trim()) return; onAdd(text, prio, time); setText(""); setTime(""); setPrio("medium"); }}>
@@ -647,10 +762,100 @@ function DayPlanner({ date, today, items, onBack, onDay, onAdd, onToggle, onOpen
         <label className="field">Deadline<input type="time" value={time} onChange={(e) => setTime(e.target.value)} /></label>
         <button className="btn primary" type="submit" disabled={!text.trim()}>Add</button>
       </form>
+      {items.length > 0 && !moveOpen && (
+        <div className="controls plan-move-closed">
+          <button type="button" className="btn" onClick={() => { setMoveOpen(true); setMoved(null); }}>Move plans to another day…</button>
+          {moved && <span className="small muted" role="status" data-testid="plan-moved">{moved}</span>}
+        </div>
+      )}
+      {items.length > 0 && moveOpen && (
+        <div className="card plan-move" aria-label="Move plans">
+          {!picking ? (
+            <div className="controls">
+              <button type="button" className="btn" onClick={() => setPicking(true)}>Select plans to move</button>
+              <button type="button" className="btn ghost" onClick={() => setMoveOpen(false)}>Close</button>
+              {openIds.length > 0 && <span className="small muted">or move all {openIds.length} unfinished to another day</span>}
+            </div>
+          ) : (
+            <div className="controls">
+              <button type="button" className="btn ghost" onClick={() => setPicked(items.map((i) => i.id))}>Select all</button>
+              <button type="button" className="btn ghost" onClick={() => { setPicking(false); setPicked([]); }}>Cancel</button>
+              <span className="small muted" role="status">{picked.length} selected</span>
+            </div>
+          )}
+          <div className="controls">
+            <label className="field">Move to<input type="date" value={moveDate} onChange={(e) => setMoveDate(e.target.value)} aria-label="Move to day" /></label>
+            <button type="button" className="chip" aria-label="Move to today" onClick={() => setMoveDate(today)}>Today</button>
+            <button type="button" className="chip" onClick={() => setMoveDate(addDays(date, 1))}>+1 day</button>
+            <button type="button" className="btn primary" disabled={!moveDate || moveDate === date || (picking ? !picked.length : !openIds.length)}
+              onClick={() => doMove(picking ? picked : openIds, moveDate)}>{picking ? `Move ${picked.length} selected` : "Move unfinished"}</button>
+          </div>
+        </div>
+      )}
       {items.length === 0 && <p className="muted">Nothing planned yet. Add plans above; tap a plan for reminders, duration, category and notes.</p>}
-      {open.length > 0 && <ul className="plan-rows" aria-label="Open plans">{open.map(row)}</ul>}
-      {done.length > 0 && <><h3 className="small muted" style={{ marginTop: 16 }}>Done</h3><ul className="plan-rows" aria-label="Done plans">{done.map(row)}</ul></>}
+      {groups.filter((g) => g.list.length).map((g) => (
+        <div key={g.id}>
+          <h3 className="small muted plan-group-h" style={{ marginTop: 14 }}><span style={{ color: g.color }} aria-hidden="true">{g.glyph}</span> {g.label} · {g.list.length}</h3>
+          <ul className="plan-rows" aria-label={`${g.label} plans`}>{g.list.map(row)}</ul>
+        </div>
+      ))}
     </section>
+  );
+}
+
+type CarryDecision = { kind: "move"; date: string } | { kind: "done" } | { kind: "stay" };
+/** The prompt for unfinished plans left on earlier days: the owner decides where each one goes. */
+function CarryOver({ open, items, today, onClose, onApply }: {
+  open: boolean; items: PlanItem[]; today: string; onClose: () => void; onApply: (d: Array<[string, CarryDecision]>) => void;
+}) {
+  const [choice, setChoice] = useState<Record<string, string>>({});
+  const [dates, setDates] = useState<Record<string, string>>({});
+  useEffect(() => { if (open) { setChoice({}); setDates({}); } }, [open]);
+  const all = (c: string) => setChoice(Object.fromEntries(items.map((i) => [i.id, c])));
+  const decision = (i: PlanItem): CarryDecision => {
+    const c = choice[i.id] ?? "today";
+    if (c === "today") return { kind: "move", date: today };
+    if (c === "tomorrow") return { kind: "move", date: addDays(today, 1) };
+    if (c === "pick") return { kind: "move", date: dates[i.id] || today };
+    return c === "done" ? { kind: "done" } : { kind: "stay" };
+  };
+  return (
+    <Modal open={open} onClose={onClose} title="Unfinished plans">
+      <div className="grid" style={{ gap: 12 }} data-testid="plan-carry">
+        <p className="muted">These plans from earlier days are not done. Choose a day for each, mark it done, or leave it where it is.</p>
+        <div className="controls">
+          <span className="small muted">All:</span>
+          <button type="button" className="chip" onClick={() => all("today")}>Today</button>
+          <button type="button" className="chip" onClick={() => all("tomorrow")}>Tomorrow</button>
+          <button type="button" className="chip" onClick={() => all("stay")}>Leave</button>
+        </div>
+        <ul className="plan-rows">
+          {items.map((i) => (
+            <li key={i.id} className="plan-row carry" data-testid="plan-carry-row">
+              <span className="plan-row-main">
+                <span className="plan-row-title"><span className="dot" style={{ background: prioColor(i.priority) }} aria-hidden="true" />{i.text}</span>
+                <span className="small muted">{prettyDate(i.due!, true)} · {STATUSES.find((x) => x.id === statusOf(i))!.label}</span>
+              </span>
+              <span className="controls">
+                <select aria-label={`Where should ${i.text} go`} value={choice[i.id] ?? "today"} onChange={(e) => setChoice((c) => ({ ...c, [i.id]: e.target.value }))}>
+                  <option value="today">Move to today</option>
+                  <option value="tomorrow">Move to tomorrow</option>
+                  <option value="pick">Pick a day…</option>
+                  <option value="done">Mark done</option>
+                  <option value="stay">Leave on its day</option>
+                </select>
+                {choice[i.id] === "pick" && <input type="date" aria-label={`Day for ${i.text}`} value={dates[i.id] ?? ""} min={today}
+                  onChange={(e) => setDates((d) => ({ ...d, [i.id]: e.target.value }))} />}
+              </span>
+            </li>
+          ))}
+        </ul>
+        <div className="controls">
+          <button type="button" className="btn primary" onClick={() => onApply(items.map((i) => [i.id, decision(i)]))}>Apply</button>
+          <button type="button" className="btn ghost" onClick={onClose}>Decide later</button>
+        </div>
+      </div>
+    </Modal>
   );
 }
 

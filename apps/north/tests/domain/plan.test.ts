@@ -3,7 +3,7 @@ import fc from "fast-check";
 import {
   mondayOf, weekFrames, itemsByDay, livesOn, removeItem, dueReminders, upcomingReminders, reminderText, shortcutURL,
   packPoints, unpackPoints, strokePath, strokeHit, snapShape, wrapText, edgePoint, clampToPage, newPage, starterNotebook,
-  PAGE_W, PAGE_H, CARD_H, sortPlans, daySummary, formatMinutes, type PlanItem, type PlanPage, type Stroke,
+  PAGE_W, PAGE_H, CARD_H, sortPlans, daySummary, formatMinutes, statusOf, withStatus, movePlans, carryOver, focusRange, inFocus, type PlanItem, type PlanPage, type Stroke,
 } from "@north/domain";
 import { toRecords, fromRecords } from "@north/storage";
 
@@ -155,5 +155,67 @@ describe("plan notebook: day planner", () => {
     // Week frames use the same order.
     const byDay = itemsByDay(list.map((i) => ({ ...i, due: "2027-03-01" })), "2027-03-01");
     expect(byDay.get("2027-03-01")!.map((i) => i.id)).toEqual(["call", "rent", "plain", "gym", "read"]);
+  });
+});
+
+describe("plan notebook: focus, moving, progress and carry-over", () => {
+  it("Scenario: Plans saved before this update keep working", () => {
+    // Exactly the shape saved by slice 19: no status, no stayed.
+    const old = [item("a", { due: "2027-03-01", priority: "high" }), item("b", { due: "2027-03-01", done: true })];
+    expect(old.map(statusOf)).toEqual(["committed", "done"]);
+    expect(daySummary(old).text).toBe("2 plans · 1 done · 1 high");
+    expect(sortPlans(old).map((i) => i.id)).toEqual(["a", "b"]);
+    const back = fromRecords(toRecords({ schemaVersion: 1, planItems: old }), ["planItems"]);
+    expect(back.planItems).toEqual(old);
+  });
+
+  it("Scenario: Track each plan as Committed, In progress, Done or TBD", () => {
+    const a = item("a");
+    expect(statusOf(withStatus(a, "in_progress"))).toBe("in_progress");
+    expect(withStatus(a, "done").done).toBe(true);
+    expect(withStatus(withStatus(a, "done"), "tbd")).toMatchObject({ status: "tbd", done: false });
+    // Unticking an old Done plan makes it Committed again.
+    expect(statusOf({ status: "done", done: false })).toBe("committed");
+    const list = [withStatus(item("x", { durationMin: 30 }), "in_progress"), withStatus(item("y"), "tbd"), withStatus(item("z"), "done")];
+    expect(daySummary(list).text).toBe("3 plans · 1 done · 1 in progress · 30 min");
+    expect(sortPlans(list).map((i) => i.id).at(-1)).toBe("z");
+  });
+
+  it("Scenario: Move plans to a different day", () => {
+    const list = [
+      item("a", { due: "2027-03-01", remindAt: "2027-03-01T09:00" }),
+      item("b", { due: "2027-03-01", remindAt: "2027-02-28T18:00", stayed: true }),
+      item("c", { due: "2027-03-02" }),
+    ];
+    const out = movePlans(list, ["a", "b"], "2027-03-04");
+    expect(out.map((i) => i.due)).toEqual(["2027-03-04", "2027-03-04", "2027-03-02"]);
+    expect(out[0]!.remindAt).toBe("2027-03-04T09:00"); // a reminder on the old day moves with it
+    expect(out[1]!.remindAt).toBe("2027-02-28T18:00"); // a reminder on another day stays
+    expect(out[1]!.stayed).toBeUndefined();
+    expect(out[2]).toBe(list[2]);
+  });
+
+  it("Scenario: Decide where unfinished plans go on a new day", () => {
+    const list = [
+      item("old-open", { due: "2027-02-27" }),
+      withStatus(item("old-going", { due: "2027-02-28", priority: "high" }), "in_progress"),
+      withStatus(item("old-tbd", { due: "2027-02-28" }), "tbd"),
+      withStatus(item("old-done", { due: "2027-02-28" }), "done"),
+      item("old-kept", { due: "2027-02-26", stayed: true }),
+      item("today", { due: "2027-03-01" }),
+      item("undated"),
+    ];
+    expect(carryOver(list, "2027-03-01").map((i) => i.id)).toEqual(["old-open", "old-going", "old-tbd"]);
+    expect(carryOver(movePlans(list, ["old-open", "old-going", "old-tbd"], "2027-03-01"), "2027-03-01")).toEqual([]);
+  });
+
+  it("Scenario: Focus on this week or one day", () => {
+    expect(focusRange({ kind: "all" }, "2027-03-03")).toBeNull();
+    expect(focusRange({ kind: "week" }, "2027-03-03")).toEqual({ from: "2027-03-01", to: "2027-03-07" });
+    const day = focusRange({ kind: "day", date: "2027-03-05" }, "2027-03-03");
+    expect(inFocus({ due: "2027-03-05" }, day)).toBe(true);
+    expect(inFocus({ due: "2027-03-06" }, day)).toBe(false);
+    expect(inFocus({}, day)).toBe(false);
+    expect(inFocus({}, null)).toBe(true);
   });
 });

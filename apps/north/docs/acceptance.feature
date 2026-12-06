@@ -552,3 +552,37 @@ Feature: NORTH private personal command center
     Then Select is the active tool and a one-finger swipe scrolls the page
     And no box inside the page scrolls on its own
     And with the pen active, a two-finger swipe scrolls without leaving ink
+
+  # ---------------------------------------------------------------------------
+  # Added 2026-12-06 (owner feedback on Plan v2): focus, moving, progress, carry-over.
+  # Every new field is optional, so plans saved before this change load unchanged.
+  # ---------------------------------------------------------------------------
+
+  Scenario: Plans saved before this update keep working
+    Given plans saved before progress statuses existed
+    Then an open plan reads as Committed and a ticked plan as Done
+    And their order, day summary and encrypted records are unchanged
+
+  Scenario: Focus on this week or one day
+    Given cards dated today, a date next month and no date
+    When I focus on Today, then This week, then a picked day
+    Then only the cards for that range show and the rest are counted as hidden
+    And on the Week page a focused day fills the whole page
+    And the focus is remembered on this device and Show all brings every card back
+
+  Scenario: Move plans to a different day
+    Given three plans on today
+    When I select two and move them three days ahead
+    Then they leave today and appear on that day
+    And a single plan can be moved from its editor with Tomorrow
+
+  Scenario: Track each plan as Committed, In progress, Done or TBD
+    When I set statuses on four plans
+    Then the day groups them under In progress, Committed, TBD and Done
+    And the summary counts the in-progress plan and the editor shows the same status
+
+  Scenario: Decide where unfinished plans go on a new day
+    Given yesterday has two unfinished plans and one done plan
+    When I come back to Plan
+    Then I am asked where each unfinished plan should go
+    And a plan I move appears today, a plan I leave stays on its day, and neither is asked about again

@@ -74,7 +74,7 @@ export function Today({ ws, today, onQuickAdd, go }: { ws: Workspace; today: str
         </article>
       </section>
 
-      <PlanReminders ws={ws} openPlan={() => go("plan")} />
+      <PlanReminders ws={ws} today={today} openPlan={() => go("plan")} />
 
       <section className="grid split" aria-label="Charts">
         <article className="card"><h2>Cash runway</h2><RunwayChart points={s.runway} reserve={s.reserve} label="Projected checking balance" /></article>

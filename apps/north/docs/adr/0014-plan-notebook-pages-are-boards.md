@@ -51,3 +51,11 @@ now the primary path: tapping a day opens a full-size day planner where each pla
 priority (high/medium/low), a deadline time, a reminder, a duration, a category and notes;
 plans sort by done, priority, then deadline. Cards render in the interface font. Select is the
 default tool so one finger scrolls; ink stays available and two fingers scroll while drawing.
+
+## Amendment 2, 2026-12-06 (slice 20)
+Plans gain an optional progress `status` (committed, in_progress, tbd, done) and an optional
+`stayed` flag. `done` remains the source of truth for Done, so data saved earlier, reminders and
+sorting keep working with no migration. Unfinished plans dated before today are offered for
+carry-over once a day when Plan opens; the owner moves each one, marks it done or leaves it
+(stayed). Focus (all, this week, a day) is a per-device view setting kept in browser storage,
+never in the vault.

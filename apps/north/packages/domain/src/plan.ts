@@ -36,7 +36,60 @@ export interface PlanItem {
   durationMin?: number;
   category?: string;
   notes?: string;
+  /** Progress (owner feedback 2026-12-06, slice 20). Optional: plans saved before it read as Committed or Done. */
+  status?: PlanStatus;
+  /** The owner chose to leave this unfinished plan on its past day; it is not offered for carry-over again. */
+  stayed?: boolean;
   createdAt: string;
+}
+
+export type PlanStatus = "committed" | "in_progress" | "done" | "tbd";
+export const STATUSES: Array<{ id: PlanStatus; label: string; color: string; glyph: string }> = [
+  { id: "committed", label: "Committed", color: "#1b3a5c", glyph: "●" },
+  { id: "in_progress", label: "In progress", color: "#2f80ed", glyph: "◐" },
+  { id: "tbd", label: "TBD", color: "#8a7b62", glyph: "?" },
+  { id: "done", label: "Done", color: "#4a9d7c", glyph: "✓" },
+];
+/** A plan's progress. `done` stays the source of truth for Done so older data and reminders keep working. */
+export function statusOf(i: Pick<PlanItem, "done" | "status">): PlanStatus {
+  if (i.done) return "done";
+  return i.status && i.status !== "done" ? i.status : "committed";
+}
+/** Set a plan's progress, keeping `done` in step. */
+export function withStatus<T extends PlanItem>(i: T, s: PlanStatus): T {
+  return { ...i, status: s, done: s === "done" };
+}
+
+/**
+ * Move plans to another day. A reminder on the old day moves with the plan and keeps its time;
+ * a reminder on any other day is left as it is.
+ */
+export function movePlans(items: readonly PlanItem[], ids: readonly string[], to: string): PlanItem[] {
+  const set = new Set(ids);
+  return items.map((i) => {
+    if (!set.has(i.id)) return i;
+    const remindAt = i.remindAt && i.due && i.remindAt.slice(0, 10) === i.due ? `${to}${i.remindAt.slice(10)}` : i.remindAt;
+    const { stayed: _s, ...rest } = i;
+    return { ...rest, due: to, remindAt };
+  });
+}
+
+/** Unfinished plans from days before today that the owner has not decided about yet, oldest first. */
+export function carryOver(items: readonly PlanItem[], today: string): PlanItem[] {
+  return sortPlans(items.filter((i) => i.due && i.due < today && statusOf(i) !== "done" && !i.stayed))
+    .sort((a, b) => a.due!.localeCompare(b.due!));
+}
+
+export type PlanFocus = { kind: "all" } | { kind: "week" } | { kind: "day"; date: string };
+/** The dates a focus covers, or null for everything. "week" is the week that contains today. */
+export function focusRange(f: PlanFocus, today: string): { from: string; to: string } | null {
+  if (f.kind === "all") return null;
+  if (f.kind === "day") return { from: f.date, to: f.date };
+  const from = mondayOf(today);
+  return { from, to: addDays(from, 6) };
+}
+export function inFocus(i: Pick<PlanItem, "due">, r: { from: string; to: string } | null): boolean {
+  return !r || (!!i.due && i.due >= r.from && i.due <= r.to);
 }
 
 export type Priority = "high" | "medium" | "low";
@@ -48,8 +101,8 @@ export const PRIORITIES: Array<{ id: Priority; label: string; color: string }> =
 const RANK: Record<Priority, number> = { high: 0, medium: 1, low: 2 };
 
 /** Planner order: open before done, then priority (high first), then deadline time, then creation. */
-export function sortPlans<T extends Pick<PlanItem, "done" | "priority" | "time" | "createdAt">>(list: readonly T[]): T[] {
-  return [...list].sort((a, b) => Number(!!a.done) - Number(!!b.done)
+export function sortPlans<T extends Pick<PlanItem, "done" | "status" | "priority" | "time" | "createdAt">>(list: readonly T[]): T[] {
+  return [...list].sort((a, b) => Number(statusOf(a) === "done") - Number(statusOf(b) === "done")
     || RANK[a.priority ?? "medium"] - RANK[b.priority ?? "medium"]
     || (a.time ?? "99:99").localeCompare(b.time ?? "99:99")
     || a.createdAt.localeCompare(b.createdAt));
@@ -57,11 +110,13 @@ export function sortPlans<T extends Pick<PlanItem, "done" | "priority" | "time" 
 
 /** One line about a day: how many plans, how many open and high priority, and planned time. */
 export function daySummary(list: readonly PlanItem[]): { total: number; open: number; high: number; minutes: number; text: string } {
-  const open = list.filter((i) => !i.done);
+  const open = list.filter((i) => statusOf(i) !== "done");
   const high = open.filter((i) => i.priority === "high").length;
+  const going = open.filter((i) => statusOf(i) === "in_progress").length;
   const minutes = open.reduce((s, i) => s + (i.durationMin ?? 0), 0);
   const parts = [`${list.length} plan${list.length === 1 ? "" : "s"}`];
   if (list.length && open.length < list.length) parts.push(`${list.length - open.length} done`);
+  if (going) parts.push(`${going} in progress`);
   if (high) parts.push(`${high} high`);
   if (minutes) parts.push(formatMinutes(minutes));
   return { total: list.length, open: open.length, high, minutes, text: list.length ? parts.join(" · ") : "No plans" };

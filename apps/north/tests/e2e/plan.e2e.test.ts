@@ -247,4 +247,126 @@ describe("Plan notebook", () => {
     await expect(page.getByTestId("plan-stroke").count()).resolves.toBe(0);
     await close();
   });
+
+  const ymd = (d: Date) => localStamp(d).slice(0, 10);
+  const addPlans = async (page: Page, ...texts: string[]) => {
+    const f = page.getByRole("form", { name: "Add a plan" });
+    for (const t of texts) { await f.getByLabel("New plan").fill(t); await f.getByRole("button", { name: "Add" }).click(); }
+  };
+  const openToday = async (page: Page) => {
+    await tapPage(page, 100, 150); await page.getByTestId("plan-day").waitFor();
+    const todayBtn = page.getByTestId("plan-day").getByRole("button", { name: "Today", exact: true });
+    if (await todayBtn.count()) await todayBtn.click();
+  };
+
+  it("Scenario: Focus on this week or one day", async () => {
+    const { page, close } = await planOnPhone();
+    await page.getByRole("tab", { name: "Board" }).click();
+    const later = new Date(); later.setDate(later.getDate() + 40);
+    await addNote(page, 40, 120, "Today card", (p) => p.getByLabel(/^Day/).fill(ymd(new Date())));
+    await addNote(page, 40, 320, "Later card", (p) => p.getByLabel(/^Day/).fill(ymd(later)));
+    await addNote(page, 40, 520, "Undated card");
+    await tool(page, "Select and move");
+    await expect(page.getByTestId("plan-card").count()).resolves.toBe(3);
+    const focus = page.getByRole("group", { name: "Focus" });
+    await focus.getByRole("button", { name: "Today" }).click();
+    await expect.poll(() => page.getByTestId("plan-card").count()).toBe(1);
+    await expect(page.getByTestId("plan-card").getAttribute("data-text")).resolves.toBe("Today card");
+    await expect(page.getByTestId("plan-focus-status").innerText()).resolves.toMatch(/only · 2 cards hidden/);
+    await focus.getByRole("button", { name: "This week" }).click();
+    await expect(page.getByTestId("plan-card").count()).resolves.toBe(1);
+    // On the Week page a focused day fills the whole page.
+    await page.getByRole("tab", { name: "Week" }).click();
+    await focus.getByRole("button", { name: "Today" }).click();
+    await expect(page.locator('[data-testid^="plan-frame-"]').count()).resolves.toBe(1);
+    await expect(page.getByTestId(`plan-frame-${ymd(new Date())}`).count()).resolves.toBe(1);
+    await page.getByRole("tab", { name: "Board" }).click();
+    await focus.getByRole("button", { name: "This week" }).click();
+    // A specific day.
+    await focus.getByLabel("Focus on a day").fill(ymd(later));
+    await expect.poll(() => page.getByTestId("plan-card").getAttribute("data-text")).toBe("Later card");
+    // The choice is remembered on this device, and nothing was deleted.
+    await page.reload(); await page.getByLabel("Local passphrase", { exact: true }).fill(PASSPHRASE);
+    await page.getByRole("button", { name: /^unlock/i }).click();
+    await openPlan(page);
+    await page.getByRole("tab", { name: "Board" }).click();
+    await expect(page.getByTestId("plan-focus-status")).toBeTruthy();
+    await page.getByRole("button", { name: "Show all" }).click();
+    await expect(page.getByTestId("plan-card").count()).resolves.toBe(3);
+    expect(pageErrors(page)).toEqual([]);
+    await close();
+  });
+
+  it("Scenario: Move plans to a different day", async () => {
+    const { page, close } = await planOnPhone();
+    await openToday(page);
+    await addPlans(page, "Wrong day A", "Wrong day B", "Stays here");
+    const target = new Date(); target.setDate(target.getDate() + 3);
+    await page.getByRole("button", { name: "Move plans to another day…" }).click();
+    await page.getByRole("button", { name: "Select plans to move" }).click();
+    await page.getByRole("checkbox", { name: "Select Wrong day A" }).check();
+    await page.getByRole("checkbox", { name: "Select Wrong day B" }).check();
+    await page.getByLabel("Move to day").fill(ymd(target));
+    await page.getByRole("button", { name: "Move 2 selected" }).click();
+    await expect(page.getByTestId("plan-moved").innerText()).resolves.toMatch(/^Moved 2 plans to/);
+    await expect(page.getByTestId("plan-day-row").locator(".plan-row-title").allInnerTexts()).resolves.toEqual(["Stays here"]);
+    for (let k = 0; k < 3; k++) await page.getByRole("button", { name: "Next day" }).click();
+    await expect(page.getByTestId("plan-day-row").locator(".plan-row-title").allInnerTexts()).resolves.toEqual(["Wrong day A", "Wrong day B"]);
+    // One plan can also be moved from its editor.
+    await page.getByRole("button", { name: /^Wrong day B/ }).click();
+    await page.getByRole("button", { name: "Tomorrow" }).click();
+    await page.getByRole("button", { name: "Save" }).click();
+    await page.getByRole("button", { name: "Today", exact: true }).click();
+    await page.getByRole("button", { name: "Next day" }).click();
+    await expect(page.getByTestId("plan-day-row").locator(".plan-row-title").allInnerTexts()).resolves.toEqual(["Wrong day B"]);
+    expect(pageErrors(page)).toEqual([]);
+    await close();
+  });
+
+  it("Scenario: Track each plan as Committed, In progress, Done or TBD", async () => {
+    const { page, close } = await planOnPhone();
+    await openToday(page);
+    await addPlans(page, "Draft report", "Maybe gym", "Email bank", "Read lease");
+    await page.getByLabel("Draft report status").selectOption({ label: "In progress" });
+    await page.getByLabel("Maybe gym status").selectOption({ label: "TBD" });
+    await page.getByLabel("Read lease status").selectOption({ label: "Done" });
+    await expect(page.getByRole("list", { name: "In progress plans" }).innerText()).resolves.toMatch(/Draft report/);
+    await expect(page.getByRole("list", { name: "Committed plans" }).innerText()).resolves.toMatch(/Email bank/);
+    await expect(page.getByRole("list", { name: "TBD plans" }).innerText()).resolves.toMatch(/Maybe gym/);
+    await expect(page.getByRole("list", { name: "Done plans" }).innerText()).resolves.toMatch(/Read lease/);
+    await expect(page.getByTestId("plan-day-summary-full").innerText()).resolves.toBe("4 plans · 1 done · 1 in progress");
+    // The editor shows the same status.
+    await page.getByRole("button", { name: /^Draft report/ }).click();
+    await expect(page.getByRole("radio", { name: "In progress" }).isChecked()).resolves.toBe(true);
+    await page.getByRole("radio", { name: "Done" }).check();
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByRole("list", { name: "Done plans" }).innerText()).resolves.toMatch(/Draft report/);
+    await close();
+  });
+
+  it("Scenario: Decide where unfinished plans go on a new day", async () => {
+    const { page, close } = await planOnPhone();
+    await openToday(page);
+    await page.getByRole("button", { name: "Previous day" }).click();
+    await addPlans(page, "Pay deposit", "Book dentist", "Finished thing");
+    await page.getByRole("checkbox", { name: "Finished thing done" }).check();
+    // Coming back to NORTH later (lock and unlock remounts Plan): the prompt appears.
+    await lock(page);
+    const sheet = page.getByTestId("plan-carry");
+    await sheet.waitFor();
+    await expect(sheet.getByTestId("plan-carry-row").locator(".plan-row-title").allInnerTexts()).resolves.toEqual(["Pay deposit", "Book dentist"]);
+    await sheet.getByLabel("Where should Book dentist go").selectOption("stay");
+    await sheet.getByRole("button", { name: "Apply" }).click();
+    await expect(page.getByTestId("plan-carry-banner").count()).resolves.toBe(0);
+    await openToday(page);
+    await expect(page.getByTestId("plan-day-row").locator(".plan-row-title").allInnerTexts()).resolves.toEqual(["Pay deposit"]);
+    await page.getByRole("button", { name: "Previous day" }).click();
+    await expect(page.getByTestId("plan-day-row").locator(".plan-row-title").allInnerTexts()).resolves.toEqual(["Book dentist", "Finished thing"]);
+    // Decided plans are not asked about again.
+    await lock(page);
+    await page.waitForTimeout(500);
+    await expect(page.getByTestId("plan-carry").count()).resolves.toBe(0);
+    expect(pageErrors(page)).toEqual([]);
+    await close();
+  });
 });

@@ -57,6 +57,8 @@ to Mail; send follow-ups to iPhone Reminders; NORTH notifications later.
 | `/build` | complete: `pk slice done 18` passed (124 tests: 88 unit/API, 36 browser) | `packages/domain/src/plan.ts`, `apps/web/src/views/Plan.tsx`, `tests/domain/plan.test.ts`, `tests/e2e/plan.e2e.test.ts` |
 | Owner test 1 → feedback | handwriting cards hard to read; scrolling awkward | slice 19 |
 | `/build` slice 19 | day planner (priority, deadline, reminder, duration, category, notes) and scrolling fixes; ADR-0014 amended | `apps/web/src/views/Plan.tsx`, `tests/e2e/plan.e2e.test.ts` |
+| Owner test 2 → feedback | wants focus, moving plans between days, statuses and carry-over, with no data loss | slice 20 |
+| `/build` slice 20 | focus bar, move plans, Committed/In progress/TBD/Done, carry-over prompt; optional fields only; ADR-0014 amended | `apps/web/src/views/Plan.tsx`, `tests/e2e/plan.e2e.test.ts` |
 | Deploy + test | push to `north` → Vercel; owner tests on phone and laptop | https://north-blush.vercel.app |
 
 **Using it:** Plan tab → tap a day to open it and type plans with priority, deadline, reminder, duration, category and notes. Tools (☝ select, ✎ pen, ▬ highlighter, ⌫ eraser, ▢ note, → connect). Tap inside a day to add a dated note. Tap a card for its day, reminder, "Show on" pages, Send to iPhone Reminders and Share as text. "Share page" sends the page as an image to Mail. For Reminders, create the iPhone Shortcut "NORTH Reminder" once (Receive text → Add New Reminder).
@@ -76,6 +78,7 @@ Decisions and open questions for this feature are in `docs/proposal.md` (Risks) 
 | 15 | Schengen days between flights, import warnings, optional costs |
 | 16 | Re-importing an updated file without double counting; flexible column names |
 | 17 | Workspace name; "Import complete" summary |
+| 20 | Focus, move plans between days, progress statuses, carry-over of unfinished plans |
 | 19 | Day planner with priorities and deadlines; easier scrolling |
 | 18 | Plan Notebook: Week/Board/Matrix/Lined pages, pen and shapes, cards on days and boards, connectors, live NORTH cards, reminders, share as image |
 
