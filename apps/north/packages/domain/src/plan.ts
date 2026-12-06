@@ -261,6 +261,34 @@ export function shortcutURL(item: Pick<PlanItem, "text" | "remindAt" | "due">, n
   return `shortcuts://run-shortcut?name=${encodeURIComponent(name)}&input=text&text=${encodeURIComponent(reminderText(item))}`;
 }
 
+/**
+ * A calendar file (iCalendar) for a plan, with an alert, so it can be added to Calendar with no
+ * setup. Times are "floating" (the phone's local time). Null when the plan has no day or reminder.
+ * Start: the reminder time, else the day and deadline time, else the whole day with a 09:00 alert.
+ */
+export function calendarFile(item: Pick<PlanItem, "id" | "text" | "notes" | "due" | "time" | "remindAt" | "durationMin">, nowISO: string): string | null {
+  const esc = (t: string) => t.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+  const ymd = (d: string) => d.replace(/-/g, "");
+  const local = (stamp: string) => `${ymd(stamp.slice(0, 10))}T${stamp.slice(11, 13)}${stamp.slice(14, 16)}00`;
+  const start = item.remindAt ?? (item.due && item.time ? `${item.due}T${item.time}` : undefined);
+  if (!start && !item.due) return null;
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//NORTH//Plan Notebook//EN", "CALSCALE:GREGORIAN", "BEGIN:VEVENT",
+    `UID:${item.id}@north.plan`, `DTSTAMP:${nowISO.replace(/[-:]/g, "").slice(0, 15)}Z`];
+  if (start) {
+    const mins = item.durationMin ?? 30;
+    const end = new Date(Date.UTC(+start.slice(0, 4), +start.slice(5, 7) - 1, +start.slice(8, 10), +start.slice(11, 13), +start.slice(14, 16) + mins));
+    const endStamp = end.toISOString().slice(0, 16);
+    lines.push(`DTSTART:${local(start)}`, `DTEND:${local(endStamp)}`);
+  } else {
+    lines.push(`DTSTART;VALUE=DATE:${ymd(item.due!)}`, `DTEND;VALUE=DATE:${ymd(addDays(item.due!, 1))}`);
+  }
+  lines.push(`SUMMARY:${esc(item.text.trim() || "Plan")}`);
+  if (item.notes) lines.push(`DESCRIPTION:${esc(item.notes)}`);
+  lines.push("BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${esc(item.text.trim() || "Plan")}`, start ? "TRIGGER:PT0M" : "TRIGGER:PT9H", "END:VALARM",
+    "END:VEVENT", "END:VCALENDAR");
+  return lines.join("\r\n") + "\r\n";
+}
+
 // ---------------------------------------------------------------- ink
 
 const round = (n: number) => Math.round(n * 10) / 10;

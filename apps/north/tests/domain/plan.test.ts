@@ -3,7 +3,7 @@ import fc from "fast-check";
 import {
   mondayOf, weekFrames, itemsByDay, livesOn, removeItem, dueReminders, upcomingReminders, reminderText, shortcutURL,
   packPoints, unpackPoints, strokePath, strokeHit, snapShape, wrapText, edgePoint, clampToPage, newPage, starterNotebook,
-  PAGE_W, PAGE_H, CARD_H, sortPlans, daySummary, formatMinutes, statusOf, withStatus, movePlans, carryOver, focusRange, inFocus, type PlanItem, type PlanPage, type Stroke,
+  PAGE_W, PAGE_H, CARD_H, sortPlans, daySummary, formatMinutes, statusOf, withStatus, calendarFile, movePlans, carryOver, focusRange, inFocus, type PlanItem, type PlanPage, type Stroke,
 } from "@north/domain";
 import { toRecords, fromRecords } from "@north/storage";
 
@@ -217,5 +217,26 @@ describe("plan notebook: focus, moving, progress and carry-over", () => {
     expect(inFocus({ due: "2027-03-06" }, day)).toBe(false);
     expect(inFocus({}, day)).toBe(false);
     expect(inFocus({}, null)).toBe(true);
+  });
+});
+
+describe("plan notebook: adding to Reminders and Calendar", () => {
+  it("Scenario: Add a plan to Calendar with an alert", () => {
+    const ics = calendarFile({ id: "p1", text: "Call landlord, about rent; today", notes: "Line 1\nLine 2", remindAt: "2027-03-05T23:45", durationMin: 30 }, "2027-03-01T08:00:00.000Z")!;
+    const lines = ics.split("\r\n");
+    expect(lines).toContain("DTSTART:20270305T234500");
+    expect(lines).toContain("DTEND:20270306T001500"); // crosses midnight correctly
+    expect(lines).toContain("SUMMARY:Call landlord\\, about rent\\; today");
+    expect(lines).toContain("DESCRIPTION:Line 1\\nLine 2");
+    expect(lines).toContain("TRIGGER:PT0M");
+    expect(lines).toContain("DTSTAMP:20270301T080000Z");
+    expect(ics.endsWith("END:VCALENDAR\r\n")).toBe(true);
+    // A day and deadline time, or a whole day with a 09:00 alert.
+    expect(calendarFile({ id: "p2", text: "Gym", due: "2027-03-02", time: "07:00" }, NOW)).toContain("DTSTART:20270302T070000");
+    const allDay = calendarFile({ id: "p3", text: "Read lease", due: "2027-03-02" }, NOW)!;
+    expect(allDay).toContain("DTSTART;VALUE=DATE:20270302");
+    expect(allDay).toContain("DTEND;VALUE=DATE:20270303");
+    expect(allDay).toContain("TRIGGER:PT9H");
+    expect(calendarFile({ id: "p4", text: "Undated" }, NOW)).toBeNull();
   });
 });

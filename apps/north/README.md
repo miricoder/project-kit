@@ -60,9 +60,10 @@ to Mail; send follow-ups to iPhone Reminders; NORTH notifications later.
 | Owner test 2 → feedback | wants focus, moving plans between days, statuses and carry-over, with no data loss | slice 20 |
 | `/build` slice 20 | focus bar, move plans, Committed/In progress/TBD/Done, carry-over prompt; optional fields only; ADR-0014 amended | `apps/web/src/views/Plan.tsx`, `tests/e2e/plan.e2e.test.ts` |
 | `/build` slice 21 | Reschedule sheet: a different day per plan, any time (day view, notebook, daily prompt) | `apps/web/src/views/Plan.tsx` |
+| `/build` slice 22 | Reminders via share sheet (no setup), Calendar file with alert; Shortcut optional | `apps/web/src/views/Plan.tsx`, `packages/domain/src/plan.ts` |
 | Deploy + test | push to `north` → Vercel; owner tests on phone and laptop | https://north-blush.vercel.app |
 
-**Using it:** Plan tab → tap a day to open it and type plans with priority, deadline, reminder, duration, category and notes. Tools (☝ select, ✎ pen, ▬ highlighter, ⌫ eraser, ▢ note, → connect). Tap inside a day to add a dated note. Tap a card for its day, reminder, "Show on" pages, Send to iPhone Reminders and Share as text. "Share page" sends the page as an image to Mail. For Reminders, create the iPhone Shortcut "NORTH Reminder" once (Receive text → Add New Reminder).
+**Using it:** Plan tab → tap a day to open it and type plans with priority, deadline, reminder, duration, category and notes. Tools (☝ select, ✎ pen, ▬ highlighter, ⌫ eraser, ▢ note, → connect). Tap inside a day to add a dated note. Tap a card for its day, reminder, "Show on" pages, Add to Reminders and Share as text. "Share page" sends the page as an image to Mail. For Reminders, create the iPhone Shortcut "NORTH Reminder" once (Receive text → Add New Reminder).
 
 **Not in v1:** notifications while NORTH is closed (Phase 3, needs a push service), PDF export, handwriting-to-text, sync of boards until cloud sync is on.
 
@@ -79,6 +80,7 @@ Decisions and open questions for this feature are in `docs/proposal.md` (Risks) 
 | 15 | Schengen days between flights, import warnings, optional costs |
 | 16 | Re-importing an updated file without double counting; flexible column names |
 | 17 | Workspace name; "Import complete" summary |
+| 22 | Add to Reminders with no setup; Add to Calendar with alert |
 | 21 | Reschedule any time, a different day for each plan |
 | 20 | Focus, move plans between days, progress statuses, carry-over of unfinished plans |
 | 19 | Day planner with priorities and deadlines; easier scrolling |

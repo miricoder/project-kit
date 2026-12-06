@@ -176,7 +176,18 @@ describe("Plan notebook", () => {
     await tapPage(page, 60, 80);
     await page.getByLabel("Text").fill("Book train & hotel");
     await page.getByLabel("Remind me at").fill("2027-03-05T09:00");
-    const href = await page.getByTestId("plan-to-reminders").getAttribute("href");
+    // No setup: the share sheet gets the text (choose Reminders there).
+    await page.evaluate(() => { (window as unknown as { shared: unknown[] }).shared = []; Object.defineProperty(navigator, "share", { configurable: true, value: async (d: unknown) => { (window as unknown as { shared: unknown[] }).shared.push(d); } }); });
+    await page.getByTestId("plan-to-reminders").click();
+    await expect(page.evaluate(() => (window as unknown as { shared: Array<{ text: string }> }).shared)).resolves.toEqual([{ text: "Book train & hotel\n2027-03-05 09:00" }]);
+    // Calendar with an alert: a calendar file.
+    const [dl] = await Promise.all([page.waitForEvent("download"), page.getByTestId("plan-to-calendar").click()]);
+    expect(dl.suggestedFilename()).toBe("book-train-hotel.ics");
+    const ics = (await (await dl.createReadStream()).toArray().then((c) => Buffer.concat(c as Buffer[]))).toString();
+    expect(ics).toContain("DTSTART:20270305T090000");
+    expect(ics).toContain("BEGIN:VALARM");
+    // The optional one-tap Shortcut is still there for owners who made it.
+    const href = await page.getByTestId("plan-to-shortcut").getAttribute("href");
     expect(href).toBe("shortcuts://run-shortcut?name=NORTH%20Reminder&input=text&text=" + encodeURIComponent("Book train & hotel\n2027-03-05 09:00"));
     await close();
   });

@@ -151,3 +151,9 @@
 - **Scenarios:** Move plans to different days; Decide where unfinished plans go on a new day
 - **Touches:** apps/web (Plan view)
 - **Done when:** its scenarios pass as automated tests
+
+## Slice 22: Reminders without setup (owner feedback: "Shortcut missing")
+- **Delivers:** "Add to Reminders" uses the share sheet (choose Reminders), no Shortcut needed; "Add to Calendar with alert" creates a calendar event with an alert that fires even when NORTH is closed; the Shortcut stays as an optional one-tap path with setup steps
+- **Scenarios:** Send a card to iPhone Reminders; Add a plan to Calendar with an alert
+- **Touches:** packages/domain (plan: calendarFile), apps/web (Plan editor)
+- **Done when:** its scenarios pass as automated tests

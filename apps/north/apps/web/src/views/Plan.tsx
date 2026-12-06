@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as
 import type { Workspace } from "@north/test-fixtures";
 import {
   PAGE_W, PAGE_H, CARD_W, CARD_H, weekFrames, matrixFrames, itemsByDay, livesOn, removeItem, newPage, starterNotebook, mondayOf,
-  addDays, packPoints, strokePath, strokeHit, snapShape, wrapText, edgePoint, clampToPage, shortcutURL, reminderText, snapshot,
+  addDays, packPoints, strokePath, strokeHit, snapShape, wrapText, edgePoint, clampToPage, shortcutURL, reminderText, calendarFile, snapshot,
   sortPlans, daySummary, formatMinutes, PRIORITIES, STATUSES, statusOf, withStatus, movePlans, carryOver, focusRange, inFocus,
   type PlanStatus, type PlanFocus, type Priority, type PlanItem, type PlanPage, type PlanTemplate, type Rect, type Stroke, type NorthRef,
 } from "@north/domain";
@@ -654,12 +654,26 @@ function CardSheet({ item, isNew, pages, currentPage, north, categories, today, 
   const empty = !draft.text;
   const close = () => { if (isNew && empty) onDelete(); else onClose(); };
 
-  const shareText = async () => {
+  // Reminders: the share sheet (choose Reminders) needs no setup. A web app cannot write to
+  // Reminders directly; only the optional Shortcut can add one without a tap.
+  const toReminders = async () => {
     const t = reminderText(draft);
     try {
-      if (navigator.share) { await navigator.share({ text: t }); return; }
-      await navigator.clipboard.writeText(t); setMsg("Copied. Paste it into Reminders or Mail.");
-    } catch (e) { if ((e as Error)?.name !== "AbortError") setMsg("Sharing is not available here."); }
+      if (navigator.share) { await navigator.share({ text: t }); setMsg("If Reminders was not in the list, swipe the app row left, tap More, and turn on Reminders."); return; }
+      await navigator.clipboard.writeText(t); setMsg("Copied. Paste it into a new reminder.");
+    } catch (e) { if ((e as Error)?.name !== "AbortError") setMsg("Sharing is not available here. Use Add to Calendar instead."); }
+  };
+  const ics = calendarFile(draft, new Date().toISOString());
+  const toCalendar = async () => {
+    if (!ics) return;
+    const name = `${(draft.text || "plan").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40) || "plan"}.ics`;
+    const file = new File([ics], name, { type: "text/calendar" });
+    try {
+      if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); return; }
+    } catch (e) { if ((e as Error)?.name === "AbortError") return; }
+    const url = URL.createObjectURL(file); const a = document.createElement("a");
+    a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    setMsg("Calendar file created. Open it and tap Add to put it in Calendar with an alert.");
   };
 
   return (
@@ -704,13 +718,17 @@ function CardSheet({ item, isNew, pages, currentPage, north, categories, today, 
         <p className="small muted" data-testid="plan-lives-on">{places.length ? `Lives on: ${places.map((p) => p.label).join(" · ")}` : "Not on any page yet: give it a day or tick a page."}</p>
         <div className="controls">
           <button className="btn primary" type="submit" disabled={empty}>Save</button>
-          <a className="btn" href={shortcutURL(draft)} aria-disabled={empty} data-testid="plan-to-reminders">Send to iPhone Reminders</a>
-          <button className="btn" type="button" disabled={empty} onClick={() => void shareText()}>Share as text</button>
+          <button className="btn" type="button" disabled={empty} onClick={() => void toReminders()} data-testid="plan-to-reminders">Add to Reminders</button>
+          <button className="btn" type="button" disabled={empty || !ics} onClick={() => void toCalendar()} data-testid="plan-to-calendar"
+            title={ics ? undefined : "Give it a day or a reminder time first"}>Add to Calendar with alert</button>
           <button className="btn ghost danger" type="button" onClick={onDelete}>Delete card</button>
         </div>
         {msg && <p className="small muted" role="status">{msg}</p>}
-        <details className="small muted"><summary>How “Send to iPhone Reminders” works</summary>
-          <p>It runs an iPhone Shortcut named “NORTH Reminder” with this card’s text. Make it once in the Shortcuts app: new shortcut → “Receive Text input from Share Sheet” (or “Shortcut Input”) → add “Add New Reminder” using Shortcut Input → name it NORTH Reminder. Without the shortcut, use “Share as text” and pick Reminders or Mail.</p>
+        <details className="small muted"><summary>Adding to Reminders and Calendar</summary>
+          <p><strong>Add to Reminders</strong> opens the share sheet: choose Reminders. No setup. If Reminders is not in the row of apps, swipe it left, tap More, and turn Reminders on once.</p>
+          <p><strong>Add to Calendar with alert</strong> creates a calendar event at the reminder time (or the day and deadline) with an alert, so your iPhone notifies you even when NORTH is closed.</p>
+          <p>Prefer one tap with the reminder time filled in? Make a Shortcut once in the Shortcuts app: new shortcut → “Add New Reminder” using Shortcut Input → name it exactly “NORTH Reminder”. Then use{" "}
+            <a href={shortcutURL(draft)} aria-disabled={empty} data-testid="plan-to-shortcut">Run my NORTH Reminder shortcut</a>. Without that shortcut, iOS says it is missing.</p>
         </details>
       </form>
     </Modal>

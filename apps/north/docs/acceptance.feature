@@ -522,8 +522,10 @@ Feature: NORTH private personal command center
 
   Scenario: Send a card to iPhone Reminders
     Given a note "Book train & hotel" with a reminder at 2027-03-05 09:00
-    When I choose "Send to iPhone Reminders"
-    Then the "NORTH Reminder" Shortcut is opened with the note text and time
+    When I choose "Add to Reminders"
+    Then the share sheet opens with the note text and time, with no Shortcut needed
+    And "Add to Calendar with alert" gives a calendar file with that time and an alert
+    And the optional "NORTH Reminder" Shortcut link still carries the same text
 
   Scenario: Share a page as an image
     Given a page with ink on it
@@ -587,3 +589,8 @@ Feature: NORTH private personal command center
     When I come back to Plan
     Then I am asked where each unfinished plan should go
     And a plan I move appears today, a plan I leave stays on its day, and neither is asked about again
+
+  Scenario: Add a plan to Calendar with an alert
+    Given a plan with a reminder time, a day and deadline, or only a day
+    Then its calendar file starts at that time (or covers the day with a 09:00 alert) and carries an alert
+    And text with commas, semicolons and new lines is escaped
