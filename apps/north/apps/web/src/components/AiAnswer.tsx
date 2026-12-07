@@ -3,7 +3,7 @@ export function AiAnswer({ text, source, status }: { text: string; source: "mode
   return (
     <div className="ai-answer" role="status">
       <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{text}</p>
-      <p className="small muted" style={{ marginTop: 6 }}>{source === "model" ? "Local AI · review before acting" : "Deterministic — computed by NORTH, no model used"}{status ? ` · ${status}` : ""}</p>
+      <p className="small muted" style={{ marginTop: 6 }}>{source === "model" ? "Local AI · review before acting" : "Computed by NORTH from your data — no AI model used"}{status ? ` · ${status}` : ""}</p>
     </div>
   );
 }

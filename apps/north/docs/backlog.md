@@ -127,7 +127,7 @@
 ## Slice 18: Plan Notebook (Planning mode v1)
 - **Delivers:** a Plan view with notebook pages (Week, Board, Priority matrix, Lined); pen, highlighter, eraser and draw-and-hold shape snapping; notes and tasks; one item shown on its day and on boards; labelled connectors; live NORTH cards; undo/redo; share a page as an image; reminders on Today, notifications while open, and "Send to iPhone Reminders"
 - **Proposal phase:** Planning mode Phases 0–2 (owner chose design 6 on 2026-12-06; ADR-0014)
-- **Scenarios:** Write on a notebook page with the pen; Undo the last change; Erase a stroke; Snap a rough shape into a clean one; A dated card shows on its day and on the board; Connect two cards with a labelled arrow; Add a live NORTH card; A reminder appears on Today when it is due; Send a card to iPhone Reminders; Share a page as an image; Planning stays encrypted on this device
+- **Scenarios:** Undo the last change; A dated card shows on its day and on the board; Add a live NORTH card; A reminder appears on Today when it is due; Send a card to iPhone Reminders; Share a page as an image; Planning stays encrypted on this device
 - **Touches:** packages/domain (plan), packages/test-fixtures (workspace shape), apps/web (Plan view, Today reminders, store/sync arrays, service worker), apps/api (entity types)
 - **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes
 
@@ -184,4 +184,11 @@
 - **Scenarios:** Same trip, different cities, no duplicate warning; Same city, same dates, same amount is a likely duplicate; One airfare payment for several flights; Partial payments, deposit and balance pay for one stay; A refund of a stay nets correctly; A zero-price stay with a separate payment is counted once; An event fee and a hotel in one trip are not duplicates; Change a relationship after import; Reconciliation never changes Schengen days; Resolve a likely duplicate trip cost during import; Change a trip cost relationship after import
 - **Touches:** packages/domain (reconcile, template, importEdits, travel, recurrence), apps/web (derive, ImportReview, ImportCenter, Reconcile card, Today, trips editor)
 - **Decision:** ADR-0016
+
+## Slice 27: Simpler Plan, Ask NORTH answers the question, honest reserve sentence (owner feedback)
+- **Delivers:** the drawing toolbar is gone (pen, highlighter, eraser, shapes, arrows were not used); Board pages get an Add note button and Undo/Redo appear after a change; existing drawings and arrows still show and old drawings can be removed in Page options. A focused day on the Week page ends just after its last plan. With no AI model connected, Ask NORTH answers the question asked from the workspace (trips, Schengen, balances, spending, bills, income, reserve, forecast) and says when it cannot. Today says when checking is already below the reserve
+- **Why:** owner feedback 2026-12-07 with screenshots (toolbar unused; day card too tall; template AI answer; reserve sentence)
+- **Scenarios:** Plan without drawing tools; Undo the last change; Focus on this week or one day; Ask NORTH a specific question without a model; Say so when a question cannot be answered without a model; Today says when checking is already below the reserve
+- **Touches:** apps/web (Plan, answer, Workspace assistant, derive)
+- **Decision:** ADR-0014 amendment 3 (drawing tools retired); the scenarios for pen, eraser, shape snapping and drawn arrows are retired with them
 

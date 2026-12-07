@@ -109,7 +109,9 @@ export function story(ws: Workspace, today: string, horizonDays = 182): Story {
   } else if (base.reserveBreach) {
     tone = "warn";
     headline = `You’re on track — ${monthName(monthKey(base.reserveBreach.date))} needs attention.`;
-    sentence = `Checking stays positive, but dips below your ${usd0(reserve)} reserve on ${prettyDate(base.reserveBreach.date, true)}.`;
+    sentence = snap.checkingMinor < reserve
+      ? `Checking is ${usd0(snap.checkingMinor)} today, already below your ${usd0(reserve)} reserve.`
+      : `Checking stays positive, but dips below your ${usd0(reserve)} reserve on ${prettyDate(base.reserveBreach.date, true)}.`;
   } else {
     headline = base.totals.netMinor >= 0 ? `On track — ${usd0(base.totals.netMinor, true)} by ${endMonth}.` : `Spending exceeds income by ${usd0(-base.totals.netMinor)} through ${endMonth}.`;
     sentence = `Checking holds above the reserve through ${prettyDate(endDate, true)} on the current plan.`;

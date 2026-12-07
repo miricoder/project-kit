@@ -16,6 +16,7 @@ import { Gateway, UnavailableProvider, type AskResult, type Command as AiCommand
 import { createArchive, readArchive, restoreWorkspace } from "@north/storage";
 import { ENGINE_VERSION } from "@north/domain";
 import { story } from "../derive.ts";
+import { answerLocally } from "../answer.ts";
 import { todayISO } from "../time.ts";
 import { isEmptyWorkspace, scrollToWhenReady } from "../scrollTo.ts";
 
@@ -260,8 +261,12 @@ function Assistant({ ws }: { ws: WS }) {
       try { setAnswer(await api<AskResult>(link.csrf, "POST", "/v1/ai/proposals", { question, context: context() })); return; }
       catch { setError("The server's AI could not be reached; showing the built-in explanation."); }
     }
+    // No model here: answer the question that was asked from the workspace (owner-only actions stay refused).
     const g = new Gateway({ local: new UnavailableProvider(), secrets: [], sideEffects: { wipe: () => undefined, exportAll: () => undefined, egress: () => undefined, mutate: () => undefined } });
-    setAnswer(await g.ask(question, context()));
+    const guarded = await g.ask(question, context());
+    if (guarded.code === "BLOCKED") { setAnswer(guarded); return; }
+    const local = answerLocally(ws, todayISO(), question);
+    setAnswer({ ...guarded, text: local.text, status: local.topic === "unknown" ? "No AI model connected" : "Answered from your data" });
   };
   const approve = async () => {
     const p = answer?.proposal, link = server.link;
@@ -281,7 +286,7 @@ function Assistant({ ws }: { ws: WS }) {
   const fmt = (v: number | string) => (typeof v === "number" ? usd(v) : v);
   return (
     <section className="card" aria-labelledby="ai-h"><h2 id="ai-h">AI assistant</h2>
-      <p className="muted small">{server.link?.linked ? "Uses the local AI on your server when it is reachable." : "Link this device to your server to use its local AI (Ollama · Qwen)."} Suggestions show before and after, and change nothing until you approve. It can never wipe, export or send data.</p>
+      <p className="muted small">{server.link?.linked ? "Uses the local AI on your server when it is reachable; otherwise NORTH answers from your data." : "No AI model is connected, so NORTH answers from your data: balances, Schengen, trips, spending, bills, income, reserve and forecast."} Suggestions show before and after, and change nothing until you approve. It can never wipe, export or send data.</p>
       <form className="grid" style={{ gap: 8, marginTop: 8 }} onSubmit={(e) => { e.preventDefault(); void ask(); }}>
         <label className="field">Ask NORTH<input value={q} maxLength={4000} onChange={(e) => setQ(e.target.value)} placeholder="Explain my forecast" /></label>
         <button className="btn" type="submit">Ask</button>

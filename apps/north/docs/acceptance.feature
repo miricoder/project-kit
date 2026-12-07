@@ -478,37 +478,24 @@ Feature: NORTH private personal command center
   # Added 2026-12-06 (owner chose design 6, Plan Notebook): Planning mode v1.
   # ---------------------------------------------------------------------------
 
-  Scenario: Write on a notebook page with the pen
+  # Pen, highlighter, eraser, shape snapping and drawn arrows were retired on 2026-12-07 at the
+  # owner's request (not used); see ADR-0014 amendment 3. Existing drawings and arrows still show.
+  Scenario: Plan without drawing tools
     Given a new notebook with a Week page and a Board page
-    When I draw a line with the pen on the Week page
-    Then the ink is on the page and is still there after locking and unlocking NORTH
+    Then there is no drawing toolbar, and the Board page has an Add note button
+    And a note added there is still there after locking and unlocking NORTH
 
   Scenario: Undo the last change
-    Given two pen strokes on a page
+    Given a note I just added
     When I tap Undo
-    Then only the first stroke remains
-    And Redo brings the second stroke back
-
-  Scenario: Erase a stroke
-    Given a pen stroke on a page
-    When I drag the eraser across it
-    Then the stroke is removed
-
-  Scenario: Snap a rough shape into a clean one
-    Given the pen tool
-    When I draw a rough circle and hold still at the end
-    Then the ink becomes a clean outline
+    Then the note is gone
+    And Redo brings it back
 
   Scenario: A dated card shows on its day and on the board
     Given the Week page for this week
-    When I tap inside Monday to add the note "Call landlord" and also show it on the Board page
+    When I add the note "Call landlord" on the Board page and give it Monday's date
     Then it appears in Monday on the Week page and on the Board page marked "Week · Mon"
     And editing it on the Board page changes it on the Week page
-
-  Scenario: Connect two cards with a labelled arrow
-    Given two notes on the Board page
-    When I connect them and label the connector "offsets"
-    Then an arrow labelled "offsets" joins them and stays attached when I move a card
 
   Scenario: Add a live NORTH card
     Given a workspace with trips and commitments
@@ -569,7 +556,7 @@ Feature: NORTH private personal command center
     Given cards dated today, a date next month and no date
     When I focus on Today, then This week, then a picked day
     Then only the cards for that range show and the rest are counted as hidden
-    And on the Week page a focused day fills the whole page
+    And on the Week page a focused day is one wide card that ends just after its last plan
     And the focus is remembered on this device and Show all brings every card back
 
   Scenario: Move plans to different days
@@ -695,4 +682,18 @@ Feature: NORTH private personal command center
     Given a likely duplicate I did not decide during import
     When I review trip costs from Today and choose "Same expense"
     Then the trip total counts it once, and I can unlink and link it again, kept after reload
+
+  # Added 2026-12-07 (owner feedback): Ask NORTH answers the question asked, even with no model.
+  Scenario: Ask NORTH a specific question without a model
+    Given no AI model is connected on this device
+    When I ask about a trip, Schengen days, a balance, spending on something, bills, income or the forecast
+    Then the answer is computed from my data for that question, and different questions get different answers
+
+  Scenario: Say so when a question cannot be answered without a model
+    When I ask something NORTH cannot work out from my data
+    Then it says so and lists what it can answer, instead of a fixed paragraph
+
+  Scenario: Today says when checking is already below the reserve
+    Given checking is below the reserve today
+    Then Today says it is already below, not that it will dip below tomorrow
 

@@ -59,3 +59,12 @@ sorting keep working with no migration. Unfinished plans dated before today are 
 carry-over once a day when Plan opens; the owner moves each one, marks it done or leaves it
 (stayed). Focus (all, this week, a day) is a per-device view setting kept in browser storage,
 never in the vault.
+
+## Amendment 3, 2026-12-07 (slice 27)
+The owner does not use the pen, highlighter, eraser, note-placing or connect tools, so the
+drawing toolbar is removed. Planning is typed: plans per day on the Week page, notes on Board
+pages through an Add note button, NORTH cards, Undo and Redo shown after a change. Nothing saved
+is lost: existing strokes and arrows still render (arrows can still be relabelled or deleted) and
+Page options can remove a page's old drawings. The page data model is unchanged. A day in focus
+on the Week page is drawn as one wide card that ends just after its last plan, and the page ends
+with it.

@@ -22,26 +22,16 @@ const openPlan = async (page: Page) => {
   await page.locator(".bottomnav").getByRole("link", { name: "Plan" }).click();
   await page.getByTestId("plan-page").waitFor();
 };
-const tool = (page: Page, name: string) => page.getByRole("toolbar", { name: "Planning tools" }).getByRole("button", { name, exact: true }).click();
 
-/** Draw on the page in page units (420 wide), the way a finger would. */
-async function draw(page: Page, pts: Array<[number, number]>, holdMs = 0) {
-  const box = (await page.getByTestId("plan-page").boundingBox())!;
-  const k = box.width / 420;
-  const at = ([x, y]: [number, number]) => [box.x + x * k, box.y + y * k] as const;
-  await page.mouse.move(...at(pts[0]!)); await page.mouse.down();
-  for (const p of pts.slice(1)) await page.mouse.move(...at(p), { steps: 2 });
-  if (holdMs) await page.waitForTimeout(holdMs);
-  await page.mouse.up();
-}
 async function tapPage(page: Page, x: number, y: number) {
   const box = (await page.getByTestId("plan-page").boundingBox())!;
   const k = box.width / 420;
   await page.mouse.click(box.x + x * k, box.y + y * k);
 }
-async function addNote(page: Page, x: number, y: number, text: string, extra?: (p: Page) => Promise<void>) {
-  await tool(page, "Add a note");
-  await tapPage(page, x, y);
+/** A note on the Board page (the Add note button; there are no drawing tools). */
+async function addNote(page: Page, text: string, extra?: (p: Page) => Promise<void>) {
+  if ((await page.getByRole("tab", { name: "Board" }).getAttribute("aria-selected")) !== "true") await page.getByRole("tab", { name: "Board" }).click();
+  await page.getByRole("button", { name: "Add note", exact: true }).click();
   await page.getByLabel("Text").fill(text);
   if (extra) await extra(page);
   await page.getByRole("button", { name: "Save" }).click();
@@ -55,93 +45,57 @@ const lock = async (page: Page) => {
 const localStamp = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}T${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 
 describe("Plan notebook", () => {
-  it("Scenario: Write on a notebook page with the pen", async () => {
+  it("Scenario: Plan without drawing tools", async () => {
+    // Owner feedback: pen, highlighter, eraser, shapes and arrows were not used. Planning is cards and days.
     const { page, close } = await planOnPhone();
     await expect(page.getByRole("tab").allInnerTexts()).resolves.toEqual(["Week", "Board"]);
-    await tool(page, "Pen");
-    await draw(page, Array.from({ length: 15 }, (_, i) => [60 + i * 6, 150 + (i % 4) * 3] as [number, number]));
-    await expect(page.getByTestId("plan-stroke").count()).resolves.toBe(1);
+    await expect(page.getByRole("toolbar", { name: "Planning tools" }).count()).resolves.toBe(0);
+    for (const name of ["Pen", "Highlighter", "Eraser", "Connect two cards"]) await expect(page.getByRole("button", { name, exact: true }).count()).resolves.toBe(0);
+    await expect(page.getByRole("button", { name: "Add note", exact: true }).count()).resolves.toBe(0);   // the Week page adds plans per day
+    await addNote(page, "Sublet room?");
+    await expect(page.locator('[data-testid="plan-card"][data-text="Sublet room?"]').count()).resolves.toBe(1);
     // It survives locking and unlocking (it is in the encrypted vault).
     await lock(page);
-    await expect(page.getByTestId("plan-stroke").count()).resolves.toBe(1);
+    await page.getByRole("tab", { name: "Board" }).click();
+    await expect(page.locator('[data-testid="plan-card"][data-text="Sublet room?"]').count()).resolves.toBe(1);
     expect(pageErrors(page)).toEqual([]);
     await close();
   });
 
   it("Scenario: Undo the last change", async () => {
     const { page, close } = await planOnPhone();
-    await tool(page, "Pen");
-    await draw(page, [[50, 300], [90, 310], [130, 300]]);
-    await draw(page, [[50, 340], [90, 350], [130, 340]]);
-    await expect(page.getByTestId("plan-stroke").count()).resolves.toBe(2);
-    await tool(page, "Undo");
-    await expect(page.getByTestId("plan-stroke").count()).resolves.toBe(1);
-    await tool(page, "Redo");
-    await expect(page.getByTestId("plan-stroke").count()).resolves.toBe(2);
-    await close();
-  });
-
-  it("Scenario: Erase a stroke", async () => {
-    const { page, close } = await planOnPhone();
-    await tool(page, "Pen");
-    await draw(page, [[40, 400], [120, 400], [200, 400]]);
-    await tool(page, "Eraser");
-    await draw(page, [[120, 390], [120, 410]]);
-    await expect(page.getByTestId("plan-stroke").count()).resolves.toBe(0);
-    await close();
-  });
-
-  it("Scenario: Snap a rough shape into a clean one", async () => {
-    const { page, close } = await planOnPhone();
-    await tool(page, "Pen");
-    const ring = Array.from({ length: 30 }, (_, i) => { const a = (i / 29) * Math.PI * 2; return [200 + 60 * Math.cos(a), 330 + 40 * Math.sin(a)] as [number, number]; });
-    await draw(page, ring, 900); // hold still at the end
-    const d = await page.getByTestId("plan-stroke").first().getAttribute("d");
-    expect(d).toMatch(/^M[\d.]+ [\d.]+ L/); // clean outline, not freehand ink
-    await expect(page.getByTestId("plan-stroke").first().getAttribute("fill")).resolves.toBe("none");
+    await addNote(page, "Undo me");
+    const cards = () => page.locator('[data-testid="plan-card"][data-text="Undo me"]').count();
+    await expect(cards()).resolves.toBe(1);
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    await page.getByRole("button", { name: "Undo", exact: true }).click();   // the text, then the new card
+    await expect.poll(cards).toBe(0);
+    await page.getByRole("button", { name: "Redo", exact: true }).click();
+    await page.getByRole("button", { name: "Redo", exact: true }).click();
+    await expect.poll(cards).toBe(1);
     await close();
   });
 
   it("Scenario: A dated card shows on its day and on the board", async () => {
     const { page, close } = await planOnPhone();
-    // Tap inside Monday's frame: the note is dated to that Monday.
-    await addNote(page, 60, 80, "Call landlord", async (p) => {
-      await p.getByRole("checkbox", { name: /Board/ }).check();
+    // A note on the board, dated to this week's Monday.
+    const monday = new Date(); monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+    await addNote(page, "Call landlord", async (p) => {
+      await p.getByLabel(/^Day/).fill(ymd(monday));
       await expect(p.getByTestId("plan-lives-on").innerText()).resolves.toMatch(/Week · Mon · Board/);
     });
+    await page.getByRole("tab", { name: "Week" }).click();
     await expect(page.locator('[data-testid="plan-card"][data-text="Call landlord"]').count()).resolves.toBe(1);
     await page.getByRole("tab", { name: "Board" }).click();
     const card = page.locator('[data-testid="plan-card"][data-text="Call landlord"]');
     await expect(card.count()).resolves.toBe(1);
     await expect(card.getByTestId("plan-card-elsewhere").textContent()).resolves.toBe("Week · Mon");
     // Edit it once on the board; the Week page shows the change.
-    await tool(page, "Select and move");
     await card.click();
     await page.getByLabel("Text").fill("Call landlord about sublet");
     await page.getByRole("button", { name: "Save" }).click();
     await page.getByRole("tab", { name: "Week" }).click();
     await expect(page.locator('[data-testid="plan-card"][data-text="Call landlord about sublet"]').count()).resolves.toBe(1);
-    await close();
-  });
-
-  it("Scenario: Connect two cards with a labelled arrow", async () => {
-    const { page, close } = await planOnPhone();
-    await page.getByRole("tab", { name: "Board" }).click();
-    await addNote(page, 100, 100, "Sublet room?");
-    await addNote(page, 300, 300, "Rent");
-    await tool(page, "Connect two cards");
-    await page.locator('[data-testid="plan-card"][data-text="Sublet room?"]').click();
-    await page.locator('[data-testid="plan-card"][data-text="Rent"]').click();
-    await page.getByLabel("Label (optional)").fill("offsets");
-    await page.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByTestId("plan-link").textContent()).resolves.toBe("offsets");
-    // Dragging a card keeps the arrow attached.
-    await tool(page, "Select and move");
-    const before = await page.getByTestId("plan-link").locator("line").nth(1).getAttribute("x2");
-    const box = (await page.locator('[data-testid="plan-card"][data-text="Rent"]').boundingBox())!;
-    await page.mouse.move(box.x + 20, box.y + 10); await page.mouse.down();
-    await page.mouse.move(box.x - 60, box.y + 80, { steps: 6 }); await page.mouse.up();
-    await expect.poll(() => page.getByTestId("plan-link").locator("line").nth(1).getAttribute("x2")).not.toBe(before);
     await close();
   });
 
@@ -161,7 +115,7 @@ describe("Plan notebook", () => {
   it("Scenario: A reminder appears on Today when it is due", async () => {
     const { page, close } = await planOnPhone();
     const past = localStamp(new Date(Date.now() - 60_000));
-    await addNote(page, 250, 80, "Pay the deposit", async (p) => { await p.getByLabel("Remind me at").fill(past); });
+    await addNote(page, "Pay the deposit", async (p) => { await p.getByLabel("Remind me at").fill(past); });
     await page.locator(".bottomnav").getByRole("link", { name: "Today" }).click();
     const due = page.getByTestId("plan-reminder-due");
     await expect(due.innerText()).resolves.toMatch(/Pay the deposit/);
@@ -172,8 +126,8 @@ describe("Plan notebook", () => {
 
   it("Scenario: Send a card to iPhone Reminders", async () => {
     const { page, close } = await planOnPhone();
-    await tool(page, "Add a note");
-    await tapPage(page, 60, 80);
+    await page.getByRole("tab", { name: "Board" }).click();
+    await page.getByRole("button", { name: "Add note", exact: true }).click();
     await page.getByLabel("Text").fill("Book train & hotel");
     await page.getByLabel("Remind me at").fill("2027-03-05T09:00");
     // No setup: the share sheet gets the text (choose Reminders there).
@@ -194,8 +148,6 @@ describe("Plan notebook", () => {
 
   it("Scenario: Share a page as an image", async () => {
     const { page, close } = await planOnPhone();
-    await tool(page, "Pen");
-    await draw(page, [[40, 120], [100, 140], [160, 120]]);
     const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Share page" }).click()]);
     expect(dl.suggestedFilename()).toBe("north-week.png");
     const buf = await (await dl.createReadStream()).toArray().then((c) => Buffer.concat(c as Buffer[]));
@@ -240,13 +192,11 @@ describe("Plan notebook", () => {
 
   it("Scenario: Scroll the notebook overview with one finger", async () => {
     const { page, close } = await planOnPhone();
-    // Select is the default tool, so a one-finger swipe scrolls the page instead of drawing.
-    await expect(page.getByRole("button", { name: "Select and move", exact: true }).getAttribute("aria-pressed")).resolves.toBe("true");
+    // There is no pen, so a one-finger swipe always scrolls the page.
     await expect(page.getByTestId("plan-page").evaluate((el) => getComputedStyle(el).touchAction)).resolves.toBe("pan-x pan-y");
     // No box inside the page scrolls vertically; the whole screen does.
     await expect(page.locator(".plan-scroll").evaluate((el) => el.scrollHeight - el.clientHeight)).resolves.toBeLessThanOrEqual(1);
-    // With the pen active, two fingers still scroll and leave no ink.
-    await tool(page, "Pen");
+    // Two fingers scroll too.
     const box = (await page.getByTestId("plan-page").boundingBox())!;
     const cdp = await page.context().newCDPSession(page);
     const x = box.x + 150, y0 = Math.min(box.y + 300, 760);
@@ -255,7 +205,6 @@ describe("Plan notebook", () => {
     for (let k = 1; k <= 10; k++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: pts(-k * 20) });
     await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(50);
-    await expect(page.getByTestId("plan-stroke").count()).resolves.toBe(0);
     await close();
   });
 
@@ -274,10 +223,9 @@ describe("Plan notebook", () => {
     const { page, close } = await planOnPhone();
     await page.getByRole("tab", { name: "Board" }).click();
     const later = new Date(); later.setDate(later.getDate() + 40);
-    await addNote(page, 40, 120, "Today card", (p) => p.getByLabel(/^Day/).fill(ymd(new Date())));
-    await addNote(page, 40, 320, "Later card", (p) => p.getByLabel(/^Day/).fill(ymd(later)));
-    await addNote(page, 40, 520, "Undated card");
-    await tool(page, "Select and move");
+    await addNote(page, "Today card", (p) => p.getByLabel(/^Day/).fill(ymd(new Date())));
+    await addNote(page, "Later card", (p) => p.getByLabel(/^Day/).fill(ymd(later)));
+    await addNote(page, "Undated card");
     await expect(page.getByTestId("plan-card").count()).resolves.toBe(3);
     const focus = page.getByRole("group", { name: "Focus" });
     await focus.getByRole("button", { name: "Today" }).click();
@@ -286,11 +234,20 @@ describe("Plan notebook", () => {
     await expect(page.getByTestId("plan-focus-status").innerText()).resolves.toMatch(/only · 2 cards hidden/);
     await focus.getByRole("button", { name: "This week" }).click();
     await expect(page.getByTestId("plan-card").count()).resolves.toBe(1);
-    // On the Week page a focused day fills the whole page.
+    // On the Week page a focused day is one wide card that ends just after its last plan.
     await page.getByRole("tab", { name: "Week" }).click();
     await focus.getByRole("button", { name: "Today" }).click();
     await expect(page.locator('[data-testid^="plan-frame-"]').count()).resolves.toBe(1);
     await expect(page.getByTestId(`plan-frame-${ymd(new Date())}`).count()).resolves.toBe(1);
+    const fit = async () => {
+      const frame = (await page.getByTestId(`plan-frame-${ymd(new Date())}`).locator("rect").first().boundingBox())!;
+      const last = (await page.getByTestId("plan-card").last().boundingBox())!;
+      const pageBox = (await page.getByTestId("plan-page").boundingBox())!;
+      return { gap: frame.y + frame.height - (last.y + last.height), pageEnd: pageBox.y + pageBox.height - (frame.y + frame.height) };
+    };
+    const f1 = await fit();
+    expect(f1.gap).toBeGreaterThan(0); expect(f1.gap).toBeLessThan(40);          // ends after the last plan
+    expect(f1.pageEnd).toBeLessThan(30);                                          // and the page ends with it
     await page.getByRole("tab", { name: "Board" }).click();
     await focus.getByRole("button", { name: "This week" }).click();
     // A specific day.
