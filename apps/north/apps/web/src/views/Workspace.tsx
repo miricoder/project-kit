@@ -6,6 +6,7 @@ import { usd } from "../fmt.ts";
 import { prettyDate } from "../time.ts";
 import { Modal } from "../components/ui.tsx";
 import { ImportCenter } from "../components/ImportCenter.tsx";
+import { ReconcileCard } from "../components/Reconcile.tsx";
 import { AccountsEditor, CommitmentsEditor, PresenceEditor, TripsEditor } from "../components/editors.tsx";
 import { ConflictsCard, ServerCard } from "../components/server.tsx";
 import { api } from "../sync.ts";
@@ -95,6 +96,7 @@ export function Workspace({ ws, focusId, onQuickAdd, go }: { ws: WS; focusId: st
         <div className="grid g2">{ws.modules.map((m) => <ModuleCard key={m.id} m={m} highlight={focusId === m.id} />)}</div>
       </section>
 
+      <ReconcileCard ws={ws} />
       {(serverAvailable || server.link) && <ServerCard />}
       {!empty && dataRow}
 

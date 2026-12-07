@@ -11,6 +11,14 @@ export interface Rule {
   id: string; kind: "income" | "expense"; amountMinor: number; currency: string; accountId: string;
   schedule: Schedule; certainty: Certainty; category?: string; name?: string;
   effectiveFrom?: string; effectiveTo?: string; status?: "active" | "paused"; optionalGroup?: string; linkedTripId?: string;
+  /**
+   * The owner's reconciliation decisions (bug 20261207-NORTH-002, see reconcile.ts). All optional.
+   * covers: trip stays/flights this payment pays for (their own prices are then not counted again);
+   * several payments may cover the same item (deposit + balance, instalments). For an income rule
+   * with relation "refund", covers names what was refunded.
+   * distinctFrom: trip items the owner confirmed are a different expense ("keep both").
+   */
+  covers?: string[]; distinctFrom?: string[]; relation?: "payment" | "refund" | "cost-only";
 }
 
 export function occurrences(rule: Rule, from: string, to: string): string[] {

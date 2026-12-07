@@ -177,3 +177,11 @@
 - **Scenarios:** Edit a row during import and see it re-checked; Leave a row out of an import; Add a missing row during import; Confirm a warning without changing the row; Download the corrected file and re-import it; Fix a bank CSV row before importing
 - **Touches:** packages/domain (importEdits), apps/web (ImportReview, ImportCenter, dialog and grid layout on phones)
 - **Decision:** ADR-0015
+
+## Slice 26: Bug 20261207-NORTH-002, trip costs reconciled on evidence
+- **Delivers:** one reconciliation engine used by import, forecast, Today, trip totals and Workspace; duplicate suggestions only when purpose, place, amount and dates agree; Same expense / Keep both / Cost only / Refund / Unlink decisions stored on the payment; a Workspace card to review, link and unlink at any time; a Today notice while something is undecided
+- **Why:** the slice 24 check called any payment and priced item of one trip a duplicate
+- **Scenarios:** Same trip, different cities, no duplicate warning; Same city, same dates, same amount is a likely duplicate; One airfare payment for several flights; Partial payments, deposit and balance pay for one stay; A refund of a stay nets correctly; A zero-price stay with a separate payment is counted once; An event fee and a hotel in one trip are not duplicates; Change a relationship after import; Reconciliation never changes Schengen days; Resolve a likely duplicate trip cost during import; Change a trip cost relationship after import
+- **Touches:** packages/domain (reconcile, template, importEdits, travel, recurrence), apps/web (derive, ImportReview, ImportCenter, Reconcile card, Today, trips editor)
+- **Decision:** ADR-0016
+

@@ -8,6 +8,7 @@
  */
 import { mapCsv, previewImport, type ImportPreview, type Candidate, type CsvMapping } from "./imports.ts";
 import { parseNorthTemplate, type TemplateResult, type TemplateState } from "./template.ts";
+import type { Decision } from "./reconcile.ts";
 import type { Account, Transaction } from "./ledger.ts";
 
 /** The rows to validate: header plus every row not left out, and the shown row number of each. */
@@ -37,7 +38,8 @@ export function remapPreview(p: ImportPreview, rowNo: readonly number[]): Import
 }
 
 export type RowState = "ready" | "warning" | "rejected" | "duplicate" | "left-out";
-export interface RowStatus { state: RowState; reasons: string[] }
+export interface RowNote { reason: string; actions?: Array<{ id: string; label: string }>; related?: number[] }
+export interface RowStatus { state: RowState; reasons: string[]; notes?: RowNote[] }
 
 /**
  * One status per row from any validation result: rejected rows, warnings, rows already imported.
@@ -46,7 +48,7 @@ export interface RowStatus { state: RowState; reasons: string[] }
 export function rowStatuses(input: {
   rowCount: number; excluded: ReadonlySet<number>;
   quarantined: ReadonlyArray<{ row: number; reason: string }>;
-  warnings?: ReadonlyArray<{ row: number; reason: string }>;
+  warnings?: ReadonlyArray<{ row: number; reason: string; actions?: Array<{ id: string; label: string }>; related?: number[] }>;
   duplicateRows?: readonly number[];
   confirmed?: ReadonlySet<string>;
 }): Map<number, RowStatus> {
@@ -59,7 +61,11 @@ export function rowStatuses(input: {
     if (reason) s.reasons.push(reason);
   };
   for (const q of input.quarantined) add(q.row, "rejected", q.reason);
-  for (const w of input.warnings ?? []) if (!input.confirmed?.has(`${w.row}|${w.reason}`)) add(w.row, "warning", w.reason);
+  for (const w of input.warnings ?? []) if (!input.confirmed?.has(`${w.row}|${w.reason}`)) {
+    add(w.row, "warning", w.reason);
+    const s = out.get(w.row);
+    if (s && s.state !== "left-out" && (w.actions || w.related)) s.notes = [...(s.notes ?? []), { reason: w.reason, ...(w.actions ? { actions: w.actions } : {}), ...(w.related ? { related: w.related } : {}) }];
+  }
   for (const r of input.duplicateRows ?? []) add(r, "duplicate", "Already imported earlier; it will be skipped.");
   return out;
 }
@@ -80,10 +86,11 @@ export function rowSummary(header: readonly string[], row: readonly string[]): s
 }
 
 /** Re-check a NORTH template file after edits: the same parser as a fresh import, row numbers as shown. */
-export function revalidateTemplate(rows: readonly string[][], excluded: ReadonlySet<number>, importId: string, state: TemplateState): TemplateResult {
+export function revalidateTemplate(rows: readonly string[][], excluded: ReadonlySet<number>, importId: string, state: TemplateState,
+  decisions: Readonly<Record<string, Decision>> = {}): TemplateResult {
   const w = workingRows(rows, excluded);
-  const r = parseNorthTemplate(w.rows, importId, state);
-  return { ...r, warnings: remapRows(r.warnings, w.rowNo), quarantined: remapRows(r.quarantined, w.rowNo), transactions: remapPreview(r.transactions, w.rowNo) };
+  const r = parseNorthTemplate(w.rows, importId, state, decisions);
+  return { ...r, warnings: remapRows(r.warnings, w.rowNo).map((x) => (x.related ? { ...x, related: x.related.map((n) => shownRow(n, w.rowNo)) } : x)), quarantined: remapRows(r.quarantined, w.rowNo), transactions: remapPreview(r.transactions, w.rowNo) };
 }
 
 /** Re-check a bank CSV after edits: the same column mapping and duplicate checks as a fresh import. */

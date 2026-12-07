@@ -147,7 +147,7 @@ describe("entering real data", () => {
     await expect(page.getByTestId("import-row-live").innerText()).resolves.toMatch(/will be imported/);
     await page.getByRole("button", { name: "Save row" }).click();
     // The booking fee really is a cost only.
-    await row(5).getByRole("button", { name: "Looks right" }).click();
+    await row(5).getByRole("button", { name: "Cost only" }).click();
     await expect.poll(() => review.getByTestId("import-row").count()).toBe(0);
     await expect(review.innerText()).resolves.toMatch(/Nothing needs attention/);
     // Leave a row out, then see the edits counted.
@@ -169,6 +169,87 @@ describe("entering real data", () => {
     expect(text).not.toContain("Synthetic test row");
     await page.getByRole("button", { name: /approve import/i }).click();
     await page.getByTestId("primary-total-workspace").getByText(/0 transactions · 3 commitments · 1 trips/).waitFor();
+    await ctx.close();
+  });
+
+  it("Scenario: Resolve a likely duplicate trip cost during import", async () => {
+    // Bug 20261207-NORTH-002 on a phone, synthetic data only: the payment row shows the stay row it
+    // may duplicate, with the reasons; one tap counts it once and the choice is kept after approval.
+    const ctx = await (await launch()).newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }); ctx.setDefaultTimeout(20_000);
+    const page = await ctx.newPage();
+    await page.goto(baseURL() + "/");
+    await page.getByLabel("Local passphrase", { exact: true }).fill(PASSPHRASE);
+    await page.getByLabel("Repeat passphrase").fill(PASSPHRASE);
+    await page.getByRole("button", { name: /start an empty workspace/i }).click();
+    await page.getByTestId("get-started").getByRole("button", { name: "Import a file" }).click();
+    const { NORTH_TEMPLATE_HEADER } = await import("@north/domain");
+    const csv = [NORTH_TEMPLATE_HEADER, "account,2027-01-01,,Checking,5000,,checking,,,,,,",
+      "recurring,2027-05-01,,Hotel Delta City,-480,Checking,,lodging,once,Synthetic Summer,,,",   // row 3: the payment
+      "stay,2027-06-01,2027-06-05,Delta City,120,Checking,,lodging,,Synthetic Summer,schengen,no,", // row 4: same stay, priced
+      "stay,2027-06-05,2027-06-08,Epsilon Town,90,Checking,,lodging,,Synthetic Summer,schengen,no,"].join("\n"); // row 5: unrelated
+    await page.getByLabel("Choose a file to import").setInputFiles({ name: "summer.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+    const review = page.getByTestId("import-review");
+    const row3 = review.locator('[data-row="3"]');
+    await expect.poll(() => review.getByTestId("import-row").count()).toBe(1);        // only the payment, not the other stay
+    await expect(row3.innerText()).resolves.toMatch(/Likely the same expense[\s\S]*same city/);
+    await expect(row3.getByTestId("import-related").innerText()).resolves.toMatch(/Row 4 · stay · 2027-06-01 · Delta City/);
+    await row3.getByRole("button", { name: "Same expense (count once)" }).click();
+    await expect.poll(() => review.getByTestId("import-row").count()).toBe(0);
+    await page.getByRole("button", { name: /approve import/i }).click();
+    await page.getByTestId("primary-total-workspace").getByText(/1 commitments · 1 trips/).waitFor();
+    // Counted once: $480 for Delta City (as the payment) + $270 for Epsilon Town.
+    const total = page.getByTestId("trip-total");
+    await expect(total.innerText()).resolves.toMatch(/\$750\.00/);
+    const card = page.getByTestId("reconcile-card");
+    await expect(card.getByTestId("reconcile-links").innerText()).resolves.toMatch(/Hotel Delta City[\s\S]*Pays for: .*Delta City/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await ctx.close();
+  });
+
+  it("Scenario: Change a trip cost relationship after import", async () => {
+    // Post-import correction (case K): unlink, see the possible duplicate on Today, link again from Workspace.
+    const ctx = await (await launch()).newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }); ctx.setDefaultTimeout(20_000);
+    const page = await ctx.newPage();
+    await page.goto(baseURL() + "/");
+    await page.getByLabel("Local passphrase", { exact: true }).fill(PASSPHRASE);
+    await page.getByLabel("Repeat passphrase").fill(PASSPHRASE);
+    await page.getByRole("button", { name: /start an empty workspace/i }).click();
+    await page.getByTestId("get-started").getByRole("button", { name: "Import a file" }).click();
+    const { NORTH_TEMPLATE_HEADER } = await import("@north/domain");
+    const csv = [NORTH_TEMPLATE_HEADER, "account,2027-01-01,,Checking,5000,,checking,,,,,,",
+      "recurring,2027-05-01,,Hotel Delta City,-480,Checking,,lodging,once,Synthetic Summer,,,",
+      "stay,2027-06-01,2027-06-05,Delta City,120,Checking,,lodging,,Synthetic Summer,schengen,no,"].join("\n");
+    await page.getByLabel("Choose a file to import").setInputFiles({ name: "summer.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+    // Approve without deciding: both are counted, and the question stays open after import.
+    await page.getByTestId("import-review").locator('[data-row="3"]').getByRole("button", { name: "Keep both" }).waitFor();
+    await page.getByRole("button", { name: /approve import/i }).click();
+    await page.getByTestId("primary-total-workspace").getByText(/1 trips/).waitFor();
+    await expect(page.getByTestId("trip-total").innerText()).resolves.toMatch(/\$960\.00/);
+    await nav(page, "Today");
+    await page.getByTestId("reconcile-notice").getByRole("button", { name: "Review trip costs" }).click();
+    const card = page.getByTestId("reconcile-card");
+    const sug = card.getByTestId("reconcile-suggestion");
+    await expect(sug.innerText()).resolves.toMatch(/Hotel Delta City[\s\S]*Delta City[\s\S]*Why: .*same city/);
+    await sug.getByRole("button", { name: "Same expense (count once)" }).click();
+    await card.getByTestId("reconcile-clear").waitFor();
+    await expect(page.getByTestId("trip-total").innerText()).resolves.toMatch(/\$480\.00/);
+    // Change of mind: unlink, then link manually from the form.
+    await card.getByRole("button", { name: "Unlink Hotel Delta City" }).click();
+    await expect.poll(() => card.getByTestId("reconcile-suggestion").count()).toBe(1);
+    await card.getByRole("button", { name: "Link a payment to stays or flights" }).click();
+    const form = card.getByRole("form", { name: "Link a payment" });
+    const v = await form.getByLabel("Payment").locator("option", { hasText: "Hotel Delta City" }).getAttribute("value");
+    await form.getByLabel("Payment").selectOption(v!);
+    await form.getByLabel(/stay in Delta City/).check();
+    await form.getByRole("button", { name: "Save link" }).click();
+    await card.getByTestId("reconcile-clear").waitFor();
+    await expect(page.getByTestId("trip-total").innerText()).resolves.toMatch(/\$480\.00/);
+    // Kept after a reload.
+    await page.reload();
+    await page.getByLabel("Local passphrase", { exact: true }).fill(PASSPHRASE);
+    await page.getByRole("button", { name: /^unlock/i }).click();
+    await nav(page, "Workspace");
+    await expect(page.getByTestId("reconcile-links").innerText()).resolves.toMatch(/Pays for: .*Delta City/);
     await ctx.close();
   });
 

@@ -10,7 +10,7 @@ const LABEL: Record<RowState, string> = { ready: "Ready", warning: "Check", reje
 type Filter = "attention" | "all" | "rejected" | "warning" | "left-out";
 const PAGE = 30;
 
-export function ImportReview({ header, rows, statuses, edited, choices, check, onSave, onToggle, onAdd, onConfirm, onDownload, onUndoAll }: {
+export function ImportReview({ header, rows, statuses, edited, choices, check, onSave, onToggle, onAdd, onConfirm, onAction, onDownload, onUndoAll }: {
   header: string[]; rows: string[][]; statuses: Map<number, RowStatus>; edited: ReadonlySet<number>;
   /** Suggested values per column (lower-case column name); free text is always allowed. */
   choices: Record<string, string[]>;
@@ -18,6 +18,8 @@ export function ImportReview({ header, rows, statuses, edited, choices, check, o
   check: (row: number, cells: string[]) => RowStatus | undefined;
   onSave: (row: number, cells: string[]) => void; onToggle: (row: number) => void; onAdd: () => number;
   onConfirm: (row: number, reason: string) => void; onDownload: () => void; onUndoAll: () => void;
+  /** A decision offered by a warning (e.g. "Same expense", "Keep both"); the file is checked again. */
+  onAction: (row: number, reason: string, action: string) => void;
 }) {
   const counts = useMemo(() => {
     const c: Record<RowState, number> = { ready: 0, warning: 0, rejected: 0, duplicate: 0, "left-out": 0 };
@@ -51,10 +53,21 @@ export function ImportReview({ header, rows, statuses, edited, choices, check, o
               <strong>Row {row}</strong>{edited.has(row) && <span className="small muted"> · edited</span>}
             </div>
             <div className="import-row-text">{rowSummary(header, rows[row - 1] ?? [])}</div>
-            {s.reasons.map((r, i) => (
-              <div key={i} className={`small ${s.state === "rejected" ? "error" : "warn-t"}`}>{r}
-                {s.state === "warning" && !r.startsWith("Already imported") && <> <button type="button" className="linkish" onClick={() => onConfirm(row, r)}>Looks right</button></>}
-              </div>))}
+            {s.reasons.map((r, i) => {
+              const note = s.notes?.find((n) => n.reason === r);
+              return (
+                <div key={i} className={`small ${s.state === "rejected" ? "error" : "warn-t"}`}>{r}
+                  {note?.related?.length ? (
+                    <ul className="import-related" aria-label={`Rows related to row ${row}`} data-testid="import-related">
+                      {note.related.map((n) => <li key={n}><strong>Row {n}</strong> · {rowSummary(header, rows[n - 1] ?? [])}</li>)}
+                    </ul>) : null}
+                  {note?.actions?.length ? (
+                    <span className="controls" style={{ marginTop: 6 }}>
+                      {note.actions.map((a) => <button key={a.id} type="button" className="btn" onClick={() => onAction(row, r, a.id)}>{a.label}</button>)}
+                    </span>) : null}
+                  {s.state === "warning" && !r.startsWith("Already imported") && !note?.actions?.length && <> <button type="button" className="linkish" onClick={() => onConfirm(row, r)}>Looks right</button></>}
+                </div>);
+            })}
             <div className="controls">
               <button type="button" className="btn" onClick={() => setEditing(row)} aria-label={`Edit row ${row}`}>Edit</button>
               <button type="button" className="btn ghost" onClick={() => onToggle(row)} aria-label={`${s.state === "left-out" ? "Include" : "Leave out"} row ${row}`}>{s.state === "left-out" ? "Include" : "Leave out"}</button>

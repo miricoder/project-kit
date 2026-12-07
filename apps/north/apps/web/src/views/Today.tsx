@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import type { Workspace } from "@north/test-fixtures";
 import { addDays } from "@north/domain";
-import { story, timeline } from "../derive.ts";
+import { reconciliation, story, timeline } from "../derive.ts";
 import { usd, usd0 } from "../fmt.ts";
 import { monthName, prettyDate } from "../time.ts";
 import { Metric, Modal, RunwayChart, ScenarioBars, Timeline } from "../components/ui.tsx";
@@ -39,6 +39,13 @@ export function Today({ ws, today, onQuickAdd, go }: { ws: Workspace; today: str
             <button className="btn ghost" type="button" onClick={onQuickAdd}>Add a transaction</button>
           </div>
           <p className="small muted" style={{ marginTop: 8 }}>Import takes bank CSV exports, the NORTH spreadsheet template, and NORTH v8 backups. You see a preview first; nothing changes until you approve it.</p>
+        </section>
+      )}
+      {reconciliation(ws).suggestions.length > 0 && (
+        <section className="card callout" data-testid="reconcile-notice">
+          <strong>{reconciliation(ws).suggestions.length === 1 ? "A trip cost may be counted twice" : `${reconciliation(ws).suggestions.length} trip costs may be counted twice`}</strong>
+          <p className="small muted" style={{ margin: "4px 0 8px" }}>A payment looks like a stay or flight already priced on the trip. Both are counted until you decide.</p>
+          <button className="btn" type="button" onClick={() => { go("workspace"); scrollToWhenReady("rec-h"); }}>Review trip costs</button>
         </section>
       )}
       <section className="hero" aria-labelledby="story-h">

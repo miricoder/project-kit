@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { parseAmount, snapshot, tripCosts, type Account, type AccountKind, type Rule, type Schedule, type Trip, type Zone } from "@north/domain";
+import { reconciliation } from "../derive.ts";
+import { parseAmount, snapshot, tripSpend, type Account, type AccountKind, type Rule, type Schedule, type Trip, type Zone } from "@north/domain";
 import type { Workspace } from "@north/test-fixtures";
 import { useStore } from "../store.tsx";
 import { usd } from "../fmt.ts";
@@ -190,6 +191,11 @@ function RuleForm({ ws, rule, onClose }: { ws: Workspace; rule: Rule | null; onC
   );
 }
 
+/** "paid by …" next to a stay or flight that a linked payment covers (counted once, as the payment). */
+function paidNote(ids: string[] | undefined) {
+  return ids?.length ? <span className="small muted"> · paid by a linked payment{ids.length > 1 ? ` (${ids.length})` : ""}</span> : null;
+}
+
 export function TripsEditor({ ws, focusId }: { ws: Workspace; focusId: string | null }) {
   const { dispatch } = useStore();
   const [adding, setAdding] = useState<Trip | "new" | null>(null);
@@ -202,15 +208,16 @@ export function TripsEditor({ ws, focusId }: { ws: Workspace; focusId: string | 
       </div>
       <div className="grid g3" style={{ marginTop: 10 }}>
         {ws.trips.map((t) => {
-          const total = tripCosts(t).reduce((s, c) => s + c.amountMinor, 0);
+          const rec = reconciliation(ws);
+          const total = tripSpend(t, ws.rules, rec).totalMinor;   // counted once, same as the forecast
           return (
             <article key={t.id} id={`rec-${t.id}`} className={`metric${focusId === t.id ? " highlight" : ""}`}>
               <small>{t.status}{t.optional ? " · optional" : ""}</small>
               <strong>{t.name}</strong>
-              <span className="num">{usd(total)} · {t.party} traveler{t.party > 1 ? "s" : ""}</span>
+              <span className="num" data-testid="trip-total">{usd(total)} · {t.party} traveler{t.party > 1 ? "s" : ""}</span>
               <ul className="small muted" style={{ margin: "4px 0", paddingLeft: 16 }}>
-                {t.legs.map((l) => <li key={l.id}>{prettyDate(l.date)} · {l.label ?? "Flight"} · {usd(l.fareMinor)}</li>)}
-                {t.stays.map((s) => <li key={s.id}>{s.city} ({s.zone}) {prettyDate(s.checkIn)}–{prettyDate(s.checkOut)} · {usd(s.nightlyMinor)}/night</li>)}
+                {t.legs.map((l) => <li key={l.id}>{prettyDate(l.date)} · {l.label ?? "Flight"} · {usd(l.fareMinor)}{paidNote(rec.paidBy.get(l.id))}</li>)}
+                {t.stays.map((s) => <li key={s.id}>{s.city} ({s.zone}) {prettyDate(s.checkIn)}–{prettyDate(s.checkOut)} · {usd(s.nightlyMinor)}/night{paidNote(rec.paidBy.get(s.id))}</li>)}
               </ul>
               {t.stays.map((s) => (
                 <label key={s.id} className="field">Check-out in {s.city}

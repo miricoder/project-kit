@@ -5,7 +5,8 @@
  * quarantined with a reason, and ids are deterministic so re-importing adds nothing.
  */
 import { parseAmount } from "./money.ts";
-import { epochDay, parts } from "./plaindate.ts";
+import { parts } from "./plaindate.ts";
+import { decide, describeItem, pricedItems, reconcile, type Decision } from "./reconcile.ts";
 import { cleanPayee, commitImport, fnv64, previewImport, type Candidate, type ImportPreview } from "./imports.ts";
 import type { Account, AccountKind, Transaction } from "./ledger.ts";
 import type { Rule, Schedule } from "./recurrence.ts";
@@ -19,10 +20,13 @@ const KINDS: AccountKind[] = ["checking", "cash", "card", "savings"];
 
 export interface TemplateState { accounts: Account[]; transactions: Transaction[]; rules: Rule[]; trips: Trip[]; presence: Presence[] }
 /**
- * A warning on an imported row. `travel-cost` and `double-count` refer to a cost row (`ruleId`),
- * so the preview can show which cost row it is about.
+ * A warning on an imported row. Reconciliation warnings name the payment (`ruleId`) and the stays
+ * or flights involved (`itemIds`, shown as `related` rows), and offer the decisions that resolve them.
  */
-export interface TemplateWarning { row: number; reason: string; kind?: "travel-cost" | "double-count"; ruleId?: string }
+export interface TemplateWarning {
+  row: number; reason: string; kind?: "travel-cost" | "double-count" | "possible-link"; ruleId?: string;
+  itemIds?: string[]; related?: number[]; actions?: Array<{ id: "same" | "both" | "cost-only"; label: string }>;
+}
 
 export interface TemplateResult {
   accounts: Account[]; openings: Transaction[]; transactions: ImportPreview; rules: Rule[]; trips: Trip[]; presence: Presence[];
@@ -81,11 +85,14 @@ function schedule(freq: string, first: string): Schedule {
   throw new Error(`frequency "${freq.slice(0, 30)}" is not one of monthly, weekly, biweekly, once, every N days`);
 }
 const zoneOf = (v: string): Zone => { const z = v.trim().toLowerCase(); return z === "schengen" ? "schengen" : z === "non-schengen" || z === "non schengen" ? "non-schengen" : "unknown"; };
-const usd = (minor: number) => "$" + (minor / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const yes = (v: string) => /^(yes|y|true|1)$/i.test(v.trim());
 const TRAVEL_LIKE = /travel|lodging|flight|hotel|trip|stay|nights?|→|[A-Z]{3}\s*[–—-]\s*[A-Z]{3}/i;
 
-export function parseNorthTemplate(rows: string[][], importIdIn: string, state: TemplateState): TemplateResult {
+/**
+ * `decisions` are the owner's reconciliation choices made in the preview, keyed by payment rule id
+ * (ids are deterministic, so they survive edits to other rows); they are stored on the imported rules.
+ */
+export function parseNorthTemplate(rows: string[][], importIdIn: string, state: TemplateState, decisions: Readonly<Record<string, Decision>> = {}): TemplateResult {
   const importId = importIdIn.startsWith("tpl:") ? importIdIn : `tpl:${importIdIn}`;   // marks everything this import creates
   const header = (rows[0] ?? []).map(normCol);
   const get = (r: string[], c: (typeof NORTH_TEMPLATE_COLUMNS)[number]) => { const i = header.indexOf(normCol(c)); return i >= 0 ? (r[i] ?? "").trim() : ""; };
@@ -100,6 +107,7 @@ export function parseNorthTemplate(rows: string[][], importIdIn: string, state: 
     .sort((a, b) => (a.type === "account" ? -1 : 0) - (b.type === "account" ? -1 : 0)); // accounts first, so later rows can name them
   const candidates: Candidate[] = [];
   // Travel-like cost rows are checked against their whole trip once every row is read (bug 20261207-NORTH-001).
+  const ruleRow = new Map<string, number>(), itemRow = new Map<string, number>();
   const travelCosts: Array<{ row: number; name: string; ruleId: string; amountMinor: number; tripId?: string; tripName?: string; air: boolean; lodging: boolean }> = [];
 
   for (const { r, row, type } of ordered) {
@@ -151,6 +159,7 @@ export function parseNorthTemplate(rows: string[][], importIdIn: string, state: 
         existingIds.add(id);
         const optional = yes(get(r, "optional"));
         const tripName = get(r, "trip");
+        ruleRow.set(id, row);
         out.rules.push({ id, name, kind: amount < 0 ? "expense" : "income", amountMinor: Math.abs(amount), currency: "USD", accountId, schedule: sched,
           certainty: optional ? "optional" : "committed", category: get(r, "category").toLowerCase() || (amount < 0 ? "general" : "income"),
           ...(optional ? { optionalGroup: tripName ? `tpl:trip:${slug(tripName)}` : `tpl:opt:${slug(name)}` } : {}),
@@ -176,6 +185,7 @@ export function parseNorthTemplate(rows: string[][], importIdIn: string, state: 
           const id = `${tripId}:leg:${fnv64(`${date}|${label}|${cost}`)}`;
           if (existingIds.has(id)) { dup(); continue; }
           existingIds.add(id);
+          itemRow.set(id, row);
           trip.legs.push({ id, date, fromZone: "unknown", toZone: zone, fareMinor: cost, pricing: "quote", label });
           out.counts.flights++;
         } else {
@@ -185,6 +195,7 @@ export function parseNorthTemplate(rows: string[][], importIdIn: string, state: 
           const id = `${tripId}:stay:${fnv64(`${date}|${out_}|${city}`)}`;
           if (existingIds.has(id)) { dup(); continue; }
           existingIds.add(id);
+          itemRow.set(id, row);
           trip.stays.push({ id, city, zone, checkIn: date, checkOut: out_, nightlyMinor: cost });
           out.counts.stays++;
         }
@@ -202,24 +213,36 @@ export function parseNorthTemplate(rows: string[][], importIdIn: string, state: 
     } catch (e) { out.quarantined.push({ row, reason: (e as Error).message }); }
   }
   out.trips = [...trips.values()];
-  // A cost row is a payment; flights and stays are the itinerary. They are checked separately:
-  // the cost stays in the forecast on its own date, and Schengen days come only from flight, stay
-  // and Schengen rows. Warn only when the trip has no itinerary, or when the same thing is priced twice.
+  // The owner's decisions from the preview are stored on the imported payments.
+  out.rules = out.rules.map((r) => (decisions[r.id] ? decide(r, decisions[r.id]!) : r));
+  const ruleById = new Map(out.rules.map((r) => [r.id, r]));
+  // A cost row is a payment; flights and stays are the itinerary. A travel cost whose trip has no
+  // itinerary is worth a word (it adds no Schengen days); one whose trip has an itinerary is fine.
   const tripById = (id: string) => trips.get(id) ?? state.trips.find((t) => t.id === id);
   for (const c of travelCosts) {
+    const r = ruleById.get(c.ruleId);
+    if (!r || r.relation === "cost-only" || r.covers?.length) continue;
     const trip = c.tripId ? tripById(c.tripId) : undefined;
+    if (trip && (trip.legs.length || trip.stays.length)) continue;
     const q = `"${c.name.slice(0, 60)}"`;
-    if (trip && (trip.legs.length || trip.stays.length)) {
-      const fares = trip.legs.reduce((n, l) => n + l.fareMinor, 0);
-      const nights = trip.stays.reduce((n, s) => n + s.nightlyMinor * Math.max(0, epochDay(s.checkOut) - epochDay(s.checkIn)), 0);
-      const twice = c.air && fares > 0 ? `its flight rows also carry fares (${usd(fares)})` : c.lodging && !c.air && nights > 0 ? `its stay rows also carry nightly prices (${usd(nights)})` : "";
-      if (twice) out.warnings.push({ row: c.row, kind: "double-count", ruleId: c.ruleId,
-        reason: `${q} is a cost of trip "${trip.name}", and ${twice}. The forecast counts both. Leave the amount empty on the flight or stay rows, or remove this cost row.` });
-      continue;
-    }
-    out.warnings.push({ row: c.row, kind: "travel-cost", ruleId: c.ruleId, reason: c.tripId
-      ? `${q} names trip "${c.tripName!.slice(0, 40)}", which has no flight or stay rows. The cost is in the forecast; Schengen days come only from flight and stay rows. Add them, link the cost to another trip, or keep it as a cost only.`
-      : `${q} looks like travel but names no trip. The cost is in the forecast; Schengen days come only from flight and stay rows. Link it to a trip, add flight or stay rows, or keep it as a cost only.` });
+    out.warnings.push({ row: c.row, kind: "travel-cost", ruleId: c.ruleId, actions: [{ id: "cost-only", label: "Cost only" }], reason: c.tripId
+      ? `${q} names trip "${c.tripName!.slice(0, 40)}", which has no flight or stay rows. The cost is in the forecast; Schengen days come only from flight and stay rows. Add them, put the cost on another trip, or mark it Cost only.`
+      : `${q} looks like travel but names no trip. The cost is in the forecast; Schengen days come only from flight and stay rows. Type its trip's name, add flight or stay rows, or mark it Cost only.` });
+  }
+  // Possible double counting: the shared reconciliation engine, on the workspace as it would be after approval.
+  const mergedTrips = [...state.trips.filter((t) => !trips.has(t.id)), ...out.trips];
+  const mergedRules = [...state.rules.filter((r) => !ruleById.has(r.id)), ...out.rules];
+  const items = new Map(pricedItems(mergedTrips).map((i) => [i.id, i]));
+  for (const sug of reconcile(mergedRules, mergedTrips).suggestions) {
+    const mine = ruleRow.has(sug.paymentId) || sug.itemIds.some((i) => itemRow.has(i));
+    if (!mine) continue;   // between records already in the workspace: shown in Workspace, not in this import
+    const p = ruleById.get(sug.paymentId) ?? mergedRules.find((r) => r.id === sug.paymentId)!;
+    const row = ruleRow.get(sug.paymentId) ?? itemRow.get(sug.itemIds.find((i) => itemRow.has(i))!)!;
+    const related = [...new Set([...sug.itemIds.map((i) => itemRow.get(i)), ruleRow.get(sug.paymentId)].filter((x): x is number => x !== undefined && x !== row))].sort((a, b) => a - b);
+    const what = sug.itemIds.map((i) => describeItem(items.get(i)!)).join("; ");
+    out.warnings.push({ row, kind: sug.confidence === "high" ? "double-count" : "possible-link", ruleId: sug.paymentId, itemIds: sug.itemIds, related,
+      actions: [{ id: "same", label: "Same expense (count once)" }, { id: "both", label: "Keep both" }],
+      reason: `${sug.confidence === "high" ? "Likely the same expense" : "Possibly the same expense"}: "${(p.name ?? "payment").slice(0, 60)}" and the ${what}. Why: ${sug.reasons.join("; ")}${sug.against.length ? `. Against: ${sug.against.join("; ")}` : ""}. If they are the same, the forecast would count it twice.` });
   }
   out.counts.trips = out.trips.filter((t) => !state.trips.some((x) => x.id === t.id)).length;
   out.transactions = previewImport(candidates, [...state.transactions, ...out.openings], accounts);

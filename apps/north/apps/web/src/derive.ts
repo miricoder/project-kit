@@ -1,6 +1,6 @@
 import {
   addDays, diffDays, forecast, journeyPresence, maxStay, monthKey, remainingDays, schengen, snapshot, tripCosts, tripPresence, tripRules,
-  usedOn, presenceSet, ENGINE_VERSION, type ForecastResult, type Presence, type Rule, type Scenario,
+  usedOn, presenceSet, reconcile, ENGINE_VERSION, type Reconciliation, type ForecastResult, type Presence, type Rule, type Scenario,
 } from "@north/domain";
 import type { Workspace } from "@north/test-fixtures";
 import { monthName, prettyDate } from "./time.ts";
@@ -18,9 +18,24 @@ export function scenarios(ws: Workspace): ScenarioDef[] {
   ];
 }
 
+/**
+ * The one reconciliation result every view uses (forecast, Today, trips, import). Cached per
+ * workspace version so screens never disagree about what is counted.
+ */
+const recCache = new WeakMap<object, Reconciliation>();
+export function reconciliation(ws: Workspace): Reconciliation {
+  const key = ws.rules as object;
+  const hit = recCache.get(key);
+  if (hit && (hit as Reconciliation & { trips?: unknown }).trips === ws.trips) return hit;
+  const r = Object.assign(reconcile(ws.rules, ws.trips), { trips: ws.trips });
+  recCache.set(key, r);
+  return r;
+}
+
 export function allRules(ws: Workspace): Rule[] {
   const chk = ws.accounts.find((a) => a.kind === "checking")?.id ?? "chk";
-  return [...ws.rules, ...ws.trips.filter((t) => t.status !== "cancelled").flatMap((t) => tripRules(t, chk))];
+  const paid = new Set(reconciliation(ws).paidBy.keys());   // stays/flights carried by a linked payment are counted once, as that payment
+  return [...ws.rules, ...ws.trips.filter((t) => t.status !== "cancelled").flatMap((t) => tripRules(t, chk, paid))];
 }
 
 export function allPresence(ws: Workspace, opts: { includeOptional?: boolean } = {}): Presence[] {

@@ -351,3 +351,5 @@ dialog .dlg > *, dialog .grid > *, dialog .field, dialog .field input, dialog .f
 /* Grid items may shrink below their content (a scrolling chip row must not widen the page). */
 .grid > *, .import-review, .import-rows { min-width: 0; }
 dialog .dlg .import-edit-actions { max-width: none; }
+.import-related { margin: 6px 0 0; padding-left: 14px; color: var(--text); } .import-related li { margin: 2px 0; overflow-wrap: anywhere; }
+.reconcile-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } @media (max-width: 520px) { .reconcile-pair { grid-template-columns: 1fr; } }

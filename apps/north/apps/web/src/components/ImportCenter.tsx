@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import {
   applyTemplate, commitImport, hasTemplateData, pruneTemplateData, exportTransactionsCsv, importLegacyV8, isNorthTemplate, parseCsv, sniffImport,
   revalidateTemplate, revalidateCsv, rowStatuses, duplicateRows, flagWarnings, toCsv, workingRows,
-  type CsvMapping, type ImportPreview, type LegacyPreview, type TemplateResult, type RowStatus,
+  type CsvMapping, type ImportPreview, type LegacyPreview, type TemplateResult, type RowStatus, type Decision,
 } from "@north/domain";
 import { CHATGPT_PROMPT, TEMPLATE_EXAMPLE } from "../template-text.ts";
 
@@ -13,8 +13,10 @@ import { usd } from "../fmt.ts";
 import { ImportReview } from "./ImportReview.tsx";
 
 /** The owner's corrections to an import, kept until it is approved or discarded. Row numbers as shown (header = 1). */
-interface Edits { original: string[][]; rows: string[][]; excluded: number[]; confirmed: string[]; edited: number[]; importId: string }
-const newEdits = (rows: string[][]): Edits => ({ original: rows, rows: rows.map((r) => [...r]), excluded: [], confirmed: [], edited: [], importId: crypto.randomUUID() });
+interface Edits { original: string[][]; rows: string[][]; excluded: number[]; confirmed: string[]; edited: number[]; importId: string;
+  /** Reconciliation decisions made in the preview, by payment id; stored on the imported payments. */
+  decisions: Record<string, Decision> }
+const newEdits = (rows: string[][]): Edits => ({ original: rows, rows: rows.map((r) => [...r]), excluded: [], confirmed: [], edited: [], importId: crypto.randomUUID(), decisions: {} });
 const TEMPLATE_CHOICES: Record<string, string[]> = {
   type: ["account", "transaction", "recurring", "flight", "stay", "schengen"], frequency: ["once", "monthly", "weekly", "biweekly", "every 30 days"],
   zone: ["schengen", "non-schengen"], optional: ["yes", "no"], account_kind: ["checking", "cash", "card", "savings"],
@@ -34,7 +36,7 @@ function runChecks(stage: Stage, ws: Workspace, rows?: string[][]): Checked | nu
   const r = rows ?? stage.rows;
   const excluded = new Set(stage.excluded), confirmed = new Set(stage.confirmed);
   if (stage.kind === "template") {
-    const result = revalidateTemplate(r, excluded, stage.importId, stage.replace ? pruneTemplateData(ws) : ws);
+    const result = revalidateTemplate(r, excluded, stage.importId, stage.replace ? pruneTemplateData(ws) : ws, stage.decisions);
     return { kind: "template", result, statuses: rowStatuses({ rowCount: r.length, excluded, quarantined: result.quarantined, warnings: result.warnings, duplicateRows: duplicateRows(result.transactions), confirmed }) };
   }
   const preview = revalidateCsv(r, excluded, stage.mapping, stage.importId, stage.name, ws.transactions, ws.accounts);
@@ -111,7 +113,13 @@ export function ImportCenter({ ws }: { ws: Workspace }) {
         onToggle={(row) => upd({ excluded: st.excluded.includes(row) ? st.excluded.filter((x) => x !== row) : [...st.excluded, row] })}
         onAdd={() => { const rows = [...st.rows, header.map(() => "")]; upd({ rows, edited: [...st.edited, rows.length] }); return rows.length; }}
         onConfirm={(row, reason) => upd({ confirmed: [...st.confirmed, `${row}|${reason}`] })}
-        onUndoAll={() => upd({ rows: st.original.map((r) => [...r]), excluded: [], confirmed: [], edited: [] })}
+        onAction={(row, reason, action) => {
+          const w = checked.kind === "template" ? checked.result.warnings.find((x) => x.row === row && x.reason === reason) : undefined;
+          if (!w?.ruleId) return;
+          const d: Decision = action === "same" ? { kind: "same", itemIds: w.itemIds ?? [] } : action === "both" ? { kind: "both", itemIds: w.itemIds ?? [] } : { kind: "cost-only" };
+          upd({ decisions: { ...st.decisions, [w.ruleId]: d } });
+        }}
+        onUndoAll={() => upd({ rows: st.original.map((r) => [...r]), excluded: [], confirmed: [], edited: [], decisions: {} })}
         onDownload={() => {
           const csv = toCsv(workingRows(st.rows, new Set(st.excluded)).rows);
           const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));

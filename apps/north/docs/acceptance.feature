@@ -656,3 +656,43 @@ Feature: NORTH private personal command center
     Given a bank export with its own column names and a row with a bad date
     When I edit that row in the preview
     Then it is imported with the others
+
+  # Added 2026-12-07 (bug 20261207-NORTH-002): trip costs reconciled on evidence, not trip membership.
+  Scenario: Same trip, different cities, no duplicate warning
+    Given a payment for a hotel in one city and a priced stay in another city of the same trip
+    Then no duplicate is suggested and both are counted
+
+  Scenario: Same city, same dates, same amount is a likely duplicate
+    Then it is suggested with its reasons, and my choice decides whether it is counted once or twice
+
+  Scenario: One airfare payment for several flights
+    Then the payment can cover all the flights and they are counted once, as the payment
+
+  Scenario: Partial payments, deposit and balance pay for one stay
+    Then both payments cover the stay and the stay is counted as their sum
+
+  Scenario: A refund of a stay nets correctly
+    Then the refund is subtracted from the trip's spend
+
+  Scenario: A zero-price stay with a separate payment is counted once
+    Then nothing is suggested and the payment is counted once
+
+  Scenario: An event fee and a hotel in one trip are not duplicates
+    Then a payment's purpose must match the item's purpose before anything is suggested
+
+  Scenario: Change a relationship after import
+    Then a link can be changed or removed without importing again
+
+  Scenario: Reconciliation never changes Schengen days
+    Then Schengen days are the same whatever is linked
+
+  Scenario: Resolve a likely duplicate trip cost during import
+    Given a payment row and a priced stay row for the same hotel on a phone
+    When I choose "Same expense (count once)" in the preview
+    Then the warning goes away, and after approving the trip total counts it once
+
+  Scenario: Change a trip cost relationship after import
+    Given a likely duplicate I did not decide during import
+    When I review trip costs from Today and choose "Same expense"
+    Then the trip total counts it once, and I can unlink and link it again, kept after reload
+

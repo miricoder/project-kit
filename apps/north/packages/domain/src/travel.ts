@@ -35,9 +35,13 @@ export function tripCosts(trip: Trip): TripCost[] {
   return out;
 }
 
-/** One-off forecast rules linked to the trip; optional trips share an optional group = trip id. */
-export function tripRules(trip: Trip, accountId: string): Rule[] {
-  return tripCosts(trip).map((c) => ({
+/**
+ * One-off forecast rules linked to the trip; optional trips share an optional group = trip id.
+ * `paidBy` holds stay/flight ids whose cost is carried by linked payments (reconcile.ts), so the
+ * same real expense is counted once.
+ */
+export function tripRules(trip: Trip, accountId: string, paidBy?: ReadonlySet<string>): Rule[] {
+  return tripCosts(trip).filter((c) => !paidBy?.has(c.sourceId)).map((c) => ({
     id: `${trip.id}:${c.id}`, kind: "expense", amountMinor: c.amountMinor, currency: trip.currency, accountId,
     schedule: { type: "once", date: c.date }, certainty: trip.optional ? "optional" : trip.status === "booked" ? "committed" : "estimate",
     category: c.kind, name: `${trip.name} — ${c.detail}`, linkedTripId: trip.id,

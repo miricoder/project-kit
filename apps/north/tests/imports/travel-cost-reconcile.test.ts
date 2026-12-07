@@ -61,11 +61,22 @@ describe("travel cost rows are checked against their whole trip", () => {
   });
 
   it("Scenario: A cost priced twice is flagged as double-counted", () => {
-    // Flight rows that also carry fares would be counted twice in the forecast.
-    const r = parse(TICKET, "flight,2027-06-02,,Alpha City → Beta City,450,,,,,Synthetic Autumn,non-schengen,no,");
-    expect(r.warnings).toHaveLength(1);
-    expect(r.warnings[0]).toMatchObject({ kind: "double-count" });
-    expect(r.warnings[0]!.reason).toMatch(/flight rows also carry fares \(\$450\.00\).*counts both/);
+    // Only when the evidence agrees (bug 20261207-NORTH-002): same route words and the same amount.
+    const priced = parse(TICKET, "flight,2027-06-02,,AAA → BBB,993.21,,,,,Synthetic Autumn,non-schengen,no,");
+    expect(priced.warnings).toHaveLength(1);
+    expect(priced.warnings[0]).toMatchObject({ kind: "double-count", row: 3, related: [4], actions: [{ id: "same" }, { id: "both" }] });
+    expect(priced.warnings[0]!.reason).toMatch(/Likely the same expense.*same route.*same amount/);
+    // A priced leg on another route with a different amount is not a duplicate just because the trip is shared.
+    expect(parse(TICKET, "flight,2027-06-02,,Alpha City → Beta City,450,,,,,Synthetic Autumn,non-schengen,no,").warnings).toEqual([]);
+    // The owner's decision is kept through re-checks, and stored on the imported payment.
+    const rows = parseCsv([H, ACCT, TICKET, "flight,2027-06-02,,AAA → BBB,993.21,,,,,Synthetic Autumn,non-schengen,no,"].join("\n"));
+    const w = priced.warnings[0]!;
+    const same = revalidateTemplate(rows, new Set(), "t", empty(), { [w.ruleId!]: { kind: "same", itemIds: w.itemIds! } });
+    expect(same.warnings).toEqual([]);
+    expect(same.rules[0]).toMatchObject({ relation: "payment", covers: w.itemIds });
+    const both = revalidateTemplate(rows, new Set(), "t", empty(), { [w.ruleId!]: { kind: "both", itemIds: w.itemIds! } });
+    expect(both.warnings).toEqual([]);
+    expect(both.rules[0]!.distinctFrom).toEqual(w.itemIds);
   });
 
   it("Scenario: Link a travel cost to a trip from the import preview", () => {
