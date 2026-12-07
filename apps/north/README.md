@@ -66,6 +66,7 @@ to Mail; send follow-ups to iPhone Reminders; NORTH notifications later.
 | Owner feedback on slice 24 → slice 25 | correct any import in the preview: edit, leave out, add rows, re-checked by the same validation; ADR-0015 | `apps/web/src/components/ImportReview.tsx`, `packages/domain/src/importEdits.ts` |
 | Bug 20261207-NORTH-002 → slice 26 | one reconciliation engine for trip costs; evidence-based duplicate suggestions; decisions kept on the payment; post-import correction; ADR-0016 | `packages/domain/src/reconcile.ts`, `apps/web/src/components/Reconcile.tsx` |
 | Owner feedback → slice 27 | drawing toolbar removed; focused day fits its plans; Ask NORTH answers the question from your data without a model; reserve sentence | `apps/web/src/views/Plan.tsx`, `apps/web/src/answer.ts` |
+| Bug 20261207-NORTH-003 → slice 28 | clearing data keeps plans by default; erasing everything names the plans lost and asks for a backup | `docs/bugs/20261207-NORTH-003.md` |
 | Deploy + test | push to `north` → Vercel; owner tests on phone and laptop | https://north-blush.vercel.app |
 
 **Using it:** Plan tab → tap a day to open it and type plans with priority, deadline, reminder, duration, category and notes. Tools (☝ select, ✎ pen, ▬ highlighter, ⌫ eraser, ▢ note, → connect). Tap inside a day to add a dated note. Tap a card for its day, reminder, "Show on" pages, Add to Reminders and Share as text. "Share page" sends the page as an image to Mail. For Reminders, create the iPhone Shortcut "NORTH Reminder" once (Receive text → Add New Reminder).
@@ -89,6 +90,7 @@ Decisions and open questions for this feature are in `docs/proposal.md` (Risks) 
 | 24 | Fix 20261207-NORTH-001: no false travel-cost warning; link a cost to a trip in the preview |
 | 26 | Fix 20261207-NORTH-002: trip costs counted once on evidence; review, link and unlink any time |
 | 27 | Simpler Plan (no drawing tools, fitted day card); Ask NORTH answers specific questions; honest reserve sentence |
+| 28 | Fix 20261207-NORTH-003: clearing data keeps plans unless you choose to erase everything |
 | 23 | Empty workspace offers import first |
 | 22 | Add to Reminders with no setup; Add to Calendar with alert |
 | 21 | Reschedule any time, a different day for each plan |

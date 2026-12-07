@@ -193,7 +193,7 @@ function Unlock() {
         <button className="btn ghost danger" type="button" onClick={() => setOver(true)}>Start over on this device</button>
       </div>
       <Modal open={over} onClose={() => { setOver(false); setTyped(""); }} title="Start over on this device?">
-        <p>This erases the encrypted NORTH workspace on this device and returns to first-time setup. Backups you saved elsewhere are not affected.</p>
+        <p>This erases the encrypted NORTH workspace on this device, <strong>including all your plans</strong>, and returns to first-time setup. It cannot be undone. Backups you saved elsewhere are not affected. If you only forgot the passphrase, try it again first — on iPhone the Home Screen app and Safari keep separate workspaces, each with its own passphrase.</p>
         <label className="field">Type DELETE to confirm<input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" /></label>
         <button className="btn danger" type="button" disabled={typed !== "DELETE"} onClick={() => { setOver(false); setTyped(""); void wipeLocal(); }}>Erase and start over</button>
       </Modal>

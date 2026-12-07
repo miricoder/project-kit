@@ -192,3 +192,9 @@
 - **Touches:** apps/web (Plan, answer, Workspace assistant, derive)
 - **Decision:** ADR-0014 amendment 3 (drawing tools retired); the scenarios for pen, eraser, shape snapping and drawn arrows are retired with them
 
+## Slice 28: Bug 20261207-NORTH-003, clearing data keeps plans unless asked
+- **Delivers:** "Clear data…" with "Finance data only — keep my plans" as the default; "Everything, including plans" lists what is lost and needs a backup acknowledgement; lock screen warning names plans
+- **Why:** the owner cleared the device and lost every plan without warning
+- **Scenarios:** Clear finance data and keep my plans
+- **Touches:** apps/web (Workspace Data & privacy, lock screen)
+

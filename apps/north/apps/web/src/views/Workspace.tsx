@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { Workspace as WS } from "@north/test-fixtures";
+import { emptyWorkspace, type Workspace as WS } from "@north/test-fixtures";
 import { FIELD_TYPES, WIDGETS, tripCosts, type CustomModule, type FieldType, type Widget } from "@north/domain";
 import { useStore } from "../store.tsx";
 import { usd } from "../fmt.ts";
@@ -38,7 +38,7 @@ export function Workspace({ ws, focusId, onQuickAdd, go }: { ws: WS; focusId: st
       <section className="card" aria-labelledby="priv-h"><h2 id="priv-h">Data &amp; privacy</h2>
         <p className="muted">Everything is encrypted on this device. Sync is off.</p>
         <BackupRestore ws={ws} />
-        <WipeLocal />
+        <WipeLocal ws={ws} />
       </section>
       {empty && <Assistant ws={ws} />}
     </div>
@@ -149,16 +149,43 @@ function BackupRestore({ ws }: { ws: WS }) {
   );
 }
 
-function WipeLocal() {
-  const { wipeLocal } = useStore();
+/**
+ * Clearing data (owner bug report 2026-12-07: clearing the device also erased every plan).
+ * Plans are daily data, separate from imported finances, so the safe choice comes first:
+ * reset the finance workspace and keep the plans. Erasing everything says exactly what is lost
+ * and asks for a backup (or a deliberate "I don't need them") before it runs.
+ */
+function WipeLocal({ ws }: { ws: WS }) {
+  const { wipeLocal, dispatch } = useStore();
   const [open, setOpen] = useState(false);
+  const [mode, setMode] = useState<"finance" | "all">("finance");
   const [typed, setTyped] = useState("");
+  const [ack, setAck] = useState(false);
+  const plans = (ws.planItems ?? []).length;
+  const close = () => { setOpen(false); setTyped(""); setAck(false); setMode("finance"); };
+  const counts = `${ws.transactions.length} transactions, ${ws.rules.length} commitments, ${ws.trips.length} trips, ${ws.accounts.length} accounts`;
   return (<>
-    <button className="btn danger" type="button" onClick={() => setOpen(true)}>Clear this device</button>
-    <Modal open={open} onClose={() => setOpen(false)} title="Clear all NORTH data on this device">
-      <p>This deletes the local workspace on this device. Exports you saved elsewhere are not affected.</p>
-      <label className="field">Type DELETE to confirm<input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" /></label>
-      <button className="btn danger" type="button" disabled={typed !== "DELETE"} onClick={() => { void wipeLocal(); setOpen(false); }}>Clear device</button>
+    <button className="btn danger" type="button" onClick={() => setOpen(true)}>Clear data…</button>
+    <Modal open={open} onClose={close} title="Clear NORTH data">
+      <fieldset className="plan-places" style={{ display: "grid", gap: 10 }}>
+        <legend className="small muted">What should be cleared?</legend>
+        <label className="check"><input type="radio" name="clear-mode" checked={mode === "finance"} onChange={() => setMode("finance")} />
+          <span><strong>Finance data only — keep my plans</strong><br /><span className="small muted">Removes {counts}. Your {plans} plan{plans === 1 ? "" : "s"} and notebook pages stay, with the same passphrase.</span></span></label>
+        <label className="check"><input type="radio" name="clear-mode" checked={mode === "all"} onChange={() => setMode("all")} />
+          <span><strong>Everything on this device, including plans</strong><br /><span className="small muted">Removes {counts}, <strong>{plans} plan{plans === 1 ? "" : "s"}</strong> and the passphrase. This cannot be undone.</span></span></label>
+      </fieldset>
+      {mode === "all" && <label className="check" style={{ marginTop: 10 }}><input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} />
+        <span>I downloaded an encrypted backup (Data &amp; privacy → Download encrypted backup), or I don't need these {plans} plans.</span></label>}
+      <label className="field" style={{ marginTop: 10 }}>Type DELETE to confirm<input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" /></label>
+      <div className="controls" style={{ marginTop: 10 }}>
+        {mode === "finance"
+          ? <button className="btn danger" type="button" disabled={typed !== "DELETE"} onClick={() => {
+              dispatch({ type: "replace-workspace", ws: { ...emptyWorkspace(new Date().toISOString()), name: ws.name, planItems: ws.planItems ?? [], planPages: ws.planPages ?? [] } });
+              close();
+            }}>Clear finance data, keep plans</button>
+          : <button className="btn danger" type="button" disabled={typed !== "DELETE" || (plans > 0 && !ack)} onClick={() => { void wipeLocal(); close(); }}>Erase everything</button>}
+        <button className="btn" type="button" onClick={close}>Cancel</button>
+      </div>
     </Modal>
   </>);
 }

@@ -98,10 +98,11 @@ describe("offline encrypted store", () => {
     await page.goto(baseURL() + "/");
     await loadDemo(page);
     await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Workspace" }).click();
-    await page.getByRole("button", { name: "Clear this device" }).click();
-    const dlg = page.getByRole("dialog", { name: /clear all north data/i });
+    await page.getByRole("button", { name: "Clear data…" }).click();
+    const dlg = page.getByRole("dialog", { name: /clear north data/i });
+    await dlg.getByLabel(/Everything on this device, including plans/).check();
     await dlg.getByLabel("Type DELETE to confirm").fill("DELETE");
-    await dlg.getByRole("button", { name: "Clear device" }).click();
+    await dlg.getByRole("button", { name: "Erase everything" }).click();
     await page.getByLabel("Repeat passphrase").waitFor();
     const dbs = await page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name));
     expect(dbs).not.toContain("north-vault");

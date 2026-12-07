@@ -697,3 +697,10 @@ Feature: NORTH private personal command center
     Given checking is below the reserve today
     Then Today says it is already below, not that it will dip below tomorrow
 
+  # Added 2026-12-07 (bug 20261207-NORTH-003): clearing data must not silently erase plans.
+  Scenario: Clear finance data and keep my plans
+    Given plans in my notebook
+    When I clear data and keep the default "Finance data only — keep my plans"
+    Then finances are reset, the same passphrase unlocks NORTH and every plan is still there
+    And erasing everything says how many plans would be lost and needs a backup acknowledgement first
+

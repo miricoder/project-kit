@@ -62,6 +62,32 @@ describe("Plan notebook", () => {
     await close();
   });
 
+  it("Scenario: Clear finance data and keep my plans", async () => {
+    // Owner bug report 2026-12-07: clearing the device also erased every plan, with no warning about plans.
+    const { page, close } = await planOnPhone();
+    await addNote(page, "Daily plan that must survive");
+    await page.locator(".bottomnav").getByRole("link", { name: "Workspace" }).click();
+    await page.getByRole("button", { name: "Clear data…" }).click();
+    const dlg = page.getByRole("dialog", { name: "Clear NORTH data" });
+    // The safe choice is the default, and erasing everything says how many plans would go.
+    await expect(dlg.getByLabel(/Finance data only — keep my plans/).isChecked()).resolves.toBe(true);
+    await dlg.getByLabel(/Everything on this device, including plans/).check();
+    await expect(dlg.innerText()).resolves.toMatch(/\d+ plans? and the passphrase/);
+    await dlg.getByLabel("Type DELETE to confirm").fill("DELETE");
+    await expect(dlg.getByRole("button", { name: "Erase everything" }).isDisabled()).resolves.toBe(true);   // needs the backup acknowledgement
+    await dlg.getByLabel(/Finance data only — keep my plans/).check();
+    await dlg.getByRole("button", { name: "Clear finance data, keep plans" }).click();
+    // Finances are gone (Today offers import), the same passphrase still unlocks, and the plan is still there.
+    await page.locator(".bottomnav").getByRole("link", { name: "Today" }).click();
+    await page.getByTestId("get-started").waitFor();
+    await openPlan(page);
+    await lock(page);
+    await page.getByRole("tab", { name: "Board" }).click();
+    await expect(page.locator('[data-testid="plan-card"][data-text="Daily plan that must survive"]').count()).resolves.toBe(1);
+    expect(pageErrors(page)).toEqual([]);
+    await close();
+  });
+
   it("Scenario: Undo the last change", async () => {
     const { page, close } = await planOnPhone();
     await addNote(page, "Undo me");
