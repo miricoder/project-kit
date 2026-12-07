@@ -601,3 +601,29 @@ Feature: NORTH private personal command center
     Then Today shows "Bring in your data" with Import a file, Restore a backup, Add accounts and Add a transaction
     And Import a file opens Workspace scrolled to the import center, which comes first while the workspace is empty
     And after an import Today no longer shows the get-started card
+
+  # Bug 20261207-NORTH-001 (2026-12-07): travel cost rows are checked against their whole trip.
+  Scenario: A travel cost with matching flight rows is not flagged
+    Given a one-time multi-city airfare cost and three flight rows in the same trip
+    Then there is no warning, the cost is linked to the trip and no flights are added
+
+  Scenario: A travel cost with no itinerary still gets a useful warning
+    Given a travel cost that names no trip, or a trip with no flight or stay rows
+    Then the preview warns and says which
+
+  Scenario: A flight with no cost row is valid
+    Given flight rows and no cost row
+    Then there is no warning
+
+  Scenario: Purchase date drives the forecast and flight dates drive Schengen
+    Given a ticket bought months before the flights
+    Then the cost is on its purchase date and Schengen days are the same with or without it
+
+  Scenario: A cost priced twice is flagged as double-counted
+    Given an airfare cost and a flight row in the same trip that also carries a fare
+    Then the preview warns that the forecast counts both
+
+  Scenario: Link a travel cost to a trip from the import preview
+    Given a travel cost that names no trip and a trip with flights in the same file
+    When I link the cost to that trip, or choose Keep as cost only
+    Then its warning goes away and nothing is duplicated

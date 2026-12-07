@@ -114,6 +114,27 @@ describe("entering real data", () => {
     await ctx.close();
   });
 
+  it("Scenario: Link a travel cost to a trip from the import preview", async () => {
+    const { page, close } = await emptyWorkspace();
+    const { NORTH_TEMPLATE_HEADER } = await import("@north/domain");
+    const csv = [NORTH_TEMPLATE_HEADER, "account,2027-01-01,,Checking,5000,,checking,,,,,,",
+      "recurring,2027-02-10,,AAA-BBB multi-city airfare,-993.21,Checking,,airfare,once,,,,",
+      "recurring,2027-02-11,,Booking fee flight,-20,Checking,,airfare,once,,,,",
+      "flight,2027-06-02,,Alpha City → Beta City,,,,,,Synthetic Autumn,non-schengen,no,",
+      "flight,2027-06-25,,Beta City → Home,,,,,,Synthetic Autumn,non-schengen,no,"].join("\n");
+    await nav(page, "Workspace");
+    await page.getByLabel("Choose a file to import").setInputFiles({ name: "north.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+    const warnings = page.getByTestId("import-warnings");
+    await expect.poll(() => warnings.locator("li").count()).toBe(2);
+    await warnings.getByLabel("Link row 3 to a trip").selectOption({ label: "Synthetic Autumn (2 flights, 0 stays)" });
+    await expect.poll(() => warnings.locator("li").count()).toBe(1);
+    await warnings.getByRole("button", { name: "Keep as cost only" }).click();
+    await expect.poll(() => page.getByTestId("import-warnings").count()).toBe(0);
+    await page.getByRole("button", { name: /approve import/i }).click();
+    await page.getByTestId("primary-total-workspace").getByText(/2 commitments · 1 trips/).waitFor();
+    await close();
+  });
+
   it("imports a NORTH template file through the import center", async () => {
     const { page, close } = await emptyWorkspace();
     const { TEMPLATE_EXAMPLE } = await import("../../apps/web/src/template-text.ts");

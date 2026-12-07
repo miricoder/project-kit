@@ -29,7 +29,7 @@ describe("travel days and optional costs", () => {
     ].join("\n");
     const r = parseNorthTemplate(parseCsv(csv), "t", empty());
     expect(r.warnings.map((w) => w.row)).toEqual([3, 4]);
-    expect(r.warnings[0]!.reason).toMatch(/not count toward Schengen/i);
+    expect(r.warnings[0]!.reason).toMatch(/names no trip.*Schengen days come only from flight and stay rows/i);
     expect(r.counts).toMatchObject({ rules: 3, recurring: 1, oneTime: 2 });
     expect(r.quarantined).toEqual([]);
   });

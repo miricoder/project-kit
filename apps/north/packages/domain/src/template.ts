@@ -5,7 +5,7 @@
  * quarantined with a reason, and ids are deterministic so re-importing adds nothing.
  */
 import { parseAmount } from "./money.ts";
-import { parts } from "./plaindate.ts";
+import { epochDay, parts } from "./plaindate.ts";
 import { cleanPayee, commitImport, fnv64, previewImport, type Candidate, type ImportPreview } from "./imports.ts";
 import type { Account, AccountKind, Transaction } from "./ledger.ts";
 import type { Rule, Schedule } from "./recurrence.ts";
@@ -18,11 +18,31 @@ const TYPES = ["account", "transaction", "recurring", "flight", "stay", "schenge
 const KINDS: AccountKind[] = ["checking", "cash", "card", "savings"];
 
 export interface TemplateState { accounts: Account[]; transactions: Transaction[]; rules: Rule[]; trips: Trip[]; presence: Presence[] }
+/**
+ * A warning on an imported row. `travel-cost` and `double-count` refer to a cost row (`ruleId`),
+ * so the preview can offer actions on it (link it to a trip, keep it as a cost only).
+ */
+export interface TemplateWarning { row: number; reason: string; kind?: "travel-cost" | "double-count"; ruleId?: string }
+
+/**
+ * Link an imported cost row to a trip before approval, and drop its travel warning.
+ * Linking never creates flights or stays and never touches Schengen days: those come only
+ * from flight, stay and Schengen rows.
+ */
+export function linkCostToTrip(r: TemplateResult, ruleId: string, tripId: string): TemplateResult {
+  return { ...r, rules: r.rules.map((x) => (x.id === ruleId ? { ...x, linkedTripId: tripId } : x)),
+    warnings: r.warnings.filter((w) => !(w.ruleId === ruleId && w.kind === "travel-cost")) };
+}
+/** The owner confirms a travel-like cost row is a cost only (e.g. a booking fee); its warning goes. */
+export function keepAsCostOnly(r: TemplateResult, ruleId: string): TemplateResult {
+  return { ...r, warnings: r.warnings.filter((w) => !(w.ruleId === ruleId && w.kind === "travel-cost")) };
+}
+
 export interface TemplateResult {
   accounts: Account[]; openings: Transaction[]; transactions: ImportPreview; rules: Rule[]; trips: Trip[]; presence: Presence[];
   quarantined: Array<{ row: number; reason: string }>;
   /** Imported, but probably not what the owner meant (e.g. travel entered only as money). */
-  warnings: Array<{ row: number; reason: string }>;
+  warnings: TemplateWarning[];
   counts: { accounts: number; transactions: number; rules: number; recurring: number; oneTime: number; trips: number; flights: number; stays: number; presence: number; duplicates: number };
 }
 
@@ -75,6 +95,7 @@ function schedule(freq: string, first: string): Schedule {
   throw new Error(`frequency "${freq.slice(0, 30)}" is not one of monthly, weekly, biweekly, once, every N days`);
 }
 const zoneOf = (v: string): Zone => { const z = v.trim().toLowerCase(); return z === "schengen" ? "schengen" : z === "non-schengen" || z === "non schengen" ? "non-schengen" : "unknown"; };
+const usd = (minor: number) => "$" + (minor / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const yes = (v: string) => /^(yes|y|true|1)$/i.test(v.trim());
 const TRAVEL_LIKE = /travel|lodging|flight|hotel|trip|stay|nights?|→|[A-Z]{3}\s*[–—-]\s*[A-Z]{3}/i;
 
@@ -92,6 +113,8 @@ export function parseNorthTemplate(rows: string[][], importIdIn: string, state: 
   const ordered = rows.slice(1).map((r, i) => ({ r, row: i + 2, type: get(r, "type").toLowerCase() }))
     .sort((a, b) => (a.type === "account" ? -1 : 0) - (b.type === "account" ? -1 : 0)); // accounts first, so later rows can name them
   const candidates: Candidate[] = [];
+  // Travel-like cost rows are checked against their whole trip once every row is read (bug 20261207-NORTH-001).
+  const travelCosts: Array<{ row: number; name: string; ruleId: string; amountMinor: number; tripId?: string; tripName?: string; air: boolean; lodging: boolean }> = [];
 
   for (const { r, row, type } of ordered) {
     try {
@@ -149,8 +172,10 @@ export function parseNorthTemplate(rows: string[][], importIdIn: string, state: 
           ...(sched.type !== "once" ? { effectiveFrom: first } : {}), ...(end ? { effectiveTo: end } : {}) });
         out.counts.rules++;
         if (sched.type === "once") out.counts.oneTime++; else out.counts.recurring++;
-        if (amount < 0 && TRAVEL_LIKE.test(`${name} ${get(r, "category")}`) && /flight|fly|→|lodging|hotel|hostel|airbnb|stay|nights?|×|\b[A-Z]{3}\s*[–—-]\s*[A-Z]{3}\b/i.test(name))
-          out.warnings.push({ row, reason: `"${name.slice(0, 60)}" is travel entered only as a cost: it is in the forecast but does not count toward Schengen days. Add it as a flight or stay row.` });
+        const label = `${name} ${get(r, "category")}`;
+        if (amount < 0 && TRAVEL_LIKE.test(label) && /flight|fly|air|fare|→|lodging|hotel|hostel|airbnb|stay|nights?|×|\b[A-Z]{3}\s*[–—-]\s*[A-Z]{3}\b/i.test(label))
+          travelCosts.push({ row, name, ruleId: id, amountMinor: Math.abs(amount), ...(tripName ? { tripId: `tpl:trip:${slug(tripName)}`, tripName } : {}),
+            air: /flight|fly|air|fare|→|\b[A-Z]{3}\s*[–—-]\s*[A-Z]{3}\b/i.test(label), lodging: /lodging|hotel|hostel|airbnb|stay|nights?/i.test(label) });
       } else if (type === "flight" || type === "stay") {
         const tripName = text(get(r, "trip") || "Trip", "trip");
         const tripId = `tpl:trip:${slug(tripName)}`;
@@ -191,6 +216,25 @@ export function parseNorthTemplate(rows: string[][], importIdIn: string, state: 
     } catch (e) { out.quarantined.push({ row, reason: (e as Error).message }); }
   }
   out.trips = [...trips.values()];
+  // A cost row is a payment; flights and stays are the itinerary. They are checked separately:
+  // the cost stays in the forecast on its own date, and Schengen days come only from flight, stay
+  // and Schengen rows. Warn only when the trip has no itinerary, or when the same thing is priced twice.
+  const tripById = (id: string) => trips.get(id) ?? state.trips.find((t) => t.id === id);
+  for (const c of travelCosts) {
+    const trip = c.tripId ? tripById(c.tripId) : undefined;
+    const q = `"${c.name.slice(0, 60)}"`;
+    if (trip && (trip.legs.length || trip.stays.length)) {
+      const fares = trip.legs.reduce((n, l) => n + l.fareMinor, 0);
+      const nights = trip.stays.reduce((n, s) => n + s.nightlyMinor * Math.max(0, epochDay(s.checkOut) - epochDay(s.checkIn)), 0);
+      const twice = c.air && fares > 0 ? `its flight rows also carry fares (${usd(fares)})` : c.lodging && !c.air && nights > 0 ? `its stay rows also carry nightly prices (${usd(nights)})` : "";
+      if (twice) out.warnings.push({ row: c.row, kind: "double-count", ruleId: c.ruleId,
+        reason: `${q} is a cost of trip "${trip.name}", and ${twice}. The forecast counts both. Leave the amount empty on the flight or stay rows, or remove this cost row.` });
+      continue;
+    }
+    out.warnings.push({ row: c.row, kind: "travel-cost", ruleId: c.ruleId, reason: c.tripId
+      ? `${q} names trip "${c.tripName!.slice(0, 40)}", which has no flight or stay rows. The cost is in the forecast; Schengen days come only from flight and stay rows. Add them, link the cost to another trip, or keep it as a cost only.`
+      : `${q} looks like travel but names no trip. The cost is in the forecast; Schengen days come only from flight and stay rows. Link it to a trip, add flight or stay rows, or keep it as a cost only.` });
+  }
   out.counts.trips = out.trips.filter((t) => !state.trips.some((x) => x.id === t.id)).length;
   out.transactions = previewImport(candidates, [...state.transactions, ...out.openings], accounts);
   out.counts.transactions = out.transactions.ready.length + out.transactions.pairs.length + out.transactions.matches.length;

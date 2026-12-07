@@ -327,3 +327,4 @@ label.chip input[type="date"] { border: 0; background: transparent; color: inher
 .plan-row.carry select { min-height: 36px; }
 .plan-group-h { display: flex; gap: 6px; align-items: center; }
 .plan-move-closed { margin-top: 10px; }
+.import-warnings li { margin-bottom: 10px; } .import-warnings .controls { display: flex; flex-wrap: wrap; gap: 8px; }

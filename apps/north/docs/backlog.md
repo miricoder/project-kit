@@ -164,3 +164,9 @@
 - **Scenarios:** An empty workspace offers import first
 - **Touches:** apps/web (Today, Workspace, scrollTo)
 - **Done when:** its scenarios pass as automated tests
+
+## Slice 24: Bug 20261207-NORTH-001, travel cost rows reconciled with their trip
+- **Delivers:** no false "travel entered only as a cost" warning when the trip has flights or stays; a double-count warning when flights also carry fares; Link to a trip / Keep as cost only in the import preview
+- **Scenarios:** A travel cost with matching flight rows is not flagged; A travel cost with no itinerary still gets a useful warning; A flight with no cost row is valid; Purchase date drives the forecast and flight dates drive Schengen; A cost priced twice is flagged as double-counted; Link a travel cost to a trip from the import preview
+- **Touches:** packages/domain (template), apps/web (ImportCenter)
+- **Record:** docs/bugs/20261207-NORTH-001.md

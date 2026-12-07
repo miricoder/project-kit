@@ -1,6 +1,6 @@
 import { useState } from "react";
 import {
-  applyTemplate, commitImport, hasTemplateData, pruneTemplateData, exportTransactionsCsv, importLegacyV8, isNorthTemplate, mapCsv, parseCsv, parseNorthTemplate, previewImport, sniffImport,
+  applyTemplate, linkCostToTrip, keepAsCostOnly, commitImport, hasTemplateData, pruneTemplateData, exportTransactionsCsv, importLegacyV8, isNorthTemplate, mapCsv, parseCsv, parseNorthTemplate, previewImport, sniffImport,
   type CsvMapping, type ImportPreview, type LegacyPreview, type TemplateResult,
 } from "@north/domain";
 import { CHATGPT_PROMPT, TEMPLATE_EXAMPLE } from "../template-text.ts";
@@ -116,7 +116,27 @@ export function ImportCenter({ ws }: { ws: Workspace }) {
               const replace = e.target.checked;
               setStage({ ...stage, replace, result: parseNorthTemplate(stage.rows, crypto.randomUUID(), replace ? pruneTemplateData(ws) : ws) });
             }} /> Replace my previous import (use when this is an updated version of your file; things you added by hand are kept)</label>)}
-          {stage.result.warnings.length > 0 && <details open><summary>Check before approving ({stage.result.warnings.length})</summary><ul className="small warn-t">{stage.result.warnings.slice(0, 50).map((w) => <li key={w.row}>Row {w.row}: {w.reason}</li>)}</ul></details>}
+          {stage.result.warnings.length > 0 && (() => {
+            // Trips that have an itinerary (in this file or already in the workspace), for linking a cost row.
+            const withItinerary = [...stage.result.trips, ...ws.trips.filter((t) => !stage.result.trips.some((x) => x.id === t.id))].filter((t) => t.legs.length || t.stays.length);
+            return (
+              <details open><summary>Check before approving ({stage.result.warnings.length})</summary>
+                <ul className="small import-warnings" data-testid="import-warnings">{stage.result.warnings.slice(0, 50).map((w) => (
+                  <li key={`${w.row}-${w.kind ?? ""}`}><span className="warn-t">Row {w.row}: {w.reason}</span>
+                    {w.kind === "travel-cost" && w.ruleId && (
+                      <span className="controls" style={{ marginTop: 6 }}>
+                        {withItinerary.length > 0 && <select aria-label={`Link row ${w.row} to a trip`} defaultValue="" onChange={(e) => {
+                          if (e.target.value) setStage({ ...stage, result: linkCostToTrip(stage.result, w.ruleId!, e.target.value) });
+                        }}>
+                          <option value="" disabled>Link to a trip…</option>
+                          {withItinerary.map((t) => <option key={t.id} value={t.id}>{t.name} ({t.legs.length} flights, {t.stays.length} stays)</option>)}
+                        </select>}
+                        <button type="button" className="btn" onClick={() => setStage({ ...stage, result: keepAsCostOnly(stage.result, w.ruleId!) })}>Keep as cost only</button>
+                      </span>)}
+                  </li>))}</ul>
+                <p className="small muted">These are not errors: you can approve as is. A cost row is a payment on its date; Schengen days come only from flight, stay and Schengen rows.</p>
+              </details>);
+          })()}
           {stage.result.quarantined.length > 0 && <details open><summary>Rows not imported</summary><ul className="small">{stage.result.quarantined.slice(0, 50).map((q) => <li key={q.row}>Row {q.row}: {q.reason}</li>)}</ul></details>}
           <div className="controls">
             <button className="btn primary" type="button" onClick={() => {
