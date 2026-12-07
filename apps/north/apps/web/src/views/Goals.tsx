@@ -2,7 +2,7 @@ import { useMemo, useRef, useState, type PointerEvent as RPointerEvent } from "r
 import type { Workspace } from "@north/test-fixtures";
 import {
   GOAL_COSTS, GOAL_DECISIONS, countsInForecast, decisionOf, goalDays, goalTotal, goalWhen, isGoalsFile, mergeGoals, moveGoal, needsDecision,
-  newGoal, parseCsv, parseGoals, sortGoals, updateGoal, addDays, diffDays,
+  newGoal, parseCsv, parseGoals, sortGoals, updateGoal, addDays, diffDays, goalTargets, nudges, DEFAULT_GOAL_ALERTS, DEFAULT_DECIDE_ALERTS,
   type Goal, type GoalCostKey, type GoalDecision, type GoalPriority, type GoalRow,
 } from "@north/domain";
 import { useStore } from "../store.tsx";
@@ -10,6 +10,7 @@ import { Modal } from "../components/ui.tsx";
 import { runForecast, scenarios } from "../derive.ts";
 import { usd, usd0 } from "../fmt.ts";
 import { prettyDate } from "../time.ts";
+import { AlertPicker, aheadCount, shareCalendar } from "../components/Alerts.tsx";
 
 const uid = () => crypto.randomUUID();
 const nowISO = () => new Date().toISOString();
@@ -106,6 +107,12 @@ export function Goals({ ws, today }: { ws: Workspace; today: string }) {
           <h2 id="list-h" style={{ margin: 0 }}>All goals</h2>
           <span className="controls">
             <button type="button" className="btn primary" onClick={add}>Add goal</button>
+            <button type="button" className="btn" data-testid="goals-to-calendar" onClick={async () => {
+              const targets = goals.flatMap(goalTargets);
+              setDone(null); setMsg(null);
+              const m = await shareCalendar(targets, "north-goals");
+              if (m) setDone(m);
+            }}>All goals to Calendar · {aheadCount(goals.flatMap(goalTargets))} reminders</button>
             <label className="btn">Import goals file<input type="file" accept=".csv,text/csv" className="sr-only" aria-label="Import goals file" onChange={async (e) => {
               const f = e.target.files?.[0]; e.target.value = ""; if (!f) return;
               const text = await f.text();
@@ -261,6 +268,9 @@ function GoalSheet({ goal, isNew, ws, onClose, onSave, onDelete }: {
   const [tripId, setTripId] = useState(goal.tripId ?? "");
   const [notes, setNotes] = useState(goal.notes ?? "");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [alerts, setAlerts] = useState<number[]>(goal.alerts ?? [...DEFAULT_GOAL_ALERTS]);
+  const [decideAlerts, setDecideAlerts] = useState<number[]>(goal.decideAlerts ?? [...DEFAULT_DECIDE_ALERTS]);
+  const [calMsg, setCalMsg] = useState<string | null>(null);
   const bad = GOAL_COSTS.filter((c) => costs[c.id] && !/^\d+(\.\d{1,2})?$/.test(costs[c.id].replace(/,/g, "")));
   const total = GOAL_COSTS.reduce((s, c) => s + (bad.includes(c) ? 0 : Math.round(Number((costs[c.id] || "0").replace(/,/g, "")) * 100)), 0);
   const err = !name.trim() ? "Give the goal a name." : bad.length ? `${bad.map((c) => c.label).join(", ")}: enter an amount like 250 or 250.50.` : to && !from ? "Add a start date, or clear the end date." : from && to && to < from ? "The end date is before the start date." : null;
@@ -272,7 +282,7 @@ function GoalSheet({ goal, isNew, ws, onClose, onSave, onDelete }: {
         onSave({ name: name.trim(), place: place.trim() || undefined, from: from || undefined, to: to || undefined, decision, priority: priority || undefined,
           costs: Object.fromEntries(GOAL_COSTS.map((c) => [c.id, Math.round(Number((costs[c.id] || "0").replace(/,/g, "")) * 100) || undefined])) as Goal["costs"],
           inPlan: decision === "dropped" ? false : inPlan, decideBy: decideBy || undefined, waitingFor: decision === "waiting" ? waitingFor.trim() || undefined : undefined,
-          tripId: tripId || undefined, notes: notes.trim() || undefined });
+          tripId: tripId || undefined, notes: notes.trim() || undefined, alerts, decideAlerts });
       }}>
         <label className="field">Name<input data-autofocus value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="e.g. Spring race weekend" /></label>
         <label className="field">Place<input value={place} onChange={(e) => setPlace(e.target.value)} maxLength={80} /></label>
@@ -298,6 +308,21 @@ function GoalSheet({ goal, isNew, ws, onClose, onSave, onDelete }: {
           <option value="">None</option>{ws.trips.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
           <span className="small muted">If the trip already prices its flights or stays, those lines are not counted twice.</span></label>}
         <label className="field">Notes<textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={1000} /></label>
+        {(() => {
+          const draft: Goal = { ...goal, name: name.trim() || "Goal", place: place.trim() || undefined, from: from || undefined, to: to || undefined, decision,
+            decideBy: decideBy || undefined, waitingFor: decision === "waiting" ? waitingFor.trim() || undefined : undefined, alerts, decideAlerts,
+            costs: Object.fromEntries(GOAL_COSTS.map((c) => [c.id, bad.includes(c) ? 0 : Math.round(Number((costs[c.id] || "0").replace(/,/g, "")) * 100) || undefined])) as Goal["costs"] };
+          const targets = goalTargets(draft);
+          const start = targets.find((t) => t.kind === "goal") ?? null, dec = targets.find((t) => t.kind === "decide") ?? null;
+          const count = targets.flatMap(nudges).length;
+          return (<section className="goal-reminders" aria-label="Reminders">
+            <AlertPicker value={alerts} onChange={setAlerts} target={start} label="Remind me before it starts" testid="goal-alerts" />
+            {(decision === "waiting" || decision === "undecided") && <AlertPicker value={decideAlerts} onChange={setDecideAlerts} target={dec} label="Remind me before I must decide" testid="goal-decide-alerts" />}
+            <button type="button" className="btn" disabled={!count || decision === "dropped"} data-testid="goal-to-calendar" onClick={async () => setCalMsg(await shareCalendar(targets, draft.name))}>
+              Add to Calendar · {count} alert{count === 1 ? "" : "s"}</button>
+            {calMsg && <p className="small muted" role="status">{calMsg}</p>}
+          </section>);
+        })()}
         {err && <p className="small error" role="alert">{err}</p>}
         <div className="controls import-edit-actions">
           <button className="btn primary" type="submit" disabled={!!err}>Save goal</button>

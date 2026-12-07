@@ -745,3 +745,20 @@ Feature: NORTH private personal command center
   Scenario: Restore plans and goals from a backup
     Then a merge restore brings back plans, notebook pages and goals as well as finances
 
+
+Feature: Reminders before a deadline (slice 30)
+
+  Scenario: Choose how many reminders a plan gets and when
+    Then a plan's reminders fire at the chosen times before its day and deadline, each titled with the plan and the time left
+
+  Scenario: A goal reminds me before it starts and before I must decide
+    Then a dated goal reminds before its start, an undecided or waiting goal also before its decide-by day, and a dropped goal never
+
+  Scenario: Each reminder reaches my phone with NORTH closed, in NORTH's style
+    Then the calendar file holds the goal and one alert event per reminder still ahead, titled in NORTH's wording with status, cost and a link back
+
+  Scenario: NORTH notifies each reminder once while open
+    Then reminders that come due while NORTH is open are notified once each, and none from before it opened
+
+  Scenario: Set several reminders for a goal and add them to Calendar
+    Then on a phone I can turn presets on or off, add a custom reminder, see when each fires, and add them to Calendar one goal or all goals at once

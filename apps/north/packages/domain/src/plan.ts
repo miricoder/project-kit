@@ -40,6 +40,8 @@ export interface PlanItem {
   status?: PlanStatus;
   /** The owner chose to leave this unfinished plan on its past day; it is not offered for carry-over again. */
   stayed?: boolean;
+  /** Alerts, in minutes before the deadline (slice 30). Unset: at the time. */
+  alerts?: number[];
   createdAt: string;
 }
 

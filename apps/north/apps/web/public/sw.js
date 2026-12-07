@@ -35,11 +35,13 @@ self.addEventListener("fetch", (e) => {
     return res;
   })));
 });
-// Tapping a Plan reminder notification opens NORTH on Today, where due reminders are listed.
+// Tapping a reminder opens NORTH where it belongs (goals or plan); older ones open Today.
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
+  const r = e.notification.data && e.notification.data.route;
+  const route = typeof r === "string" && /^#\/[a-z]+$/.test(r) ? r : "#/today";
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
-    for (const c of list) if ("focus" in c) { c.navigate?.(new URL("./#/today", self.registration.scope).href); return c.focus(); }
-    return self.clients.openWindow(new URL("./#/today", self.registration.scope).href);
+    for (const c of list) if ("focus" in c) { c.navigate?.(new URL("./" + route, self.registration.scope).href); return c.focus(); }
+    return self.clients.openWindow(new URL("./" + route, self.registration.scope).href);
   }));
 });

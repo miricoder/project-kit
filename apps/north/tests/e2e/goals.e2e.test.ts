@@ -88,4 +88,39 @@ describe("Goals", () => {
     await expect(page.getByTestId("goals-decide").innerText()).resolves.toMatch(/Synthetic winter trip/);
     await close();
   });
+
+  it("Scenario: Set several reminders for a goal and add them to Calendar", async () => {
+    const { page, close } = await goalsOnPhone();
+    await page.locator(".bottomnav").getByRole("link", { name: "Goals" }).click();
+    await page.getByRole("button", { name: "Add goal" }).click();
+    await page.getByLabel("Name").fill("Synthetic spring race");
+    await page.getByLabel("From", { exact: true }).fill("2027-12-10");
+    const picker = page.getByTestId("goal-alerts");
+    // Defaults: 2 weeks, 1 week and 1 day before, each shown with its time and NORTH wording.
+    await expect(page.getByTestId("goal-alerts-preview").locator("li").allInnerTexts()).resolves.toEqual([
+      expect.stringMatching(/Nov 26.*⚑ Synthetic spring race · in 2 weeks/), expect.stringMatching(/Dec 3.*in 1 week/), expect.stringMatching(/Dec 9.*in 1 day/)]);
+    await picker.getByRole("button", { name: "2 weeks before" }).click();
+    await picker.getByLabel("Custom reminder amount").fill("10");
+    await picker.getByLabel("Custom reminder unit").selectOption("days");
+    await picker.getByRole("button", { name: "Add reminder" }).click();
+    await picker.getByRole("button", { name: "At the time" }).click();
+    await expect(picker.locator("legend").innerText()).resolves.toMatch(/4 reminders/);
+    await expect(page.getByTestId("goal-alerts-preview").innerText()).resolves.toMatch(/in 10 days[\s\S]*in 1 week[\s\S]*in 1 day[\s\S]*starts today/);
+    const [dl] = await Promise.all([page.waitForEvent("download"), page.getByTestId("goal-to-calendar").click()]);
+    expect(dl.suggestedFilename()).toBe("synthetic-spring-race.ics");
+    const ics = (await (await dl.createReadStream()).toArray().then((c) => Buffer.concat(c as Buffer[]))).toString();
+    expect(ics.match(/BEGIN:VALARM/g)).toHaveLength(4);
+    expect(ics).toContain("SUMMARY:⚑ Synthetic spring race · in 10 days");
+    expect(ics).toContain("DTSTART:20271130T090000");
+    await page.getByRole("button", { name: "Save goal" }).click();
+    // All goals at once, from the list.
+    await expect(page.getByTestId("goals-to-calendar").innerText()).resolves.toMatch(/All goals to Calendar · \d+ reminders/);
+    const [all] = await Promise.all([page.waitForEvent("download"), page.getByTestId("goals-to-calendar").click()]);
+    expect(all.suggestedFilename()).toBe("north-goals.ics");
+    const allIcs = (await (await all.createReadStream()).toArray().then((c) => Buffer.concat(c as Buffer[]))).toString();
+    expect(allIcs).toContain("Synthetic spring race · in 10 days");
+    expect(allIcs).toContain("Synthetic City 10K race");
+    expect(pageErrors(page)).toEqual([]);
+    await close();
+  });
 });

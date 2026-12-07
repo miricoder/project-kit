@@ -373,3 +373,16 @@ dialog .dlg .import-edit-actions { max-width: none; }
 .goal-latest { font-style: italic; }
 .goal-actions { align-items: center; }
 @media (max-width: 520px) { .goals-stats { grid-template-columns: 1fr 1fr; } .goals-next-title { font-size: 22px; } }
+
+/* Reminders before a deadline (slice 30) */
+.alert-picker { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 0; display: grid; gap: 8px; }
+.alert-picker .chip { cursor: pointer; }
+
+.alert-custom input { width: 5.5em; }
+.alert-custom select { min-height: 36px; }
+.alert-preview { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
+.alert-preview li { padding: 6px 10px; border-radius: 10px; background: var(--inset); border-left: 3px solid #c9a227; }
+.alert-preview li.past { border-left-color: var(--line); text-decoration: line-through; }
+.alert-when { font-variant-numeric: tabular-nums; color: var(--muted); }
+.nudge-title { font-weight: 600; }
+.goal-reminders { display: grid; gap: 10px; }

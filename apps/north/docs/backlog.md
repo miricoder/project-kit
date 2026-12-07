@@ -205,3 +205,10 @@
 - **Touches:** packages/domain (goals, forecast), packages/storage (archive), packages/test-fixtures, apps/web (Goals, Today, App, derive, answer, store, sync)
 - **Decision:** ADR-0017
 
+
+## Slice 30: Reminders before each deadline, in NORTH's style (owner request)
+- **Delivers:** several reminders per plan and per goal, picked from presets or a custom "N minutes/hours/days/weeks before", with a preview of exactly when each fires; goals also remind before their decide-by day; every reminder has NORTH wording (⚑ goal, ◆ plan, ? decision, time left, status and cost, a motivation line); "Add to Calendar" adds one alert event per reminder so the iPhone notifies with NORTH closed; "All goals to Calendar"; while NORTH is open it notifies each reminder once and a tap opens the goal or plan
+- **Why:** the owner wants to be notified before each planned item's deadline, choosing how many times and at what intervals, with a NORTH look
+- **Scenarios:** Choose how many reminders a plan gets and when; A goal reminds me before it starts and before I must decide; Each reminder reaches my phone with NORTH closed, in NORTH's style; NORTH notifies each reminder once while open; Set several reminders for a goal and add them to Calendar
+- **Touches:** packages/domain (alerts, plan, goals), apps/web (Alerts picker, Plan sheet, Goals, reminders, service worker)
+- **Decision:** ADR-0018

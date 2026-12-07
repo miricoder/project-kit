@@ -41,6 +41,10 @@ export interface Goal {
   createdAt: string; updatedAt: string;
   /** Newest first; what changed and when ("the latest"). */
   history?: GoalChange[];
+  /** Alerts before the start, in minutes (slice 30). Unset: 2 weeks, 1 week and 1 day before. */
+  alerts?: number[];
+  /** Alerts before the decide-by day, in minutes. Unset: 3 days before and on the day. */
+  decideAlerts?: number[];
 }
 
 const isDate = (s: string | undefined): s is string => { if (!s) return false; try { parts(s); return true; } catch { return false; } };
@@ -109,6 +113,7 @@ export function updateGoal(g: Goal, patch: Partial<Omit<Goal, "id" | "createdAt"
   if (patch.waitingFor !== undefined && patch.waitingFor !== g.waitingFor && patch.waitingFor) notes.push(`Waiting for: ${patch.waitingFor}`);
   if (patch.decideBy !== undefined && patch.decideBy !== g.decideBy && patch.decideBy) notes.push(`Decide by ${patch.decideBy}`);
   if (patch.notes !== undefined && patch.notes !== g.notes) notes.push("Notes updated");
+  if ((patch.alerts !== undefined && String(patch.alerts) !== String(g.alerts)) || (patch.decideAlerts !== undefined && String(patch.decideAlerts) !== String(g.decideAlerts))) notes.push("Reminders changed");
   if (notes.length) next.history = [{ at, text: notes.join(" · ") }, ...(g.history ?? [])].slice(0, 30);
   return next;
 }

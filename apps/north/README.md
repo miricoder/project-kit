@@ -93,6 +93,7 @@ Decisions and open questions for this feature are in `docs/proposal.md` (Risks) 
 | 27 | Simpler Plan (no drawing tools, fitted day card); Ask NORTH answers specific questions; honest reserve sentence |
 | 28 | Fix 20261207-NORTH-003: clearing data keeps plans unless you choose to erase everything |
 | 29 | Goals tab: costs, decisions, own order, latest changes, what-if; goals file import |
+| 30 | Reminders before each deadline: several per plan or goal, NORTH wording, Calendar alerts that fire with NORTH closed |
 | 23 | Empty workspace offers import first |
 | 22 | Add to Reminders with no setup; Add to Calendar with alert |
 | 21 | Reschedule any time, a different day for each plan |

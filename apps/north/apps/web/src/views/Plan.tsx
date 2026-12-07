@@ -2,10 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as
 import type { Workspace } from "@north/test-fixtures";
 import {
   PAGE_W, PAGE_H, CARD_W, CARD_H, weekFrames, matrixFrames, itemsByDay, livesOn, removeItem, newPage, starterNotebook, mondayOf,
-  addDays, strokePath, wrapText, edgePoint, clampToPage, shortcutURL, reminderText, calendarFile, snapshot,
+  addDays, strokePath, wrapText, edgePoint, clampToPage, shortcutURL, reminderText, snapshot, planTarget, nudges,
   sortPlans, daySummary, formatMinutes, PRIORITIES, STATUSES, statusOf, withStatus, movePlans, carryOver, focusRange, inFocus,
   type PlanStatus, type PlanFocus, type Priority, type PlanItem, type PlanPage, type PlanTemplate, type Rect, type NorthRef,
 } from "@north/domain";
+import { AlertPicker, shareCalendar } from "../components/Alerts.tsx";
 import { useStore } from "../store.tsx";
 import { Modal } from "../components/ui.tsx";
 import { story } from "../derive.ts";
@@ -533,12 +534,13 @@ function CardSheet({ item, isNew, pages, currentPage, north, categories, today, 
   const [duration, setDuration] = useState(item.durationMin ? String(item.durationMin) : "");
   const [category, setCategory] = useState(item.category ?? "");
   const [notes, setNotes] = useState(item.notes ?? "");
+  const [alerts, setAlerts] = useState<number[]>(item.alerts ?? (item.remindAt && item.due ? [] : [0]));
   const boards = pages.filter((p) => p.template !== "week");
   const [placeOn, setPlaceOn] = useState<string[]>(boards.filter((p) => p.placements[item.id]).map((p) => p.id));
   const [msg, setMsg] = useState<string | null>(null);
   const draft: PlanItem = { ...item, text: text.trim() || (north?.title ?? ""), kind, due: due || undefined, remindAt: remindAt || undefined, status, done: status === "done",
     priority, time: time || undefined, durationMin: Number(duration) > 0 ? Math.round(Number(duration)) : undefined,
-    category: category.trim() || undefined, notes: notes.trim() || undefined };
+    category: category.trim() || undefined, notes: notes.trim() || undefined, alerts };
   const places = livesOn(draft, pages.map((p) => (p.template === "week" ? p : { ...p, placements: placeOn.includes(p.id) ? { ...p.placements, [item.id]: { x: 0, y: 0 } } : Object.fromEntries(Object.entries(p.placements).filter(([k]) => k !== item.id)) })));
   const empty = !draft.text;
   const close = () => { if (isNew && empty) onDelete(); else onClose(); };
@@ -552,17 +554,12 @@ function CardSheet({ item, isNew, pages, currentPage, north, categories, today, 
       await navigator.clipboard.writeText(t); setMsg("Copied. Paste it into a new reminder.");
     } catch (e) { if ((e as Error)?.name !== "AbortError") setMsg("Sharing is not available here. Use Add to Calendar instead."); }
   };
-  const ics = calendarFile(draft, new Date().toISOString());
+  const target = planTarget(draft);
+  const ics = !!target;
   const toCalendar = async () => {
-    if (!ics) return;
-    const name = `${(draft.text || "plan").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40) || "plan"}.ics`;
-    const file = new File([ics], name, { type: "text/calendar" });
-    try {
-      if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); return; }
-    } catch (e) { if ((e as Error)?.name === "AbortError") return; }
-    const url = URL.createObjectURL(file); const a = document.createElement("a");
-    a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    setMsg("Calendar file created. Open it and tap Add to put it in Calendar with an alert.");
+    if (!target) return;
+    const m = await shareCalendar([target], draft.text || "plan");
+    if (m) setMsg(m);
   };
 
   return (
@@ -593,6 +590,7 @@ function CardSheet({ item, isNew, pages, currentPage, north, categories, today, 
           <label className="field">Duration (minutes)<input type="number" min={0} step={5} inputMode="numeric" value={duration} onChange={(e) => setDuration(e.target.value)} placeholder="e.g. 30" /></label>
           <label className="field">Category<input value={category} list="plan-categories" onChange={(e) => setCategory(e.target.value)} placeholder="e.g. Money, Travel, Health" maxLength={30} /></label>
         </div>
+        <AlertPicker value={alerts} onChange={setAlerts} target={target} label={draft.due ? (draft.time ? "Remind me before the deadline" : "Remind me before the day (09:00)") : "Remind me"} testid="plan-alerts" />
         <datalist id="plan-categories">{categories.map((c) => <option key={c} value={c} />)}</datalist>
         {!north && <label className="field">Notes<textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Details, links, addresses" /></label>}
         <fieldset className="plan-prio" aria-label="Status"><legend className="small muted">Status</legend>
@@ -609,13 +607,13 @@ function CardSheet({ item, isNew, pages, currentPage, north, categories, today, 
           <button className="btn primary" type="submit" disabled={empty}>Save</button>
           <button className="btn" type="button" disabled={empty} onClick={() => void toReminders()} data-testid="plan-to-reminders">Add to Reminders</button>
           <button className="btn" type="button" disabled={empty || !ics} onClick={() => void toCalendar()} data-testid="plan-to-calendar"
-            title={ics ? undefined : "Give it a day or a reminder time first"}>Add to Calendar with alert</button>
+            title={ics ? undefined : "Give it a day or a reminder time first"}>{`Add to Calendar${target?.alerts.length || target?.extraAt ? ` · ${nudges(target).length} alert${nudges(target).length === 1 ? "" : "s"}` : ""}`}</button>
           <button className="btn ghost danger" type="button" onClick={onDelete}>Delete card</button>
         </div>
         {msg && <p className="small muted" role="status">{msg}</p>}
         <details className="small muted"><summary>Adding to Reminders and Calendar</summary>
           <p><strong>Add to Reminders</strong> opens the share sheet: choose Reminders. No setup. If Reminders is not in the row of apps, swipe it left, tap More, and turn Reminders on once.</p>
-          <p><strong>Add to Calendar with alert</strong> creates a calendar event at the reminder time (or the day and deadline) with an alert, so your iPhone notifies you even when NORTH is closed.</p>
+          <p><strong>Add to Calendar</strong> adds the plan and one short alert event per reminder you picked, each titled in NORTH's style (for example “◆ Pay rent · in 3 days”), so your iPhone notifies you even when NORTH is closed. Tap Add All when Calendar opens. While NORTH is open it also notifies you itself.</p>
           <p>Prefer one tap with the reminder time filled in? Make a Shortcut once in the Shortcuts app: new shortcut → “Add New Reminder” using Shortcut Input → name it exactly “NORTH Reminder”. Then use{" "}
             <a href={shortcutURL(draft)} aria-disabled={empty} data-testid="plan-to-shortcut">Run my NORTH Reminder shortcut</a>. Without that shortcut, iOS says it is missing.</p>
         </details>
