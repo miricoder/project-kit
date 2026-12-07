@@ -267,28 +267,16 @@ button, a, summary, label { -webkit-tap-highlight-color: transparent; }
 .plan-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
 .plan-tab { min-height: 44px; min-width: 44px; padding: 8px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-2); color: var(--muted); font-weight: 700; cursor: pointer; white-space: nowrap; }
 .plan-tab[aria-selected="true"] { background: #fffdf8; color: #0d1420; border-color: #ddd3c1; }
-.plan-bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 6px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); }
-.plan-bar .tool { min-width: 44px; min-height: 44px; border-radius: 12px; border: 1px solid transparent; background: transparent; color: var(--text); font-size: 20px; cursor: pointer; }
-.plan-bar .tool[aria-pressed="true"] { background: var(--inset); border-color: var(--accent); color: var(--accent-text); }
-.plan-bar .tool:disabled { opacity: 0.35; cursor: default; }
-.plan-bar .swatch { width: 30px; height: 30px; min-width: 30px; border-radius: 50%; border: 2px solid var(--panel); box-shadow: 0 0 0 1px var(--line); cursor: pointer; }
-.plan-bar .swatch[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--accent); }
-.plan-bar .sep { width: 1px; align-self: stretch; background: var(--line); margin: 4px 2px; flex: none; }
-.plan-bar .btn { white-space: nowrap; }
 .plan-week { align-items: center; }
 .plan-scroll { overflow: auto; border-radius: 16px; border: 1px solid var(--line); background: #efe9dc; -webkit-overflow-scrolling: touch; }
 .plan-page { margin: 0 auto; }
 .plan-page { display: block; touch-action: pan-x pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.plan-page.drawing { touch-action: none; cursor: crosshair; }
 .plan-card { cursor: pointer; }
 .plan-link { cursor: pointer; }
 .plan-places { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .plan-rem { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
 .plan-rem li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .plan .hint { margin: 0; }
-.plan-bar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-.plan-bar::-webkit-scrollbar { display: none; }
-.plan-bar .tool, .plan-bar .swatch { flex: none; }
 .plan-actions { align-items: center; }
 .plan-scroll { overflow-x: auto; overflow-y: hidden; }
 .plan-prio { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; }
