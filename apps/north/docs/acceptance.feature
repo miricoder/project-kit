@@ -625,5 +625,34 @@ Feature: NORTH private personal command center
 
   Scenario: Link a travel cost to a trip from the import preview
     Given a travel cost that names no trip and a trip with flights in the same file
-    When I link the cost to that trip, or choose Keep as cost only
-    Then its warning goes away and nothing is duplicated
+    When I edit that row in the preview and type the trip's name
+    Then the file is checked again, the warning goes away and nothing is duplicated
+
+  # Added 2026-12-07 (owner feedback): correct any import in the preview, whatever its rows and columns.
+  Scenario: Edit a row during import and see it re-checked
+    Given an imported file with a row rejected for an impossible date
+    When I edit the row in the preview
+    Then the editor re-checks it as I type, and after saving it will be imported
+    And changing a flight's zone changes the Schengen days
+
+  Scenario: Leave a row out of an import
+    When I leave a row out
+    Then it is not imported and every other row keeps its row number
+
+  Scenario: Add a missing row during import
+    When I add a row and fill it in
+    Then it is checked like the rest, and a half-filled row says what is missing
+
+  Scenario: Confirm a warning without changing the row
+    Given a row with a warning that is correct as it is
+    When I choose "Looks right"
+    Then the warning is cleared for this import
+
+  Scenario: Download the corrected file and re-import it
+    Then the corrected file has my edits and not the rows I left out
+    And importing it again after approving adds nothing twice
+
+  Scenario: Fix a bank CSV row before importing
+    Given a bank export with its own column names and a row with a bad date
+    When I edit that row in the preview
+    Then it is imported with the others

@@ -328,3 +328,26 @@ label.chip input[type="date"] { border: 0; background: transparent; color: inher
 .plan-group-h { display: flex; gap: 6px; align-items: center; }
 .plan-move-closed { margin-top: 10px; }
 .import-warnings li { margin-bottom: 10px; } .import-warnings .controls { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Import review (slice 25) */
+.import-rows { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 8px; }
+.import-row { padding: 10px 12px; border-radius: 12px; background: var(--inset); border: 1px solid var(--line); display: grid; gap: 4px; }
+.import-row.s-rejected { border-color: var(--danger, #d9534f); }
+.import-row.s-warning { border-color: var(--warn, #e0a325); }
+.import-row.s-left-out { opacity: 0.55; }
+.import-row-head { display: flex; gap: 8px; align-items: center; }
+.import-row-text { overflow-wrap: anywhere; }
+.badge.st-ready { background: color-mix(in srgb, var(--success, #4a9d7c) 25%, transparent); }
+.badge.st-rejected { background: color-mix(in srgb, var(--danger, #d9534f) 30%, transparent); }
+.badge.st-warning { background: color-mix(in srgb, var(--warn, #e0a325) 30%, transparent); }
+.import-live { padding: 8px 10px; border-radius: 10px; background: var(--inset); }
+.import-live.ready { color: var(--success, #4a9d7c); }
+.import-live.rejected { color: var(--danger, #d9534f); }
+.import-live ul { margin: 4px 0 0 18px; }
+/* Dialogs never exceed the screen; long forms scroll inside, actions stay reachable. */
+dialog { max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; }
+dialog .dlg > *, dialog .grid > *, dialog .field, dialog .field input, dialog .field select { min-width: 0; max-width: 100%; }
+.import-edit-actions { position: sticky; bottom: -20px; margin: 0 -20px -20px; padding: 12px 20px 16px; background: var(--panel); border-top: 1px solid var(--line); }
+/* Grid items may shrink below their content (a scrolling chip row must not widen the page). */
+.grid > *, .import-review, .import-rows { min-width: 0; }
+dialog .dlg .import-edit-actions { max-width: none; }

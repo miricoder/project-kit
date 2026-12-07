@@ -115,23 +115,77 @@ describe("entering real data", () => {
   });
 
   it("Scenario: Link a travel cost to a trip from the import preview", async () => {
-    const { page, close } = await emptyWorkspace();
+    // On a phone: fix every problem in the preview itself, then approve. Synthetic data only.
+    const ctx = await (await launch()).newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }); ctx.setDefaultTimeout(20_000);
+    const page = await ctx.newPage();
+    await page.goto(baseURL() + "/");
+    await page.getByLabel("Local passphrase", { exact: true }).fill(PASSPHRASE);
+    await page.getByLabel("Repeat passphrase").fill(PASSPHRASE);
+    await page.getByRole("button", { name: /start an empty workspace/i }).click();
+    await page.getByTestId("get-started").getByRole("button", { name: "Import a file" }).click();
     const { NORTH_TEMPLATE_HEADER } = await import("@north/domain");
     const csv = [NORTH_TEMPLATE_HEADER, "account,2027-01-01,,Checking,5000,,checking,,,,,,",
-      "recurring,2027-02-10,,AAA-BBB multi-city airfare,-993.21,Checking,,airfare,once,,,,",
-      "recurring,2027-02-11,,Booking fee flight,-20,Checking,,airfare,once,,,,",
+      "recurring,2027-02-10,,AAA-BBB multi-city airfare,-993.21,Checking,,airfare,once,,,,",   // row 3: names no trip
+      "recurring,2027-31-02,,Rent,-1500,Checking,,housing,monthly,,,,",                        // row 4: impossible date
+      "recurring,2027-02-11,,Booking fee flight,-20,Checking,,airfare,once,,,,",               // row 5: fine as a cost only
+      "transaction,2027-01-05,,Synthetic test row,-1,Checking,,,,,,,",                         // row 6: owner leaves it out
       "flight,2027-06-02,,Alpha City → Beta City,,,,,,Synthetic Autumn,non-schengen,no,",
       "flight,2027-06-25,,Beta City → Home,,,,,,Synthetic Autumn,non-schengen,no,"].join("\n");
-    await nav(page, "Workspace");
-    await page.getByLabel("Choose a file to import").setInputFiles({ name: "north.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
-    const warnings = page.getByTestId("import-warnings");
-    await expect.poll(() => warnings.locator("li").count()).toBe(2);
-    await warnings.getByLabel("Link row 3 to a trip").selectOption({ label: "Synthetic Autumn (2 flights, 0 stays)" });
-    await expect.poll(() => warnings.locator("li").count()).toBe(1);
-    await warnings.getByRole("button", { name: "Keep as cost only" }).click();
-    await expect.poll(() => page.getByTestId("import-warnings").count()).toBe(0);
+    await page.getByLabel("Choose a file to import").setInputFiles({ name: "plan.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+    const review = page.getByTestId("import-review");
+    const row = (n: number) => review.locator(`[data-row="${n}"]`);
+    await expect.poll(() => review.getByTestId("import-row").count()).toBe(3);   // Needs attention: rows 3, 4, 5
+    await expect(row(4).getAttribute("data-state")).resolves.toBe("rejected");
+    // Fix the impossible date: the editor re-checks while typing.
+    await row(4).getByRole("button", { name: "Edit row 4" }).click();
+    await page.getByLabel("date", { exact: true }).fill("2027-02-01");
+    await expect(page.getByTestId("import-row-live").innerText()).resolves.toMatch(/will be imported/);
+    await page.getByRole("button", { name: "Save row" }).click();
+    // Link the airfare to its trip by typing the trip name into its row.
+    await row(3).getByRole("button", { name: "Edit row 3" }).click();
+    await page.getByLabel("trip", { exact: true }).fill("Synthetic Autumn");
+    await expect(page.getByTestId("import-row-live").innerText()).resolves.toMatch(/will be imported/);
+    await page.getByRole("button", { name: "Save row" }).click();
+    // The booking fee really is a cost only.
+    await row(5).getByRole("button", { name: "Looks right" }).click();
+    await expect.poll(() => review.getByTestId("import-row").count()).toBe(0);
+    await expect(review.innerText()).resolves.toMatch(/Nothing needs attention/);
+    // Leave a row out, then see the edits counted.
+    await review.getByRole("button", { name: /^All/ }).click();
+    await row(6).getByRole("button", { name: "Leave out row 6" }).click();
+    await expect(page.getByTestId("import-review-counts").innerText()).resolves.toMatch(/1 left out · 2 edited/);
+    // Add a missing row.
+    await review.getByRole("button", { name: "Add a row" }).click();
+    await page.getByLabel("type", { exact: true }).fill("schengen");
+    await page.getByLabel("date", { exact: true }).fill("2027-03-01");
+    await page.getByLabel("end_date", { exact: true }).fill("2027-03-05");
+    await page.getByRole("button", { name: "Save row" }).click();
+    await expect(row(9).getAttribute("data-state")).resolves.toBe("ready");
+    // The corrected file can be downloaded.
+    const [dl] = await Promise.all([page.waitForEvent("download"), review.getByRole("button", { name: "Download corrected file" }).click()]);
+    expect(dl.suggestedFilename()).toBe("plan-corrected.csv");
+    const text = (await (await dl.createReadStream()).toArray().then((c) => Buffer.concat(c as Buffer[]))).toString();
+    expect(text).toContain("2027-02-01");
+    expect(text).not.toContain("Synthetic test row");
     await page.getByRole("button", { name: /approve import/i }).click();
-    await page.getByTestId("primary-total-workspace").getByText(/2 commitments · 1 trips/).waitFor();
+    await page.getByTestId("primary-total-workspace").getByText(/0 transactions · 3 commitments · 1 trips/).waitFor();
+    await ctx.close();
+  });
+
+  it("Scenario: Fix a bank CSV row before importing", async () => {
+    const { page, close } = await emptyWorkspace();
+    await nav(page, "Workspace");
+    const csv = ["Posted,Merchant,Value", "01/05/2027,Synthetic cafe,-4.50", "13/45/2027,Synthetic shop,-20.00"].join("\n");
+    await page.getByLabel("Choose a file to import").setInputFiles({ name: "bank.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+    await page.getByRole("button", { name: /^Preview 2 rows/ }).click();
+    const review = page.getByTestId("import-review");
+    await expect(review.locator('[data-row="3"]').getAttribute("data-state")).resolves.toBe("rejected");
+    await review.getByRole("button", { name: "Edit row 3" }).click();
+    await page.getByLabel("Posted", { exact: true }).fill("01/06/2027");
+    await page.getByRole("button", { name: "Save row" }).click();
+    await expect(page.getByTestId("csv-preview").innerText()).resolves.toMatch(/2 new · 0 transfers paired · 0 duplicates skipped · 0 quarantined/);
+    await page.getByRole("button", { name: /approve import/i }).click();
+    await page.getByTestId("primary-total-workspace").getByText(/^2 transactions/).waitFor();
     await close();
   });
 

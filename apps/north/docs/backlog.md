@@ -166,7 +166,14 @@
 - **Done when:** its scenarios pass as automated tests
 
 ## Slice 24: Bug 20261207-NORTH-001, travel cost rows reconciled with their trip
-- **Delivers:** no false "travel entered only as a cost" warning when the trip has flights or stays; a double-count warning when flights also carry fares; Link to a trip / Keep as cost only in the import preview
+- **Delivers:** no false "travel entered only as a cost" warning when the trip has flights or stays; a double-count warning when flights also carry fares. (Its one-off preview buttons were replaced by general row editing in slice 25.)
 - **Scenarios:** A travel cost with matching flight rows is not flagged; A travel cost with no itinerary still gets a useful warning; A flight with no cost row is valid; Purchase date drives the forecast and flight dates drive Schengen; A cost priced twice is flagged as double-counted; Link a travel cost to a trip from the import preview
 - **Touches:** packages/domain (template), apps/web (ImportCenter)
 - **Record:** docs/bugs/20261207-NORTH-001.md
+
+## Slice 25: Correct any import in the preview (owner feedback on slice 24)
+- **Delivers:** a Review rows list for every NORTH template and bank CSV import: each row with its status (ready, to check, not imported, already imported, left out), a filter for rows needing attention, Edit (every column of the file, with suggestions, re-checked live), Leave out / Include, Add a row, "Looks right" for a warning, Download corrected file, Undo all changes. Every change runs the import's own validation again on the whole file
+- **Why:** slice 24 answered one warning with two special-purpose buttons. The general need is to correct the data itself, for any row type, column or problem
+- **Scenarios:** Edit a row during import and see it re-checked; Leave a row out of an import; Add a missing row during import; Confirm a warning without changing the row; Download the corrected file and re-import it; Fix a bank CSV row before importing
+- **Touches:** packages/domain (importEdits), apps/web (ImportReview, ImportCenter, dialog and grid layout on phones)
+- **Decision:** ADR-0015

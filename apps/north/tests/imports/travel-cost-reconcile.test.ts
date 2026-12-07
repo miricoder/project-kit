@@ -3,7 +3,7 @@
  * the trip's flight rows were in the same file. Synthetic data only (invented trips and amounts).
  */
 import { describe, expect, it } from "vitest";
-import { parseCsv, parseNorthTemplate, applyTemplate, journeyPresence, remainingDays, linkCostToTrip, keepAsCostOnly, NORTH_TEMPLATE_HEADER } from "@north/domain";
+import { parseCsv, parseNorthTemplate, applyTemplate, journeyPresence, remainingDays, revalidateTemplate, NORTH_TEMPLATE_HEADER } from "@north/domain";
 
 const H = NORTH_TEMPLATE_HEADER;
 const empty = () => ({ accounts: [], transactions: [], rules: [], trips: [], presence: [] }) as Parameters<typeof applyTemplate>[0];
@@ -69,15 +69,16 @@ describe("travel cost rows are checked against their whole trip", () => {
   });
 
   it("Scenario: Link a travel cost to a trip from the import preview", () => {
-    // The cost row names no trip, but the trip's flights are in the file: the owner links it.
-    const r = parse("recurring,2027-02-10,,AAA-BBB multi-city airfare,-993.21,Checking,,airfare,once,,,,", ...LEGS);
-    expect(r.warnings).toHaveLength(1);
-    const linked = linkCostToTrip(r, r.rules[0]!.id, r.trips[0]!.id);
-    expect(linked.warnings).toEqual([]);
-    expect(linked.rules[0]!.linkedTripId).toBe(r.trips[0]!.id);
-    expect(linked.trips[0]!.legs).toHaveLength(3); // nothing duplicated
-    // Or keeps it as a cost only.
-    expect(keepAsCostOnly(r, r.rules[0]!.id).warnings).toEqual([]);
-    expect(keepAsCostOnly(r, r.rules[0]!.id).rules).toEqual(r.rules);
+    // The cost row names no trip, but the trip's flights are in the file. The owner edits the row's
+    // trip field in the preview; the whole file is checked again and the warning is gone.
+    const rows = parseCsv([H, ACCT, "recurring,2027-02-10,,AAA-BBB multi-city airfare,-993.21,Checking,,airfare,once,,,,", ...LEGS].join("\n"));
+    const before = revalidateTemplate(rows, new Set(), "t", empty());
+    expect(before.warnings.map((w) => w.row)).toEqual([3]);
+    const tripCol = rows[0]!.indexOf("trip");
+    const edited = rows.map((r, i) => (i === 2 ? r.map((c, j) => (j === tripCol ? "Synthetic Autumn" : c)) : r));
+    const after = revalidateTemplate(edited, new Set(), "t", empty());
+    expect(after.warnings).toEqual([]);
+    expect(after.rules[0]!.linkedTripId).toBe(after.trips[0]!.id);
+    expect(after.trips[0]!.legs).toHaveLength(3); // nothing duplicated
   });
 });

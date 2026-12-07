@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
-  applyTemplate, linkCostToTrip, keepAsCostOnly, commitImport, hasTemplateData, pruneTemplateData, exportTransactionsCsv, importLegacyV8, isNorthTemplate, mapCsv, parseCsv, parseNorthTemplate, previewImport, sniffImport,
-  type CsvMapping, type ImportPreview, type LegacyPreview, type TemplateResult,
+  applyTemplate, commitImport, hasTemplateData, pruneTemplateData, exportTransactionsCsv, importLegacyV8, isNorthTemplate, parseCsv, sniffImport,
+  revalidateTemplate, revalidateCsv, rowStatuses, duplicateRows, flagWarnings, toCsv, workingRows,
+  type CsvMapping, type ImportPreview, type LegacyPreview, type TemplateResult, type RowStatus,
 } from "@north/domain";
 import { CHATGPT_PROMPT, TEMPLATE_EXAMPLE } from "../template-text.ts";
 
@@ -9,14 +10,36 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 import type { Workspace } from "@north/test-fixtures";
 import { useStore } from "../store.tsx";
 import { usd } from "../fmt.ts";
-import { prettyDate } from "../time.ts";
+import { ImportReview } from "./ImportReview.tsx";
+
+/** The owner's corrections to an import, kept until it is approved or discarded. Row numbers as shown (header = 1). */
+interface Edits { original: string[][]; rows: string[][]; excluded: number[]; confirmed: string[]; edited: number[]; importId: string }
+const newEdits = (rows: string[][]): Edits => ({ original: rows, rows: rows.map((r) => [...r]), excluded: [], confirmed: [], edited: [], importId: crypto.randomUUID() });
+const TEMPLATE_CHOICES: Record<string, string[]> = {
+  type: ["account", "transaction", "recurring", "flight", "stay", "schengen"], frequency: ["once", "monthly", "weekly", "biweekly", "every 30 days"],
+  zone: ["schengen", "non-schengen"], optional: ["yes", "no"], account_kind: ["checking", "cash", "card", "savings"],
+};
 
 type Stage =
   | { kind: "idle" }
   | { kind: "map"; name: string; rows: string[][] }
-  | { kind: "csv"; name: string; preview: ImportPreview }
+  | ({ kind: "csv"; name: string; mapping: CsvMapping } & Edits)
   | { kind: "legacy"; name: string; preview: LegacyPreview }
-  | { kind: "template"; name: string; rows: string[][]; replace: boolean; result: TemplateResult };
+  | ({ kind: "template"; name: string; replace: boolean } & Edits);
+
+type Checked = { kind: "template"; result: TemplateResult; statuses: Map<number, RowStatus> } | { kind: "csv"; preview: ImportPreview; statuses: Map<number, RowStatus> };
+/** Run the import's own validation on the (edited) rows. Same code as a fresh file, so any row or column works. */
+function runChecks(stage: Stage, ws: Workspace, rows?: string[][]): Checked | null {
+  if (stage.kind !== "template" && stage.kind !== "csv") return null;
+  const r = rows ?? stage.rows;
+  const excluded = new Set(stage.excluded), confirmed = new Set(stage.confirmed);
+  if (stage.kind === "template") {
+    const result = revalidateTemplate(r, excluded, stage.importId, stage.replace ? pruneTemplateData(ws) : ws);
+    return { kind: "template", result, statuses: rowStatuses({ rowCount: r.length, excluded, quarantined: result.quarantined, warnings: result.warnings, duplicateRows: duplicateRows(result.transactions), confirmed }) };
+  }
+  const preview = revalidateCsv(r, excluded, stage.mapping, stage.importId, stage.name, ws.transactions, ws.accounts);
+  return { kind: "csv", preview, statuses: rowStatuses({ rowCount: r.length, excluded, quarantined: preview.quarantined, warnings: flagWarnings(preview), duplicateRows: duplicateRows(preview), confirmed }) };
+}
 
 /** Import center: every file is previewed; nothing changes until the owner approves. */
 export function ImportCenter({ ws }: { ws: Workspace }) {
@@ -44,7 +67,7 @@ export function ImportCenter({ ws }: { ws: Workspace }) {
       if (rows.length < 2) throw new Error("No data rows found");
       if (isNorthTemplate(rows)) {
         const replace = hasTemplateData(ws);
-        setStage({ kind: "template", name: file.name, rows, replace, result: parseNorthTemplate(rows, crypto.randomUUID(), replace ? pruneTemplateData(ws) : ws) });
+        setStage({ kind: "template", name: file.name, replace, ...newEdits(rows) });
         return;
       }
       const h = rows[0]!.map((x) => x.toLowerCase());
@@ -58,10 +81,44 @@ export function ImportCenter({ ws }: { ws: Workspace }) {
     if (stage.kind !== "map") return;
     try {
       const mapping = { name: "custom", ...map, accounts: ws.accounts } as CsvMapping;
-      const cands = mapCsv(stage.rows, mapping, crypto.randomUUID(), stage.name);
-      setStage({ kind: "csv", name: stage.name, preview: previewImport(cands, ws.transactions, ws.accounts) });
+      const next: Stage = { kind: "csv", name: stage.name, mapping, ...newEdits(stage.rows) };
+      runChecks(next, ws);   // a mapping that names a missing column fails here, before the review opens
+      setStage(next);
     } catch (e) { setError(e instanceof Error ? e.message : "Mapping failed"); }
   };
+
+  const checked = useMemo(() => runChecks(stage, ws), [stage, ws]);
+  // Generic row editing: works on the file's own rows, whatever the columns.
+  const review = (stage.kind === "template" || stage.kind === "csv") && checked ? (() => {
+    const st = stage;
+    const header = st.rows[0] ?? [];
+    const upd = (patch: Partial<Edits>) => setStage({ ...st, ...patch } as Stage);
+    const choices: Record<string, string[]> = {};
+    header.forEach((h, i) => {
+      const key = h.trim().toLowerCase();
+      const seen = [...new Set(st.rows.slice(1).map((r) => (r[i] ?? "").trim()).filter((v) => v && v.length <= 40))].slice(0, 25);
+      choices[key] = [...new Set([...(st.kind === "template" ? TEMPLATE_CHOICES[key] ?? [] : []), ...seen,
+        ...(key === "account" ? ws.accounts.map((a) => a.name) : []), ...(key === "trip" ? ws.trips.map((t) => t.name) : [])])];
+    });
+    return (
+      <ImportReview header={header} rows={st.rows} statuses={checked.statuses} edited={new Set(st.edited)} choices={choices}
+        check={(row, cells) => runChecks(stage, ws, st.rows.map((r, i) => (i === row - 1 ? cells : r)))?.statuses.get(row)}
+        onSave={(row, cells) => {
+          const rows = st.rows.map((r, i) => (i === row - 1 ? [...cells] : r));
+          const same = JSON.stringify(cells) === JSON.stringify(st.original[row - 1] ?? null);
+          upd({ rows, edited: same ? st.edited.filter((x) => x !== row) : [...new Set([...st.edited, row])] });
+        }}
+        onToggle={(row) => upd({ excluded: st.excluded.includes(row) ? st.excluded.filter((x) => x !== row) : [...st.excluded, row] })}
+        onAdd={() => { const rows = [...st.rows, header.map(() => "")]; upd({ rows, edited: [...st.edited, rows.length] }); return rows.length; }}
+        onConfirm={(row, reason) => upd({ confirmed: [...st.confirmed, `${row}|${reason}`] })}
+        onUndoAll={() => upd({ rows: st.original.map((r) => [...r]), excluded: [], confirmed: [], edited: [] })}
+        onDownload={() => {
+          const csv = toCsv(workingRows(st.rows, new Set(st.excluded)).rows);
+          const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+          const a = document.createElement("a"); a.href = url; a.download = `${st.name.replace(/\.[a-z]+$/i, "")}-corrected.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }} />
+    );
+  })() : null;
 
   return (
     <section className="card" aria-labelledby="imp-h">
@@ -89,15 +146,13 @@ export function ImportCenter({ ws }: { ws: Workspace }) {
           <button className="btn primary" type="submit">Preview {stage.rows.length - 1} rows</button>
         </form>)}
 
-      {stage.kind === "csv" && (
-        <div className="grid" style={{ marginTop: 12, gap: 10 }}>
-          <p><strong>{stage.preview.ready.length}</strong> new · <strong>{stage.preview.pairs.length + stage.preview.matches.length}</strong> transfers paired · <strong>{stage.preview.duplicates.length}</strong> duplicates skipped · <strong>{stage.preview.quarantined.length}</strong> quarantined</p>
-          {stage.preview.quarantined.length > 0 && <details><summary>Quarantined rows</summary><ul className="small">{stage.preview.quarantined.slice(0, 50).map((q) => <li key={q.row}>Row {q.row}: {q.reason}</li>)}</ul></details>}
-          <div className="tablewrap"><table><thead><tr><th scope="col">Date</th><th scope="col">Payee</th><th scope="col" className="n">Amount</th><th scope="col">Flags</th></tr></thead>
-            <tbody>{stage.preview.ready.slice(0, 15).map((c) => <tr key={c.fingerprint}><td>{prettyDate(c.date, true)}</td><td>{c.payee}</td><td className="n">{usd(c.amountMinor)}</td><td className="small warn-t">{c.flags.join(", ")}</td></tr>)}</tbody></table></div>
+      {stage.kind === "csv" && checked?.kind === "csv" && (() => { const p = checked.preview; return (
+        <div className="grid" style={{ marginTop: 12, gap: 10 }} data-testid="csv-preview">
+          <p><strong>{p.ready.length}</strong> new · <strong>{p.pairs.length + p.matches.length}</strong> transfers paired · <strong>{p.duplicates.length}</strong> duplicates skipped · <strong>{p.quarantined.length}</strong> quarantined</p>
+          {review}
           <div className="controls">
             <button className="btn primary" type="button" onClick={() => {
-              const next = commitImport(ws.transactions, stage.preview);
+              const next = commitImport(ws.transactions, p);
               dispatch({ type: "set-transactions", transactions: next });
               dispatch({ type: "patch", patch: { lastImport: { file: stage.name.slice(0, 80), at: new Date().toISOString(),
                 added: [plural(next.length - ws.transactions.length, "transaction")], warnings: [], reviewed: false } } });
@@ -106,45 +161,21 @@ export function ImportCenter({ ws }: { ws: Workspace }) {
             }}>Approve import</button>
             <button className="btn" type="button" onClick={() => setStage({ kind: "idle" })}>Discard</button>
           </div>
-        </div>)}
+        </div>); })()}
 
-      {stage.kind === "template" && (() => { const c = stage.result.counts; return (
+      {stage.kind === "template" && checked?.kind === "template" && (() => { const result = checked.result; const c = result.counts; return (
         <div className="grid" style={{ marginTop: 12, gap: 10 }} data-testid="template-preview">
-          <p>NORTH template: <strong>{c.accounts}</strong> accounts · <strong>{c.transactions}</strong> transactions · <strong>{c.recurring}</strong> recurring · <strong>{c.oneTime}</strong> one-time costs · <strong>{c.trips}</strong> trips ({c.flights} flights, {c.stays} stays) · <strong>{c.presence}</strong> Schengen stays · <strong>{c.duplicates}</strong> already imported · <strong>{stage.result.quarantined.length}</strong> quarantined</p>
+          <p>NORTH template: <strong>{c.accounts}</strong> accounts · <strong>{c.transactions}</strong> transactions · <strong>{c.recurring}</strong> recurring · <strong>{c.oneTime}</strong> one-time costs · <strong>{c.trips}</strong> trips ({c.flights} flights, {c.stays} stays) · <strong>{c.presence}</strong> Schengen stays · <strong>{c.duplicates}</strong> already imported · <strong>{result.quarantined.length}</strong> quarantined</p>
           {hasTemplateData(ws) && (
-            <label className="check"><input type="checkbox" checked={stage.replace} onChange={(e) => {
-              const replace = e.target.checked;
-              setStage({ ...stage, replace, result: parseNorthTemplate(stage.rows, crypto.randomUUID(), replace ? pruneTemplateData(ws) : ws) });
-            }} /> Replace my previous import (use when this is an updated version of your file; things you added by hand are kept)</label>)}
-          {stage.result.warnings.length > 0 && (() => {
-            // Trips that have an itinerary (in this file or already in the workspace), for linking a cost row.
-            const withItinerary = [...stage.result.trips, ...ws.trips.filter((t) => !stage.result.trips.some((x) => x.id === t.id))].filter((t) => t.legs.length || t.stays.length);
-            return (
-              <details open><summary>Check before approving ({stage.result.warnings.length})</summary>
-                <ul className="small import-warnings" data-testid="import-warnings">{stage.result.warnings.slice(0, 50).map((w) => (
-                  <li key={`${w.row}-${w.kind ?? ""}`}><span className="warn-t">Row {w.row}: {w.reason}</span>
-                    {w.kind === "travel-cost" && w.ruleId && (
-                      <span className="controls" style={{ marginTop: 6 }}>
-                        {withItinerary.length > 0 && <select aria-label={`Link row ${w.row} to a trip`} defaultValue="" onChange={(e) => {
-                          if (e.target.value) setStage({ ...stage, result: linkCostToTrip(stage.result, w.ruleId!, e.target.value) });
-                        }}>
-                          <option value="" disabled>Link to a trip…</option>
-                          {withItinerary.map((t) => <option key={t.id} value={t.id}>{t.name} ({t.legs.length} flights, {t.stays.length} stays)</option>)}
-                        </select>}
-                        <button type="button" className="btn" onClick={() => setStage({ ...stage, result: keepAsCostOnly(stage.result, w.ruleId!) })}>Keep as cost only</button>
-                      </span>)}
-                  </li>))}</ul>
-                <p className="small muted">These are not errors: you can approve as is. A cost row is a payment on its date; Schengen days come only from flight, stay and Schengen rows.</p>
-              </details>);
-          })()}
-          {stage.result.quarantined.length > 0 && <details open><summary>Rows not imported</summary><ul className="small">{stage.result.quarantined.slice(0, 50).map((q) => <li key={q.row}>Row {q.row}: {q.reason}</li>)}</ul></details>}
+            <label className="check"><input type="checkbox" checked={stage.replace} onChange={(e) => setStage({ ...stage, replace: e.target.checked })} /> Replace my previous import (use when this is an updated version of your file; things you added by hand are kept)</label>)}
+          {review}
           <div className="controls">
             <button className="btn primary" type="button" onClick={() => {
-              const c = stage.result.counts;
               const added = [plural(c.accounts, "account"), plural(c.transactions, "transaction"), plural(c.recurring, "recurring item"), plural(c.oneTime, "one-time cost"),
                 plural(c.trips, "trip"), plural(c.presence, "Schengen stay")].filter((x) => !x.startsWith("0 "));
-              dispatch({ type: "patch", patch: { ...applyTemplate(stage.replace ? pruneTemplateData(ws) : ws, stage.result),
-                lastImport: { file: stage.name.slice(0, 80), at: new Date().toISOString(), added, warnings: stage.result.warnings, reviewed: false } } });
+              const confirmed = new Set(stage.confirmed);
+              dispatch({ type: "patch", patch: { ...applyTemplate(stage.replace ? pruneTemplateData(ws) : ws, result),
+                lastImport: { file: stage.name.slice(0, 80), at: new Date().toISOString(), added, warnings: result.warnings.filter((w) => !confirmed.has(`${w.row}|${w.reason}`)), reviewed: false } } });
               scrollTo({ top: 0 });
               setDone(`Imported from ${stage.name}. Check Today and Forecast.`); setStage({ kind: "idle" });
             }}>Approve import</button>

@@ -20,23 +20,9 @@ const KINDS: AccountKind[] = ["checking", "cash", "card", "savings"];
 export interface TemplateState { accounts: Account[]; transactions: Transaction[]; rules: Rule[]; trips: Trip[]; presence: Presence[] }
 /**
  * A warning on an imported row. `travel-cost` and `double-count` refer to a cost row (`ruleId`),
- * so the preview can offer actions on it (link it to a trip, keep it as a cost only).
+ * so the preview can show which cost row it is about.
  */
 export interface TemplateWarning { row: number; reason: string; kind?: "travel-cost" | "double-count"; ruleId?: string }
-
-/**
- * Link an imported cost row to a trip before approval, and drop its travel warning.
- * Linking never creates flights or stays and never touches Schengen days: those come only
- * from flight, stay and Schengen rows.
- */
-export function linkCostToTrip(r: TemplateResult, ruleId: string, tripId: string): TemplateResult {
-  return { ...r, rules: r.rules.map((x) => (x.id === ruleId ? { ...x, linkedTripId: tripId } : x)),
-    warnings: r.warnings.filter((w) => !(w.ruleId === ruleId && w.kind === "travel-cost")) };
-}
-/** The owner confirms a travel-like cost row is a cost only (e.g. a booking fee); its warning goes. */
-export function keepAsCostOnly(r: TemplateResult, ruleId: string): TemplateResult {
-  return { ...r, warnings: r.warnings.filter((w) => !(w.ruleId === ruleId && w.kind === "travel-cost")) };
-}
 
 export interface TemplateResult {
   accounts: Account[]; openings: Transaction[]; transactions: ImportPreview; rules: Rule[]; trips: Trip[]; presence: Presence[];
