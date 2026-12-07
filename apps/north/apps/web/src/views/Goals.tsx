@@ -10,7 +10,7 @@ import { Modal } from "../components/ui.tsx";
 import { runForecast, scenarios } from "../derive.ts";
 import { usd, usd0 } from "../fmt.ts";
 import { prettyDate } from "../time.ts";
-import { AlertPicker, aheadCount, shareCalendar } from "../components/Alerts.tsx";
+import { AlertPicker, NotificationsCard, aheadCount, shareCalendar } from "../components/Alerts.tsx";
 
 const uid = () => crypto.randomUUID();
 const nowISO = () => new Date().toISOString();
@@ -81,6 +81,8 @@ export function Goals({ ws, today }: { ws: Workspace; today: string }) {
         </div>
         {money.open > 0 && <p className="small" data-testid="goals-what-if">If you said yes to the {money.open} open goal{money.open === 1 ? "" : "s"}, the 12-month forecast would change by <strong className={money.openEffect < 0 ? "neg" : "pos"}>{usd0(money.openEffect, true)}</strong>.</p>}
       </section>
+
+      <NotificationsCard compact />
 
       {decide.length > 0 && (
         <section className="card goals-decide" aria-labelledby="decide-h" data-testid="goals-decide">

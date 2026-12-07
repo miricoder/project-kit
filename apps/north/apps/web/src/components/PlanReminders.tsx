@@ -36,7 +36,7 @@ export function PlanReminders({ ws, today, openPlan }: { ws: Workspace; today: s
         {soon.map((i) => (
           <li key={i.id}><span className="badge estimate">{when(i.remindAt!)}</span> {i.text}</li>))}
       </ul>
-      {perm !== "granted" && perm !== "unsupported" && due.length + soon.length > 0 && <p className="small muted">Reminders show here and, once allowed, as notifications while NORTH is open.</p>}
+      {perm !== "granted" && due.length + soon.length > 0 && <p className="small muted">Reminders show here. To get them as notifications, turn them on in Goals or Workspace → Notifications.</p>}
     </section>
   );
 }

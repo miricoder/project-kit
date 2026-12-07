@@ -212,3 +212,9 @@
 - **Scenarios:** Choose how many reminders a plan gets and when; A goal reminds me before it starts and before I must decide; Each reminder reaches my phone with NORTH closed, in NORTH's style; NORTH notifies each reminder once while open; Set several reminders for a goal and add them to Calendar
 - **Touches:** packages/domain (alerts, plan, goals), apps/web (Alerts picker, Plan sheet, Goals, reminders, service worker)
 - **Decision:** ADR-0018
+
+## Slice 31: One clear place for notifications (owner feedback: "Plan reminders is not available for me to find")
+- **Delivers:** a Notifications card at the top of Goals and in Workspace showing On, Off, Blocked or Not available here, with the exact next step for each (Turn on, iPhone Settings path, or open NORTH from the Home Screen icon) and a test notification
+- **Why:** the only switch was a button deep in Today's Plan reminders card, shown only in the Home Screen app, with no explanation
+- **Scenarios:** Find and turn on notifications in one place
+- **Touches:** apps/web (Alerts, Goals, Workspace, PlanReminders)

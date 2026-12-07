@@ -328,6 +328,7 @@ label.chip input[type="date"] { border: 0; background: transparent; color: inher
 .badge.st-ready { background: color-mix(in srgb, var(--success, #4a9d7c) 25%, transparent); }
 .badge.st-rejected { background: color-mix(in srgb, var(--danger, #d9534f) 30%, transparent); }
 .badge.st-warning { background: color-mix(in srgb, var(--warn, #e0a325) 30%, transparent); }
+.badge.st-ok { background: color-mix(in srgb, var(--success, #4a9d7c) 30%, transparent); }
 .import-live { padding: 8px 10px; border-radius: 10px; background: var(--inset); }
 .import-live.ready { color: var(--success, #4a9d7c); }
 .import-live.rejected { color: var(--danger, #d9534f); }

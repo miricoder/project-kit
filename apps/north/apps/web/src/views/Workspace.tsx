@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { NotificationsCard } from "../components/Alerts.tsx";
 import { emptyWorkspace, type Workspace as WS } from "@north/test-fixtures";
 import { FIELD_TYPES, WIDGETS, tripCosts, type CustomModule, type FieldType, type Widget } from "@north/domain";
 import { useStore } from "../store.tsx";
@@ -35,6 +36,7 @@ export function Workspace({ ws, focusId, onQuickAdd, go }: { ws: WS; focusId: st
     <div className="grid g3">
       {!empty && <Assistant ws={ws} />}
       <ImportCenter ws={ws} />
+      <NotificationsCard />
       <section className="card" aria-labelledby="priv-h"><h2 id="priv-h">Data &amp; privacy</h2>
         <p className="muted">Everything is encrypted on this device. Sync is off.</p>
         <BackupRestore ws={ws} />

@@ -5,8 +5,9 @@ import { baseURL, closeBrowser, launch, PASSPHRASE, pageErrors } from "./helpers
 afterAll(closeBrowser);
 
 /** iPhone-sized demo workspace (synthetic goals), opened on Goals. */
-async function goalsOnPhone() {
+async function goalsOnPhone(init?: string) {
   const ctx = await (await launch()).newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, colorScheme: "dark" });
+  if (init) await ctx.addInitScript(init);
   ctx.setDefaultTimeout(20_000);
   const page = await ctx.newPage();
   const errors: string[] = []; page.on("pageerror", (e) => errors.push(String(e))); (page as Page & { errors: string[] }).errors = errors;
@@ -120,6 +121,32 @@ describe("Goals", () => {
     const allIcs = (await (await all.createReadStream()).toArray().then((c) => Buffer.concat(c as Buffer[]))).toString();
     expect(allIcs).toContain("Synthetic spring race · in 10 days");
     expect(allIcs).toContain("Synthetic City 10K race");
+    expect(pageErrors(page)).toEqual([]);
+    await close();
+  });
+
+  it("Scenario: Find and turn on notifications in one place", async () => {
+    let { page, close } = await goalsOnPhone();
+    await page.locator(".bottomnav").getByRole("link", { name: "Goals" }).click();
+    const card = page.getByTestId("notify-card");
+    await expect(card.innerText()).resolves.toMatch(/Notifications/);
+    const state = await page.getByTestId("notify-state").textContent();
+    expect(["Off", "Blocked", "Not available here", "On"]).toContain(state);
+    if (state === "Off") await expect(card.getByRole("button", { name: "Turn on notifications" }).count()).resolves.toBe(1);
+    await close();
+    // Allowed: it says so and can send a test notification.
+    // Headless Chromium cannot grant notifications, so the browser's answer is stood in for.
+    ({ page, close } = await goalsOnPhone(`(() => { const N = function () {}; N.permission = "granted"; N.requestPermission = async () => "granted";
+      Object.defineProperty(window, "Notification", { configurable: true, value: N });
+      ServiceWorkerRegistration.prototype.showNotification = async function (t) { window.__shown = [...(window.__shown || []), t]; }; })()`));
+    await page.locator(".bottomnav").getByRole("link", { name: "Goals" }).click();
+    await expect.poll(() => page.getByTestId("notify-state").textContent()).toBe("On");
+    await page.getByRole("button", { name: "Send a test notification" }).click();
+    await page.getByText("Test sent.").waitFor();
+    await expect(page.evaluate(() => (window as unknown as { __shown?: string[] }).__shown)).resolves.toEqual(["⚑ NORTH test · in 1 week"]);
+    // Workspace has the same control.
+    await page.locator(".bottomnav").getByRole("link", { name: "Workspace" }).click();
+    await expect(page.getByTestId("notify-state").textContent()).resolves.toBe("On");
     expect(pageErrors(page)).toEqual([]);
     await close();
   });

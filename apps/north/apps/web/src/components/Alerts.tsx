@@ -64,3 +64,49 @@ export function aheadCount(targets: AlertTarget[]): number {
   const now = localStamp(new Date());
   return targets.flatMap(nudges).filter((x) => x.at > now).length;
 }
+
+type Perm = NotificationPermission | "unsupported";
+const readPerm = (): Perm => (typeof window !== "undefined" && "Notification" in window ? Notification.permission : "unsupported");
+const iPhone = () => typeof navigator !== "undefined" && /iPhone|iPad|iPod/.test(navigator.userAgent);
+
+/**
+ * One clear place to turn notifications on (owner feedback: the button was buried and only
+ * appeared in the Home Screen app). Shows the state and the exact next step, and sends a test.
+ */
+export function NotificationsCard({ compact = false }: { compact?: boolean }) {
+  const [perm, setPerm] = useState<Perm>(readPerm);
+  const [sent, setSent] = useState(false);
+  const standalone = typeof window !== "undefined" && (window.matchMedia?.("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true);
+  let state: string, help: React.ReactNode = null, action: React.ReactNode = null;
+  if (perm === "granted") {
+    state = "On";
+    help = "NORTH notifies each reminder while it is open. With NORTH closed, use Add to Calendar on a goal or plan.";
+    action = <button type="button" className="btn" onClick={async () => {
+      const { notify } = await import("../reminders.ts");
+      await notify("⚑ NORTH test · in 1 week", "Decided · $1,540 · Sample City\nLock in the details now and arrive ready.", "north-test", "#/goals"); setSent(true);
+    }}>Send a test notification</button>;
+  } else if (perm === "default") {
+    state = "Off";
+    help = "Allow NORTH to notify you about your reminders.";
+    action = <button type="button" className="btn primary" onClick={async () => setPerm(await Notification.requestPermission())}>Turn on notifications</button>;
+  } else if (perm === "denied") {
+    state = "Blocked";
+    help = iPhone() ? "You chose Don't Allow earlier. On your iPhone open Settings → Notifications → NORTH → turn on Allow Notifications, then come back." : "Notifications are blocked for this site. Allow them in your browser's site settings, then reload.";
+  } else {
+    state = "Not available here";
+    help = iPhone() && !standalone
+      ? <>On iPhone, notifications only work in NORTH opened from its <strong>Home Screen icon</strong>, not in Safari. In Safari tap Share → Add to Home Screen, then open NORTH from that icon and come back here.</>
+      : "This browser does not support notifications for web apps (iPhone needs iOS 16.4 or later).";
+  }
+  return (
+    <section className={`card notify-card${compact ? " compact" : ""}`} aria-labelledby="notify-h" data-testid="notify-card">
+      <div className="controls" style={{ justifyContent: "space-between" }}>
+        <h2 id="notify-h" style={{ margin: 0 }}>Notifications</h2>
+        <span className={`badge ${perm === "granted" ? "st-ok" : "st-warning"}`} data-testid="notify-state">{state}</span>
+      </div>
+      <p className="small" style={{ margin: "6px 0" }}>{help}</p>
+      {action}
+      {sent && <p className="small muted" role="status">Test sent. If nothing appeared, check iPhone Settings → Notifications → NORTH.</p>}
+    </section>
+  );
+}

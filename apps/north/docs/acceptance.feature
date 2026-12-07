@@ -762,3 +762,6 @@ Feature: Reminders before a deadline (slice 30)
 
   Scenario: Set several reminders for a goal and add them to Calendar
     Then on a phone I can turn presets on or off, add a custom reminder, see when each fires, and add them to Calendar one goal or all goals at once
+
+  Scenario: Find and turn on notifications in one place
+    Then Goals and Workspace show whether notifications are on, what to tap or change if not, and can send a test notification
