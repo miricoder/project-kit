@@ -9,6 +9,8 @@ export const ARCHIVE_FORMAT = "north-archive";
 export const ARCHIVE_VERSION = 1;
 export const MAX_ARCHIVE_BYTES = 50 * 1024 * 1024;
 const COLLECTIONS = ["accounts", "transactions", "rules", "trips", "presence", "modules"] as const;
+/** Merged on restore as well (plans and goals); not in the manifest, so backups made before they existed still verify. */
+const MERGED = [...COLLECTIONS, "planItems", "planPages", "goals"] as const;
 type Doc = Record<string, unknown> & { [K in (typeof COLLECTIONS)[number]]?: Array<{ id: string }> };
 export interface Manifest { formatVersion: number; engineVersion: string; createdAt: string; counts: Record<string, number>; hashes: Record<string, string>; currency: string }
 export type ArchiveRead = { ok: true; manifest: Manifest; data: Doc } | { ok: false; reason: string };
@@ -67,7 +69,7 @@ export async function restoreWorkspace<T extends Doc>(live: T | null, archive: {
   const incoming = structuredClone(archive.data) as T;
   if (!live || o.mode === "replace") return incoming;
   const out = structuredClone(live) as Record<string, unknown>;
-  for (const c of COLLECTIONS) {
+  for (const c of MERGED) {
     const have = new Map(((out[c] ?? []) as Array<{ id: string }>).map((x) => [x.id, x]));
     for (const item of (incoming[c] ?? []) as Array<{ id: string }>) if (!have.has(item.id)) have.set(item.id, item); // live wins on the same id
     out[c] = [...have.values()];

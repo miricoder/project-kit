@@ -1,6 +1,6 @@
 import {
   addDays, diffDays, forecast, journeyPresence, maxStay, monthKey, remainingDays, schengen, snapshot, tripCosts, tripPresence, tripRules,
-  usedOn, presenceSet, reconcile, ENGINE_VERSION, type Reconciliation, type ForecastResult, type Presence, type Rule, type Scenario,
+  usedOn, presenceSet, reconcile, goalRules, awayDays, pricedItems, ENGINE_VERSION, type Reconciliation, type ForecastResult, type Presence, type Rule, type Scenario,
 } from "@north/domain";
 import type { Workspace } from "@north/test-fixtures";
 import { monthName, prettyDate } from "./time.ts";
@@ -35,7 +35,13 @@ export function reconciliation(ws: Workspace): Reconciliation {
 export function allRules(ws: Workspace): Rule[] {
   const chk = ws.accounts.find((a) => a.kind === "checking")?.id ?? "chk";
   const paid = new Set(reconciliation(ws).paidBy.keys());   // stays/flights carried by a linked payment are counted once, as that payment
-  return [...ws.rules, ...ws.trips.filter((t) => t.status !== "cancelled").flatMap((t) => tripRules(t, chk, paid))];
+  // Goals in the plan add their costs; a line the linked trip already prices (flights, stays) is not added again.
+  const priced = pricedItems(ws.trips);
+  const goals = (ws.goals ?? []).flatMap((g) => goalRules(g, chk, {
+    flight: !!g.tripId && priced.some((i) => i.tripId === g.tripId && i.kind === "fare"),
+    hotel: !!g.tripId && priced.some((i) => i.tripId === g.tripId && i.kind === "lodging"),
+  }));
+  return [...ws.rules, ...ws.trips.filter((t) => t.status !== "cancelled").flatMap((t) => tripRules(t, chk, paid)), ...goals];
 }
 
 export function allPresence(ws: Workspace, opts: { includeOptional?: boolean } = {}): Presence[] {
@@ -45,7 +51,7 @@ export function allPresence(ws: Workspace, opts: { includeOptional?: boolean } =
 export function runForecast(ws: Workspace, today: string, horizonDays: number, s: Scenario, from = today): ForecastResult {
   return forecast({
     accounts: ws.accounts, transactions: ws.transactions, rules: allRules(ws), currency: ws.currency,
-    from, to: addDays(today, horizonDays), today, scenario: s, rates: [],
+    from, to: addDays(today, horizonDays), today, scenario: { ...s, livingAwayDays: awayDays(ws.goals ?? []) }, rates: [],
   });
 }
 

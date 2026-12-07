@@ -198,3 +198,10 @@
 - **Scenarios:** Clear finance data and keep my plans
 - **Touches:** apps/web (Workspace Data & privacy, lock screen)
 
+## Slice 29: Goals — planned, costed, decided or not, the latest (owner request)
+- **Delivers:** a Goals tab and Today card; goals with decision, priority, five cost lines, dates, decide-by, waiting-for, notes, linked trip and history; drag, up/down/top and by-date ordering; Going / Not going; count-in-forecast switch feeding the shared forecast; what-if for open goals; goals CSV import; Ask NORTH answers about goals; backups merge plans and goals
+- **Why:** the owner's planner page made each race and trip's cost and status clear; NORTH did not
+- **Scenarios:** Review my goals at a glance on a phone; Rearrange my goals and keep the order; Decide on a goal and see the latest change; Rearrange goals in my own order; See what is decided and what still needs a decision; Record what changed last on a goal; Count a goal in the forecast only when I switch it on; Living while away replaces daily living at home; A linked trip's priced flights are not counted twice; Import goals from a file; Ask NORTH about a goal; Restore plans and goals from a backup
+- **Touches:** packages/domain (goals, forecast), packages/storage (archive), packages/test-fixtures, apps/web (Goals, Today, App, derive, answer, store, sync)
+- **Decision:** ADR-0017
+

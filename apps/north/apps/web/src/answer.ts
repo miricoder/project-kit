@@ -6,7 +6,7 @@
  * topic (balances, Schengen, a trip, spending on something, bills, income, reserve, forecast) and
  * says plainly when it cannot answer, instead of repeating one fixed paragraph.
  */
-import { addDays, diffDays, snapshot, tripSpend, occurrences, type Rule, type Trip } from "@north/domain";
+import { addDays, diffDays, snapshot, tripSpend, occurrences, goalTotal, goalWhen, decisionOf, countsInForecast, needsDecision, GOAL_COSTS, type Goal, type Rule, type Trip } from "@north/domain";
 import type { Workspace } from "@north/test-fixtures";
 import { reconciliation, story } from "./derive.ts";
 import { usd, usd0 } from "./fmt.ts";
@@ -74,6 +74,19 @@ export function answerLocally(ws: Workspace, today: string, question: string): L
       " Counted from your flights, stays and Schengen rows (180-day window, entry and exit days count). Planning aid, not legal advice." };
   }
 
+  const goals = ws.goals ?? [];
+  const qg = new Set(words(question).filter((w) => !STOP.has(w) && w.length > 2));
+  const goalHits = goals.map((g) => ({ g, n: [...words(g.name), ...words(g.place ?? "")].filter((w) => qg.has(w)).length })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n);
+  const goalText = (g: Goal) => `${g.name}: ${decisionOf(g.decision).label}${g.waitingFor && g.decision === "waiting" ? ` (waiting for ${g.waitingFor})` : ""} · ${goalWhen(g, today)}. ` +
+    `Cost ${usd(goalTotal(g))}${GOAL_COSTS.some((c) => g.costs[c.id]) ? ` — ${GOAL_COSTS.filter((c) => g.costs[c.id]).map((c) => `${c.label.toLowerCase()} ${usd0(g.costs[c.id]!)}`).join(", ")}` : ""}. ` +
+    (countsInForecast(g) ? "Counted in the forecast." : "Not counted in the forecast.") + (g.history?.[0] ? ` Latest: ${g.history[0].text}.` : "");
+  const tripBest = Math.max(0, ...ws.trips.map((t) => [...words(t.name), ...t.stays.flatMap((x) => words(x.city))].filter((w) => qg.has(w)).length));
+  if (goalHits.length && goalHits[0]!.n >= tripBest) return { topic: "goal", text: goalHits.filter((x) => x.n === goalHits[0]!.n).slice(0, 3).map((x) => goalText(x.g)).join("\n\n") };
+  if (/\bgoals?\b|decide|decided|undecided|races?\b/.test(q) && goals.length) {
+    const open = needsDecision(goals);
+    return { topic: "goals", text: `${goals.length} goals; ${goals.filter(countsInForecast).length} counted in the forecast (${usd0(goals.filter(countsInForecast).reduce((s, g) => s + goalTotal(g), 0))}).` +
+      (open.length ? `\nStill to decide: ${open.map((g) => `${g.name} (${usd0(goalTotal(g))})`).join(", ")}.` : "\nEverything is decided.") };
+  }
   const trips = matchTrips(ws, question);
   if (trips.length && trips.length <= 3) return { topic: "trip", text: trips.map((t) => tripText(ws, t, today)).join("\n\n") };
   if (/\btrips?\b|travel|flights?|hotels?/.test(q) && ws.trips.length) {

@@ -225,7 +225,7 @@ dialog .dlg header { display: flex; justify-content: space-between; align-items:
   .sidebar { display: none; }
   .main { padding: 12px 16px 120px; gap: 14px; }
   .hero, .split, .g2 { grid-template-columns: minmax(0, 1fr); }
-  .bottomnav { display: grid; grid-template-columns: repeat(4, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: color-mix(in srgb, var(--panel) 96%, transparent); border-top: 1px solid var(--line); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); backdrop-filter: blur(10px); }
+  .bottomnav { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: color-mix(in srgb, var(--panel) 96%, transparent); border-top: 1px solid var(--line); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); backdrop-filter: blur(10px); }
   .bottomnav .navlink { flex-direction: column; gap: 2px; justify-content: center; min-height: 56px; font-size: 12px; padding: 6px; }
   .fab { display: inline-flex; position: fixed; right: 16px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 21; min-height: 56px; min-width: 56px; border-radius: 999px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); }
   .desk-only { display: none !important; }
@@ -341,3 +341,35 @@ dialog .dlg > *, dialog .grid > *, dialog .field, dialog .field input, dialog .f
 dialog .dlg .import-edit-actions { max-width: none; }
 .import-related { margin: 6px 0 0; padding-left: 14px; color: var(--text); } .import-related li { margin: 2px 0; overflow-wrap: anywhere; }
 .reconcile-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } @media (max-width: 520px) { .reconcile-pair { grid-template-columns: 1fr; } }
+
+/* Goals (slice 29): what is planned, what it costs, decided or not, latest change. */
+.goals-hero { border-radius: 20px; padding: 18px; background: linear-gradient(140deg, color-mix(in srgb, var(--accent) 22%, var(--panel)), var(--panel)); border: 1px solid var(--line); }
+.goals-next-title { font-size: 26px; line-height: 1.15; margin: 6px 0 4px; }
+.goals-next-when { margin: 0 0 6px; }
+.goals-big { font-size: 24px; font-weight: 800; margin-left: 8px; vertical-align: middle; }
+.goals-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.goals-stats > div { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px; min-width: 0; }
+.goals-stats span { display: block; font-size: 10px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.goals-stats b { font-size: 19px; }
+.goals-stats small { display: block; color: var(--muted); }
+.goals-decide { border-color: #f6c76c; box-shadow: 0 0 0 1px #f6c76c55 inset; }
+.goals-decide-row { align-items: flex-start; flex-wrap: wrap; }
+.goal-badge { display: inline-block; border: 1.5px solid; border-radius: 999px; padding: 2px 9px; font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.goal-list { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 10px; }
+.goal-card { border: 1px solid var(--line); border-left: 5px solid; border-radius: 14px; background: var(--panel); padding: 10px 12px; min-width: 0; transition: box-shadow .15s; }
+.goal-card.dragging { position: relative; z-index: 3; box-shadow: 0 12px 30px rgba(0,0,0,.35); }
+.goal-card.dropped { opacity: .6; }
+.goal-card-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.goal-handle { touch-action: none; cursor: grab; min-width: 36px; min-height: 36px; border: 0; border-radius: 8px; background: var(--inset); color: var(--muted); font-size: 18px; }
+.goal-when { margin-left: auto; font-weight: 700; font-size: 13px; }
+.goal-pill { font-size: 11px; border-radius: 999px; padding: 2px 8px; background: var(--inset); color: var(--muted); }
+.goal-body { display: grid; gap: 4px; width: 100%; text-align: left; background: none; border: 0; color: inherit; padding: 6px 0; cursor: pointer; font: inherit; min-width: 0; }
+.goal-title { font-size: 18px; font-weight: 800; overflow-wrap: anywhere; }
+.goal-money b { font-size: 20px; }
+.goal-bar { display: flex; height: 8px; border-radius: 99px; overflow: hidden; background: var(--inset); }
+.goal-bar i { display: block; height: 100%; }
+.goal-lines { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.goal-lines i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; }
+.goal-latest { font-style: italic; }
+.goal-actions { align-items: center; }
+@media (max-width: 520px) { .goals-stats { grid-template-columns: 1fr 1fr; } .goals-next-title { font-size: 22px; } }

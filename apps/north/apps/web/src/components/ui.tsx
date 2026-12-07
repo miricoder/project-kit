@@ -7,6 +7,7 @@ const S = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "
 export const Icon = {
   today: () => <svg {...S}><path d="M12 3 19 21 12 17 5 21Z" /></svg>,
   forecast: () => <svg {...S}><path d="M3 19h18M5 15l4-4 4 3 6-7" /></svg>,
+  goals: () => <svg {...S}><path d="M5 21V4M5 4h11l-2 4 2 4H5" /></svg>,
   workspace: () => <svg {...S}><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>,
   plan: () => <svg {...S}><path d="M4 20h4L19 9l-4-4L4 16Z" /><path d="m13.5 6.5 4 4" /></svg>,
   plus: () => <svg {...S}><path d="M12 5v14M5 12h14" /></svg>,

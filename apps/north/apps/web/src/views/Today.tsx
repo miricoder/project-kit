@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import type { Workspace } from "@north/test-fixtures";
-import { addDays } from "@north/domain";
+import { addDays, goalTotal, goalWhen, needsDecision, sortGoals } from "@north/domain";
+import { DecisionBadge } from "./Goals.tsx";
 import { reconciliation, story, timeline } from "../derive.ts";
 import { usd, usd0 } from "../fmt.ts";
 import { monthName, prettyDate } from "../time.ts";
@@ -10,7 +11,7 @@ import { exportScreenshot, UNREDACTED_OPT_IN } from "../capture.ts";
 import { PlanReminders } from "../components/PlanReminders.tsx";
 import { isEmptyWorkspace, scrollToWhenReady } from "../scrollTo.ts";
 
-export function Today({ ws, today, onQuickAdd, go }: { ws: Workspace; today: string; onQuickAdd: () => void; go: (r: "forecast" | "workspace" | "plan") => void }) {
+export function Today({ ws, today, onQuickAdd, go }: { ws: Workspace; today: string; onQuickAdd: () => void; go: (r: "forecast" | "workspace" | "plan" | "goals") => void }) {
   const s = useMemo(() => story(ws, today), [ws, today]);
   const root = useRef<HTMLDivElement>(null);
   const [shot, setShot] = useState(false);
@@ -48,6 +49,20 @@ export function Today({ ws, today, onQuickAdd, go }: { ws: Workspace; today: str
           <button className="btn" type="button" onClick={() => { go("workspace"); scrollToWhenReady("rec-h"); }}>Review trip costs</button>
         </section>
       )}
+      {(ws.goals ?? []).length > 0 && (() => {
+        const goals = ws.goals ?? [];
+        const next = sortGoals(goals.filter((g) => g.decision !== "dropped" && g.from && (g.to ?? g.from) >= today), "date")[0];
+        const open = needsDecision(goals);
+        return (
+          <section className="card goals-today" aria-labelledby="tg-h" data-testid="today-goals">
+            <div className="controls" style={{ justifyContent: "space-between" }}>
+              <h2 id="tg-h" style={{ margin: 0 }}>Goals</h2>
+              <button className="btn" type="button" onClick={() => go("goals")}>Review goals</button>
+            </div>
+            {next && <p style={{ margin: "8px 0 4px" }}><span className="small muted">Next:</span> <strong>{next.name}</strong> · <strong>{goalWhen(next, today)}</strong> · {usd0(goalTotal(next))} <DecisionBadge d={next.decision} /></p>}
+            {open.length > 0 && <p className="small warn-t" style={{ margin: 0 }}>{open.length} goal{open.length === 1 ? "" : "s"} still to decide{open[0]!.decideBy ? ` · first by ${prettyDate(open[0]!.decideBy)}` : ""}: {open.slice(0, 3).map((g) => g.name).join(", ")}{open.length > 3 ? "…" : ""}</p>}
+          </section>);
+      })()}
       <section className="hero" aria-labelledby="story-h">
         <div>
           <span className="kicker">30-second story</span>

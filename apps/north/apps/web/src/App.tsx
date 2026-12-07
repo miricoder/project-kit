@@ -10,17 +10,19 @@ import { Today } from "./views/Today.tsx";
 import { Forecast } from "./views/Forecast.tsx";
 import { Workspace } from "./views/Workspace.tsx";
 import { Plan } from "./views/Plan.tsx";
+import { Goals } from "./views/Goals.tsx";
 import { useReminderAlerts } from "./reminders.ts";
 import { snapshot } from "@north/domain";
 import { usd0 } from "./fmt.ts";
 
 const NAV: Array<{ r: Route; label: string; icon: () => ReactElement }> = [
   { r: "today", label: "Today", icon: Icon.today },
+  { r: "goals", label: "Goals", icon: Icon.goals },
   { r: "plan", label: "Plan", icon: Icon.plan },
   { r: "forecast", label: "Forecast", icon: Icon.forecast },
   { r: "workspace", label: "Workspace", icon: Icon.workspace },
 ];
-const TITLES: Record<Route, string> = { today: "Today", plan: "Plan Notebook", forecast: "Forecast", workspace: "Workspace" };
+const TITLES: Record<Route, string> = { today: "Today", goals: "Goals", plan: "Plan Notebook", forecast: "Forecast", workspace: "Workspace" };
 
 function readTheme(): "dark" | "light" {
   try { const t = localStorage.getItem("north.theme"); if (t === "light" || t === "dark") return t; } catch { /* storage unavailable */ }
@@ -118,6 +120,7 @@ export function App() {
               : phase === "locked" ? <Unlock />
               : !ws ? <StartChoice onStart={(demo) => dispatch({ type: "init", demo })} />
               : route === "today" ? <Today ws={ws} today={today} onQuickAdd={() => setQuick(true)} go={goto} />
+              : route === "goals" ? <Goals ws={ws} today={today} />
               : route === "plan" ? <Plan ws={ws} today={today} />
               : route === "forecast" ? <Forecast ws={ws} today={today} />
               : <Workspace ws={ws} focusId={focusId} onQuickAdd={() => setQuick(true)} go={goto} />}

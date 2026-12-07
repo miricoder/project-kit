@@ -50,6 +50,19 @@ describe("backup and restore", () => {
     expect(live.transactions.at(-1)!.id).toBe("live-only");               // live data untouched by failures
   });
 
+  it("Scenario: Restore plans and goals from a backup", async () => {
+    // Bug 20261207-NORTH-003 follow-up: a merge restore used to bring back finances only.
+    const live = { ...ws(), planItems: [], planPages: [], goals: [] };
+    const backed = { ...ws(), planItems: [{ id: "p1", kind: "task", text: "Synthetic plan", due: "2026-12-08", createdAt: "2026-11-29T10:00:00Z" }],
+      planPages: [{ id: "pg1", name: "Week", template: "week", order: 0, placements: {}, strokes: [], links: [], createdAt: "2026-11-29T10:00:00Z" }] };
+    const r = await readArchive(await createArchive(backed as never, PASS, { engineVersion: "0.8.0" }), PASS);
+    if (!r.ok) throw new Error(r.reason);
+    const merged = (await restoreWorkspace(live as never, r, { mode: "merge", backup: async () => undefined })) as unknown as Workspace;
+    expect(merged.planItems!.map((p) => p.id)).toEqual(["p1"]);
+    expect(merged.planPages!.map((p) => p.id)).toEqual(["pg1"]);
+    expect(merged.goals!.map((g) => g.id)).toEqual(ws().goals!.map((g) => g.id));
+  });
+
   it("Scenario: Export a redacted screenshot", () => {
     document.body.innerHTML = `<main id="v"><h2>Today</h2><span data-sensitive="account">Demo Checking</span><span data-sensitive="booking">SYNBK7Q</span><b>$5,407</b></main>`;
     const root = document.getElementById("v")!;

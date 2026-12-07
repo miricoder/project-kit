@@ -49,3 +49,13 @@ describe("Today's reserve sentence", () => {
     expect(story(ws, today).sentence).not.toMatch(/already below/);
   });
 });
+
+describe("Ask NORTH about goals", () => {
+  it("Scenario: Ask NORTH about a goal", () => {
+    const r = ask("Have I decided on the festival?");
+    expect(r.topic).toBe("goal");
+    expect(r.text).toMatch(/^Demo festival week: Waiting \(waiting for tickets to go on sale\)/);
+    expect(r.text).toMatch(/Not counted in the forecast/);
+    expect(ask("Which goals are still undecided?").text).toMatch(/Still to decide: .*Demo festival week.*Maybe: sample marathon/);
+  });
+});

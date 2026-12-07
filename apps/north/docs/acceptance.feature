@@ -704,3 +704,44 @@ Feature: NORTH private personal command center
     Then finances are reset, the same passphrase unlocks NORTH and every plan is still there
     And erasing everything says how many plans would be lost and needs a backup acknowledgement first
 
+  # Added 2026-12-07 (owner request): Goals — what is planned, what it costs, decided or not, the latest.
+  Scenario: Review my goals at a glance on a phone
+    Given goals that are booked, waiting and undecided
+    Then Today shows the next goal and how many still need a decision
+    And Goals shows the next goal first, a "Needs your decision" list, and per goal its decision, countdown, total, cost split, cost per day against income per day and latest change
+
+  Scenario: Rearrange my goals and keep the order
+    When I drag a goal by its handle or move it up, down or to the top
+    Then the list keeps my order after locking and unlocking NORTH
+
+  Scenario: Decide on a goal and see the latest change
+    When I choose "Going" for an undecided goal
+    Then it is decided, counted in the forecast, leaves "Needs your decision" and its latest change says so
+
+  Scenario: Rearrange goals in my own order
+    Then moving a goal renumbers the list without gaps, and By date is only a view
+
+  Scenario: See what is decided and what still needs a decision
+    Then waiting and undecided goals are listed soonest deadline first, with a countdown for each goal
+
+  Scenario: Record what changed last on a goal
+    Then each edit adds one plain-language entry such as "Undecided → Decided · Cost $149 → $399"
+
+  Scenario: Count a goal in the forecast only when I switch it on
+    Then a goal counts only when switched on, dated and not dropped, on its first day
+
+  Scenario: Living while away replaces daily living at home
+    Then on days away on a goal with a living cost, daily living at home is not counted as well
+
+  Scenario: A linked trip's priced flights are not counted twice
+    Then the goal's flight line is left out when its linked trip already prices flights
+
+  Scenario: Import goals from a file
+    Then each row is checked on its own, and importing an updated file updates goals instead of adding them twice
+
+  Scenario: Ask NORTH about a goal
+    Then it answers with the goal's decision, timing, cost and latest change
+
+  Scenario: Restore plans and goals from a backup
+    Then a merge restore brings back plans, notebook pages and goals as well as finances
+

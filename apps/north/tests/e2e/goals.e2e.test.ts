@@ -1,0 +1,91 @@
+import { afterAll, describe, expect, it } from "vitest";
+import type { Page } from "playwright";
+import { baseURL, closeBrowser, launch, PASSPHRASE, pageErrors } from "./helpers.ts";
+
+afterAll(closeBrowser);
+
+/** iPhone-sized demo workspace (synthetic goals), opened on Goals. */
+async function goalsOnPhone() {
+  const ctx = await (await launch()).newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, colorScheme: "dark" });
+  ctx.setDefaultTimeout(20_000);
+  const page = await ctx.newPage();
+  const errors: string[] = []; page.on("pageerror", (e) => errors.push(String(e))); (page as Page & { errors: string[] }).errors = errors;
+  await page.goto(baseURL() + "/");
+  await page.getByLabel("Local passphrase", { exact: true }).fill(PASSPHRASE);
+  await page.getByLabel("Repeat passphrase").fill(PASSPHRASE);
+  await page.getByRole("button", { name: /explore with synthetic demo data/i }).click();
+  await page.getByTestId("hero-story").waitFor({ timeout: 30_000 });
+  return { page, close: () => ctx.close() };
+}
+const names = (page: Page) => page.getByTestId("goal-card").evaluateAll((els) => els.map((e) => e.getAttribute("data-name")));
+
+describe("Goals", () => {
+  it("Scenario: Review my goals at a glance on a phone", async () => {
+    const { page, close } = await goalsOnPhone();
+    // Today points at the next goal and the open decisions.
+    const today = page.getByTestId("today-goals");
+    await expect(today.innerText()).resolves.toMatch(/Next: Synthetic City 10K race · in \d+ days[\s\S]*2 goals still to decide/);
+    await today.getByRole("button", { name: "Review goals" }).click();
+    await page.getByTestId("view-goals").waitFor();
+    await expect(page.getByTestId("goals-next").innerText()).resolves.toMatch(/Synthetic City 10K race[\s\S]*in \d+ days[\s\S]*BOOKED[\s\S]*\$990/i);
+    await expect(page.getByTestId("goals-decide").innerText()).resolves.toMatch(/Demo festival week[\s\S]*waiting for tickets to go on sale[\s\S]*Maybe: sample marathon/);
+    const card = page.locator('[data-testid="goal-card"][data-name="Demo festival week"]');
+    await expect(card.innerText()).resolves.toMatch(/WAITING[\s\S]*Not in forecast[\s\S]*\$1,940[\s\S]*Race \/ event \$90[\s\S]*Living while away \$700[\s\S]*Latest: Added/i);
+    await expect(page.getByTestId("goals-what-if").innerText()).resolves.toMatch(/If you said yes to the 2 open goals, the 12-month forecast would change by −\$/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    expect(pageErrors(page)).toEqual([]);
+    await close();
+  });
+
+  it("Scenario: Rearrange my goals and keep the order", async () => {
+    const { page, close } = await goalsOnPhone();
+    await page.locator(".bottomnav").getByRole("link", { name: "Goals" }).click();
+    await expect(names(page)).resolves.toEqual(["Synthetic City 10K race", "Demo festival week", "Maybe: sample marathon"]);
+    await page.getByRole("button", { name: "Move Maybe: sample marathon to the top" }).click();
+    await expect.poll(() => names(page)).toEqual(["Maybe: sample marathon", "Synthetic City 10K race", "Demo festival week"]);
+    // Drag with a finger on the handle: the festival goes to the top.
+    await page.getByTestId("goal-card").first().evaluate((el) => el.scrollIntoView({ block: "start" }));
+    const handle = page.getByRole("button", { name: "Drag to reorder Demo festival week" });
+    const first = (await page.getByTestId("goal-card").first().boundingBox())!;
+    const h = (await handle.boundingBox())!;
+    await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2); await page.mouse.down();
+    await page.mouse.move(h.x + h.width / 2, first.y + 100, { steps: 12 }); await page.mouse.up();
+    await expect.poll(() => names(page)).toEqual(["Demo festival week", "Maybe: sample marathon", "Synthetic City 10K race"]);
+    await page.getByRole("button", { name: "Move Synthetic City 10K race up" }).click();
+    await expect.poll(() => names(page)).toEqual(["Demo festival week", "Synthetic City 10K race", "Maybe: sample marathon"]);
+    // Kept after locking and unlocking.
+    await page.getByRole("button", { name: "Lock NORTH on this device" }).click();
+    await page.getByLabel("Local passphrase", { exact: true }).fill(PASSPHRASE);
+    await page.getByRole("button", { name: /^unlock/i }).click();
+    await page.locator(".bottomnav").getByRole("link", { name: "Goals" }).click();
+    await expect.poll(() => names(page)).toEqual(["Demo festival week", "Synthetic City 10K race", "Maybe: sample marathon"]);
+    await close();
+  });
+
+  it("Scenario: Decide on a goal and see the latest change", async () => {
+    const { page, close } = await goalsOnPhone();
+    await page.locator(".bottomnav").getByRole("link", { name: "Goals" }).click();
+    const before = await page.getByTestId("goals-in-plan").innerText();
+    await page.getByRole("button", { name: "Going: Maybe: sample marathon", exact: true }).click();
+    await expect.poll(() => page.getByTestId("goals-in-plan").innerText()).not.toBe(before);
+    const card = page.locator('[data-testid="goal-card"][data-name="Maybe: sample marathon"]');
+    await expect(card.innerText()).resolves.toMatch(/DECIDED[\s\S]*Latest: Undecided → Decided · Now counted in the forecast · just now/i);
+    await expect(page.getByTestId("goals-decide").innerText()).resolves.not.toMatch(/sample marathon/);
+    await expect(page.getByTestId("goals-latest").innerText()).resolves.toMatch(/Maybe: sample marathon: Undecided → Decided/);
+    // Add a new goal through the sheet.
+    await page.getByRole("button", { name: "Add goal" }).click();
+    await page.getByLabel("Name").fill("Synthetic winter trip");
+    await page.getByLabel("From", { exact: true }).fill("2027-12-10");
+    await page.getByLabel("To", { exact: true }).fill("2027-12-20");
+    await page.getByLabel("Flight", { exact: true }).fill("900");
+    await page.getByLabel("Hotel", { exact: true }).fill("2040");
+    await expect(page.getByRole("radio", { name: /Undecided/ }).isChecked()).resolves.toBe(true);   // a new goal starts undecided
+    await page.getByLabel("Decide by").fill("2027-06-01");
+    await page.getByRole("button", { name: "Save goal" }).click();
+    await expect(names(page)).resolves.toContain("Synthetic winter trip");
+    const added = page.locator('[data-testid="goal-card"][data-name="Synthetic winter trip"]');
+    await expect(added.innerText()).resolves.toMatch(/UNDECIDED[\s\S]*Not in forecast[\s\S]*\$2,940[\s\S]*\$267\/day/i);
+    await expect(page.getByTestId("goals-decide").innerText()).resolves.toMatch(/Synthetic winter trip/);
+    await close();
+  });
+});

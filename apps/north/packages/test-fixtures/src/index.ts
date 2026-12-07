@@ -3,7 +3,7 @@
  * generated relative to `today`, so no real person's records can be represented. Used for
  * the demo mode, tests and screenshots. Never replace with real data (ADR-0001).
  */
-import { addDays, type Account, type CustomModule, type Rule, type Transaction, type Trip, type Presence, type PlanItem, type PlanPage } from "@north/domain";
+import { addDays, type Account, type CustomModule, type Rule, type Transaction, type Trip, type Presence, type PlanItem, type PlanPage, type Goal } from "@north/domain";
 
 /** What the last file import added, kept until the owner marks it reviewed (stored encrypted with the workspace). */
 export interface ImportRecord { file: string; at: string; added: string[]; warnings: Array<{ row: number; reason: string }>; reviewed: boolean }
@@ -24,6 +24,8 @@ export interface Workspace {
   /** Planning mode (ADR-0014). Absent in workspaces created before it. */
   planItems?: PlanItem[];
   planPages?: PlanPage[];
+  /** Goals: races, trips and plans with their costs and decision (slice 29). */
+  goals?: Goal[];
   livingPerDayMinor: number;
   updatedAt: string;
 }
@@ -76,5 +78,11 @@ export function demoWorkspace(today: string, now: string): Workspace {
   const presence: Presence[] = [
     { id: "hist1", from: d(-120), to: d(-96), zone: "schengen", status: "actual", source: "manual (demo)" },
   ];
-  return { schemaVersion: 1, name: "Demo workspace", demo: true, currency: "USD", accounts, transactions, rules, trips, presence, modules: [], livingPerDayMinor: 7_000, updatedAt: now };
+  const goal = (id: string, name: string, order: number, g: Partial<Goal>): Goal => ({ id, name, order, decision: "undecided", costs: {}, inPlan: false, createdAt: now, updatedAt: now, history: [{ at: now, text: "Added" }], ...g });
+  const goals: Goal[] = [
+    goal("g-race", "Synthetic City 10K race", 0, { place: "Synthport", from: d(48), to: d(50), decision: "booked", inPlan: true, priority: "high", costs: { event: 12_000, flight: 30_000, hotel: 36_000, living: 21_000 } }),
+    goal("g-fest", "Demo festival week", 1, { place: "Testberg", from: d(95), to: d(101), decision: "waiting", waitingFor: "tickets to go on sale", decideBy: d(40), costs: { event: 9_000, flight: 55_000, hotel: 60_000, living: 70_000 } }),
+    goal("g-maybe", "Maybe: sample marathon", 2, { place: "Sampleabad", from: d(130), to: d(134), decision: "undecided", decideBy: d(60), costs: { event: 20_000, flight: 40_000, hotel: 50_000, living: 45_000 } }),
+  ];
+  return { schemaVersion: 1, name: "Demo workspace", demo: true, currency: "USD", accounts, transactions, rules, trips, presence, modules: [], goals, livingPerDayMinor: 7_000, updatedAt: now };
 }

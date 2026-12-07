@@ -170,7 +170,7 @@ function WipeLocal({ ws }: { ws: WS }) {
       <fieldset className="plan-places" style={{ display: "grid", gap: 10 }}>
         <legend className="small muted">What should be cleared?</legend>
         <label className="check"><input type="radio" name="clear-mode" checked={mode === "finance"} onChange={() => setMode("finance")} />
-          <span><strong>Finance data only — keep my plans</strong><br /><span className="small muted">Removes {counts}. Your {plans} plan{plans === 1 ? "" : "s"} and notebook pages stay, with the same passphrase.</span></span></label>
+          <span><strong>Finance data only — keep my plans</strong><br /><span className="small muted">Removes {counts}. Your {plans} plan{plans === 1 ? "" : "s"}, notebook pages and {(ws.goals ?? []).length} goals stay, with the same passphrase.</span></span></label>
         <label className="check"><input type="radio" name="clear-mode" checked={mode === "all"} onChange={() => setMode("all")} />
           <span><strong>Everything on this device, including plans</strong><br /><span className="small muted">Removes {counts}, <strong>{plans} plan{plans === 1 ? "" : "s"}</strong> and the passphrase. This cannot be undone.</span></span></label>
       </fieldset>
@@ -180,7 +180,7 @@ function WipeLocal({ ws }: { ws: WS }) {
       <div className="controls" style={{ marginTop: 10 }}>
         {mode === "finance"
           ? <button className="btn danger" type="button" disabled={typed !== "DELETE"} onClick={() => {
-              dispatch({ type: "replace-workspace", ws: { ...emptyWorkspace(new Date().toISOString()), name: ws.name, planItems: ws.planItems ?? [], planPages: ws.planPages ?? [] } });
+              dispatch({ type: "replace-workspace", ws: { ...emptyWorkspace(new Date().toISOString()), name: ws.name, planItems: ws.planItems ?? [], planPages: ws.planPages ?? [], goals: ws.goals ?? [] } });
               close();
             }}>Clear finance data, keep plans</button>
           : <button className="btn danger" type="button" disabled={typed !== "DELETE" || (plans > 0 && !ack)} onClick={() => { void wipeLocal(); close(); }}>Erase everything</button>}

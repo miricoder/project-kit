@@ -14,4 +14,5 @@ export * from "./template.ts";
 export * from "./importEdits.ts";
 export * from "./reconcile.ts";
 export * from "./plan.ts";
+export * from "./goals.ts";
 export const ENGINE_VERSION = "0.8.0";

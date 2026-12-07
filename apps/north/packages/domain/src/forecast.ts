@@ -3,7 +3,9 @@ import { expenseOf, incomeOf, validate, type Account, type Transaction } from ".
 import { addDays, eachDay, monthBounds, monthKey, quarterBounds, quarterKey } from "./plaindate.ts";
 import { occurrences, type Rule } from "./recurrence.ts";
 
-export interface Scenario { name: string; disabledGroups?: string[]; overrides?: Record<string, number>; dailyLivingMinor?: number }
+export interface Scenario { name: string; disabledGroups?: string[]; overrides?: Record<string, number>; dailyLivingMinor?: number;
+  /** Days away on a goal that carries its own living cost: daily living at home is not added on them. */
+  livingAwayDays?: readonly string[] }
 export interface ForecastInput {
   accounts: Account[]; transactions: Transaction[]; rules: Rule[]; currency: string;
   from: string; to: string; today: string; scenario: Scenario; rates: FxRate[]; offline?: boolean;
@@ -86,7 +88,8 @@ export function forecast(input: ForecastInput): ForecastResult {
   }
   const living = scenario.dailyLivingMinor ?? 0;
   const livingAccount = accounts.find((a) => a.kind === "checking")?.id;
-  if (living && livingAccount) for (const d of eachDay(from, to)) if (d > today) addProj(d, livingAccount, "expense", living, "living");
+  const away = new Set(scenario.livingAwayDays ?? []);
+  if (living && livingAccount) for (const d of eachDay(from, to)) if (d > today && !away.has(d)) addProj(d, livingAccount, "expense", living, "living");
 
   const checkingIds = accounts.filter((a) => a.kind === "checking").map((a) => a.id);
   const sumKind = (pred: (a: Account) => boolean) => accounts.filter(pred).reduce((s, a) => s + balances.get(a.id)!, 0);
