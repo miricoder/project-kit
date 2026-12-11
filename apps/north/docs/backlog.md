@@ -260,3 +260,10 @@
 - **Scenarios:** Set up notifications from NORTH and Claude on my phone; My laptop shows what I changed on my phone
 - **Touches:** apps/web (SyncPrompt, Cloud, App top bar)
 - **Decision:** ADR-0021 (unchanged)
+
+## Slice 38: Plan timeline: one board by day, week, month and year (owner request)
+- **Delivers:** Plan gets a third mode, Timeline, beside Notebook and Windows: Day / Week / Month / Year over every plan, with ‹ › and Today; hover a note (laptop) or focus it for its status, when, priority, category, window, reminders and description; tap or click it for the same details, status buttons and Edit in Notebook; plans with no date are listed apart
+- **Why:** the Notebook shows each date on its own; the owner wants to see the whole board over time and read a note's details without opening it
+- **Scenarios:** See every plan by day, week, month and year and tap one for its details; Hover a note on the laptop to see its details
+- **Touches:** packages/domain (timeline.ts), apps/web (views/Timeline, Plan mode switch)
+- **Decision:** no new stored data: Timeline is a view over planItems, and status changes use the existing status field, so Notebook, Windows, sync and reminders are unchanged

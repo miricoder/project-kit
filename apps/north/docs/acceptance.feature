@@ -836,3 +836,14 @@ Feature: Add a device with a link (slice 35)
 
   Scenario: A code from my phone signs my laptop in once
     Then only a signed-in device can leave a code, the new device can fetch it once without a key, and repeated guesses are refused
+
+Feature: Plan timeline (slice 38)
+  Scenario: See every plan by day, week, month and year and tap one for its details
+    Given plans on the Notebook with times, notes and reminders
+    When I open Plan, Timeline and switch between Day, Week, Month and Year
+    Then every plan shows on one board for that range, and tapping one shows its status, time, reminders and description and lets me change its status
+
+  Scenario: Hover a note on the laptop to see its details
+    Given the Timeline on a laptop
+    When I hover a note
+    Then its details show beside it, and clicking it offers Edit in Notebook for that day

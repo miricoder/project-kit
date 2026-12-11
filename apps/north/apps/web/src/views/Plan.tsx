@@ -8,6 +8,7 @@ import {
 } from "@north/domain";
 import { AlertPicker, shareCalendar } from "../components/Alerts.tsx";
 import { WindowsView } from "./Windows.tsx";
+import { Timeline } from "./Timeline.tsx";
 import { useStore } from "../store.tsx";
 import { Modal } from "../components/ui.tsx";
 import { story } from "../derive.ts";
@@ -44,13 +45,13 @@ function northCard(ws: Workspace, ref: NorthRef, today: string, schengenLeft: nu
   return { title: a.name, sub: `${usd0(bal)} now`, accent: "#87d4ff" };
 }
 
-function Notebook({ ws, today }: { ws: Workspace; today: string }) {
+function Notebook({ ws, today, openDay }: { ws: Workspace; today: string; openDay?: string }) {
   const { dispatch } = useStore();
   const items = ws.planItems ?? [];
   const pages = useMemo(() => [...(ws.planPages ?? [])].sort((a, b) => a.order - b.order), [ws.planPages]);
   const [pageId, setPageId] = useState<string | null>(null);
   const page = pages.find((p) => p.id === pageId) ?? pages[0];
-  const [day, setDay] = useState<string | null>(null);
+  const [day, setDay] = useState<string | null>(openDay ?? null);
   const [focus, setFocusState] = useState<PlanFocus>(() => {
     try { const f = JSON.parse(localStorage.getItem("north.plan.focus") ?? "null"); if (f && (f.kind === "all" || f.kind === "week" || (f.kind === "day" && /^\d{4}-\d{2}-\d{2}$/.test(f.date)))) return f; } catch { /* per-device convenience */ }
     return { kind: "all" };
@@ -834,16 +835,20 @@ async function svgToPng(svg: SVGSVGElement): Promise<Blob> {
 }
 
 /** Plan has two modes: the Notebook (pages and boards) and Windows (time windows, slice 32). The last one used is remembered on this device. */
+type PlanMode = "notebook" | "timeline" | "windows";
+const MODES: Array<[PlanMode, string]> = [["notebook", "Notebook"], ["timeline", "Timeline"], ["windows", "Windows"]];
 export function Plan({ ws, today }: { ws: Workspace; today: string }) {
-  const [mode, setMode] = useState<"notebook" | "windows">(() => { try { return localStorage.getItem("north.plan.mode") === "windows" ? "windows" : "notebook"; } catch { return "notebook"; } });
-  const pick = (m: "notebook" | "windows") => { setMode(m); try { localStorage.setItem("north.plan.mode", m); } catch { /* per-device convenience */ } };
+  const [mode, setMode] = useState<PlanMode>(() => { try { const m = localStorage.getItem("north.plan.mode"); return m === "windows" || m === "timeline" ? m : "notebook"; } catch { return "notebook"; } });
+  const [openDay, setOpenDay] = useState<string | undefined>();
+  const pick = (m: PlanMode) => { setMode(m); setOpenDay(undefined); try { localStorage.setItem("north.plan.mode", m); } catch { /* per-device convenience */ } };
   return (
     <>
       <div className="plan-mode" role="group" aria-label="Plan mode">
-        <button type="button" aria-pressed={mode === "notebook"} onClick={() => pick("notebook")}>Notebook</button>
-        <button type="button" aria-pressed={mode === "windows"} onClick={() => pick("windows")}>Windows</button>
+        {MODES.map(([m, label]) => <button key={m} type="button" aria-pressed={mode === m} onClick={() => pick(m)}>{label}</button>)}
       </div>
-      {mode === "windows" ? <WindowsView ws={ws} today={today} /> : <Notebook ws={ws} today={today} />}
+      {mode === "windows" ? <WindowsView ws={ws} today={today} />
+        : mode === "timeline" ? <Timeline ws={ws} today={today} onOpenDay={(d) => { pick("notebook"); setOpenDay(d); }} />
+        : <Notebook key={openDay ?? "nb"} ws={ws} today={today} openDay={openDay} />}
     </>
   );
 }

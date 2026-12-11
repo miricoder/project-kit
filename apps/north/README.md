@@ -101,6 +101,7 @@ Decisions and open questions for this feature are in `docs/proposal.md` (Risks) 
 | 35 | Add a device with a one-time link: no keys to copy |
 | 36 | Sync where you are: a prompt after the passphrase, an unsynced-data banner and a sync chip on every screen |
 | 37 | Devices button on every screen; after the passphrase, step 2 shows the laptop code at once |
+| 38 | Plan Timeline: every plan by day, week, month and year; hover or tap a note for its details and status |
 | 23 | Empty workspace offers import first |
 | 22 | Add to Reminders with no setup; Add to Calendar with alert |
 | 21 | Reschedule any time, a different day for each plan |
