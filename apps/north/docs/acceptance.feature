@@ -831,3 +831,8 @@ Feature: Sync between devices (slice 34)
 
   Scenario: My laptop shows what I changed on my phone
     Then after the phone starts syncing, a new laptop that takes the synced copy shows the same windows, and a window added on the laptop appears on the phone
+
+Feature: Add a device with a link (slice 35)
+
+  Scenario: A code from my phone signs my laptop in once
+    Then only a signed-in device can leave a code, the new device can fetch it once without a key, and repeated guesses are refused

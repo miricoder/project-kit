@@ -31,3 +31,10 @@ device holds the NORTH key.
 - Finances now leave the device too, as ciphertext only.
 - Last-writer-wins applies only when the same record changed on two devices between syncs.
 - Upstash free tier: one sync round is 1–3 commands; a minute of use is ~6; well inside 500k/month.
+
+## Amendment (slice 35): adding a device
+A signed-in device makes a one-time 50-bit code, encrypts the NORTH key with a key derived from the
+code (PBKDF2, 150,000 rounds) and stores only that ciphertext under SHA-256 of the code for 10
+minutes. The new device opens the link `/?pair=CODE` (the code is removed from the address at
+once), fetches the ciphertext once, decrypts it, signs in and takes the synced copy. Claims are
+cut off after 20 failures in 10 minutes.

@@ -16,6 +16,7 @@ const K = {
   client: (id) => `north:oauth:client:${id}`, code: (c) => `north:oauth:code:${hash(c)}`, at: (t) => `north:oauth:at:${hash(t)}`,
   rt: (t) => `north:oauth:rt:${hash(t)}`, fail: "north:oauth:fail",
   syncRev: "north:sync:rev", syncBlob: "north:sync:blob",
+  pair: (id) => `north:pair:${hash(id)}`, pairFail: "north:pair:fail",
 };
 /** Compare-and-set for device sync: write only if the caller saw the latest revision. */
 const SYNC_CAS = `-- north-sync-cas
@@ -65,6 +66,7 @@ export async function handle(req, deps = {}) {
     if (route === "oauth/authorize") return await authorize(req, ctx);
     if (route === "oauth/token") return await tokenEndpoint(req, ctx);
     if (route === "push/fire") return await fire(req, ctx);
+    if (route === "pair/claim") return await pairClaim(req, ctx);
     // Everything else is the NORTH app on the owner's devices, signed in with the NORTH key.
     if (!env.NORTH_CONNECTOR_PASSWORD) return json({ error: "The NORTH keys are not in Vercel yet." }, 503);
     if (!sameSecret(bearer(req), env.NORTH_CONNECTOR_PASSWORD)) return json({ error: "The NORTH key on this device does not match Vercel." }, 401);
@@ -80,6 +82,7 @@ export async function handle(req, deps = {}) {
       case "plan/dismiss": return await dismiss(req, ctx);
       case "sync/pull": return await syncPull(ctx);
       case "sync/push": return await syncPush(req, ctx);
+      case "pair/start": return await pairStart(req, ctx);
       default: return json({ error: "not found" }, 404);
     }
   } catch (e) {
@@ -234,6 +237,25 @@ async function syncPush(req, ctx) {
   const rev = Number(await ctx.r.cmd("EVAL", SYNC_CAS, 2, K.syncRev, K.syncBlob, Number(b.ifRev) || 0, value));
   if (rev < 0) return json({ error: "conflict", ...(await (await syncPull(ctx)).json()) }, 409);
   return json({ ok: true, rev });
+}
+
+// ------------------------------------------------------------------ adding a device with a one-time code
+// The phone encrypts the NORTH key with the code (on the device) and leaves it here for 10 minutes;
+// the new device fetches it once by the code's id and decrypts it. The server never sees the code.
+async function pairStart(req, ctx) {
+  const b = await body(req, 10_000);
+  if (typeof b.id !== "string" || b.id.length < 16 || typeof b.sealed !== "string" || b.sealed.length > 2000) return json({ error: "pairing" }, 400);
+  await ctx.r.set(K.pair(b.id), { sealed: b.sealed }, 600);
+  return json({ ok: true, expiresIn: 600 });
+}
+async function pairClaim(req, ctx) {
+  if (req.method !== "POST") return json({ error: "method" }, 405);
+  const fails = Number((await ctx.r.cmd("GET", K.pairFail)) ?? 0);
+  if (fails >= 20) return json({ error: "Too many tries. Wait 10 minutes and make a new code on your phone." }, 429);
+  const { id } = await body(req, 2_000);
+  const got = typeof id === "string" ? await ctx.r.take(K.pair(id)) : null;
+  if (!got) { await ctx.r.cmd("INCR", K.pairFail); await ctx.r.cmd("EXPIRE", K.pairFail, 600); return json({ error: "That code is wrong, used or expired. Make a new one on your phone." }, 404); }
+  return json({ sealed: got.sealed });
 }
 
 // ------------------------------------------------------------------ OAuth for the Claude connector

@@ -467,3 +467,4 @@ dialog .dlg .import-edit-actions { max-width: none; }
 .cloud-howto { padding-left: 18px; display: grid; gap: 6px; margin: 6px 0 0; }
 .proposal { border-left: 3px solid var(--accent); }
 .proposal-list { padding-left: 18px; margin: 6px 0; display: grid; gap: 2px; }
+.pair-code { font: 600 26px/1.2 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .08em; margin: 4px 0; overflow-wrap: anywhere; }

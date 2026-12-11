@@ -239,3 +239,10 @@
 - **Scenarios:** Changes on my phone reach my laptop and back; Edits on both devices are kept and deletions follow; The synced copy is encrypted with the NORTH key; My laptop shows what I changed on my phone
 - **Touches:** api (sync routes), packages/storage (devicesync), packages/test-fixtures, apps/web (devicesync, Notifications & Claude card, App)
 - **Decision:** ADR-0021
+
+## Slice 35: Add a device with a link — no keys to copy (owner request)
+- **Delivers:** on a set-up device, Workspace → Notifications & Claude → Add a device makes a one-time code and link (10 minutes, works once); the NORTH key is encrypted with the code on the phone, so the server never sees the key or the code; opening the link on a new device asks only for that device's passphrase (Add this device), then signs it in and takes the synced copy; the code can also be typed on the card; guessing is cut off after 20 tries; pasting the NORTH key stays as a fallback
+- **Why:** the owner should not have to copy keys between devices to keep them in sync
+- **Scenarios:** A code from my phone signs my laptop in once; My laptop shows what I changed on my phone
+- **Touches:** api (pair routes), apps/web (pairing, Notifications & Claude card, setup screen, main)
+- **Decision:** ADR-0021 (amended)

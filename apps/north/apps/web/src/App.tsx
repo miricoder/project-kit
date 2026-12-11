@@ -14,6 +14,7 @@ import { Goals } from "./views/Goals.tsx";
 import { useReminderAlerts } from "./reminders.ts";
 import { useCloudSync } from "./cloud.ts";
 import { useDeviceSync } from "./devicesync.ts";
+import { pendingPair, usePairLink, usePairStatus } from "./pairing.ts";
 import { snapshot } from "@north/domain";
 import { usd0 } from "./fmt.ts";
 
@@ -43,6 +44,8 @@ export function App() {
   useReminderAlerts(phase === "ready" ? ws : null);
   useCloudSync(phase === "ready" ? ws : null);
   useDeviceSync(phase === "ready" ? ws : null, (next) => dispatch({ type: "remote", ws: next }));
+  usePairLink(phase === "ready" ? ws : null, (next) => dispatch({ type: "remote", ws: next }));
+  const pair = usePairStatus();
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -116,6 +119,7 @@ export function App() {
 
           <UpdateBanner />
           {notice && <p role="alert" className="card callout danger">{notice}</p>}
+          {pair.message && <p role="status" className={`card callout ${pair.state === "error" ? "danger" : ""}`} data-testid="pair-status">{pair.message}</p>}
           {ws && route !== "plan" && <p className="mobile-summary small muted">Net liquidity <strong className="num" style={{ color: "var(--text)" }}>{usd0(liquidity)}</strong></p>}
 
           <main id="main" tabIndex={-1} style={{ outline: "none" }}>
@@ -151,6 +155,7 @@ function Onboarding() {
   const { createVault } = useStore();
   const [pass, setPass] = useState(""), [again, setAgain] = useState("");
   const [error, setError] = useState<string | null>(null), [busy, setBusy] = useState(false);
+  const joining = !!pendingPair();
   const start = async (demo: boolean) => {
     if (pass !== again) { setError("The two passphrases do not match."); return; }
     setBusy(true);
@@ -167,14 +172,16 @@ function Onboarding() {
           <p className="muted">A private command center for money, travel and plans. Everything is encrypted on this device with your passphrase; sync and AI stay off until you turn them on.</p>
         </div>
       </div>
-      <form className="card grid" aria-label="Create local passphrase" onSubmit={(e) => { e.preventDefault(); void start(true); }}>
+      {joining && <p className="card callout" data-testid="pair-welcome"><strong>Adding this device to NORTH.</strong> Choose a passphrase for this device, then tap <strong>Add this device</strong>. Your data from your phone arrives right after.</p>}
+      <form className="card grid" aria-label="Create local passphrase" onSubmit={(e) => { e.preventDefault(); void start(!joining); }}>
         <label className="field">Local passphrase<input type="password" autoComplete="new-password" minLength={10} value={pass} onChange={(e) => setPass(e.target.value)} /></label>
         <label className="field">Repeat passphrase<input type="password" autoComplete="new-password" minLength={10} value={again} onChange={(e) => setAgain(e.target.value)} /></label>
         <p className="small muted">At least 10 characters. It never leaves this device and cannot be recovered — keep an encrypted export once backups arrive.</p>
         {error && <p role="alert" className="error">{error}</p>}
         <div className="actions controls">
+          {joining ? <button className="btn primary" type="submit" disabled={busy}>Add this device</button> : <>
           <button className="btn primary" type="submit" disabled={busy}>Explore with synthetic demo data</button>
-          <button className="btn" type="button" disabled={busy} onClick={() => void start(false)}>Start an empty workspace</button>
+          <button className="btn" type="button" disabled={busy} onClick={() => void start(false)}>Start an empty workspace</button></>}
         </div>
       </form>
       <p className="small muted">The demo uses invented names and amounts generated from today’s date. Clear it any time in Workspace → Data &amp; privacy.</p>

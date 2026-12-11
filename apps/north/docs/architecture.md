@@ -103,6 +103,10 @@ changed on both → the device doing the merge; deleted on one side and untouche
 deleted; deleted on one side but edited on the other → the edit is kept. `cloud` settings and
 `updatedAt` stay per device. A device with no records cannot delete everything elsewhere.
 
+### Adding a device (slice 35)
+
+On the phone, **Add a device** makes a one-time code and link. The NORTH key is encrypted with the code on the phone; the server keeps only that ciphertext for 10 minutes (`north:pair:*`). Opening the link on the laptop asks for the laptop's passphrase, fetches the ciphertext once (`POST /n/pair/claim`), decrypts it, signs in and takes the synced copy.
+
 ## 4. Flow: an alert before a window closes, with NORTH closed (slice 33)
 
 ```mermaid
@@ -183,6 +187,7 @@ Without the connector, Plan with Claude still works by copy and paste (`briefFor
 | `POST /n/plan/sync` | the app | NORTH key | store the plan snapshot |
 | `GET /n/plan/proposals` · `POST /n/plan/dismiss` | the app | NORTH key | Claude's proposals |
 | `GET /n/sync/pull` · `POST /n/sync/push` | the app | NORTH key | device sync (ciphertext, compare-and-set) |
+| `POST /n/pair/start` · `POST /n/pair/claim` | set-up device · new device | NORTH key · none (one-time code) | add a device without copying keys |
 | `/.well-known/oauth-*` · `/oauth/register` · `/oauth/authorize` · `/oauth/token` | Claude | — / password / PKCE | connector sign-in |
 | `POST /mcp` | Claude | OAuth token | MCP tools |
 

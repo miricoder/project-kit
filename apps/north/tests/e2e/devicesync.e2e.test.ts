@@ -7,7 +7,7 @@ const mid = async (l: Locator) => { await l.evaluate((e) => e.scrollIntoView({ b
 const KEY = "SYNT-HETI-CKEY-FORT-ESTS";
 
 /** One stand-in for NORTH's Vercel server, shared by both devices (synthetic data only). */
-const server = { rev: 0, value: null as null | { blob: string; at: string; device: string }, pushes: [] as string[] };
+const server = { rev: 0, value: null as null | { blob: string; at: string; device: string }, pushes: [] as string[], pairs: new Map<string, string>() };
 async function route(ctx: BrowserContext) {
   await ctx.route("**/n/**", async (r: Route) => {
     const req = r.request();
@@ -15,6 +15,11 @@ async function route(ctx: BrowserContext) {
     const path = u.pathname.replace(/^\/n\//, "");
     const reply = (status: number, data: unknown) => r.fulfill({ status, contentType: "application/json", body: JSON.stringify(data) });
     if (path === "status") return reply(200, { redis: true, qstash: true, keys: true, vapidPublicKey: "B" + "A".repeat(86) });
+    if (path === "pair/claim") {
+      const id = (JSON.parse(req.postData()!) as { id: string }).id;
+      const sealed = server.pairs.get(id); server.pairs.delete(id);
+      return sealed ? reply(200, { sealed }) : reply(404, { error: "That code is wrong, used or expired." });
+    }
     if ((req.headers().authorization ?? "") !== `Bearer ${KEY}`) return reply(401, { error: "The NORTH key on this device does not match Vercel." });
     if (path === "sync/pull") return u.searchParams.get("rev") === String(server.rev) ? reply(200, { rev: server.rev, unchanged: true }) : reply(200, { rev: server.rev, blob: server.value?.blob ?? null, at: server.value?.at ?? null, device: server.value?.device ?? null });
     if (path === "sync/push") {
@@ -23,6 +28,7 @@ async function route(ctx: BrowserContext) {
       server.rev++; server.value = { blob: b.blob, at: new Date().toISOString(), device: b.device }; server.pushes.push(b.blob);
       return reply(200, { ok: true, rev: server.rev });
     }
+    if (path === "pair/start") { const b = JSON.parse(req.postData()!) as { id: string; sealed: string }; server.pairs.set(b.id, b.sealed); return reply(200, { ok: true }); }
     if (path === "plan/proposals") return reply(200, { proposals: [] });
     return reply(200, { ok: true });
   });
@@ -46,7 +52,8 @@ const go = async (page: Page, r: string) => { await page.evaluate((h) => { locat
 async function signIn(page: Page) {
   await go(page, "workspace");
   const card = page.getByTestId("cloud-card");
-  await (await mid(card.getByTestId("cloud-key"))).fill(KEY);
+  await (await mid(card.getByText("Or sign in with the NORTH key"))).click();
+  await card.getByTestId("cloud-key").fill(KEY);
   await card.getByRole("button", { name: "Sign in" }).click();
   await card.getByTestId("cloud-sync").waitFor();
   return card;
@@ -73,13 +80,27 @@ describe("Device sync", () => {
     expect(server.pushes[0]).not.toMatch(/Workout|Checking|Growth/);
     await expect.poll(() => card.getByTestId("sync-state").textContent()).toBe("On");
 
-    // The laptop starts empty, signs in with the same NORTH key and takes the synced copy.
-    const laptop = await device({ phone: false, demo: false });
-    const lcard = await signIn(laptop);
-    await expect.poll(() => lcard.getByTestId("cloud-sync").innerText()).toMatch(/synced copy exists from your (iPhone|Android|a browser)/);
-    await lcard.getByTestId("sync-replace").click();
-    await lcard.getByTestId("sync-state").waitFor();
+    // Add a device: the phone makes a one-time link; the laptop opens it, sets its passphrase and is in sync.
+    await (await mid(card.getByTestId("add-device"))).click();
+    const link = await card.getByTestId("pair-link").innerText();
+    expect(link).toMatch(/\/\?pair=[A-Z2-9]{5}-[A-Z2-9]{5}$/);
+    expect([...server.pairs.values()][0]).not.toContain(KEY);
+    const lctx = await (await launch()).newContext({ viewport: { width: 1280, height: 860 } });
+    lctx.setDefaultTimeout(20_000);
+    await route(lctx);
+    const laptop = await lctx.newPage();
+    const lerr: string[] = []; laptop.on("pageerror", (e) => lerr.push(String(e))); (laptop as unknown as { errors: string[] }).errors = lerr;
+    await laptop.clock.setFixedTime(new Date("2027-03-03T10:20:00"));
+    await laptop.goto(link.replace(/^https?:\/\/[^/]+/, baseURL()));
+    await laptop.getByTestId("pair-welcome").waitFor();
+    await laptop.getByLabel("Local passphrase", { exact: true }).fill(PASSPHRASE);
+    await laptop.getByLabel("Repeat passphrase").fill(PASSPHRASE);
+    await laptop.getByRole("button", { name: "Add this device" }).click();
+    await expect.poll(() => laptop.getByTestId("pair-status").textContent(), { timeout: 15_000 }).toMatch(/signed in and syncing/);
+    expect(laptop.url()).not.toContain("pair=");
     await expect.poll(() => windowTitles(laptop)).toEqual(phoneTitles);
+    // The code works once.
+    expect(server.pairs.size).toBe(0);
 
     // A window added on the laptop reaches the phone.
     await laptop.getByRole("button", { name: "+ Add window" }).click();

@@ -274,3 +274,17 @@ describe("Device sync through NORTH's server (slice 34)", () => {
   });
 });
 
+describe("Adding a device with a one-time code (slice 35)", () => {
+  it("A code from my phone signs my laptop in once", async () => {
+    const w = world();
+    expect((await w.call("/n/pair/start", { json: { id: "0123456789abcdef0123", sealed: "iv.ct" }, auth: "wrong" })).status).toBe(401);
+    expect((await w.call("/n/pair/start", { json: { id: "0123456789abcdef0123", sealed: "iv.ct" } })).status).toBe(200);
+    // Claiming needs no key (the new device has none) but works once.
+    expect(await (await w.call("/n/pair/claim", { json: { id: "0123456789abcdef0123" }, auth: null })).json()).toEqual({ sealed: "iv.ct" });
+    expect((await w.call("/n/pair/claim", { json: { id: "0123456789abcdef0123" }, auth: null })).status).toBe(404);
+    // Guessing is cut off.
+    for (let i = 0; i < 19; i++) await w.call("/n/pair/claim", { json: { id: `guess${i}` }, auth: null });
+    expect((await w.call("/n/pair/claim", { json: { id: "x" }, auth: null })).status).toBe(429);
+  });
+});
+

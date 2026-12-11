@@ -4,6 +4,7 @@ import { useStore } from "../store.tsx";
 import { cloudCall, cloudStatus, createKeys, disablePush, enablePush, pushSupported, type CloudStatus } from "../cloud.ts";
 import { linkDevice, remoteCopy, syncOnce, useSyncState } from "../devicesync.ts";
 import { prettyTime } from "../time.ts";
+import { joinWithCode, startPairing } from "../pairing.ts";
 
 type Keys = Awaited<ReturnType<typeof createKeys>>;
 
@@ -81,7 +82,8 @@ export function CloudCard({ ws }: { ws: Workspace }) {
           <button type="button" className="btn" onClick={() => void refresh()}>I redeployed — check again</button>
         </div>)}
 
-        {s.keys && !signedIn && (<form className="cloud-step form-grid" onSubmit={async (e) => {
+        {s.keys && !signedIn && <JoinWithCode ws={ws} />}
+        {s.keys && !signedIn && (<details className="cloud-step small"><summary>Or sign in with the NORTH key</summary><form className="form-grid" onSubmit={async (e) => {
           e.preventDefault(); setBusy(true); setMsg(null);
           const r = await cloudCall(entered.trim(), "check", {});
           if (r.ok) { setCloud({ ...(cloud ?? {}), key: entered.trim(), share: cloud?.share ?? true }); setEntered(""); } else setMsg(r.data.error ?? "That key did not work.");
@@ -90,8 +92,8 @@ export function CloudCard({ ws }: { ws: Workspace }) {
           <p className="small">{cloud?.key ? "The NORTH key on this device does not match Vercel. Paste the NORTH_CONNECTOR_PASSWORD value from Vercel:" : "Sign this device in with your NORTH_CONNECTOR_PASSWORD (from the device that made the keys, or Vercel):"}</p>
           <label className="field">NORTH key<input type="password" autoComplete="off" value={entered} onChange={(e) => setEntered(e.target.value)} data-testid="cloud-key" /></label>
           {msg && <p className="small error" role="alert">{msg}</p>}
-          <button className="btn primary" type="submit" disabled={busy || entered.trim().length < 12}>Sign in</button>
-        </form>)}
+          <button className="btn" type="submit" disabled={busy || entered.trim().length < 12}>Sign in</button>
+        </form></details>)}
 
         {!signedIn && (
           <div className="cloud-step" data-testid="cloud-locked">
@@ -99,11 +101,12 @@ export function CloudCard({ ws }: { ws: Workspace }) {
             <p className="small">These switch on here as soon as the step{!s.keys ? "s" : ""} above {!s.keys ? "are" : "is"} done:</p>
             <ol className="small cloud-howto">
               {!s.keys && <><li>Tap <strong>Create keys</strong> above.</li><li>Add the 3 keys in Vercel and <strong>Redeploy</strong>.</li><li>Tap <strong>I redeployed — check again</strong>.</li></>}
-              {s.keys && <li>Sign this device in with your NORTH key above.</li>}
+              {s.keys && <li>On a device that is already set up (your phone): <strong>Add a device</strong>, then open the link here or type the code above.</li>}
             </ol>
           </div>)}
         {signedIn && cloud && (<>
           <SyncSection ws={ws} />
+          <AddDevice cloudKey={cloud.key} />
           <div className="cloud-step" data-testid="cloud-push">
             <h3>Notifications from NORTH</h3>
             {cloud.push ? (<>
@@ -173,5 +176,51 @@ function SyncSection({ ws }: { ws: Workspace }) {
       </>)}
       {msg && <p className="small error" role="alert">{msg}</p>}
     </div>
+  );
+}
+
+/** On a device that is set up: a one-time link and code that sign another device in and sync it. */
+function AddDevice({ cloudKey }: { cloudKey: string }) {
+  const [pair, setPair] = useState<{ code: string; link: string } | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  return (
+    <div className="cloud-step" data-testid="cloud-add-device">
+      <h3>Add a device</h3>
+      {!pair ? (<>
+        <p className="small">Your laptop or another phone gets your data and stays in sync. No keys to copy.</p>
+        <button type="button" className="btn primary" data-testid="add-device" onClick={async () => { setErr(null); const r = await startPairing(cloudKey); if ("error" in r) setErr(r.error); else setPair(r); }}>Add a device</button>
+      </>) : (<>
+        <p className="small">On the other device, open this link (or open NORTH there and type the code). It works once, for 10 minutes.</p>
+        <p className="pair-code" data-testid="pair-code">{pair.code}</p>
+        <p className="small"><code data-testid="pair-link">{pair.link}</code></p>
+        <div className="controls">
+          <Copy value={pair.link} label="link" />
+          {"share" in navigator && <button type="button" className="btn" onClick={() => void navigator.share({ title: "Add this device to NORTH", url: pair.link }).catch(() => {})}>Share…</button>}
+          <button type="button" className="btn ghost" onClick={() => setPair(null)}>Done</button>
+        </div>
+      </>)}
+      {err && <p className="small error" role="alert">{err}</p>}
+    </div>
+  );
+}
+
+/** On a new device: type the code from the phone; it signs in and takes the synced copy. */
+function JoinWithCode({ ws }: { ws: Workspace }) {
+  const { dispatch } = useStore();
+  const [code, setCode] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  return (
+    <form className="cloud-step form-grid" data-testid="join-code" onSubmit={async (e) => {
+      e.preventDefault(); setBusy(true); setErr(null);
+      const r = await joinWithCode(ws, code, (next) => dispatch({ type: "remote", ws: next }));
+      if (r) setErr(r);
+      setBusy(false);
+    }}>
+      <p className="small"><strong>Add this device.</strong> On your phone: Workspace → Notifications &amp; Claude → <strong>Add a device</strong>. Open the link it shows here, or type its code:</p>
+      <label className="field">Code from your phone<input autoComplete="off" autoCapitalize="characters" value={code} onChange={(e) => setCode(e.target.value)} placeholder="XXXXX-XXXXX" data-testid="join-code-input" /></label>
+      {err && <p className="small error" role="alert">{err}</p>}
+      <button className="btn primary" type="submit" disabled={busy || code.replace(/[^A-Za-z0-9]/g, "").length < 10}>{busy ? "Adding…" : "Add this device"}</button>
+    </form>
   );
 }
