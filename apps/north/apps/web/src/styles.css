@@ -387,3 +387,69 @@ dialog .dlg .import-edit-actions { max-width: none; }
 .alert-when { font-variant-numeric: tabular-nums; color: var(--muted); }
 .nudge-title { font-weight: 600; }
 .goal-reminders { display: grid; gap: 10px; }
+
+/* Windows mode (slice 32) */
+.plan-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--inset); border: 1px solid var(--line); border-radius: 12px; padding: 4px; margin: 0 0 12px; }
+.plan-mode button { min-height: 38px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; }
+.plan-mode button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.windows-day { align-items: center; margin-bottom: 10px; }
+.windows-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.windows-stats .mini { display: grid; gap: 2px; padding: 10px 12px; }
+.windows-stats strong { font-size: 22px; }
+.windows-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.window-row { display: grid; grid-template-columns: 46px 1fr; gap: 10px; align-items: start; }
+.window-time { font-size: 12px; color: var(--muted); padding-top: 12px; font-variant-numeric: tabular-nums; }
+.window-row.live .window-time { color: var(--accent-text); font-weight: 700; }
+.window-card { text-align: left; display: grid; gap: 4px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); border-left: 4px solid var(--muted); background: var(--panel); color: var(--text); font: inherit; cursor: pointer; position: relative; min-height: 48px; }
+.window-row.live .window-card { background: var(--hero); border-color: var(--hero-line); }
+.window-row.closed .window-card { opacity: .72; }
+.window-title { font-weight: 650; font-size: 15px; padding-right: 48px; }
+.window-now { justify-self: start; background: var(--accent); color: var(--on-accent); font-weight: 800; letter-spacing: .04em; }
+.window-bar { height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.window-bar span { display: block; height: 100%; background: var(--accent); }
+.window-score { position: absolute; right: 12px; top: 10px; font-weight: 800; font-size: 13px; color: var(--warn-text); }
+.window-score.pos { color: var(--success-text); }
+.window-countdown strong { font-size: 40px; font-variant-numeric: tabular-nums; }
+.window-criteria { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 0; display: grid; gap: 8px; }
+.criterion { display: flex; gap: 8px; align-items: center; min-height: 44px; }
+.criterion .grow, .grow { flex: 1; }
+.warn-text { color: var(--warn-text); }
+.closeout-crit { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
+.closeout-crit legend { font-size: 14px; margin-bottom: 6px; }
+.seg3, .seg4, .seg5 { display: grid; gap: 6px; }
+.seg3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.seg4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.seg5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.seg-opt { position: relative; display: flex; align-items: center; justify-content: center; min-height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); font-size: 13px; cursor: pointer; text-align: center; padding: 0 4px; }
+.seg-opt input { position: absolute; opacity: 0; pointer-events: none; }
+.seg-opt.on { background: var(--accent); color: var(--on-accent); border-color: transparent; font-weight: 700; }
+.seg-opt.met.on { background: var(--success); color: #04140d; }
+.seg-opt.partly.on { background: var(--warn); color: #1d1302; }
+.seg-opt.missed.on { background: var(--danger); color: #fff; }
+.closeout-item { display: grid; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); }
+.windows-score { display: flex; gap: 14px; align-items: center; margin: 8px 0 12px; }
+.windows-score strong { font-size: 40px; color: var(--warn-text); }
+.windows-score strong.pos { color: var(--success-text); }
+.windows-bars { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 8px; }
+.windows-bars li { display: grid; grid-template-columns: 1fr auto; gap: 3px 8px; }
+.windows-bars .bar { grid-column: 1 / -1; position: relative; height: 8px; border-radius: 999px; background: var(--inset); overflow: hidden; }
+.windows-bars .bar span { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; }
+.windows-hours { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; margin-bottom: 10px; }
+.windows-hours span { display: grid; text-align: center; font-size: 11px; padding: 6px 0; border-radius: 8px; background: var(--accent); color: var(--on-accent); }
+.windows-styles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.style-card { position: relative; display: grid; gap: 4px; padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-2); cursor: pointer; }
+.style-card input { position: absolute; opacity: 0; pointer-events: none; }
+.style-card.on { border: 2px solid var(--accent); }
+.whatif { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 14px; }
+.whatif th, .whatif td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+.whatif th:not(:first-child), .whatif td:not(:first-child) { text-align: right; }
+.whatif input { width: 4.5em; text-align: right; }
+.claude-steps { display: grid; gap: 12px; padding-left: 20px; }
+.claude-steps li { display: grid; gap: 6px; min-width: 0; }
+.claude-brief { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; font-size: 12px; max-height: 240px; overflow: auto; background: var(--inset); padding: 10px; border-radius: 10px; }
+.claude-preview { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px; }
+.must-row { border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin: 0; display: grid; gap: 8px; }
+
+.windows, .windows .card, .window-criteria, .criterion, .closeout-item, .window-card { min-width: 0; }
+.criterion .grow, .window-title { overflow-wrap: anywhere; }
+.window-criteria .controls input { min-width: 0; }

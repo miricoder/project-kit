@@ -1,0 +1,39 @@
+# ADR-0019: Windows mode — the day as time windows with success criteria
+
+- Status: accepted
+- Date: 2026-12-11
+- Slice: 32
+
+## Context
+The owner wants to manage time in windows (e.g. 2 hours) with success criteria, review progress when
+each window ends, plan around must-haves (sleep, 9–5, workout and travel, chores and cooking), apply
+practices of successful people, be alerted before a window closes, and have unfinished plans carried
+instead of only crossed out. Research: Littlehales' 90-minute sleep cycles (Ronaldo), 5-minute
+timeboxing (Musk, reported), deep-work blocks (Newport), and The 12 Week Year's 85% execution score.
+A 2021 National Sleep Foundation consensus review found no benefit from polyphasic sleep and linked
+the sleep it cuts to worse outcomes.
+
+## Decision
+1. A **routine** (must-haves by weekday, growth window length, waking day, default alerts, style)
+   builds each day: must-haves at their times, waking gaps cut into growth windows. Stored as the
+   `routines` collection (one record), windows as `windows`, both encrypted like every collection.
+2. A **window** has a goal, criteria (tick, or count to a target), plans and close alerts. Close-out
+   records Met / Partly / Missed per criterion, focus 1–5 and a note; score = average credit
+   (partly = count ÷ target, else ½). Every unfinished plan must go somewhere: next window, later
+   today, tomorrow or drop. Plans gain `windowId`, `carried`, `dropped` and a `log` of outcomes.
+3. **Analysis** reuses one pure `stats()` for a day and 7 days: score vs 85%, planned vs closed time
+   by kind, sleep a night, score by hour, carry-over rate, plans carried 3+ times.
+4. **Styles** change how days are built (deep: 90-minute windows plus Plan tomorrow; recovery: sleep
+   snapped to whole 90-minute cycles; timebox: 15-minute slot criteria; score12: default).
+   The **what-if** never plans less than 7 h of sleep silently: it warns, citing the review.
+5. Close alerts reuse ADR-0018's nudges (`kind: "window"`): in NORTH while open, a Calendar file for
+   closed-app alerts; server push follows the Upstash setup.
+6. **Claude, now:** a brief (must-haves, windows, scores, open plans; never finances) is copied for
+   the Claude app; Claude replies with a `north-plan` JSON block, which NORTH parses field by field,
+   previews, and applies only on the owner's tap, replacing open windows on those days and keeping
+   closed ones. **Claude, next:** an MCP connector on the Vercel site with Upstash Redis replaces the
+   copy and paste; proposals still need the owner's approval in NORTH.
+
+## Consequences
+- Plan opens on the Notebook by default; the last mode is remembered on the device.
+- Dropped plans leave Week pages and carry-over prompts but keep their record.

@@ -95,6 +95,7 @@ Decisions and open questions for this feature are in `docs/proposal.md` (Risks) 
 | 29 | Goals tab: costs, decisions, own order, latest changes, what-if; goals file import |
 | 30 | Reminders before each deadline: several per plan or goal, NORTH wording, Calendar alerts that fire with NORTH closed |
 | 31 | Notifications card on Goals and Workspace: state, next step, test notification |
+| 32 | Windows mode: must-haves, time windows with success criteria, close-out and carry-over, analysis vs 85%, styles, what-if, Claude round trip |
 | 23 | Empty workspace offers import first |
 | 22 | Add to Reminders with no setup; Add to Calendar with alert |
 | 21 | Reschedule any time, a different day for each plan |

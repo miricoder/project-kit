@@ -182,7 +182,7 @@ function WipeLocal({ ws }: { ws: WS }) {
       <div className="controls" style={{ marginTop: 10 }}>
         {mode === "finance"
           ? <button className="btn danger" type="button" disabled={typed !== "DELETE"} onClick={() => {
-              dispatch({ type: "replace-workspace", ws: { ...emptyWorkspace(new Date().toISOString()), name: ws.name, planItems: ws.planItems ?? [], planPages: ws.planPages ?? [], goals: ws.goals ?? [] } });
+              dispatch({ type: "replace-workspace", ws: { ...emptyWorkspace(new Date().toISOString()), name: ws.name, planItems: ws.planItems ?? [], planPages: ws.planPages ?? [], goals: ws.goals ?? [], windows: ws.windows ?? [], routines: ws.routines ?? [] } });
               close();
             }}>Clear finance data, keep plans</button>
           : <button className="btn danger" type="button" disabled={typed !== "DELETE" || (plans > 0 && !ack)} onClick={() => { void wipeLocal(); close(); }}>Erase everything</button>}

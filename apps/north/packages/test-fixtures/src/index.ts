@@ -3,7 +3,7 @@
  * generated relative to `today`, so no real person's records can be represented. Used for
  * the demo mode, tests and screenshots. Never replace with real data (ADR-0001).
  */
-import { addDays, type Account, type CustomModule, type Rule, type Transaction, type Trip, type Presence, type PlanItem, type PlanPage, type Goal } from "@north/domain";
+import { addDays, type Account, type CustomModule, type Rule, type Transaction, type Trip, type Presence, type PlanItem, type PlanPage, type Goal, type TimeWindow, type Routine } from "@north/domain";
 
 /** What the last file import added, kept until the owner marks it reviewed (stored encrypted with the workspace). */
 export interface ImportRecord { file: string; at: string; added: string[]; warnings: Array<{ row: number; reason: string }>; reviewed: boolean }
@@ -26,6 +26,9 @@ export interface Workspace {
   planPages?: PlanPage[];
   /** Goals: races, trips and plans with their costs and decision (slice 29). */
   goals?: Goal[];
+  /** Windows mode (slice 32). */
+  windows?: TimeWindow[];
+  routines?: Routine[];
   livingPerDayMinor: number;
   updatedAt: string;
 }

@@ -62,7 +62,7 @@ export const shiftStamp = (s: string, minutes: number) => fromMs(toMs(s) + minut
 export interface AlertTarget {
   /** Stable key, used for event ids and to notify once. */
   key: string;
-  kind: "plan" | "goal" | "decide";
+  kind: "plan" | "goal" | "decide" | "window";
   name: string;
   /** Second line: status, cost, place or priority. */
   detail: string;
@@ -92,14 +92,16 @@ export interface Nudge {
   minutesBefore: number | null;
 }
 
-const GLYPH: Record<AlertTarget["kind"], string> = { plan: "◆", goal: "⚑", decide: "?" };
+const GLYPH: Record<AlertTarget["kind"], string> = { plan: "◆", goal: "⚑", decide: "?", window: "⏱" };
 
 function relative(t: AlertTarget, min: number): string {
+  if (t.kind === "window") return min === 0 ? "closing now" : `closes in ${span(min)}`;
   if (min === 0) return t.kind === "goal" ? "starts today" : t.kind === "decide" ? "decide today" : t.allDay ? "today" : "now";
   return t.kind === "decide" ? `decide in ${span(min)}` : `in ${span(min)}`;
 }
 
 function motivation(t: AlertTarget, min: number | null): string {
+  if (t.kind === "window") return min === 0 ? "Time to close out: mark what you met and decide what carries." : min !== null && min <= 5 ? "Last minutes. Finish the one thing that moves the score." : "Check your criteria: what will you get done before it closes?";
   if (t.kind === "decide") return min === 0 ? "Decision day. Going or not going — one tap in NORTH." : "A decision is coming up. Check the cost and choose before prices move.";
   if (t.kind === "goal") {
     if (t.undecided) return "Still undecided. Decide while there is time to plan it well.";
@@ -153,14 +155,14 @@ export function goalTargets(g: Goal): AlertTarget[] {
 }
 
 /** All nudges from plans and goals that are still ahead of `now` (local stamp), soonest first. */
-export function upcomingNudges(items: readonly PlanItem[], goals: readonly Goal[], now: string): Nudge[] {
-  return [...items.flatMap((i) => { const t = planTarget(i); return t ? nudges(t) : []; }), ...goals.flatMap((g) => goalTargets(g).flatMap(nudges))]
+export function upcomingNudges(items: readonly PlanItem[], goals: readonly Goal[], now: string, extra: readonly AlertTarget[] = []): Nudge[] {
+  return [...extra.flatMap(nudges), ...items.flatMap((i) => { const t = planTarget(i); return t ? nudges(t) : []; }), ...goals.flatMap((g) => goalTargets(g).flatMap(nudges))]
     .filter((n) => n.at > now.slice(0, 16)).sort((a, b) => a.at.localeCompare(b.at));
 }
 
 /** Nudges that came due after `since` and by `now`: what to notify about while NORTH is open. */
-export function nudgesDue(items: readonly PlanItem[], goals: readonly Goal[], since: string, now: string): Nudge[] {
-  return [...items.flatMap((i) => { const t = planTarget(i); return t ? nudges(t) : []; }), ...goals.flatMap((g) => goalTargets(g).flatMap(nudges))]
+export function nudgesDue(items: readonly PlanItem[], goals: readonly Goal[], since: string, now: string, extra: readonly AlertTarget[] = []): Nudge[] {
+  return [...extra.flatMap(nudges), ...items.flatMap((i) => { const t = planTarget(i); return t ? nudges(t) : []; }), ...goals.flatMap((g) => goalTargets(g).flatMap(nudges))]
     .filter((n) => n.at > since.slice(0, 16) && n.at <= now.slice(0, 16)).sort((a, b) => a.at.localeCompare(b.at));
 }
 

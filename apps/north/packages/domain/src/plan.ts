@@ -42,6 +42,11 @@ export interface PlanItem {
   stayed?: boolean;
   /** Alerts, in minutes before the deadline (slice 30). Unset: at the time. */
   alerts?: number[];
+  /** Windows mode (slice 32): the window it is in, how often it was carried, dropped, and its record. */
+  windowId?: string;
+  carried?: number;
+  dropped?: boolean;
+  log?: Array<{ at: string; windowId: string; outcome: "done" | "carried" | "dropped"; to?: "next" | "later" | "tomorrow" | "drop" }>;
   createdAt: string;
 }
 
@@ -78,7 +83,7 @@ export function movePlans(items: readonly PlanItem[], ids: readonly string[], to
 
 /** Unfinished plans from days before today that the owner has not decided about yet, oldest first. */
 export function carryOver(items: readonly PlanItem[], today: string): PlanItem[] {
-  return sortPlans(items.filter((i) => i.due && i.due < today && statusOf(i) !== "done" && !i.stayed))
+  return sortPlans(items.filter((i) => i.due && i.due < today && statusOf(i) !== "done" && !i.stayed && !i.dropped))
     .sort((a, b) => a.due!.localeCompare(b.due!));
 }
 
@@ -201,7 +206,7 @@ export function starterNotebook(now: string, today: string, ids: [string, string
 export function itemsByDay(items: readonly PlanItem[], weekStart: string): Map<string, PlanItem[]> {
   const out = new Map<string, PlanItem[]>();
   for (let i = 0; i < 7; i++) out.set(addDays(weekStart, i), []);
-  for (const it of items) if (it.due && out.has(it.due)) out.get(it.due)!.push(it);
+  for (const it of items) if (it.due && !it.dropped && out.has(it.due)) out.get(it.due)!.push(it);
   for (const [k, list] of out) out.set(k, sortPlans(list));
   return out;
 }

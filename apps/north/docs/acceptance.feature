@@ -765,3 +765,32 @@ Feature: Reminders before a deadline (slice 30)
 
   Scenario: Find and turn on notifications in one place
     Then Goals and Workspace show whether notifications are on, what to tap or change if not, and can send a test notification
+
+Feature: Windows mode (slice 32)
+
+  Scenario: Build my day in windows around my must-haves
+    Then must-haves sit at their times on their weekdays and waking gaps become growth windows, shaped by the planning style
+
+  Scenario: Close a window and decide where unfinished plans go
+    Then each criterion is scored, done plans are logged, and unfinished plans go to the next window, later today, tomorrow or are dropped, with a carry count
+
+  Scenario: See how I did against the 85% bar
+    Then the score is criteria met over criteria planned, with focus, sleep a night, best hours and plans carried 3 or more times
+
+  Scenario: Compare my day with a compressed one
+    Then the hours gained a day and a week are shown, and a warning appears under 7 hours of sleep
+
+  Scenario: Alerts before a window closes
+    Then each open window reminds at the chosen minutes before it closes, in NORTH's wording
+
+  Scenario: Plan my windows with Claude and bring the plan back
+    Then the brief holds must-haves, scores and open plans but no finances, and a pasted north-plan block is checked and replaces only open windows on its days
+
+  Scenario: Run a window on my phone from plan to close-out
+    Then on a phone I build the day, see the live window's time left, add criteria and plans, close it out and see the score and the carried plan
+
+  Scenario: Choose a planning style and test a compressed day
+    Then picking Deep work adds a Plan tomorrow window, batch cooking shows the time gained, and 3 × 2 h sleeps shows the sleep warning
+
+  Scenario: Bring a plan back from Claude
+    Then a pasted reply is previewed and applied, and its windows are marked as from Claude

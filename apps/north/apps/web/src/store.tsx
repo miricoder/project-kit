@@ -21,12 +21,12 @@ export type Action =
   | { type: "import-legacy"; preview: LegacyPreview }
   | { type: "replace-workspace"; ws: Workspace }
   | { type: "remote"; ws: Workspace }
-  | { type: "patch"; patch: Partial<Pick<Workspace, "accounts" | "transactions" | "rules" | "trips" | "presence" | "name" | "lastImport" | "planItems" | "planPages" | "goals">> }
+  | { type: "patch"; patch: Partial<Pick<Workspace, "accounts" | "transactions" | "rules" | "trips" | "presence" | "name" | "lastImport" | "planItems" | "planPages" | "goals" | "windows" | "routines">> }
   | { type: "reset" };
 
 interface State { ws: Workspace | null; loaded: boolean }
 export type Phase = "loading" | "setup" | "locked" | "ready";
-const ARRAYS = ["accounts", "transactions", "rules", "trips", "presence", "modules", "planItems", "planPages", "goals"] as const;
+const ARRAYS = ["accounts", "transactions", "rules", "trips", "presence", "modules", "planItems", "planPages", "goals", "windows", "routines"] as const;
 
 function touch(ws: Workspace): Workspace { return { ...ws, updatedAt: nowISO() }; }
 function mapTrip(ws: Workspace, id: string, f: (t: Trip) => Trip): Workspace {

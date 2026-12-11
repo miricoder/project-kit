@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { localStamp, nudgesDue } from "@north/domain";
+import { localStamp, nudgesDue, windowTarget, type AlertTarget } from "@north/domain";
 import type { Workspace } from "@north/test-fixtures";
 
 /**
@@ -11,14 +11,15 @@ import type { Workspace } from "@north/test-fixtures";
 export function useReminderAlerts(ws: Workspace | null) {
   const since = useRef<string | null>(null);
   const sent = useRef<Set<string>>(new Set());
-  const items = ws?.planItems, goals = ws?.goals;
+  const items = ws?.planItems, goals = ws?.goals, windows = ws?.windows;
   useEffect(() => {
     if (!items && !goals) { since.current = null; return; }
     // Reminders that came due before NORTH opened are listed on Today, not re-notified.
     if (!since.current) since.current = localStamp(new Date());
     const check = () => {
       const now = localStamp(new Date());
-      for (const n of nudgesDue(items ?? [], goals ?? [], since.current!, now)) {
+      const extra = (windows ?? []).map(windowTarget).filter((t): t is AlertTarget => !!t);
+      for (const n of nudgesDue(items ?? [], goals ?? [], since.current!, now, extra)) {
         if (sent.current.has(n.key)) continue;
         sent.current.add(n.key);
         void notify(n.title, `${n.body}\n${n.motivation}`, n.key, n.route);
@@ -27,7 +28,7 @@ export function useReminderAlerts(ws: Workspace | null) {
     check();
     const t = setInterval(check, 20_000);
     return () => clearInterval(t);
-  }, [items, goals]);
+  }, [items, goals, windows]);
 }
 
 export function notificationsSupported(): boolean {

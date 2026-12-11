@@ -7,6 +7,7 @@ import {
   type PlanStatus, type PlanFocus, type Priority, type PlanItem, type PlanPage, type PlanTemplate, type Rect, type NorthRef,
 } from "@north/domain";
 import { AlertPicker, shareCalendar } from "../components/Alerts.tsx";
+import { WindowsView } from "./Windows.tsx";
 import { useStore } from "../store.tsx";
 import { Modal } from "../components/ui.tsx";
 import { story } from "../derive.ts";
@@ -43,7 +44,7 @@ function northCard(ws: Workspace, ref: NorthRef, today: string, schengenLeft: nu
   return { title: a.name, sub: `${usd0(bal)} now`, accent: "#87d4ff" };
 }
 
-export function Plan({ ws, today }: { ws: Workspace; today: string }) {
+function Notebook({ ws, today }: { ws: Workspace; today: string }) {
   const { dispatch } = useStore();
   const items = ws.planItems ?? [];
   const pages = useMemo(() => [...(ws.planPages ?? [])].sort((a, b) => a.order - b.order), [ws.planPages]);
@@ -830,4 +831,19 @@ async function svgToPng(svg: SVGSVGElement): Promise<Blob> {
   const c = document.createElement("canvas"); c.width = PAGE_W * 2; c.height = PAGE_H * 2;
   const g = c.getContext("2d")!; g.scale(2, 2); g.drawImage(img, 0, 0);
   return new Promise((ok, fail) => c.toBlob((b) => (b ? ok(b) : fail(new Error("no image"))), "image/png"));
+}
+
+/** Plan has two modes: the Notebook (pages and boards) and Windows (time windows, slice 32). The last one used is remembered on this device. */
+export function Plan({ ws, today }: { ws: Workspace; today: string }) {
+  const [mode, setMode] = useState<"notebook" | "windows">(() => { try { return localStorage.getItem("north.plan.mode") === "windows" ? "windows" : "notebook"; } catch { return "notebook"; } });
+  const pick = (m: "notebook" | "windows") => { setMode(m); try { localStorage.setItem("north.plan.mode", m); } catch { /* per-device convenience */ } };
+  return (
+    <>
+      <div className="plan-mode" role="group" aria-label="Plan mode">
+        <button type="button" aria-pressed={mode === "notebook"} onClick={() => pick("notebook")}>Notebook</button>
+        <button type="button" aria-pressed={mode === "windows"} onClick={() => pick("windows")}>Windows</button>
+      </div>
+      {mode === "windows" ? <WindowsView ws={ws} today={today} /> : <Notebook ws={ws} today={today} />}
+    </>
+  );
 }

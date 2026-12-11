@@ -10,7 +10,7 @@ export const ARCHIVE_VERSION = 1;
 export const MAX_ARCHIVE_BYTES = 50 * 1024 * 1024;
 const COLLECTIONS = ["accounts", "transactions", "rules", "trips", "presence", "modules"] as const;
 /** Merged on restore as well (plans and goals); not in the manifest, so backups made before they existed still verify. */
-const MERGED = [...COLLECTIONS, "planItems", "planPages", "goals"] as const;
+const MERGED = [...COLLECTIONS, "planItems", "planPages", "goals", "windows", "routines"] as const;
 type Doc = Record<string, unknown> & { [K in (typeof COLLECTIONS)[number]]?: Array<{ id: string }> };
 export interface Manifest { formatVersion: number; engineVersion: string; createdAt: string; counts: Record<string, number>; hashes: Record<string, string>; currency: string }
 export type ArchiveRead = { ok: true; manifest: Manifest; data: Doc } | { ok: false; reason: string };
