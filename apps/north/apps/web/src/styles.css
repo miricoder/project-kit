@@ -471,3 +471,6 @@ dialog .dlg .import-edit-actions { max-width: none; }
 .sync-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
 .sync-banner > span { min-width: 0; }
 .chip-btn { cursor: pointer; font: inherit; border: 1px solid var(--line); background: transparent; color: inherit; min-height: 44px; }
+.devices-btn { gap: 6px; }
+.devices-btn .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); }
+.devices-btn .dot.warn { background: var(--warn); }

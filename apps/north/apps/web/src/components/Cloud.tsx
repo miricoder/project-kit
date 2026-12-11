@@ -180,15 +180,17 @@ function SyncSection({ ws }: { ws: Workspace }) {
 }
 
 /** On a device that is set up: a one-time link and code that sign another device in and sync it. */
-export function AddDevice({ cloudKey }: { cloudKey: string }) {
+export function AddDevice({ cloudKey, autoStart = false, onDone }: { cloudKey: string; autoStart?: boolean; onDone?: () => void }) {
   const [pair, setPair] = useState<{ code: string; link: string } | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const start = async () => { setErr(null); const r = await startPairing(cloudKey); if ("error" in r) setErr(r.error); else setPair(r); };
+  useEffect(() => { if (autoStart) void start(); }, [autoStart]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="cloud-step" data-testid="cloud-add-device">
       <h3>Add a device</h3>
       {!pair ? (<>
         <p className="small">Your laptop or another phone gets your data and stays in sync. No keys to copy.</p>
-        <button type="button" className="btn primary" data-testid="add-device" onClick={async () => { setErr(null); const r = await startPairing(cloudKey); if ("error" in r) setErr(r.error); else setPair(r); }}>Add a device</button>
+        <button type="button" className="btn primary" data-testid="add-device" onClick={() => void start()}>Add a device</button>
       </>) : (<>
         <p className="small">On the other device, open this link (or open NORTH there and type the code). It works once, for 10 minutes.</p>
         <p className="pair-code" data-testid="pair-code">{pair.code}</p>
@@ -196,7 +198,7 @@ export function AddDevice({ cloudKey }: { cloudKey: string }) {
         <div className="controls">
           <Copy value={pair.link} label="link" />
           {"share" in navigator && <button type="button" className="btn" onClick={() => void navigator.share({ title: "Add this device to NORTH", url: pair.link }).catch(() => {})}>Share…</button>}
-          <button type="button" className="btn ghost" onClick={() => setPair(null)}>Done</button>
+          <button type="button" className="btn ghost" onClick={() => { setPair(null); onDone?.(); }}>Done</button>
         </div>
       </>)}
       {err && <p className="small error" role="alert">{err}</p>}
@@ -217,7 +219,7 @@ export function JoinWithCode({ ws }: { ws: Workspace }) {
       if (r) setErr(r);
       setBusy(false);
     }}>
-      <p className="small"><strong>Add this device.</strong> On your phone: Workspace → Notifications &amp; Claude → <strong>Add a device</strong>. Open the link it shows here, or type its code:</p>
+      <p className="small"><strong>Add this device.</strong> On your phone tap <strong>Devices</strong> at the top → <strong>Add a device</strong>. Open the link it shows here, or type its code:</p>
       <label className="field">Code from your phone<input autoComplete="off" autoCapitalize="characters" value={code} onChange={(e) => setCode(e.target.value)} placeholder="XXXXX-XXXXX" data-testid="join-code-input" /></label>
       {err && <p className="small error" role="alert">{err}</p>}
       <button className="btn primary" type="submit" disabled={busy || code.replace(/[^A-Za-z0-9]/g, "").length < 10}>{busy ? "Adding…" : "Add this device"}</button>

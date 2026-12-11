@@ -6,7 +6,7 @@ import { linkDevice, remoteCopy, syncOnce, useSyncState } from "../devicesync.ts
 import { usePairStatus } from "../pairing.ts";
 import { isEmptyWorkspace } from "../scrollTo.ts";
 import { prettyTime } from "../time.ts";
-import { Modal } from "./ui.tsx";
+import { Icon, Modal } from "./ui.tsx";
 import { AddDevice, JoinWithCode } from "./Cloud.tsx";
 
 /**
@@ -60,13 +60,25 @@ export function SyncBanner({ ws }: { ws: Workspace }) {
   const pair = usePairStatus();
   const [hide, setHide] = useState(dismissed);
   const [sheet, setSheet] = useState(false);
+  const [step2, setStep2] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const apply = (next: Workspace) => dispatch({ type: "remote", ws: next });
   const actionable = sit.kind === "join" || sit.kind === "link";
   useEffect(() => { if (actionable && !hide && pair.state === "idle") setSheet(true); }, [actionable, sit.kind]); // eslint-disable-line react-hooks/exhaustive-deps
-  const later = () => { try { sessionStorage.setItem(DISMISS, "1"); } catch { /* fine */ } setHide(true); setSheet(false); };
+  const later = () => { try { sessionStorage.setItem(DISMISS, "1"); } catch { /* fine */ } setHide(true); setSheet(false); setStep2(false); };
+
+  // Step 2 stays open after this device starts syncing: add the laptop right away.
+  const addSheet = step2 && ws.cloud?.key ? (
+    <Modal open={sheet} onClose={later} title="Step 2 of 2 · Add your other device">
+      <div className="grid" style={{ gap: 10 }} data-testid="sync-step2">
+        <p className="small"><strong>Sync is on.</strong> Now send this link to your laptop (or other phone) and open it there.</p>
+        <AddDevice cloudKey={ws.cloud.key} autoStart onDone={later} />
+        <button type="button" className="btn ghost" onClick={later}>Later</button>
+      </div>
+    </Modal>) : null;
 
   if (sit.kind === "linked") {
+    if (addSheet) return addSheet;
     if (!sync.error) return null;
     return (
       <div className="card callout warn sync-banner" role="alert" data-testid="sync-banner">
@@ -76,7 +88,12 @@ export function SyncBanner({ ws }: { ws: Workspace }) {
   }
   if (!actionable || pair.state === "joining" || pair.state === "done") return null;
   const one = sit.kind === "link" ? oneClick(ws, sit.remote) : null;
-  const doSync = async () => { if (!one) return; setErr(null); const e = await linkDevice(ws, one.choice, apply); if (e) setErr(e); else setSheet(false); };
+  const doSync = async () => {
+    if (!one) return; setErr(null);
+    const e = await linkDevice(ws, one.choice, apply);
+    if (e) { setErr(e); return; }
+    if (one.choice === "upload") { setStep2(true); setSheet(true); } else setSheet(false);
+  };
   const body = sit.kind === "join" ? (
     <>
       <p className="small">Get your data from your phone and keep both in step.</p>
@@ -84,6 +101,7 @@ export function SyncBanner({ ws }: { ws: Workspace }) {
     </>
   ) : (
     <>
+      {one!.choice === "upload" && <p className="small muted">Step 1 of 2</p>}
       <p>{sit.remote ? <>Your <strong>{sit.remote.device ?? "other device"}</strong> has data{sit.remote.at ? ` (updated ${prettyTime(sit.remote.at)})` : ""} that this device does not.</> : "This device's data is not synced to your other devices yet."}</p>
       <p className="small muted">{one!.help} Encrypted on this device before it leaves.</p>
       {err && <p className="small error" role="alert">{err}</p>}
@@ -101,42 +119,74 @@ export function SyncBanner({ ws }: { ws: Workspace }) {
         </span>
         {err && <span className="small error" role="alert">{err}</span>}
       </div>)}
-    <Modal open={sheet} onClose={later} title="Sync this device">
-      <div className="grid" style={{ gap: 10 }} data-testid="sync-sheet">
-        {body}
-        <button type="button" className="btn ghost" onClick={later}>Not now</button>
-      </div>
-    </Modal>
+    {addSheet ?? (
+      <Modal open={sheet} onClose={later} title="Sync this device">
+        <div className="grid" style={{ gap: 10 }} data-testid="sync-sheet">
+          {body}
+          <button type="button" className="btn ghost" onClick={later}>Not now</button>
+        </div>
+      </Modal>)}
   </>);
 }
 
-/** The status chip: shows sync state and opens Sync now / Add a device. */
-export function SyncChip({ ws, queued = 0 }: { ws: Workspace; queued?: number }) {
+/** One sheet for everything about devices: sync state, Sync now, Add a device, or join with a code. */
+function DevicesSheet({ ws, open, onClose }: { ws: Workspace; open: boolean; onClose: () => void }) {
   const { dispatch } = useStore();
+  const sync = useSyncState();
+  const [err, setErr] = useState<string | null>(null);
+  const [justOn, setJustOn] = useState(false);
+  const linked = !!(ws.cloud?.key && ws.cloud.syncId);
+  const apply = (n: Workspace) => dispatch({ type: "remote", ws: n });
+  return (
+    <Modal open={open} onClose={() => { setJustOn(false); onClose(); }} title="Devices">
+      <div className="grid" style={{ gap: 10 }} data-testid="sync-chip-sheet">
+        {linked ? (<>
+          <AddDevice cloudKey={ws.cloud!.key} autoStart={justOn} />
+          <p className="small">{sync.at ? `Last synced ${prettyTime(sync.at)}${sync.from ? ` · from ${sync.from}` : ""}.` : "Sync is on."} NORTH syncs by itself when it opens, every 30 seconds and after each change.</p>
+          {sync.error && <p className="small error">{sync.error}</p>}
+          <button type="button" className="btn" data-testid="chip-sync-now" disabled={sync.busy} onClick={() => void syncOnce(() => ws, apply)}>{sync.busy ? "Syncing…" : "Sync now"}</button>
+        </>) : ws.cloud?.key ? (<>
+          <p className="small">This device is not syncing yet. Turn it on, then add your other device.</p>
+          {err && <p className="small error" role="alert">{err}</p>}
+          <button type="button" className="btn primary" data-testid="devices-turn-on" onClick={async () => {
+            setErr(null);
+            const copy = await remoteCopy(ws.cloud!.key);
+            const one = oneClick(ws, copy?.exists ? { at: copy.at, device: copy.device } : null);
+            const e = await linkDevice(ws, one.choice, apply);
+            if (e) setErr(e); else if (one.choice === "upload") setJustOn(true); else onClose();
+          }}>Turn on sync</button>
+        </>) : (<>
+          <p className="small">Add this device with a link or code from your phone.</p>
+          <JoinWithCode ws={ws} />
+          <a className="btn ghost" href="#/workspace" onClick={onClose}>First device? Set up in Workspace</a>
+        </>)}
+      </div>
+    </Modal>
+  );
+}
+
+/** Always-visible top-bar button: opens Devices in one tap. */
+export function DevicesButton({ ws }: { ws: Workspace }) {
+  const sync = useSyncState();
+  const [open, setOpen] = useState(false);
+  const linked = !!(ws.cloud?.key && ws.cloud.syncId);
+  const bad = !linked || !!sync.error;
+  return (<>
+    <button type="button" className="btn devices-btn" data-testid="devices-btn" aria-label={`Devices: ${linked ? (sync.error ? "not synced" : "sync on") : "sync off"}`} onClick={() => setOpen(true)}>
+      <Icon.devices /><span>Devices</span><span className={`dot ${bad ? "warn" : "ok"}`} aria-hidden="true" />
+    </button>
+    <DevicesSheet ws={ws} open={open} onClose={() => setOpen(false)} />
+  </>);
+}
+
+/** The status chip: shows sync state and opens the same Devices sheet. */
+export function SyncChip({ ws, queued = 0 }: { ws: Workspace; queued?: number }) {
   const sync = useSyncState();
   const [open, setOpen] = useState(false);
   const linked = !!(ws.cloud?.key && ws.cloud.syncId);
   const label = !linked ? `Local only · sync off${queued > 0 ? ` · ${queued} change${queued === 1 ? "" : "s"} queued` : ""} · tap to set up` : sync.busy ? "Syncing…" : sync.error ? "Not synced · tap" : sync.at ? `Synced ${prettyTime(sync.at)}` : "Sync on";
   return (<>
     <button type="button" className={`chip chip-btn ${linked && !sync.error ? "ok" : "warn"}`} data-testid="sync-chip" onClick={() => setOpen(true)}><span className="dot" />{label}</button>
-    <Modal open={open} onClose={() => setOpen(false)} title="Sync">
-      <div className="grid" style={{ gap: 10 }} data-testid="sync-chip-sheet">
-        {linked ? (<>
-          <p className="small">{sync.at ? `Last synced ${prettyTime(sync.at)}${sync.from ? ` · from ${sync.from}` : ""}.` : "Sync is on."} NORTH syncs by itself when it opens, every 30 seconds and after each change.</p>
-          {sync.error && <p className="small error">{sync.error}</p>}
-          <button type="button" className="btn primary" data-testid="chip-sync-now" disabled={sync.busy} onClick={() => void syncOnce(() => ws, (n) => dispatch({ type: "remote", ws: n }))}>{sync.busy ? "Syncing…" : "Sync now"}</button>
-          <AddDevice cloudKey={ws.cloud!.key} />
-        </>) : (<>
-          <p className="small">This device is not syncing. {ws.cloud?.key ? "Turn it on below." : "Use a link from your phone: on the phone tap this chip → Add a device."}</p>
-          {!ws.cloud?.key && <JoinWithCode ws={ws} />}
-          {ws.cloud?.key && <button type="button" className="btn primary" onClick={async () => {
-            const copy = await remoteCopy(ws.cloud!.key);
-            const one = oneClick(ws, copy?.exists ? { at: copy.at, device: copy.device } : null);
-            await linkDevice(ws, one.choice, (n) => dispatch({ type: "remote", ws: n })); setOpen(false);
-          }}>Turn on sync</button>}
-          <a className="btn ghost" href="#/workspace" onClick={() => setOpen(false)}>Full setup in Workspace</a>
-        </>)}
-      </div>
-    </Modal>
+    <DevicesSheet ws={ws} open={open} onClose={() => setOpen(false)} />
   </>);
 }

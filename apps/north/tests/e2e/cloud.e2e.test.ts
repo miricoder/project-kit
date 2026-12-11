@@ -80,6 +80,10 @@ describe("Notifications & Claude", () => {
     const sheet = page.getByTestId("sync-sheet");
     await expect(sheet.innerText()).resolves.toMatch(/not synced to your other devices yet/);
     await sheet.getByTestId("sync-one-click").click();
+    // Step 2 follows at once: a one-time code for the laptop, no scrolling.
+    const step2 = page.getByTestId("sync-step2");
+    await expect.poll(() => step2.getByTestId("pair-code").textContent()).toMatch(/^[A-Z2-9]{5}-[A-Z2-9]{5}$/);
+    await step2.getByRole("button", { name: "Later" }).click();
     await expect.poll(() => page.getByTestId("sync-chip").textContent()).toMatch(/Sync|Synced/);
     await expect(page.getByTestId("sync-chip").textContent()).resolves.not.toMatch(/sync off/);
 

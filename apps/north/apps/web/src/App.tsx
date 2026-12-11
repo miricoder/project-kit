@@ -15,7 +15,7 @@ import { useReminderAlerts } from "./reminders.ts";
 import { useCloudSync } from "./cloud.ts";
 import { useDeviceSync } from "./devicesync.ts";
 import { pendingPair, usePairLink, usePairStatus } from "./pairing.ts";
-import { SyncBanner, SyncChip } from "./components/SyncPrompt.tsx";
+import { DevicesButton, SyncBanner, SyncChip } from "./components/SyncPrompt.tsx";
 import { snapshot } from "@north/domain";
 import { usd0 } from "./fmt.ts";
 
@@ -103,6 +103,7 @@ export function App() {
             <button type="button" className="btn" onClick={() => setPalette(true)} aria-label="Search and commands (Ctrl K)"><Icon.search /><span className="desk-only">Search</span> <span className="kbd desk-only">Ctrl K</span></button>
             {ws && <button type="button" className="btn primary desk-only" onClick={() => setQuick(true)} aria-label="Quick add"><Icon.plus />Quick add</button>}
             {phase === "ready" && ws?.demo && <button type="button" className="btn" onClick={() => setLeaveDemo(true)}>Leave demo</button>}
+            {phase === "ready" && ws && <DevicesButton ws={ws} />}
             {phase === "ready" && <button type="button" className="btn" onClick={lock} aria-label="Lock NORTH on this device">Lock</button>}
             <span className="mobile-only"><InstallButton /></span>
             <button type="button" className="btn icon" onClick={toggleTheme} aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}>{theme === "dark" ? <Icon.sun /> : <Icon.moon />}</button>

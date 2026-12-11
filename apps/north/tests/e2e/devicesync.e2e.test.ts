@@ -84,8 +84,12 @@ describe("Device sync", () => {
     await expect.poll(() => card.getByTestId("sync-state").textContent()).toBe("On");
 
     // Add a device: the phone makes a one-time link; the laptop opens it, sets its passphrase and is in sync.
-    await (await mid(card.getByTestId("add-device"))).click();
-    const link = await card.getByTestId("pair-link").innerText();
+    // One tap from the top bar on any screen: Devices → Add a device.
+    await phone.getByTestId("devices-btn").click();
+    const devs = phone.getByTestId("sync-chip-sheet");
+    await devs.getByTestId("add-device").click();
+    const link = await devs.getByTestId("pair-link").innerText();
+    await phone.keyboard.press("Escape");
     expect(link).toMatch(/\/\?pair=[A-Z2-9]{5}-[A-Z2-9]{5}$/);
     expect([...server.pairs.values()][0]).not.toContain(KEY);
     const lctx = await (await launch()).newContext({ viewport: { width: 1280, height: 860 } });

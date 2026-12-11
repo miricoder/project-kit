@@ -253,3 +253,10 @@
 - **Scenarios:** Set up notifications from NORTH and Claude on my phone; My laptop shows what I changed on my phone
 - **Touches:** apps/web (SyncPrompt, App status strip, Workspace order, Cloud card)
 - **Decision:** ADR-0021 (unchanged)
+
+## Slice 37: Devices button and two-step setup (owner request)
+- **Delivers:** a Devices button in the top bar on every screen opens one sheet: Add a device (code and link), Sync now, Turn on sync, or type a code; after the passphrase, Turn on sync goes straight to step 2, which shows the code for the laptop at once; the code box on a new device points to Devices, not Workspace
+- **Why:** the owner should never scroll Workspace to add a device
+- **Scenarios:** Set up notifications from NORTH and Claude on my phone; My laptop shows what I changed on my phone
+- **Touches:** apps/web (SyncPrompt, Cloud, App top bar)
+- **Decision:** ADR-0021 (unchanged)
