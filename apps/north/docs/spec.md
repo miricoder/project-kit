@@ -47,6 +47,8 @@ Travel: trip has legs, stays, travelers, bookings, actual/planned status, timezo
 Schengen: date-level union of entry/exit inclusive spans, rolling [D-179,D] inclusive, 90 maximum; calculate for each presence day and any proposed entry date. Model transit, unknown history, overlapping stays, actual vs proposed, nationality/rule version and exceptions. Avoid hard-coded expiry date; compute earliest valid entry and max continuous stay via simulation. Flag gaps/unknown histories and conflicting dates, verify with official EU calculator; not legal advice. Azerbaijan visa rules versioned and checked online; offline cached guidance labeled. Date-only arithmetic via Temporal PlainDate or tested equivalent; UTC instants for flights, IANA timezones per leg. Tests must cover DST, leap year, entry/exit, shared border day, overlapping visits and 90/180 edge. User can manually correct history and recalc.
 
 ## 05 / Architecture and deployment
+
+> Current live design (Vercel + Upstash, device sync, push, Claude connector): see `architecture.md`. The private-server design below is optional and not set up.
 ```mermaid
 flowchart TD
   W[Desktop / mobile PWA] --> L1[Encrypted IndexedDB + outbox]

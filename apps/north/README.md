@@ -105,6 +105,10 @@ Decisions and open questions for this feature are in `docs/proposal.md` (Risks) 
 | 19 | Day planner with priorities and deadlines; easier scrolling |
 | 18 | Plan Notebook: Week/Board/Matrix/Lined pages, pen and shapes, cards on days and boards, connectors, live NORTH cards, reminders, share as image |
 
+## How it fits together
+
+See [docs/architecture.md](docs/architecture.md) for the end-to-end technical design: every component, how they talk, what is stored where, and the sync, notification and Claude flows.
+
 ## Repository layout
 
 ```
