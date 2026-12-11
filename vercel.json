@@ -6,7 +6,7 @@
   "outputDirectory": "apps/north/apps/web/dist",
   "headers": [
     {
-      "source": "/(.*)",
+      "source": "/((?!oauth/).*)",
       "headers": [
         {
           "key": "Content-Security-Policy",
@@ -56,6 +56,37 @@
           "value": "public, max-age=31536000, immutable"
         }
       ]
+    },
+    {
+      "source": "/oauth/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=31536000"
+        }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/n/:path*",
+      "destination": "/api/north?route=:path*"
+    },
+    {
+      "source": "/mcp",
+      "destination": "/api/north?route=mcp"
+    },
+    {
+      "source": "/oauth/:path*",
+      "destination": "/api/north?route=oauth/:path*"
+    },
+    {
+      "source": "/.well-known/:path*",
+      "destination": "/api/north?route=.well-known/:path*"
     }
   ]
 }
