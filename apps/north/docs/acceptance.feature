@@ -817,3 +817,17 @@ Feature: Notifications from NORTH and the Claude connector (slice 33)
 
   Scenario: Set up notifications from NORTH and Claude on my phone
     Then on a phone I create the keys, sign in, turn on notifications from NORTH, see the connector address and skill, and approve a proposal from Claude in Windows
+
+Feature: Sync between devices (slice 34)
+
+  Scenario: Changes on my phone reach my laptop and back
+    Then the server stores only the encrypted copy and its revision, and refuses an upload from a device that has not seen the latest revision
+
+  Scenario: Edits on both devices are kept and deletions follow
+    Then a three-way merge keeps each side's edits, follows deletions, keeps an edit over a deletion, and leaves per-device settings alone
+
+  Scenario: The synced copy is encrypted with the NORTH key
+    Then the copy cannot be read without the NORTH key
+
+  Scenario: My laptop shows what I changed on my phone
+    Then after the phone starts syncing, a new laptop that takes the synced copy shows the same windows, and a window added on the laptop appears on the phone

@@ -15,7 +15,15 @@ const K = {
   subs: "north:subs", nudges: "north:nudges", sched: "north:sched", tick: "north:tick", plan: "north:plan", proposals: "north:proposals",
   client: (id) => `north:oauth:client:${id}`, code: (c) => `north:oauth:code:${hash(c)}`, at: (t) => `north:oauth:at:${hash(t)}`,
   rt: (t) => `north:oauth:rt:${hash(t)}`, fail: "north:oauth:fail",
+  syncRev: "north:sync:rev", syncBlob: "north:sync:blob",
 };
+/** Compare-and-set for device sync: write only if the caller saw the latest revision. */
+const SYNC_CAS = `-- north-sync-cas
+local cur = tonumber(redis.call('GET', KEYS[1]) or '0')
+if cur ~= tonumber(ARGV[1]) then return -1 end
+redis.call('SET', KEYS[2], ARGV[2])
+return redis.call('INCR', KEYS[1])`;
+const MAX_SYNC = 4_000_000;
 
 const hash = (s) => createHash("sha256").update(String(s)).digest("hex");
 const token = (n = 32) => randomBytes(n).toString("base64url");
@@ -60,7 +68,7 @@ export async function handle(req, deps = {}) {
     // Everything else is the NORTH app on the owner's devices, signed in with the NORTH key.
     if (!env.NORTH_CONNECTOR_PASSWORD) return json({ error: "The NORTH keys are not in Vercel yet." }, 503);
     if (!sameSecret(bearer(req), env.NORTH_CONNECTOR_PASSWORD)) return json({ error: "The NORTH key on this device does not match Vercel." }, 401);
-    if (req.method !== "POST" && route !== "plan/proposals") return json({ error: "method" }, 405);
+    if (req.method !== "POST" && route !== "plan/proposals" && route !== "sync/pull") return json({ error: "method" }, 405);
     switch (route) {
       case "check": return json({ ok: true, ...status(env) });
       case "push/subscribe": return await subscribe(req, ctx);
@@ -70,6 +78,8 @@ export async function handle(req, deps = {}) {
       case "plan/sync": return await syncPlan(req, ctx);
       case "plan/proposals": return json({ proposals: (await ctx.r.get(K.proposals)) ?? [] });
       case "plan/dismiss": return await dismiss(req, ctx);
+      case "sync/pull": return await syncPull(ctx);
+      case "sync/push": return await syncPush(req, ctx);
       default: return json({ error: "not found" }, 404);
     }
   } catch (e) {
@@ -206,6 +216,24 @@ export function cleanProposal(args, nowMs) {
   })).filter((p) => p.text);
   if (!windows.length && !plans.length) errors.push("The proposal has no windows or plans.");
   return { proposal: { id: token(9), at: new Date(nowMs).toISOString(), note: str(args?.note, 1500), windows, plans }, errors };
+}
+
+// ------------------------------------------------------------------ device sync (ciphertext only)
+async function syncPull(ctx) {
+  const rev = Number((await ctx.r.cmd("GET", K.syncRev)) ?? 0);
+  const seen = ctx.url.searchParams.get("rev");
+  if (seen !== null && Number(seen) === rev) return json({ rev, unchanged: true });
+  const stored = rev ? await ctx.r.get(K.syncBlob) : null;
+  return json({ rev, blob: stored?.blob ?? null, at: stored?.at ?? null, device: stored?.device ?? null });
+}
+
+async function syncPush(req, ctx) {
+  const b = await body(req, MAX_SYNC + 10_000);
+  if (typeof b.blob !== "string" || !b.blob.startsWith("v1.") || b.blob.length > MAX_SYNC) return json({ error: "The sync copy is not in NORTH's format or is too large." }, 400);
+  const value = JSON.stringify({ blob: b.blob, at: new Date(ctx.now()).toISOString(), device: str(b.device, 60) });
+  const rev = Number(await ctx.r.cmd("EVAL", SYNC_CAS, 2, K.syncRev, K.syncBlob, Number(b.ifRev) || 0, value));
+  if (rev < 0) return json({ error: "conflict", ...(await (await syncPull(ctx)).json()) }, 409);
+  return json({ ok: true, rev });
 }
 
 // ------------------------------------------------------------------ OAuth for the Claude connector

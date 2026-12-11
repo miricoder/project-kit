@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "north",
   "created_at": "2026-11-29T17:18:26+00:00",
-  "updated_at": "2026-12-11T19:21:54+00:00",
+  "updated_at": "2026-12-11T19:36:35+00:00",
   "mode": "yolo",
   "budget": {
     "max_usd": 25.0,
@@ -53,7 +53,7 @@
     "build": {
       "status": "complete",
       "artifacts": [],
-      "completed_at": "2026-12-11T19:21:54+00:00"
+      "completed_at": "2026-12-11T19:36:35+00:00"
     },
     "devops": {
       "status": "blocked",
@@ -323,6 +323,12 @@
       "name": "Notifications from NORTH and the Claude connector (owner request)",
       "started_at": "2026-12-11T19:13:16+00:00",
       "completed_at": "2026-12-11T19:21:54+00:00"
+    },
+    "34": {
+      "status": "complete",
+      "name": "Sync between devices through NORTH's server (owner priority)",
+      "started_at": "2026-12-11T19:35:19+00:00",
+      "completed_at": "2026-12-11T19:36:35+00:00"
     }
   },
   "ship": {

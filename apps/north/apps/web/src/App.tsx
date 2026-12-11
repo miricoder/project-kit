@@ -13,6 +13,7 @@ import { Plan } from "./views/Plan.tsx";
 import { Goals } from "./views/Goals.tsx";
 import { useReminderAlerts } from "./reminders.ts";
 import { useCloudSync } from "./cloud.ts";
+import { useDeviceSync } from "./devicesync.ts";
 import { snapshot } from "@north/domain";
 import { usd0 } from "./fmt.ts";
 
@@ -41,6 +42,7 @@ export function App() {
   const today = todayISO();
   useReminderAlerts(phase === "ready" ? ws : null);
   useCloudSync(phase === "ready" ? ws : null);
+  useDeviceSync(phase === "ready" ? ws : null, (next) => dispatch({ type: "remote", ws: next }));
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;

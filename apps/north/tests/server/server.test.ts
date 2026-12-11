@@ -43,6 +43,13 @@ function world(extra: Record<string, string> = {}) {
         case "HSET": h(a[0]!).set(a[1]!, a[2]!); result = 1; break;
         case "HDEL": result = h(a[0]!).delete(a[1]!) ? 1 : 0; break;
         case "HGETALL": result = [...h(a[0]!).entries()].flat(); break;
+        case "EVAL": {
+          expect(a[0]).toContain("north-sync-cas");
+          const [, , revKey, blobKey, ifRev, value] = a;
+          const cur = Number(kv.get(revKey!) ?? 0);
+          if (cur !== Number(ifRev)) { result = -1; break; }
+          kv.set(blobKey!, value!); kv.set(revKey!, String(cur + 1)); result = cur + 1; break;
+        }
         default: throw new Error("unexpected redis " + c);
       }
       return new Response(JSON.stringify({ result }));
@@ -231,3 +238,39 @@ describe("The NORTH connector for Claude (slice 33)", () => {
     expect((await call("propose_windows", { note: "empty" })).isError).toBe(true);
   });
 });
+
+describe("Device sync through NORTH's server (slice 34)", () => {
+  it("Changes on my phone reach my laptop and back", async () => {
+    const { sealWorkspace, openWorkspace, mergeWorkspaces, syncHashes } = await import("@north/storage");
+    const w = world();
+    const key = w.env.NORTH_CONNECTOR_PASSWORD!;
+    // Nothing synced yet.
+    expect(await (await w.call("/n/sync/pull")).json()).toMatchObject({ rev: 0, blob: null });
+    // The phone uploads its workspace, encrypted: the server never sees a plan name.
+    const phone = { name: "Mine", planItems: [{ id: "p1", text: "Pay the synthetic deposit" }], goals: [], cloud: { key } };
+    const sealed = await sealWorkspace(phone, key);
+    expect(sealed).not.toContain("synthetic");
+    expect(await (await w.call("/n/sync/push", { json: { ifRev: 0, blob: sealed, device: "iPhone" } })).json()).toEqual({ ok: true, rev: 1 });
+    expect([...w.kv.values()].join(" ")).not.toContain("synthetic deposit");
+    // The laptop pulls it, merges with what it has, and pushes the result on top of revision 1.
+    const pulled = await (await w.call("/n/sync/pull")).json();
+    expect(pulled).toMatchObject({ rev: 1, device: "iPhone" });
+    expect(await (await w.call("/n/sync/pull?rev=1")).json()).toEqual({ rev: 1, unchanged: true });
+    const remote = await openWorkspace(pulled.blob, key);
+    expect(remote).not.toHaveProperty("cloud");
+    const laptop = { name: "Mine", planItems: [{ id: "p2", text: "Laptop plan" }], goals: [] };
+    const { merged } = mergeWorkspaces(laptop, remote, {});
+    expect((merged.planItems as Array<{ id: string }>).map((i) => i.id).sort()).toEqual(["p1", "p2"]);
+    expect((await w.call("/n/sync/push", { json: { ifRev: 1, blob: await sealWorkspace(merged, key) } })).status).toBe(200);
+    // A device that missed revision 2 is told to merge first instead of overwriting it.
+    const stale = await w.call("/n/sync/push", { json: { ifRev: 1, blob: sealed } });
+    expect(stale.status).toBe(409);
+    expect(await stale.json()).toMatchObject({ error: "conflict", rev: 2 });
+    expect(syncHashes(await openWorkspace((await (await w.call("/n/sync/pull")).json()).blob, key))).toEqual(syncHashes(merged));
+    // Wrong key, wrong format.
+    await expect(openWorkspace(sealed, "another-key")).rejects.toThrow();
+    expect((await w.call("/n/sync/push", { json: { ifRev: 2, blob: "plain text" } })).status).toBe(400);
+    expect((await w.call("/n/sync/pull", { auth: "nope" })).status).toBe(401);
+  });
+});
+

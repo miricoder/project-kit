@@ -8,7 +8,7 @@ import { addDays, type Account, type CustomModule, type Rule, type Transaction, 
 /** What the last file import added, kept until the owner marks it reviewed (stored encrypted with the workspace). */
 export interface ImportRecord { file: string; at: string; added: string[]; warnings: Array<{ row: number; reason: string }>; reviewed: boolean }
 
-export interface CloudLink { key: string; push?: boolean; share?: boolean }
+export interface CloudLink { key: string; push?: boolean; share?: boolean; /** Set once this device syncs through NORTH's server (slice 34). */ syncId?: string }
 
 export interface Workspace {
   schemaVersion: 1;

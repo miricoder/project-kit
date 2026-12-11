@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import type { Workspace } from "@north/test-fixtures";
 import { useStore } from "../store.tsx";
 import { cloudCall, cloudStatus, createKeys, disablePush, enablePush, pushSupported, type CloudStatus } from "../cloud.ts";
+import { linkDevice, remoteCopy, syncOnce, useSyncState } from "../devicesync.ts";
+import { prettyTime } from "../time.ts";
 
 type Keys = Awaited<ReturnType<typeof createKeys>>;
 
@@ -92,6 +94,7 @@ export function CloudCard({ ws }: { ws: Workspace }) {
         </form>)}
 
         {signedIn && cloud && (<>
+          <SyncSection ws={ws} />
           <div className="cloud-step" data-testid="cloud-push">
             <h3>Notifications from NORTH</h3>
             {cloud.push ? (<>
@@ -127,5 +130,39 @@ export function CloudCard({ ws }: { ws: Workspace }) {
         </>)}
       </>)}
     </section>
+  );
+}
+
+/** Sync this device with the others (slice 34): link once, then it keeps itself in step. */
+function SyncSection({ ws }: { ws: Workspace }) {
+  const { dispatch } = useStore();
+  const sync = useSyncState();
+  const [copy, setCopy] = useState<Awaited<ReturnType<typeof remoteCopy>> | "loading">("loading");
+  const [msg, setMsg] = useState<string | null>(null);
+  const key = ws.cloud!.key, linked = !!ws.cloud!.syncId;
+  const apply = (next: Workspace) => dispatch({ type: "remote", ws: next });
+  useEffect(() => { if (!linked) void remoteCopy(key).then(setCopy); }, [key, linked]);
+  const link = async (choice: "replace" | "merge" | "upload") => { setMsg(null); const err = await linkDevice(ws, choice, apply); if (err) setMsg(err); };
+  return (
+    <div className="cloud-step" data-testid="cloud-sync">
+      <h3>Sync between your devices</h3>
+      {linked ? (<>
+        <p className="small"><span className={`badge ${sync.error ? "st-warning" : "st-ok"}`} data-testid="sync-state">{sync.busy ? "Syncing…" : sync.error ? "Needs attention" : "On"}</span>{" "}
+          {sync.at ? `Last synced ${prettyTime(sync.at)}${sync.from ? ` · from ${sync.from}` : ""}.` : "Syncing this device…"} Everything is encrypted on the device before it leaves.</p>
+        {sync.error && <p className="small error" role="alert">{sync.error}</p>}
+        <button type="button" className="btn" data-testid="sync-now" disabled={sync.busy} onClick={() => void syncOnce(() => ws, apply)}>Sync now</button>
+      </>) : copy === "loading" ? <p className="small muted">Checking for a synced copy…</p> : !copy ? (
+        <p className="small error">NORTH's server could not be reached.</p>
+      ) : copy.exists ? (<>
+        <p className="small">A synced copy exists{copy.device ? ` from your ${copy.device}` : ""}{copy.at ? `, last updated ${prettyTime(copy.at)}` : ""}. Choose how this device joins:</p>
+        <button type="button" className="btn primary" data-testid="sync-replace" onClick={() => void link("replace")}>Use the synced copy (replace this device's data)</button>
+        <button type="button" className="btn" data-testid="sync-merge" onClick={() => void link("merge")}>Merge this device's data into it</button>
+        <p className="small muted">Pick “Use the synced copy” on a new device, such as your laptop after setting up your phone.</p>
+      </>) : (<>
+        <p className="small">Start syncing from this device. Then sign your other devices in here and choose “Use the synced copy”.</p>
+        <button type="button" className="btn primary" data-testid="sync-upload" onClick={() => void link("upload")}>Start syncing from this device</button>
+      </>)}
+      {msg && <p className="small error" role="alert">{msg}</p>}
+    </div>
   );
 }

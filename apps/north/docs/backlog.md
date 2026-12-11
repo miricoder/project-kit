@@ -232,3 +232,10 @@
 - **Scenarios:** Window alerts arrive from NORTH while it is closed; The NORTH app must sign in with the NORTH key; Claude signs in to NORTH with the connector password; Claude reads my week and proposes windows I approve in NORTH; Reminders sent to the server carry no costs; Claude's snapshot holds plans, windows and scores only; Set up notifications from NORTH and Claude on my phone
 - **Touches:** api (Vercel function), vercel.json, skills/north-time-coach, packages/domain (cloud), packages/test-fixtures, apps/web (Notifications & Claude card, cloud client, reminders, service worker push, Windows proposals, build)
 - **Decision:** ADR-0020
+
+## Slice 34: Sync between devices through NORTH's server (owner priority)
+- **Delivers:** each device's encrypted workspace is kept in step through NORTH's Vercel server: Workspace → Notifications & Claude → Sync between your devices links a device once (start from this device, use the synced copy, or merge); then NORTH pulls, merges record by record against what it last synced, and pushes on top of the revision it saw — on open, on return to the screen, every 30 seconds and after each change; the copy is gzipped and AES-256-GCM encrypted on the device with a key derived from the NORTH key, so Upstash holds only ciphertext; a stale device is refused and merges again; edits on two devices both survive, deletions follow, an edit beats a deletion, and a device that lost its data cannot wipe the others
+- **Why:** the owner's laptop did not show what they changed on their phone: each device kept its own copy and the private-server sync was never set up
+- **Scenarios:** Changes on my phone reach my laptop and back; Edits on both devices are kept and deletions follow; The synced copy is encrypted with the NORTH key; My laptop shows what I changed on my phone
+- **Touches:** api (sync routes), packages/storage (devicesync), packages/test-fixtures, apps/web (devicesync, Notifications & Claude card, App)
+- **Decision:** ADR-0021
