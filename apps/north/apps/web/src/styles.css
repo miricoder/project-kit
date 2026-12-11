@@ -468,3 +468,6 @@ dialog .dlg .import-edit-actions { max-width: none; }
 .proposal { border-left: 3px solid var(--accent); }
 .proposal-list { padding-left: 18px; margin: 6px 0; display: grid; gap: 2px; }
 .pair-code { font: 600 26px/1.2 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .08em; margin: 4px 0; overflow-wrap: anywhere; }
+.sync-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.sync-banner > span { min-width: 0; }
+.chip-btn { cursor: pointer; font: inherit; border: 1px solid var(--line); background: transparent; color: inherit; min-height: 44px; }

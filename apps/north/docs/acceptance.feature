@@ -816,7 +816,7 @@ Feature: Notifications from NORTH and the Claude connector (slice 33)
     Then the snapshot has the routine, windows with criteria and close-outs, scores, open and stuck plans, and no finances
 
   Scenario: Set up notifications from NORTH and Claude on my phone
-    Then on a phone I create the keys, sign in, turn on notifications from NORTH, see the connector address and skill, and approve a proposal from Claude in Windows
+    Then on a phone I create the keys, sign in, am offered sync in one tap, turn on notifications from NORTH, see the connector address and skill, and approve a proposal from Claude in Windows
 
 Feature: Sync between devices (slice 34)
 
@@ -830,7 +830,7 @@ Feature: Sync between devices (slice 34)
     Then the copy cannot be read without the NORTH key
 
   Scenario: My laptop shows what I changed on my phone
-    Then after the phone starts syncing, a new laptop that takes the synced copy shows the same windows, and a window added on the laptop appears on the phone
+    Then NORTH offers sync right after the passphrase, after the phone starts syncing a new laptop that takes the synced copy shows the same windows, and a window added on the laptop appears on the phone
 
 Feature: Add a device with a link (slice 35)
 

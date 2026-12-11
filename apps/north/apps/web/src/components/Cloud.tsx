@@ -37,7 +37,7 @@ export function CloudCard({ ws }: { ws: Workspace }) {
   const refresh = async () => {
     const s = await cloudStatus();
     setSt(s);
-    if (s?.keys && cloud?.key) setMatch((await cloudCall(cloud.key, "check", {})).ok); else setMatch(null);
+    if (s?.keys && cloud?.key) { const ok = (await cloudCall(cloud.key, "check", {})).ok; setMatch(ok); if (ok) dispatchEvent(new Event("north:cloud-ready")); } else setMatch(null);
   };
   useEffect(() => { void refresh(); }, [cloud?.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -180,7 +180,7 @@ function SyncSection({ ws }: { ws: Workspace }) {
 }
 
 /** On a device that is set up: a one-time link and code that sign another device in and sync it. */
-function AddDevice({ cloudKey }: { cloudKey: string }) {
+export function AddDevice({ cloudKey }: { cloudKey: string }) {
   const [pair, setPair] = useState<{ code: string; link: string } | null>(null);
   const [err, setErr] = useState<string | null>(null);
   return (
@@ -205,7 +205,7 @@ function AddDevice({ cloudKey }: { cloudKey: string }) {
 }
 
 /** On a new device: type the code from the phone; it signs in and takes the synced copy. */
-function JoinWithCode({ ws }: { ws: Workspace }) {
+export function JoinWithCode({ ws }: { ws: Workspace }) {
   const { dispatch } = useStore();
   const [code, setCode] = useState("");
   const [err, setErr] = useState<string | null>(null);

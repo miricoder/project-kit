@@ -35,10 +35,10 @@ export function Workspace({ ws, focusId, onQuickAdd, go }: { ws: WS; focusId: st
   // Import and restore come first while the workspace is empty, so bringing data in is the obvious first step.
   const dataRow = (
     <div className="grid g3">
+      <CloudCard ws={ws} />
       {!empty && <Assistant ws={ws} />}
       <ImportCenter ws={ws} />
       <NotificationsCard />
-      <CloudCard ws={ws} />
       <section className="card" aria-labelledby="priv-h"><h2 id="priv-h">Data &amp; privacy</h2>
         <p className="muted">Everything is encrypted on this device. Sync is off.</p>
         <BackupRestore ws={ws} />

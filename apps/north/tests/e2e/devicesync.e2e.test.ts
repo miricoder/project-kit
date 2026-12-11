@@ -69,6 +69,9 @@ describe("Device sync", () => {
   it("Scenario: My laptop shows what I changed on my phone", async () => {
     // The phone has the data: today's windows built in Windows mode.
     const phone = await device({ phone: true, demo: true });
+    // Right after the passphrase NORTH offers to sync this device; the owner can say Not now.
+    await expect(phone.getByTestId("sync-sheet").innerText()).resolves.toMatch(/Get your data from your phone/);
+    await phone.getByTestId("sync-sheet").getByRole("button", { name: "Not now" }).click();
     await windowTitles(phone);
     await phone.getByRole("button", { name: "Build my day" }).click();
     await expect.poll(() => phone.getByTestId("window-row").count()).toBeGreaterThan(3);
@@ -107,8 +110,12 @@ describe("Device sync", () => {
     await laptop.getByTestId("window-sheet").getByLabel("What is this window for?").fill("Laptop deep work");
     await laptop.getByTestId("window-sheet").getByRole("button", { name: "Save", exact: true }).click();
     await expect.poll(() => server.rev, { timeout: 15_000 }).toBe(2);
-    await go(phone, "workspace");
-    await (await mid(phone.getByTestId("sync-now"))).click();
+    // The status chip shows the state and syncs on a tap, from any screen.
+    await go(phone, "today");
+    await phone.getByTestId("sync-chip").click();
+    await phone.getByTestId("chip-sync-now").click();
+    await expect.poll(() => phone.getByTestId("chip-sync-now").textContent()).toBe("Sync now");
+    await phone.keyboard.press("Escape");
     await expect.poll(() => windowTitles(phone), { timeout: 15_000 }).toContain("Laptop deep work");
     expect(pageErrors(phone)).toEqual([]);
     expect(pageErrors(laptop)).toEqual([]);

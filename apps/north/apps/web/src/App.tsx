@@ -15,6 +15,7 @@ import { useReminderAlerts } from "./reminders.ts";
 import { useCloudSync } from "./cloud.ts";
 import { useDeviceSync } from "./devicesync.ts";
 import { pendingPair, usePairLink, usePairStatus } from "./pairing.ts";
+import { SyncBanner, SyncChip } from "./components/SyncPrompt.tsx";
 import { snapshot } from "@north/domain";
 import { usd0 } from "./fmt.ts";
 
@@ -111,7 +112,7 @@ export function App() {
             <span className={`chip ${online ? "ok" : "warn"}`}><span className="dot" />{online ? "Online" : "Offline — working locally"}</span>
             {server.link?.linked
               ? <span className={`chip ${queued ? "warn" : "ok"}`}><span className="dot" />Sync on · {queued ? `${queued} change${queued === 1 ? "" : "s"} waiting` : "up to date"}</span>
-              : <span className="chip"><span className="dot" />Local only · sync off{queued > 0 ? ` · ${queued} change${queued === 1 ? "" : "s"} queued` : ""}</span>}
+              : ws ? <SyncChip ws={ws} queued={queued} /> : null}
             <span className="chip off"><span className="dot" />Local AI unavailable</span>
             <span className={`chip ${saveError ? "off" : "ok"}`} data-testid="saved-chip" data-saved={savedAt ?? ""}><span className="dot" />{saveError ? `Not saved: ${saveError}` : savedAt ? `Saved on device ${prettyTime(savedAt)}` : "Offline ready"}</span>
             {ws && <span className="chip">Data as of {prettyTime(ws.updatedAt)}</span>}
@@ -119,6 +120,7 @@ export function App() {
 
           <UpdateBanner />
           {notice && <p role="alert" className="card callout danger">{notice}</p>}
+          {phase === "ready" && ws && <SyncBanner ws={ws} />}
           {pair.message && <p role="status" className={`card callout ${pair.state === "error" ? "danger" : ""}`} data-testid="pair-status">{pair.message}</p>}
           {ws && route !== "plan" && <p className="mobile-summary small muted">Net liquidity <strong className="num" style={{ color: "var(--text)" }}>{usd0(liquidity)}</strong></p>}
 

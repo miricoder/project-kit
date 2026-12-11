@@ -246,3 +246,10 @@
 - **Scenarios:** A code from my phone signs my laptop in once; My laptop shows what I changed on my phone
 - **Touches:** api (pair routes), apps/web (pairing, Notifications & Claude card, setup screen, main)
 - **Decision:** ADR-0021 (amended)
+
+## Slice 36: Sync where you are — prompt after the passphrase, banner, status chip (owner request)
+- **Delivers:** after the passphrase NORTH checks sync and, when this device is not syncing, opens a short "Sync this device" sheet once per session (Not now to skip): a device with the NORTH key gets one button (Turn on sync, or Sync this device — taking the other device's copy when this one is empty or demo, otherwise combining both); a device without it gets the code box; a banner on every screen says "Your iPhone has data this device does not" or "Not synced yet" with one Sync button; the status strip's sync chip shows Synced time / Syncing / Not synced and opens Sync now and Add a device; Notifications & Claude moves to the top of Workspace
+- **Why:** the owner should not have to scroll Workspace to find sync; NORTH should notice unsynced data and fix it in one tap
+- **Scenarios:** Set up notifications from NORTH and Claude on my phone; My laptop shows what I changed on my phone
+- **Touches:** apps/web (SyncPrompt, App status strip, Workspace order, Cloud card)
+- **Decision:** ADR-0021 (unchanged)

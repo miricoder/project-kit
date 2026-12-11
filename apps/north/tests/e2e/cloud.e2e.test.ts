@@ -76,6 +76,12 @@ describe("Notifications & Claude", () => {
     server.keys = true; server.key = pw;
     await (await mid(card.getByRole("button", { name: /I redeployed/ }))).click();
     await expect.poll(() => card.getByTestId("cloud-state").textContent()).toBe("Ready");
+    // Signed in but not syncing: NORTH offers sync in one tap, right away.
+    const sheet = page.getByTestId("sync-sheet");
+    await expect(sheet.innerText()).resolves.toMatch(/not synced to your other devices yet/);
+    await sheet.getByTestId("sync-one-click").click();
+    await expect.poll(() => page.getByTestId("sync-chip").textContent()).toMatch(/Sync|Synced/);
+    await expect(page.getByTestId("sync-chip").textContent()).resolves.not.toMatch(/sync off/);
 
     // Notifications from NORTH: the phone subscribes, then its reminders and plans go to the server.
     await (await mid(card.getByTestId("push-on"))).click();

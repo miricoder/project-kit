@@ -99,6 +99,7 @@ Decisions and open questions for this feature are in `docs/proposal.md` (Risks) 
 | 33 | Notifications from NORTH (Web Push via Upstash QStash on Vercel), the NORTH connector for Claude (MCP + OAuth) and the Time Coach skill; Claude's proposals approved in Windows |
 | 34 | Sync between devices through NORTH's server: encrypted on the device, three-way merge per record |
 | 35 | Add a device with a one-time link: no keys to copy |
+| 36 | Sync where you are: a prompt after the passphrase, an unsynced-data banner and a sync chip on every screen |
 | 23 | Empty workspace offers import first |
 | 22 | Add to Reminders with no setup; Add to Calendar with alert |
 | 21 | Reschedule any time, a different day for each plan |
