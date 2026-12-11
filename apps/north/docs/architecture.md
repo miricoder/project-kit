@@ -5,6 +5,8 @@ every part of NORTH talks to every other part. Details live in `spec.md` and the
 where `spec.md` §05 describes the private Docker + Tailscale server, that path is **optional and not
 set up** — the live system is the Vercel one below.
 
+> Every process end to end, with status and setup, is in [design/README.md](design/README.md) (interactive version: [design/explorer.html](design/explorer.html)).
+
 ## 1. The system at a glance
 
 ```mermaid
