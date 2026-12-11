@@ -1,0 +1,22 @@
+{
+  "name": "@north/mobile",
+  "private": true,
+  "version": "0.1.0",
+  "main": "index.ts",
+  "description": "NORTH native iPhone shell (Expo). Built on the owner's Mac only; not part of the Linux CI workspace.",
+  "scripts": {
+    "ios": "expo run:ios --device --configuration Release"
+  },
+  "dependencies": {
+    "expo": "58.1.0",
+    "expo-secure-store": "58.0.3",
+    "react": "19.3.1",
+    "react-native": "0.88.1",
+    "react-native-webview": "14.0.1",
+    "expo-constants": "58.0.16"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "@types/react": "19.3.3"
+  }
+}

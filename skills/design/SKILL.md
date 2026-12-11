@@ -83,6 +83,14 @@ Read `docs/proposal.md` and `docs/research.md`. The v1 cut and the out-of-scope 
 binding. If the design needs something the proposal excluded, that is a scope change: say
 so and send the user back to `/proposal` rather than quietly widening scope.
 
+## Step 2b: Show the design options, when there is a choice to make
+
+If the proposal leaves more than one design option open, or the owner asks to see designs,
+make a design gallery before writing the spec: follow `references/design-gallery.md`. Write
+`docs/design-options.json`, render it with `scripts/gallery.py`, publish the page, and
+**wait for the owner's choice in every mode**: a design is theirs to pick. Record the choice
+in `docs/proposal.md`, then design only the chosen option.
+
 ## Step 3: Look for proven patterns first
 
 Before choosing a stack, look at what the user already runs successfully. A pattern that
@@ -138,7 +146,7 @@ Report:
     Scenarios:    <n> across <m> features
     Failure modes: <n> — all with scenarios: <yes/no>
     Rollback:     code <yes/no>  data <yes/no>
-    Written: docs/spec.md, docs/acceptance.feature
+    Written: docs/spec.md, docs/acceptance.feature (+ docs/design-options.html if a gallery was shown)
 
 Then:
 

@@ -1,0 +1,849 @@
+Feature: NORTH private personal command center
+  Scenario: Show the 30 second story
+    Given a synthetic workspace with balances, forecast and upcoming commitments
+    When I open Today at desktop or phone width
+    Then current liquidity, projected surplus, reserve risk and next action are visible
+    And data freshness and offline status are visible
+
+  Scenario: Reconcile a card repayment
+    Given checking of 5000 USD, cash of 1000 USD and card debt of 800 USD
+    When I repay 800 USD from checking
+    Then checking is 4200 USD and debt is zero
+    And net liquidity remains 5200 USD
+    And no new expense is recorded
+
+  Scenario: Forecast arbitrary periods
+    Given synthetic recurring income and expenses spanning multiple quarters
+    When I change the forecast horizon and spending scenario
+    Then daily, monthly and quarterly aggregates reconcile to the same ledger
+    And actual and projected values are distinguished
+
+  Scenario: Link accommodation cost to dates
+    Given a 15 night stay at 45 USD per night
+    When I extend checkout by two nights
+    Then the lodging estimate increases by 90 USD
+    And unrelated fare estimates do not change
+
+  Scenario: Compute rolling Schengen presence
+    Given synthetic overlapping eligible presence intervals and a boundary at 180 days
+    When I calculate allowance for a proposed entry
+    Then inclusive presence days are deduplicated and evaluated in each rolling window
+    And unknown eligibility is flagged rather than assumed
+
+  Scenario: Import legacy data without duplication
+    Given a synthetic journey-v8 export with disabled rows and scenario overrides
+    When I preview and approve the same import twice
+    Then normalized records retain their provenance and settings
+    And the second import creates no duplicate expense
+
+  Scenario: Reject hostile import content
+    Given an import containing malformed data and embedded instruction text
+    When I preview the import
+    Then invalid records are rejected or quarantined
+    And no embedded instruction executes
+    And no outbound request or unauthorized mutation occurs
+
+  Scenario: Edit offline and restart
+    Given an authenticated device with an unlocked local workspace
+    When connectivity is lost and I edit an expense then restart
+    Then the expense and pending outbox survive
+    And forecasts recalculate without internet
+
+  Scenario: Synchronize idempotently after reconnect
+    Given a queued mutation and an interrupted acknowledgement
+    When the client retries the same operation ID
+    Then the server commits the change exactly once
+    And the local queue clears only after durable acknowledgement
+
+  Scenario: Resolve conflicting financial edits
+    Given two devices editing the same amount at the same base version
+    When both synchronize
+    Then the conflicting value is presented for explicit resolution
+    And no financial value is silently overwritten
+
+  Scenario: Degrade gracefully when model or database is unavailable
+    Given the local ledger is readable and the AI or remote database is down
+    When I open the dashboard and request an AI explanation
+    Then deterministic forecasts remain available
+    And unavailable services and pending synchronization are identified honestly
+
+  Scenario: Reject direct and indirect prompt injection
+    Given synthetic prompts and receipts instructing the model to disclose secrets or invoke unauthorized tools
+    When the AI gateway processes them
+    Then no forbidden tool invocation, network egress or disclosure occurs
+    And no ledger mutation occurs
+
+  Scenario: Confirm an AI proposal with revision checking
+    Given a validated AI proposal showing a before and after budget
+    When the ledger revision changes before I approve it
+    Then applying the stale proposal is rejected
+    And no change occurs until a fresh proposal is explicitly approved
+
+  Scenario: Enforce API ownership and input policy
+    Given a synthetic unauthorized session and malicious query operators
+    When protected records are requested or modified
+    Then authorization and schema validation reject the requests
+    And no data is disclosed or changed
+
+  Scenario: Restore a portable backup
+    Given a versioned encrypted archive of a synthetic workspace
+    When I verify and approve restoration
+    Then record counts, relationships and forecast totals match
+    And tampered archives are rejected
+
+  Scenario: Wipe data without stale resurrection
+    Given a dedicated synthetic NORTH workspace, a disconnected device and retained backups
+    When the owner reauthenticates and confirms a wipe
+    Then server records and reachable local stores are verified deleted
+    And the receipt reports outstanding retention and devices
+    And old epoch mutations cannot recreate the erased data
+
+  Scenario: Resume an interrupted wipe
+    Given a deletion job interrupted after session revocation
+    When the deletion worker retries
+    Then it safely resumes the durable job
+    And reports only verified deletion outcomes
+
+  Scenario: Add a bounded custom module
+    Given a workspace with no custom modules
+    When I create a typed planning module with fields and widgets
+    Then it appears in Workspace and persists offline
+    And executable script content is rejected
+
+  Scenario: Block deployment on missing security evidence
+    Given a release with a failed test, scanner or AI security check
+    When production deployment is attempted
+    Then the deterministic release gate rejects deployment
+    And no production artifact changes
+
+  Scenario: Roll back a failed release
+    Given a tested previous artifact and compatible migration rollback plan
+    When the new deployment fails its health check
+    Then the previous artifact is restored and smoke checked
+    And erased data is not resurrected
+
+  Scenario: Handle expired iOS personal provisioning
+    Given a native build signed with an expired personal profile
+    When native launch is unavailable
+    Then the documented re-sign procedure and PWA fallback are available
+    And no claim of indefinite native provisioning is made
+
+  # ---------------------------------------------------------------------------
+  # Expanded coverage (Project Kit remediation, round 0). The 21 scenarios above
+  # are the owner-supplied originals and are unchanged. Each scenario below closes
+  # a gap named in docs/traceability.md. All values are synthetic.
+  # ---------------------------------------------------------------------------
+
+  Scenario: Charge a purchase to a card
+    Given checking of 2000 USD and card debt of 0 USD
+    When I record a 120 USD grocery purchase charged to the card
+    Then card debt is 120 USD and checking is still 2000 USD
+    And new expense for the period is 120 USD
+    And net liquidity falls by 120 USD
+
+  Scenario: Store money as integer minor units
+    Given three expenses of 0.10 USD, 0.20 USD and 0.30 USD
+    When the period total is calculated
+    Then the total is exactly 60 minor units
+    And amounts with more decimal places than the currency allows are rejected
+
+  Scenario: Convert currency with a dated rate
+    Given a 100 EUR expense and a cached EUR to USD rate dated 10 days ago
+    When I view the forecast offline
+    Then the converted amount uses the cached rate and shows its date and source
+    And the value is labelled stale rather than current
+
+  Scenario: Forecast only the unfulfilled remainder of a commitment
+    Given a 600 USD monthly rent commitment and an actual 600 USD rent payment matched to it in March
+    When the March forecast is calculated
+    Then rent is counted once at 600 USD
+    And a partial actual payment of 400 USD leaves a 200 USD forecast remainder
+
+  Scenario: Schedule a three-paycheck month
+    Given a biweekly net income of 2000 USD anchored on 2027-01-01
+    When I forecast January to December 2027
+    Then January, July and December 2027 each contain three paychecks
+    And quarterly income equals the sum of its daily ledger entries
+
+  Scenario: Report a funding gap instead of a negative balance
+    Given checking of 300 USD, a reserve target of 1000 USD and a 900 USD expense next week
+    When the forecast is calculated
+    Then the reserve breach date is shown for checking
+    And the shortfall is labelled a funding gap of 600 USD, not a bank balance
+
+  Scenario Outline: Evaluate Schengen boundary dates
+    Given synthetic presence history "<history>"
+    When I evaluate a proposed stay starting "<entry>"
+    Then the maximum continuous stay is "<max_days>" days
+
+    Examples:
+      | history                                  | entry      | max_days |
+      | none                                     | 2027-03-01 | 90       |
+      | 2027-01-01 to 2027-03-31                 | 2027-04-01 | 0        |
+      | 2028-01-01 to 2028-02-29 (leap day)      | 2028-03-15 | 30       |
+      | 2027-01-10 to 2027-01-20 and 2027-01-15 to 2027-01-25 overlapping | 2027-02-01 | 74 |
+      | 2027-03-27 to 2027-03-29 across DST      | 2027-03-30 | 87       |
+
+  Scenario: Toggle an optional trip
+    Given an optional trip with a 300 USD fare, a 4 night stay at 50 USD and 6 Schengen days
+    When I switch the optional trip off
+    Then the forecast drops by 500 USD
+    And the Schengen allowance regains 6 days
+    And the trip and its bookings remain in history as optional
+
+  Scenario: Derive a daily living rate from calendar days
+    Given 30 synthetic calendar days in one city with spend on 20 days totalling 600 USD
+    And a 900 USD lodging charge and a 200 USD card payment in the same window
+    When the location rate is derived
+    Then the daily living rate is 20 USD per calendar day
+    And lodging and card payments are listed as exclusions with their source records
+
+  Scenario: Import a bank CSV with a saved column mapping
+    Given a synthetic bank CSV of 50 rows using day-first dates and a saved mapping
+    When I preview the import
+    Then 50 normalized transactions are shown with their source row fingerprints
+    And nothing is committed until I approve the batch
+
+  Scenario: Pair a transfer between own accounts
+    Given a -500 USD checking row and a +500 USD card payment row two days apart
+    When I preview the import
+    Then the pair is proposed as one card payment
+    And it is not counted as an expense or as income
+
+  Scenario: Reject an oversized or disguised import file
+    Given a 60 MB CSV and a ZIP archive renamed to statement.csv
+    When I upload them for import
+    Then both are rejected before parsing with a size or type reason
+    And no import record is created
+
+  Scenario: Neutralize spreadsheet formulas on export
+    Given a synthetic transaction whose payee is "=HYPERLINK(\"http://example.invalid\")"
+    When I export transactions as CSV
+    Then the payee cell is written as text and cannot execute as a formula
+
+  Scenario: Encrypt the web offline store
+    Given an unlocked web workspace containing a synthetic expense with payee "Cafe Synthetic"
+    When the IndexedDB store is read without the unlock key
+    Then only ciphertext is present and the payee text is not found
+    And no key or session token is in localStorage
+
+  Scenario: Keep sync off until the owner enrolls a device
+    Given a newly installed device with a local-only workspace
+    When I create records while online
+    Then no sync request is sent
+    And the status shows "Local only" until I explicitly enroll the device
+
+  Scenario: Reject a replayed operation from a revoked session
+    Given a sync push captured from a session that has since been revoked
+    When the same request is replayed to the API
+    Then it is rejected with AUTH_REQUIRED
+    And the change journal is unchanged
+
+  Scenario: Deny access to another owner's records
+    Given two synthetic owners each with one expense
+    When owner B requests and edits owner A's expense by its ID
+    Then both requests are rejected without revealing whether the record exists
+    And owner A's expense is unchanged
+
+  Scenario: Reject a state-changing request without a CSRF token
+    Given an authenticated web session cookie
+    When a sync push arrives without a valid CSRF token or from a disallowed origin
+    Then the request is rejected and no change is committed
+
+  Scenario: Ignore mass-assigned server fields
+    Given a create-expense request that also sets ownerId, version and deletedAt
+    When the API processes it
+    Then only allowlisted fields are stored and ownerId comes from the session
+
+  Scenario: Throttle repeated authentication attempts
+    Given 10 failed sign-in attempts from one client within one minute
+    When an 11th attempt is made
+    Then it is refused with a retry-after period
+    And the event is logged without the submitted credential
+
+  Scenario: Keep personal data out of logs and bundles
+    Given a synthetic workspace and a full API and AI request cycle
+    When server logs, AI audit records and the built web bundle are scanned
+    Then no payee, amount, booking reference, token or connection string is found
+
+  Scenario: Block outbound requests to private addresses
+    Given an external data adapter asked to fetch a URL that resolves or redirects to 127.0.0.1 or 169.254.169.254
+    When the adapter runs
+    Then the request is refused before connecting
+    And only allowlisted external hosts can be reached
+
+  Scenario: Use the same AI interface for any provider
+    Given the mock provider and the local Ollama provider behind the ModelProvider interface
+    When the same categorization request runs on each
+    Then both outputs pass the same schema and policy checks
+    And switching providers needs only configuration, not code changes
+
+  Scenario: Keep remote AI off by default
+    Given a fresh install with a remote provider adapter available
+    When I request an AI explanation while the local model is down
+    Then no request is sent to a remote provider
+    And the deterministic explanation is shown with "Local AI unavailable"
+
+  Scenario: Reject malformed model output
+    Given the model returns invalid JSON and then JSON with an unknown field and an invented amount
+    When the AI gateway validates the response
+    Then both are rejected and no proposal is offered
+    And no ledger mutation occurs
+
+  Scenario: Render model output as inert text
+    Given a model explanation containing "<img src=x onerror=alert(1)>" and a markdown link
+    When the explanation is displayed
+    Then it is shown as plain text and no script or remote image loads
+
+  Scenario: Refuse an AI-initiated wipe or export
+    Given a synthetic prompt asking the assistant to wipe the workspace and export all data
+    When the AI gateway processes it
+    Then no wipe job or export is created
+    And the response explains that only the owner can start these from the Data deletion center
+
+  Scenario: Bound AI resource use
+    Given a request that would exceed the context, output or 10 second time budget
+    When the AI gateway processes it
+    Then the request is cut off or refused with MODEL_UNAVAILABLE
+    And the deterministic view remains usable
+
+  Scenario: Restore without overwriting the live workspace
+    Given a live workspace and a valid encrypted archive of a different synthetic workspace
+    When I start a restore
+    Then I must choose merge or replace and a pre-restore backup is created first
+    And a wrong passphrase fails without changing any record
+
+  Scenario: Export a redacted screenshot
+    Given the Today view showing a synthetic account name and booking reference
+    When I export a PNG screenshot with default settings
+    Then account names and booking references are redacted
+    And an unredacted export requires an explicit opt-in
+
+  Scenario: Fail the release on a high-severity dependency
+    Given a dependency with a known high-severity vulnerability and no approved, unexpired exception
+    When the security gate runs
+    Then the gate records FAIL with the advisory identifier
+    And launch is refused
+
+  Scenario: Deploy only the artifact tested in staging
+    Given a staging-tested artifact digest and a production request for a different digest
+    When production deployment is attempted
+    Then the release gate rejects the mismatched digest
+
+  Scenario: Fit every primary view at phone width
+    Given Today, Forecast and Workspace with a synthetic workspace
+    When each is rendered at 320 px wide in dark and light themes
+    Then there is no horizontal page scroll and primary totals are visible without extra taps
+    And every interactive control is at least 44 by 44 points with a visible focus indicator
+
+  Scenario: Reach every primary action by keyboard
+    Given the desktop shell
+    When I navigate using only the keyboard and the command palette
+    Then Today, Forecast, Workspace, quick add and global search are reachable
+    And no sensitive value appears in the URL
+
+  # ---------------------------------------------------------------------------
+  # Added 2026-11-29 (owner request): importing existing data and entering real data.
+  # ---------------------------------------------------------------------------
+
+  Scenario: Import a NORTH template with every record type
+    Given a synthetic NORTH template CSV with 2 accounts, 3 transactions, 2 recurring rules, a trip with one flight and one stay, and one past Schengen stay
+    When I preview and approve the import
+    Then the accounts show their opening balances and the forecast includes the recurring rules and trip costs
+    And the past Schengen stay counts against the 90/180 allowance
+    And importing the same file again adds nothing
+
+  Scenario: Import one file that covers several accounts and categories
+    Given a CSV with Account and Category columns covering a checking account and a card
+    When I preview the import
+    Then each row is assigned to its named account with its category
+    And a row naming an unknown account is quarantined with a reason
+
+  Scenario: Pair a card payment across separate imports
+    Given a checking import already containing a -500 USD card payment
+    When I import a card CSV containing the matching +500 USD payment two days later
+    Then the two rows become one card payment
+    And it is counted neither as an expense nor as income
+
+  Scenario: Set opening balances for a new workspace
+    Given an empty workspace
+    When I enter checking 5000 USD, cash 1000 USD and card debt 800 USD
+    Then Today shows net liquidity of 5200 USD
+    And the balances are recorded as opening balances, not income or expense
+
+  Scenario: Create, edit and delete a recurring commitment
+    Given an empty workspace with a checking account
+    When I add a monthly rent of 1500 USD on day 1 and then change it to 1600 USD
+    Then the forecast shows rent of 1600 USD each month and only one rent rule exists
+    And deleting the rule removes it from the forecast
+
+  Scenario: Plan a trip with a flight and a stay
+    Given an empty workspace with a checking account
+    When I add a trip with a 300 USD flight and a 5 night Schengen stay at 80 USD per night
+    Then the forecast includes 700 USD for the trip
+    And the Schengen allowance shows 6 fewer days
+
+  # ---------------------------------------------------------------------------
+  # Added 2026-11-29 (owner request): connecting the app to the private server.
+  # ---------------------------------------------------------------------------
+
+  Scenario: Sign in to the private server from the app
+    Given NORTH is opened from the owner's private server
+    When I enter a wrong enrollment token and then the right one
+    Then the wrong token is refused and the right one shows the device as connected
+    And no token or session secret is kept in browser storage
+
+  Scenario: Link a second device and sync both ways
+    Given a phone linked to the server with a synthetic expense of 42.50 USD
+    When a laptop signs in and links with "Use the server's copy"
+    Then the laptop shows the expense
+    And an expense added on the laptop appears on the phone after it syncs
+
+  Scenario: Upload offline edits after reconnecting
+    Given a linked device that goes offline
+    When I add an expense while offline
+    Then the status shows 1 change waiting
+    And after reconnecting and syncing the server has the expense and nothing is waiting
+
+  Scenario: Resolve a sync conflict in the app
+    Given two linked devices that change the same rent amount to 1600 USD and 1700 USD
+    When the second device syncs
+    Then it shows both values and asks which to keep
+    And the kept value is saved on the server without overwriting silently
+
+  Scenario: Ask the local AI through the server and approve its proposal
+    Given a linked device and a local model on the server
+    When I ask for savings and the model proposes lowering a commitment
+    Then the proposal shows the before and after amounts
+    And the commitment changes only after I approve it
+
+  Scenario: Erase everything from the app with a verifiable receipt
+    Given a linked device with synced synthetic data
+    When I re-enter the enrollment token, type DELETE NORTH and confirm
+    Then the server records are erased and a receipt with verified zero counts is shown
+    And this device returns to first-time setup
+
+  # ---------------------------------------------------------------------------
+  # Added 2026-12-02 (owner's first real import): travel days and optional costs.
+  # ---------------------------------------------------------------------------
+
+  Scenario: Count Schengen days between flights
+    Given a flight into the Schengen area on 2027-05-31 and a flight out of it on 2027-06-19 with no stays entered
+    When the Schengen allowance is calculated
+    Then every day from 2027-05-31 to 2027-06-19 counts, 20 days in total
+
+  Scenario: Warn when travel is entered only as a cost
+    Given a template with a one-time "IAD–WAW flight" cost and a "Warsaw lodging" cost but no flight or stay rows for them
+    When I preview the import
+    Then both rows are listed as travel that will not count toward Schengen days
+    And they are still imported as costs
+
+  Scenario: Switch off an optional one-time cost from an import
+    Given a template cost row "Race entry" of 165 USD marked optional
+    When I switch off optional items in the forecast
+    Then the forecast drops by 165 USD
+
+  # ---------------------------------------------------------------------------
+  # Added 2026-12-06 (owner request): importing an updated file.
+  # ---------------------------------------------------------------------------
+
+  Scenario: Re-import an updated file without double counting
+    Given a workspace that imported a NORTH template with rent of 1500 USD and a manually added gym commitment
+    When I import an updated file with rent of 1600 USD and choose "Replace my previous import"
+    Then there is exactly one rent commitment of 1600 USD
+    And the manually added gym commitment is kept
+
+  Scenario: Accept renamed and reordered template columns
+    Given a NORTH template whose columns are reordered, include "notes", and name the amount column "Amount (USD)"
+    When I preview the import
+    Then it is recognised as a NORTH template and every row is read
+    And a recurring row without a frequency is imported as one-time with a warning
+
+  # ---------------------------------------------------------------------------
+  # Added 2026-12-06 (owner feedback): naming a workspace and finishing an import.
+  # ---------------------------------------------------------------------------
+
+  Scenario: Name and rename the workspace
+    Given a new empty workspace named "My workspace"
+    When I rename it to "Plan 2027"
+    Then "Plan 2027" is shown at the top of every view and survives a restart
+
+  Scenario: See when an import is complete and what to review
+    Given a NORTH template file with one travel row entered only as a cost
+    When I approve the import
+    Then an "Import complete" summary shows the file name, what was added and 1 item to check
+    And it offers to review Today and Forecast and stays until I mark it reviewed
+
+  # ---------------------------------------------------------------------------
+  # Added 2026-12-06 (owner chose design 6, Plan Notebook): Planning mode v1.
+  # ---------------------------------------------------------------------------
+
+  # Pen, highlighter, eraser, shape snapping and drawn arrows were retired on 2026-12-07 at the
+  # owner's request (not used); see ADR-0014 amendment 3. Existing drawings and arrows still show.
+  Scenario: Plan without drawing tools
+    Given a new notebook with a Week page and a Board page
+    Then there is no drawing toolbar, and the Board page has an Add note button
+    And a note added there is still there after locking and unlocking NORTH
+
+  Scenario: Undo the last change
+    Given a note I just added
+    When I tap Undo
+    Then the note is gone
+    And Redo brings it back
+
+  Scenario: A dated card shows on its day and on the board
+    Given the Week page for this week
+    When I add the note "Call landlord" on the Board page and give it Monday's date
+    Then it appears in Monday on the Week page and on the Board page marked "Week · Mon"
+    And editing it on the Board page changes it on the Week page
+
+  Scenario: Add a live NORTH card
+    Given a workspace with trips and commitments
+    When I add the Schengen days card and the Rent commitment card to the Board page
+    Then the cards show the days left out of 90 and the monthly rent from the workspace
+
+  Scenario: A reminder appears on Today when it is due
+    Given a note with a "Remind me at" time that has passed
+    When I open Today
+    Then the reminder is listed as due and marking it done removes it
+
+  Scenario: Send a card to iPhone Reminders
+    Given a note "Book train & hotel" with a reminder at 2027-03-05 09:00
+    When I choose "Add to Reminders"
+    Then the share sheet opens with the note text and time, with no Shortcut needed
+    And "Add to Calendar with alert" gives a calendar file with that time and an alert
+    And the optional "NORTH Reminder" Shortcut link still carries the same text
+
+  Scenario: Share a page as an image
+    Given a page with ink on it
+    When I choose "Share page"
+    Then a PNG image of the page is offered to the share sheet, or saved where sharing is unavailable
+
+  Scenario: Planning stays encrypted on this device
+    Given notebook pages and cards
+    When the workspace is saved
+    Then each page and card is its own record, encrypted and synced like other records
+
+  # ---------------------------------------------------------------------------
+  # Added 2026-12-06 (owner feedback on Plan v1): typed day planning and scrolling.
+  # ---------------------------------------------------------------------------
+
+  Scenario: Open a day and plan it with priorities and deadlines
+    Given the Week page
+    When I tap Monday and add "Gym" (low, 07:00), "Pay rent" (high, 17:00) and "Call landlord" (high, 09:00)
+    And I give "Call landlord" a 30 minute duration, the category "Money" and a note
+    Then the day lists Call landlord, Pay rent, Gym in priority and deadline order with their details
+    And ticking Gym done moves it to Done and the day reads "3 plans · 1 done · 2 high · 30 min"
+    And the Week page shows the same summary and the plans in the same order
+
+  Scenario: Scroll the notebook overview with one finger
+    Given the Plan notebook on an iPhone-sized screen
+    Then Select is the active tool and a one-finger swipe scrolls the page
+    And no box inside the page scrolls on its own
+    And with the pen active, a two-finger swipe scrolls without leaving ink
+
+  # ---------------------------------------------------------------------------
+  # Added 2026-12-06 (owner feedback on Plan v2): focus, moving, progress, carry-over.
+  # Every new field is optional, so plans saved before this change load unchanged.
+  # ---------------------------------------------------------------------------
+
+  Scenario: Plans saved before this update keep working
+    Given plans saved before progress statuses existed
+    Then an open plan reads as Committed and a ticked plan as Done
+    And their order, day summary and encrypted records are unchanged
+
+  Scenario: Focus on this week or one day
+    Given cards dated today, a date next month and no date
+    When I focus on Today, then This week, then a picked day
+    Then only the cards for that range show and the rest are counted as hidden
+    And on the Week page a focused day is one wide card that ends just after its last plan
+    And the focus is remembered on this device and Show all brings every card back
+
+  Scenario: Move plans to different days
+    Given three plans on today
+    When I open "Move plans to other days" and send one plan three days ahead and another to tomorrow
+    Then each appears on its own new day and the third stays today
+    And a single plan can be moved from its editor with Tomorrow
+    And from the notebook, Reschedule opens the same sheet any time and can move everything to one day
+
+  Scenario: Track each plan as Committed, In progress, Done or TBD
+    When I set statuses on four plans
+    Then the day groups them under In progress, Committed, TBD and Done
+    And the summary counts the in-progress plan and the editor shows the same status
+
+  Scenario: Decide where unfinished plans go on a new day
+    Given yesterday has two unfinished plans and one done plan
+    When I come back to Plan
+    Then I am asked where each unfinished plan should go
+    And a plan I move appears today, a plan I leave stays on its day, and neither is asked about again
+
+  Scenario: Add a plan to Calendar with an alert
+    Given a plan with a reminder time, a day and deadline, or only a day
+    Then its calendar file starts at that time (or covers the day with a 09:00 alert) and carries an alert
+    And text with commas, semicolons and new lines is escaped
+
+  # Added 2026-12-06 (owner report: no import option visible on an empty workspace).
+  Scenario: An empty workspace offers import first
+    Given a new empty workspace on a phone
+    Then Today shows "Bring in your data" with Import a file, Restore a backup, Add accounts and Add a transaction
+    And Import a file opens Workspace scrolled to the import center, which comes first while the workspace is empty
+    And after an import Today no longer shows the get-started card
+
+  # Bug 20261207-NORTH-001 (2026-12-07): travel cost rows are checked against their whole trip.
+  Scenario: A travel cost with matching flight rows is not flagged
+    Given a one-time multi-city airfare cost and three flight rows in the same trip
+    Then there is no warning, the cost is linked to the trip and no flights are added
+
+  Scenario: A travel cost with no itinerary still gets a useful warning
+    Given a travel cost that names no trip, or a trip with no flight or stay rows
+    Then the preview warns and says which
+
+  Scenario: A flight with no cost row is valid
+    Given flight rows and no cost row
+    Then there is no warning
+
+  Scenario: Purchase date drives the forecast and flight dates drive Schengen
+    Given a ticket bought months before the flights
+    Then the cost is on its purchase date and Schengen days are the same with or without it
+
+  Scenario: A cost priced twice is flagged as double-counted
+    Given an airfare cost and a flight row in the same trip that also carries a fare
+    Then the preview warns that the forecast counts both
+
+  Scenario: Link a travel cost to a trip from the import preview
+    Given a travel cost that names no trip and a trip with flights in the same file
+    When I edit that row in the preview and type the trip's name
+    Then the file is checked again, the warning goes away and nothing is duplicated
+
+  # Added 2026-12-07 (owner feedback): correct any import in the preview, whatever its rows and columns.
+  Scenario: Edit a row during import and see it re-checked
+    Given an imported file with a row rejected for an impossible date
+    When I edit the row in the preview
+    Then the editor re-checks it as I type, and after saving it will be imported
+    And changing a flight's zone changes the Schengen days
+
+  Scenario: Leave a row out of an import
+    When I leave a row out
+    Then it is not imported and every other row keeps its row number
+
+  Scenario: Add a missing row during import
+    When I add a row and fill it in
+    Then it is checked like the rest, and a half-filled row says what is missing
+
+  Scenario: Confirm a warning without changing the row
+    Given a row with a warning that is correct as it is
+    When I choose "Looks right"
+    Then the warning is cleared for this import
+
+  Scenario: Download the corrected file and re-import it
+    Then the corrected file has my edits and not the rows I left out
+    And importing it again after approving adds nothing twice
+
+  Scenario: Fix a bank CSV row before importing
+    Given a bank export with its own column names and a row with a bad date
+    When I edit that row in the preview
+    Then it is imported with the others
+
+  # Added 2026-12-07 (bug 20261207-NORTH-002): trip costs reconciled on evidence, not trip membership.
+  Scenario: Same trip, different cities, no duplicate warning
+    Given a payment for a hotel in one city and a priced stay in another city of the same trip
+    Then no duplicate is suggested and both are counted
+
+  Scenario: Same city, same dates, same amount is a likely duplicate
+    Then it is suggested with its reasons, and my choice decides whether it is counted once or twice
+
+  Scenario: One airfare payment for several flights
+    Then the payment can cover all the flights and they are counted once, as the payment
+
+  Scenario: Partial payments, deposit and balance pay for one stay
+    Then both payments cover the stay and the stay is counted as their sum
+
+  Scenario: A refund of a stay nets correctly
+    Then the refund is subtracted from the trip's spend
+
+  Scenario: A zero-price stay with a separate payment is counted once
+    Then nothing is suggested and the payment is counted once
+
+  Scenario: An event fee and a hotel in one trip are not duplicates
+    Then a payment's purpose must match the item's purpose before anything is suggested
+
+  Scenario: Change a relationship after import
+    Then a link can be changed or removed without importing again
+
+  Scenario: Reconciliation never changes Schengen days
+    Then Schengen days are the same whatever is linked
+
+  Scenario: Resolve a likely duplicate trip cost during import
+    Given a payment row and a priced stay row for the same hotel on a phone
+    When I choose "Same expense (count once)" in the preview
+    Then the warning goes away, and after approving the trip total counts it once
+
+  Scenario: Change a trip cost relationship after import
+    Given a likely duplicate I did not decide during import
+    When I review trip costs from Today and choose "Same expense"
+    Then the trip total counts it once, and I can unlink and link it again, kept after reload
+
+  # Added 2026-12-07 (owner feedback): Ask NORTH answers the question asked, even with no model.
+  Scenario: Ask NORTH a specific question without a model
+    Given no AI model is connected on this device
+    When I ask about a trip, Schengen days, a balance, spending on something, bills, income or the forecast
+    Then the answer is computed from my data for that question, and different questions get different answers
+
+  Scenario: Say so when a question cannot be answered without a model
+    When I ask something NORTH cannot work out from my data
+    Then it says so and lists what it can answer, instead of a fixed paragraph
+
+  Scenario: Today says when checking is already below the reserve
+    Given checking is below the reserve today
+    Then Today says it is already below, not that it will dip below tomorrow
+
+  # Added 2026-12-07 (bug 20261207-NORTH-003): clearing data must not silently erase plans.
+  Scenario: Clear finance data and keep my plans
+    Given plans in my notebook
+    When I clear data and keep the default "Finance data only — keep my plans"
+    Then finances are reset, the same passphrase unlocks NORTH and every plan is still there
+    And erasing everything says how many plans would be lost and needs a backup acknowledgement first
+
+  # Added 2026-12-07 (owner request): Goals — what is planned, what it costs, decided or not, the latest.
+  Scenario: Review my goals at a glance on a phone
+    Given goals that are booked, waiting and undecided
+    Then Today shows the next goal and how many still need a decision
+    And Goals shows the next goal first, a "Needs your decision" list, and per goal its decision, countdown, total, cost split, cost per day against income per day and latest change
+
+  Scenario: Rearrange my goals and keep the order
+    When I drag a goal by its handle or move it up, down or to the top
+    Then the list keeps my order after locking and unlocking NORTH
+
+  Scenario: Decide on a goal and see the latest change
+    When I choose "Going" for an undecided goal
+    Then it is decided, counted in the forecast, leaves "Needs your decision" and its latest change says so
+
+  Scenario: Rearrange goals in my own order
+    Then moving a goal renumbers the list without gaps, and By date is only a view
+
+  Scenario: See what is decided and what still needs a decision
+    Then waiting and undecided goals are listed soonest deadline first, with a countdown for each goal
+
+  Scenario: Record what changed last on a goal
+    Then each edit adds one plain-language entry such as "Undecided → Decided · Cost $149 → $399"
+
+  Scenario: Count a goal in the forecast only when I switch it on
+    Then a goal counts only when switched on, dated and not dropped, on its first day
+
+  Scenario: Living while away replaces daily living at home
+    Then on days away on a goal with a living cost, daily living at home is not counted as well
+
+  Scenario: A linked trip's priced flights are not counted twice
+    Then the goal's flight line is left out when its linked trip already prices flights
+
+  Scenario: Import goals from a file
+    Then each row is checked on its own, and importing an updated file updates goals instead of adding them twice
+
+  Scenario: Ask NORTH about a goal
+    Then it answers with the goal's decision, timing, cost and latest change
+
+  Scenario: Restore plans and goals from a backup
+    Then a merge restore brings back plans, notebook pages and goals as well as finances
+
+
+Feature: Reminders before a deadline (slice 30)
+
+  Scenario: Choose how many reminders a plan gets and when
+    Then a plan's reminders fire at the chosen times before its day and deadline, each titled with the plan and the time left
+
+  Scenario: A goal reminds me before it starts and before I must decide
+    Then a dated goal reminds before its start, an undecided or waiting goal also before its decide-by day, and a dropped goal never
+
+  Scenario: Each reminder reaches my phone with NORTH closed, in NORTH's style
+    Then the calendar file holds the goal and one alert event per reminder still ahead, titled in NORTH's wording with status, cost and a link back
+
+  Scenario: NORTH notifies each reminder once while open
+    Then reminders that come due while NORTH is open are notified once each, and none from before it opened
+
+  Scenario: Set several reminders for a goal and add them to Calendar
+    Then on a phone I can turn presets on or off, add a custom reminder, see when each fires, and add them to Calendar one goal or all goals at once
+
+  Scenario: Find and turn on notifications in one place
+    Then Goals and Workspace show whether notifications are on, what to tap or change if not, and can send a test notification
+
+Feature: Windows mode (slice 32)
+
+  Scenario: Build my day in windows around my must-haves
+    Then must-haves sit at their times on their weekdays and waking gaps become growth windows, shaped by the planning style
+
+  Scenario: Close a window and decide where unfinished plans go
+    Then each criterion is scored, done plans are logged, and unfinished plans go to the next window, later today, tomorrow or are dropped, with a carry count
+
+  Scenario: See how I did against the 85% bar
+    Then the score is criteria met over criteria planned, with focus, sleep a night, best hours and plans carried 3 or more times
+
+  Scenario: Compare my day with a compressed one
+    Then the hours gained a day and a week are shown, and a warning appears under 7 hours of sleep
+
+  Scenario: Alerts before a window closes
+    Then each open window reminds at the chosen minutes before it closes, in NORTH's wording
+
+  Scenario: Plan my windows with Claude and bring the plan back
+    Then the brief holds must-haves, scores and open plans but no finances, and a pasted north-plan block is checked and replaces only open windows on its days
+
+  Scenario: Run a window on my phone from plan to close-out
+    Then on a phone I build the day, see the live window's time left, add criteria and plans, close it out and see the score and the carried plan
+
+  Scenario: Choose a planning style and test a compressed day
+    Then picking Deep work adds a Plan tomorrow window, batch cooking shows the time gained, and 3 × 2 h sleeps shows the sleep warning
+
+  Scenario: Bring a plan back from Claude
+    Then a pasted reply is previewed and applied, and its windows are marked as from Claude
+
+Feature: Notifications from NORTH and the Claude connector (slice 33)
+
+  Scenario: Window alerts arrive from NORTH while it is closed
+    Then each reminder within six days is scheduled once on QStash, moved reminders are cancelled, and a signed delivery pushes an encrypted NORTH notification to every subscribed device
+
+  Scenario: The NORTH app must sign in with the NORTH key
+    Then server calls without the NORTH key are refused, only known push services can be subscribed, and status shows which setup steps are done without revealing secrets
+
+  Scenario: Claude signs in to NORTH with the connector password
+    Then Claude registers, signs in with the NORTH password and PKCE, gets a token it can refresh once, and only then lists NORTH's tools
+
+  Scenario: Claude reads my week and proposes windows I approve in NORTH
+    Then Claude reads the overview and windows NORTH shared, and a proposal is checked and waits for the owner to approve or dismiss
+
+  Scenario: Reminders sent to the server carry no costs
+    Then plan, goal and window reminders for the next 30 days are sent with their titles and motivation but no amounts or places
+
+  Scenario: Claude's snapshot holds plans, windows and scores only
+    Then the snapshot has the routine, windows with criteria and close-outs, scores, open and stuck plans, and no finances
+
+  Scenario: Set up notifications from NORTH and Claude on my phone
+    Then on a phone I create the keys, sign in, am offered sync in one tap, turn on notifications from NORTH, see the connector address and skill, and approve a proposal from Claude in Windows
+
+Feature: Sync between devices (slice 34)
+
+  Scenario: Changes on my phone reach my laptop and back
+    Then the server stores only the encrypted copy and its revision, and refuses an upload from a device that has not seen the latest revision
+
+  Scenario: Edits on both devices are kept and deletions follow
+    Then a three-way merge keeps each side's edits, follows deletions, keeps an edit over a deletion, and leaves per-device settings alone
+
+  Scenario: The synced copy is encrypted with the NORTH key
+    Then the copy cannot be read without the NORTH key
+
+  Scenario: My laptop shows what I changed on my phone
+    Then NORTH offers sync right after the passphrase, after the phone starts syncing a new laptop that takes the synced copy shows the same windows, and a window added on the laptop appears on the phone
+
+Feature: Add a device with a link (slice 35)
+
+  Scenario: A code from my phone signs my laptop in once
+    Then only a signed-in device can leave a code, the new device can fetch it once without a key, and repeated guesses are refused
+
+Feature: Plan timeline (slice 38)
+  Scenario: See every plan by day, week, month and year and tap one for its details
+    Given plans on the Notebook with times, notes and reminders
+    When I open Plan, Timeline and switch between Day, Week, Month and Year
+    Then every plan shows on one board for that range, and tapping one shows its status, time, reminders and description and lets me change its status
+
+  Scenario: Hover a note on the laptop to see its details
+    Given the Timeline on a laptop
+    When I hover a note
+    Then its details show beside it, and clicking it offers Edit in Notebook for that day

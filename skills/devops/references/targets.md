@@ -85,6 +85,34 @@ ssh <host> "docker rm -f <svc>-staging; docker run -d --name <svc>-staging --res
 - **Rollback:** run the previous `<svc>:<commit>` image the same way.
 - **Restore:** run the current image again.
 
+## vercel: web apps and static PWAs on Vercel (Git-connected)
+
+Needs: a Vercel account with the GitHub repository already reachable (Vercel's GitHub app),
+Node 20+, and `vercel login` once on the user's computer. No token is stored anywhere: after
+setup, Vercel builds from GitHub on every push, so Claude deploys by pushing and verifies by
+smoke-checking the URL. The app's own `vercel.json` (in its folder) holds build settings and
+security headers; a monorepo's root `vercel.json` belongs to another app and is left alone.
+
+One-time setup, run by the user from the app's folder in their checkout:
+
+```bash
+skills/devops/scripts/vercel.sh deploy                    # first deploy creates the project (answer: new project, name <svc>)
+skills/devops/scripts/vercel.sh setup --project <svc> --branch <git-branch> --scope <team>
+pk ship -C . config --target vercel --health / --service <svc>
+```
+
+`setup` links the folder, connects the Git repository, and sets the project's Root Directory
+(worked out from the folder), Production Branch, framework and Node version. From then on:
+
+- **Deploy:** `git push` to that branch. Production updates within a minute or two.
+- **Record:** `pk ship -C . record staging --url https://<svc>.vercel.app` (or `production` from /launch).
+- **Logs:** `vercel inspect <deployment-url> --logs`
+- **Rollback:** `skills/devops/scripts/vercel.sh rollback` (previous production deployment).
+- **Restore:** `skills/devops/scripts/vercel.sh promote <deployment-url>`.
+
+Vercel cannot run long-lived servers, databases or local AI models; use it for the web app and
+short-lived API functions only.
+
 ## other
 
 Any other platform works the same way: deploy by its own means, then `pk ship record` the

@@ -1,0 +1,31 @@
+{
+  "name": "north",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/web",
+    "apps/api"
+  ],
+  "scripts": {
+    "test": "tsc -p tsconfig.json && npm run build:web && vitest run && vitest run -c vitest.e2e.config.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test:e2e": "vitest run -c vitest.e2e.config.ts",
+    "build:web": "npm run build -w @north/web -- --logLevel error"
+  },
+  "engines": {
+    "node": "22.x"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "axe-core": "4.10.2",
+    "fast-check": "4.11.0",
+    "http_ece": "1.2.1",
+    "jsdom": "26.1.0",
+    "mongodb-memory-server": "12.0.0",
+    "playwright": "1.63.0",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,0 +1,383 @@
+{
+  "schema_version": 1,
+  "project": "north",
+  "created_at": "2026-11-29T17:18:26+00:00",
+  "updated_at": "2026-12-11T20:55:20+00:00",
+  "mode": "yolo",
+  "budget": {
+    "max_usd": 25.0,
+    "spent_usd": 0.0
+  },
+  "phases": {
+    "ideate": {
+      "status": "complete",
+      "artifacts": [
+        "docs/research.md"
+      ],
+      "completed_at": "2026-12-06T15:08:48+00:00"
+    },
+    "proposal": {
+      "status": "complete",
+      "artifacts": [
+        "docs/proposal.md"
+      ],
+      "completed_at": "2026-12-06T16:41:56+00:00"
+    },
+    "design": {
+      "status": "complete",
+      "artifacts": [
+        "docs/spec.md",
+        "docs/acceptance.feature"
+      ],
+      "completed_at": "2026-11-29T17:18:26+00:00"
+    },
+    "handover": {
+      "status": "skipped",
+      "artifacts": [],
+      "skipped_reason": "judge gate waived: Owner chose to skip the judge panel and proceed directly to build (2026-11-29); OpenAI judge seat had no credit",
+      "skipped_at": "2026-11-29T17:30:40+00:00"
+    },
+    "verdict": {
+      "status": "skipped",
+      "artifacts": [],
+      "skipped_reason": "judge gate waived: Owner chose to skip the judge panel and proceed directly to build (2026-11-29); OpenAI judge seat had no credit",
+      "skipped_at": "2026-11-29T17:30:40+00:00"
+    },
+    "initiate": {
+      "status": "complete",
+      "artifacts": [
+        "docs/backlog.md"
+      ],
+      "completed_at": "2026-11-29T17:31:11+00:00"
+    },
+    "build": {
+      "status": "complete",
+      "artifacts": [],
+      "completed_at": "2026-12-11T20:55:20+00:00"
+    },
+    "devops": {
+      "status": "blocked",
+      "artifacts": [],
+      "blocked_reason": "Live on Vercel (north-blush.vercel.app) from branch 'north', deploying on every push. Remaining for /devops: owner approval to install the CI workflow (ci/north-ci.yml) in .github/workflows, then a tagged release."
+    },
+    "test": {
+      "status": "not started",
+      "artifacts": []
+    },
+    "security": {
+      "status": "not started",
+      "artifacts": []
+    },
+    "launch": {
+      "status": "not started",
+      "artifacts": []
+    }
+  },
+  "gates": {
+    "judge": {
+      "status": "complete",
+      "ruling": "WAIVED",
+      "round": 0,
+      "open_fixes": [],
+      "decided_at": "2026-11-29T17:30:40+00:00",
+      "waived_reason": "Owner chose to skip the judge panel and proceed directly to build (2026-11-29); OpenAI judge seat had no credit"
+    },
+    "test": {
+      "status": "not started",
+      "ruling": null,
+      "round": 0,
+      "open_fixes": [],
+      "decided_at": null
+    },
+    "security": {
+      "status": "not started",
+      "ruling": null,
+      "round": 0,
+      "open_fixes": [],
+      "decided_at": null
+    }
+  },
+  "rounds": [
+    {
+      "gate": "judge",
+      "round": 0,
+      "ruling": "WAIVED",
+      "open_fixes": [],
+      "at": "2026-11-29T17:30:40+00:00",
+      "reason": "Owner chose to skip the judge panel and proceed directly to build (2026-11-29); OpenAI judge seat had no credit"
+    }
+  ],
+  "resume_point": "blocked before /devops: devops is blocked: Live on Vercel (north-blush.vercel.app) from branch 'north', deploying on every push. Remaining for /devops: owner approval to install the CI workflow (ci/north-ci.yml) in .github/workflows, then a tagged release.",
+  "imports": [
+    {
+      "from": "/home/user/project-kit/apps/north/docs",
+      "artifacts": [
+        "docs/acceptance.feature",
+        "docs/spec.md"
+      ],
+      "copied": [],
+      "at": "2026-11-29T17:18:26+00:00"
+    }
+  ],
+  "build": {
+    "test_command": "npm test",
+    "tests": [
+      "tests"
+    ]
+  },
+  "slices": {
+    "1": {
+      "status": "complete",
+      "name": "Ledger core and release gate",
+      "started_at": "2026-11-29T17:32:35+00:00",
+      "completed_at": "2026-11-29T17:33:26+00:00"
+    },
+    "2": {
+      "status": "complete",
+      "name": "Forecast engine",
+      "started_at": "2026-11-29T17:33:30+00:00",
+      "completed_at": "2026-11-29T17:35:32+00:00"
+    },
+    "3": {
+      "status": "complete",
+      "name": "Travel and Schengen",
+      "started_at": "2026-11-29T17:35:32+00:00",
+      "completed_at": "2026-11-29T17:36:42+00:00"
+    },
+    "4": {
+      "status": "complete",
+      "name": "Web shell \u2014 Today, Forecast, Workspace",
+      "started_at": "2026-11-29T17:36:42+00:00",
+      "completed_at": "2026-11-29T17:47:45+00:00"
+    },
+    "5": {
+      "status": "complete",
+      "name": "Encrypted offline store",
+      "started_at": "2026-11-29T17:49:21+00:00",
+      "completed_at": "2026-11-29T18:02:36+00:00"
+    },
+    "6": {
+      "status": "complete",
+      "name": "Imports and living rates",
+      "started_at": "2026-11-29T18:02:36+00:00",
+      "completed_at": "2026-11-29T18:03:46+00:00"
+    },
+    "7": {
+      "status": "complete",
+      "name": "Private API, auth and Mongo security",
+      "started_at": "2026-11-29T18:04:42+00:00",
+      "completed_at": "2026-11-29T18:06:39+00:00"
+    },
+    "8": {
+      "status": "complete",
+      "name": "Sync",
+      "started_at": "2026-11-29T18:07:26+00:00",
+      "completed_at": "2026-11-29T18:15:39+00:00"
+    },
+    "9": {
+      "status": "complete",
+      "name": "AI gateway (local Ollama / Qwen)",
+      "started_at": "2026-11-29T18:16:43+00:00",
+      "completed_at": "2026-11-29T18:17:50+00:00"
+    },
+    "10": {
+      "status": "complete",
+      "name": "Backup, restore, screenshots and wipe",
+      "started_at": "2026-11-29T18:18:47+00:00",
+      "completed_at": "2026-11-29T18:21:34+00:00"
+    },
+    "11": {
+      "status": "complete",
+      "name": "Release, rollback and supply chain",
+      "started_at": "2026-11-29T18:21:56+00:00",
+      "completed_at": "2026-11-29T18:23:26+00:00"
+    },
+    "12": {
+      "status": "complete",
+      "name": "Native iPhone",
+      "started_at": "2026-11-29T18:23:47+00:00",
+      "completed_at": "2026-11-29T18:25:02+00:00"
+    },
+    "13": {
+      "status": "complete",
+      "name": "Import existing data and enter real data",
+      "started_at": "2026-11-29T19:54:39+00:00",
+      "completed_at": "2026-11-29T20:01:34+00:00"
+    },
+    "14": {
+      "status": "complete",
+      "name": "Connect the app to the private server",
+      "started_at": "2026-11-29T20:25:13+00:00",
+      "completed_at": "2026-11-29T20:34:28+00:00"
+    },
+    "15": {
+      "status": "complete",
+      "name": "Travel days and optional costs from real imports",
+      "started_at": "2026-12-02T19:18:51+00:00",
+      "completed_at": "2026-12-02T19:22:06+00:00"
+    },
+    "16": {
+      "status": "complete",
+      "name": "Importing an updated file",
+      "started_at": "2026-12-06T10:52:13+00:00",
+      "completed_at": "2026-12-06T10:54:07+00:00"
+    },
+    "17": {
+      "status": "complete",
+      "name": "Workspace name and import completion",
+      "started_at": "2026-12-06T14:28:48+00:00",
+      "completed_at": "2026-12-06T14:30:25+00:00"
+    },
+    "18": {
+      "status": "complete",
+      "name": "Plan Notebook (Planning mode v1)",
+      "started_at": "2026-12-06T16:41:56+00:00",
+      "completed_at": "2026-12-06T16:42:52+00:00"
+    },
+    "19": {
+      "status": "complete",
+      "name": "Day planner and easier scrolling (owner feedback on Plan v1)",
+      "started_at": "2026-12-06T16:54:24+00:00",
+      "completed_at": "2026-12-06T16:55:19+00:00"
+    },
+    "20": {
+      "status": "complete",
+      "name": "Focus, move, progress statuses and carry-over (owner feedback on Plan v2)",
+      "started_at": "2026-12-06T17:13:54+00:00",
+      "completed_at": "2026-12-06T17:14:52+00:00"
+    },
+    "21": {
+      "status": "complete",
+      "name": "Reschedule any time, a different day per plan (owner feedback)",
+      "started_at": "2026-12-06T17:22:44+00:00",
+      "completed_at": "2026-12-06T17:23:47+00:00"
+    },
+    "22": {
+      "status": "complete",
+      "name": "Reminders without setup (owner feedback: \"Shortcut missing\")",
+      "started_at": "2026-12-06T18:23:16+00:00",
+      "completed_at": "2026-12-06T18:24:15+00:00"
+    },
+    "23": {
+      "status": "complete",
+      "name": "Import is obvious on an empty workspace (owner report)",
+      "started_at": "2026-12-06T18:42:19+00:00",
+      "completed_at": "2026-12-06T18:43:21+00:00"
+    },
+    "24": {
+      "status": "complete",
+      "name": "Bug 20261207-NORTH-001, travel cost rows reconciled with their trip",
+      "started_at": "2026-12-07T11:27:58+00:00",
+      "completed_at": "2026-12-07T11:30:42+00:00"
+    },
+    "25": {
+      "status": "complete",
+      "name": "Correct any import in the preview (owner feedback on slice 24)",
+      "started_at": "2026-12-07T11:53:33+00:00",
+      "completed_at": "2026-12-07T11:54:43+00:00"
+    },
+    "26": {
+      "status": "complete",
+      "name": "Bug 20261207-NORTH-002, trip costs reconciled on evidence",
+      "started_at": "2026-12-07T12:11:42+00:00",
+      "completed_at": "2026-12-07T12:15:00+00:00"
+    },
+    "27": {
+      "status": "complete",
+      "name": "Simpler Plan, Ask NORTH answers the question, honest reserve sentence (owner feedback)",
+      "started_at": "2026-12-07T14:09:59+00:00",
+      "completed_at": "2026-12-07T14:11:10+00:00"
+    },
+    "28": {
+      "status": "complete",
+      "name": "Bug 20261207-NORTH-003, clearing data keeps plans unless asked",
+      "started_at": "2026-12-07T14:32:53+00:00",
+      "completed_at": "2026-12-07T14:34:03+00:00"
+    },
+    "29": {
+      "status": "complete",
+      "name": "Goals \u2014 planned, costed, decided or not, the latest (owner request)",
+      "started_at": "2026-12-07T15:08:46+00:00",
+      "completed_at": "2026-12-07T15:10:04+00:00"
+    },
+    "30": {
+      "status": "complete",
+      "name": "Reminders before each deadline, in NORTH's style (owner request)",
+      "started_at": "2026-12-07T16:30:28+00:00",
+      "completed_at": "2026-12-07T16:31:48+00:00"
+    },
+    "31": {
+      "status": "complete",
+      "name": "One clear place for notifications (owner feedback: \"Plan reminders is not available for me to find\")",
+      "started_at": "2026-12-07T18:48:56+00:00",
+      "completed_at": "2026-12-07T18:50:18+00:00"
+    },
+    "32": {
+      "status": "complete",
+      "name": "Windows mode \u2014 time windows with success criteria (owner request)",
+      "started_at": "2026-12-11T18:17:04+00:00",
+      "completed_at": "2026-12-11T18:19:17+00:00"
+    },
+    "33": {
+      "status": "complete",
+      "name": "Notifications from NORTH and the Claude connector (owner request)",
+      "started_at": "2026-12-11T19:13:16+00:00",
+      "completed_at": "2026-12-11T19:21:54+00:00"
+    },
+    "34": {
+      "status": "complete",
+      "name": "Sync between devices through NORTH's server (owner priority)",
+      "started_at": "2026-12-11T19:35:19+00:00",
+      "completed_at": "2026-12-11T19:36:35+00:00"
+    },
+    "35": {
+      "status": "complete",
+      "name": "Add a device with a link \u2014 no keys to copy (owner request)",
+      "started_at": "2026-12-11T20:10:42+00:00",
+      "completed_at": "2026-12-11T20:12:00+00:00"
+    },
+    "36": {
+      "status": "complete",
+      "name": "Sync where you are \u2014 prompt after the passphrase, banner, status chip (owner request)",
+      "started_at": "2026-12-11T20:24:53+00:00",
+      "completed_at": "2026-12-11T20:26:09+00:00"
+    },
+    "37": {
+      "status": "complete",
+      "name": "Devices button and two-step setup (owner request)",
+      "started_at": "2026-12-11T20:34:54+00:00",
+      "completed_at": "2026-12-11T20:36:09+00:00"
+    },
+    "38": {
+      "status": "complete",
+      "name": "Plan timeline: one board by day, week, month and year (owner request)",
+      "started_at": "2026-12-11T20:54:06+00:00",
+      "completed_at": "2026-12-11T20:55:20+00:00"
+    }
+  },
+  "ship": {
+    "deploys": [
+      {
+        "env": "staging",
+        "kind": "deploy",
+        "url": "https://north-blush.vercel.app",
+        "version": "ad501c9",
+        "at": "2026-12-06T14:01:49+00:00",
+        "smoke": {
+          "status": 200,
+          "ms": 160
+        }
+      }
+    ],
+    "target": "vercel",
+    "health": "/",
+    "env": [
+      "NORTH_ENV",
+      "NORTH_ORIGIN",
+      "NORTH_MONGODB_URI_FILE",
+      "NORTH_OWNER_TOKEN_SHA256_FILE",
+      "NORTH_OLLAMA_DIGEST"
+    ],
+    "service": "north"
+  }
+}

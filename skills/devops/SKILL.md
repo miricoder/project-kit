@@ -74,6 +74,12 @@ pk ship -C . config --target cloudrun --health /v1/health \
 `--env` lists every setting the running service reads that holds a secret or an account
 (names only). These are what the user must supply.
 
+**Vercel** (`--target vercel`): the user runs `skills/devops/scripts/vercel.sh setup --project
+<name> --branch <branch>` once from the app's folder on their own computer (it needs their
+`vercel login`; never ask for a Vercel token). After that every push to that branch deploys
+production by itself: deploy by committing and pushing, then `pk ship record` the URL, which
+smoke-checks it. See `references/targets.md`.
+
 ## Step 3: CI
 
 Write the CI workflow if there is none. It must run **exactly** the project's test command

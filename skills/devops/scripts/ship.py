@@ -44,7 +44,7 @@ import slices  # noqa: E402
 import state  # noqa: E402
 from qa import FEATURE, scenarios  # noqa: E402
 
-TARGETS = ("cloudrun", "fly", "render", "docker", "other")
+TARGETS = ("cloudrun", "fly", "render", "docker", "vercel", "other")
 ENVS = ("staging", "production")
 KINDS = ("deploy", "rollback", "restore")
 SMOKE_TIMEOUT = 15

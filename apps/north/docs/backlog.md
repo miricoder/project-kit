@@ -1,0 +1,269 @@
+# Backlog: north
+
+> From docs/spec.md and docs/acceptance.feature. Judge gate WAIVED by the owner on 2026-11-29
+> ("skip the judge panel and proceed directly to build"). Order is build order. A slice is
+> done when its scenarios pass. Security regression suites start in slice 1 and stay in the
+> test command for every later slice.
+
+## Slice 1: Ledger core and release gate
+- **Delivers:** exact money and double-entry ledger (checking, cash, card debt, net liquidity), plus the deterministic release-evidence checker that every later slice runs
+- **Proposal phase:** 1 Local core
+- **Scenarios:** Reconcile a card repayment; Charge a purchase to a card; Store money as integer minor units; Block deployment on missing security evidence; Deploy only the artifact tested in staging
+- **Touches:** packages/domain (money, ledger), tests/release-gate, root test command
+- **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes
+
+## Slice 2: Forecast engine
+- **Delivers:** month/quarter/arbitrary-period forecast from recurring rules, income schedules, FX and reserves
+- **Proposal phase:** 1 Local core
+- **Scenarios:** Forecast arbitrary periods; Forecast only the unfulfilled remainder of a commitment; Schedule a three-paycheck month; Report a funding gap instead of a negative balance; Convert currency with a dated rate
+- **Touches:** packages/domain (plaindate, recurrence, forecast, fx)
+- **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes
+
+## Slice 3: Travel and Schengen
+- **Delivers:** trips/stays linked to costs, optional trips, rolling 90/180 calculator
+- **Proposal phase:** 2 Travel & migration
+- **Scenarios:** Link accommodation cost to dates; Compute rolling Schengen presence; Evaluate Schengen boundary dates; Toggle an optional trip
+- **Touches:** packages/domain (travel, schengen)
+- **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes
+
+## Slice 4: Web shell — Today, Forecast, Workspace
+- **Delivers:** the NORTH desktop and mobile PWA with the 30-second story, forecast table, workspace modules
+- **Proposal phase:** 1 Local core
+- **Scenarios:** Show the 30 second story; Fit every primary view at phone width; Reach every primary action by keyboard; Add a bounded custom module
+- **Touches:** apps/web, packages/design, packages/test-fixtures
+- **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes
+
+## Slice 5: Encrypted offline store
+- **Delivers:** local-first encrypted IndexedDB with durable outbox; works offline after install
+- **Proposal phase:** 1 Local core
+- **Scenarios:** Edit offline and restart; Encrypt the web offline store; Keep sync off until the owner enrolls a device
+- **Touches:** packages/storage, apps/web service worker
+- **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes
+
+## Slice 6: Imports and living rates
+- **Delivers:** bank CSV and journey-v8 import with preview, dedupe, transfer pairing, hostile-file rejection, safe CSV export, daily rate derivation
+- **Proposal phase:** 2 Travel & migration
+- **Scenarios:** Import legacy data without duplication; Reject hostile import content; Import a bank CSV with a saved column mapping; Pair a transfer between own accounts; Reject an oversized or disguised import file; Neutralize spreadsheet formulas on export; Derive a daily living rate from calendar days
+- **Touches:** packages/domain (imports, rates), apps/web import center
+- **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes
+
+## Slice 7: Private API, auth and Mongo security
+- **Delivers:** Fastify /v1 API with single-owner auth, isolated north_<env> databases, input policy
+- **Proposal phase:** 3 Private sync
+- **Scenarios:** Enforce API ownership and input policy; Deny access to another owner's records; Reject a state-changing request without a CSRF token; Ignore mass-assigned server fields; Throttle repeated authentication attempts; Keep personal data out of logs and bundles; Block outbound requests to private addresses
+- **Touches:** apps/api, packages/contracts
+- **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes
+
+## Slice 8: Sync
+- **Delivers:** idempotent push/pull with conflict review and replay protection
+- **Proposal phase:** 3 Private sync
+- **Scenarios:** Synchronize idempotently after reconnect; Resolve conflicting financial edits; Reject a replayed operation from a revoked session
+- **Touches:** apps/api sync, packages/storage outbox
+- **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes
+
+## Slice 9: AI gateway (local Ollama / Qwen)
+- **Delivers:** provider-independent AI explanations and proposals with policy gate and owner approval
+- **Proposal phase:** 5 AI
+- **Scenarios:** Reject direct and indirect prompt injection; Confirm an AI proposal with revision checking; Use the same AI interface for any provider; Keep remote AI off by default; Reject malformed model output; Render model output as inert text; Refuse an AI-initiated wipe or export; Bound AI resource use; Degrade gracefully when model or database is unavailable
+- **Touches:** packages/ai, apps/api, apps/web AI panel
+- **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes
+
+## Slice 10: Backup, restore, screenshots and wipe
+- **Delivers:** encrypted .north archives, redacted screenshots, full wipe with receipt and epoch fence
+- **Proposal phase:** 3 Private sync
+- **Scenarios:** Restore a portable backup; Restore without overwriting the live workspace; Export a redacted screenshot; Wipe data without stale resurrection; Resume an interrupted wipe
+- **Touches:** packages/storage, apps/api wipe jobs, apps/web data center
+- **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes
+
+## Slice 11: Release, rollback and supply chain
+- **Delivers:** Docker/Tailscale deployment, CI with required security jobs, rollback
+- **Proposal phase:** 6 Release
+- **Scenarios:** Roll back a failed release; Fail the release on a high-severity dependency
+- **Touches:** infra/, .github workflow (north-scoped), tests/release-gate
+- **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes
+
+## Slice 12: Native iPhone
+- **Delivers:** Expo native shell installable from Xcode with the free Personal Team, PWA fallback
+- **Proposal phase:** 4 Native iOS
+- **Scenarios:** Handle expired iOS personal provisioning
+- **Touches:** apps/mobile, docs/runbooks/ios.md, scripts/install-ios.sh
+- **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes
+
+## Slice 13: Import existing data and enter real data
+- **Delivers:** a NORTH CSV template (and ChatGPT prompt) covering accounts, transactions, recurring rules, trips and Schengen history; Account and Category columns in bank CSVs; card payments matched across imports; editors for opening balances, recurring commitments, trips and past Schengen stays
+- **Proposal phase:** 2 Travel & migration (added by owner request 2026-11-29)
+- **Scenarios:** Import a NORTH template with every record type; Import one file that covers several accounts and categories; Pair a card payment across separate imports; Set opening balances for a new workspace; Create, edit and delete a recurring commitment; Plan a trip with a flight and a stay
+- **Touches:** packages/domain (imports, template), apps/web (Workspace editors, import center), docs/import-template.md
+- **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes
+
+## Slice 14: Connect the app to the private server
+- **Delivers:** sign in to the owner's server from the app, link devices, two-way sync with offline queue and conflict choice, AI through the server's local model with approval, and erase-everything with a receipt
+- **Proposal phase:** 3 Private sync (added by owner request 2026-11-29)
+- **Scenarios:** Sign in to the private server from the app; Link a second device and sync both ways; Upload offline edits after reconnecting; Resolve a sync conflict in the app; Ask the local AI through the server and approve its proposal; Erase everything from the app with a verifiable receipt
+- **Touches:** apps/web (server card, sync engine, assistant, erase flow), packages/storage (link metadata), apps/api (bootstrap), tests/e2e (real API + MongoDB)
+- **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes
+
+## Slice 15: Travel days and optional costs from real imports
+- **Delivers:** Schengen presence derived from the sequence of flights (land in → leave), import warnings for travel entered only as costs, `optional` honoured on cost rows, clearer preview counts and a stricter ChatGPT prompt
+- **Proposal phase:** 2 Travel & migration (owner's first real import, 2026-12-02)
+- **Scenarios:** Count Schengen days between flights; Warn when travel is entered only as a cost; Switch off an optional one-time cost from an import
+- **Touches:** packages/domain (travel, template), apps/web (derive, import preview, template text)
+- **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes
+
+## Slice 16: Importing an updated file
+- **Delivers:** "Replace my previous import" so an updated file swaps out earlier template data while keeping hand-entered records; tolerant column names; warning for recurring rows without a frequency
+- **Proposal phase:** 2 Travel & migration (owner request 2026-12-06)
+- **Scenarios:** Re-import an updated file without double counting; Accept renamed and reordered template columns
+- **Touches:** packages/domain (template), apps/web (import center)
+- **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes
+
+## Slice 17: Workspace name and import completion
+- **Delivers:** an editable workspace name shown across the app; an "Import complete" summary with counts, items to check, review shortcuts and "Mark as reviewed"
+- **Proposal phase:** 2 Travel & migration (owner feedback 2026-12-06)
+- **Scenarios:** Name and rename the workspace; See when an import is complete and what to review
+- **Touches:** packages/test-fixtures (workspace shape), apps/web (store, App, Workspace, import center, sync doc keys)
+- **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes
+
+## Slice 18: Plan Notebook (Planning mode v1)
+- **Delivers:** a Plan view with notebook pages (Week, Board, Priority matrix, Lined); pen, highlighter, eraser and draw-and-hold shape snapping; notes and tasks; one item shown on its day and on boards; labelled connectors; live NORTH cards; undo/redo; share a page as an image; reminders on Today, notifications while open, and "Send to iPhone Reminders"
+- **Proposal phase:** Planning mode Phases 0–2 (owner chose design 6 on 2026-12-06; ADR-0014)
+- **Scenarios:** Undo the last change; A dated card shows on its day and on the board; Add a live NORTH card; A reminder appears on Today when it is due; Send a card to iPhone Reminders; Share a page as an image; Planning stays encrypted on this device
+- **Touches:** packages/domain (plan), packages/test-fixtures (workspace shape), apps/web (Plan view, Today reminders, store/sync arrays, service worker), apps/api (entity types)
+- **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes
+
+## Slice 19: Day planner and easier scrolling (owner feedback on Plan v1)
+- **Delivers:** tap a day to open it full size; typed plans with priority, deadline time, reminder, duration, category and notes, sorted by priority and time, with a done list and a day summary; clear typed text on cards instead of handwriting font; Select as the default tool, a one-row toolbar, no inner scroll box, two-finger scrolling while drawing, and the status strip hidden on Plan on phones
+- **Proposal phase:** Planning mode (owner feedback 2026-12-06)
+- **Scenarios:** Open a day and plan it with priorities and deadlines; Scroll the notebook overview with one finger
+- **Touches:** packages/domain (plan: priority, sortPlans, daySummary), apps/web (Plan day view, editor, toolbar, App status strip, styles)
+- **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes
+
+## Slice 20: Focus, move, progress statuses and carry-over (owner feedback on Plan v2)
+- **Delivers:** a Focus bar (All, This week, Today, a picked day) that hides cards outside it, with a focused day filling the Week page; moving selected or all unfinished plans to another day, and Today/Tomorrow/Next Monday shortcuts in the editor; a status per plan (Committed, In progress, TBD, Done) grouped in the day view; a once-a-day prompt, a banner and a Today notice for unfinished plans from earlier days, each moved, marked done or left
+- **Proposal phase:** Planning mode (owner feedback 2026-12-06)
+- **Scenarios:** Plans saved before this update keep working; Focus on this week or one day; Move plans to different days; Track each plan as Committed, In progress, Done or TBD; Decide where unfinished plans go on a new day
+- **Touches:** packages/domain (plan: status, movePlans, carryOver, focusRange), apps/web (Plan focus bar, day view, editor, carry-over sheet, Today notice)
+- **Data:** new fields `status` and `stayed` are optional; no migration; `done` stays authoritative for Done
+- **Done when:** its scenarios pass as automated tests; `pk qa -C .` still passes
+
+## Slice 21: Reschedule any time, a different day per plan (owner feedback)
+- **Delivers:** one Reschedule sheet with a choice per plan (keep, today, tomorrow, a picked day, done) and "all at once" shortcuts; opened by the daily prompt, from a day ("Move plans to other days…") or from the notebook ("Reschedule…") at any time
+- **Scenarios:** Move plans to different days; Decide where unfinished plans go on a new day
+- **Touches:** apps/web (Plan view)
+- **Done when:** its scenarios pass as automated tests
+
+## Slice 22: Reminders without setup (owner feedback: "Shortcut missing")
+- **Delivers:** "Add to Reminders" uses the share sheet (choose Reminders), no Shortcut needed; "Add to Calendar with alert" creates a calendar event with an alert that fires even when NORTH is closed; the Shortcut stays as an optional one-tap path with setup steps
+- **Scenarios:** Send a card to iPhone Reminders; Add a plan to Calendar with an alert
+- **Touches:** packages/domain (plan: calendarFile), apps/web (Plan editor)
+- **Done when:** its scenarios pass as automated tests
+
+## Slice 23: Import is obvious on an empty workspace (owner report)
+- **Delivers:** a "Bring in your data" card on Today for an empty workspace (import, restore, add accounts, add a transaction); Workspace puts Import and Data & privacy first while empty and has an "Import data" button at the top
+- **Why it was missed:** slice 13 put import at the bottom of Workspace; tests reached it directly and the walkthroughs used the demo workspace, so no test looked at an empty workspace from Today on a phone
+- **Scenarios:** An empty workspace offers import first
+- **Touches:** apps/web (Today, Workspace, scrollTo)
+- **Done when:** its scenarios pass as automated tests
+
+## Slice 24: Bug 20261207-NORTH-001, travel cost rows reconciled with their trip
+- **Delivers:** no false "travel entered only as a cost" warning when the trip has flights or stays; a double-count warning when flights also carry fares. (Its one-off preview buttons were replaced by general row editing in slice 25.)
+- **Scenarios:** A travel cost with matching flight rows is not flagged; A travel cost with no itinerary still gets a useful warning; A flight with no cost row is valid; Purchase date drives the forecast and flight dates drive Schengen; A cost priced twice is flagged as double-counted; Link a travel cost to a trip from the import preview
+- **Touches:** packages/domain (template), apps/web (ImportCenter)
+- **Record:** docs/bugs/20261207-NORTH-001.md
+
+## Slice 25: Correct any import in the preview (owner feedback on slice 24)
+- **Delivers:** a Review rows list for every NORTH template and bank CSV import: each row with its status (ready, to check, not imported, already imported, left out), a filter for rows needing attention, Edit (every column of the file, with suggestions, re-checked live), Leave out / Include, Add a row, "Looks right" for a warning, Download corrected file, Undo all changes. Every change runs the import's own validation again on the whole file
+- **Why:** slice 24 answered one warning with two special-purpose buttons. The general need is to correct the data itself, for any row type, column or problem
+- **Scenarios:** Edit a row during import and see it re-checked; Leave a row out of an import; Add a missing row during import; Confirm a warning without changing the row; Download the corrected file and re-import it; Fix a bank CSV row before importing
+- **Touches:** packages/domain (importEdits), apps/web (ImportReview, ImportCenter, dialog and grid layout on phones)
+- **Decision:** ADR-0015
+
+## Slice 26: Bug 20261207-NORTH-002, trip costs reconciled on evidence
+- **Delivers:** one reconciliation engine used by import, forecast, Today, trip totals and Workspace; duplicate suggestions only when purpose, place, amount and dates agree; Same expense / Keep both / Cost only / Refund / Unlink decisions stored on the payment; a Workspace card to review, link and unlink at any time; a Today notice while something is undecided
+- **Why:** the slice 24 check called any payment and priced item of one trip a duplicate
+- **Scenarios:** Same trip, different cities, no duplicate warning; Same city, same dates, same amount is a likely duplicate; One airfare payment for several flights; Partial payments, deposit and balance pay for one stay; A refund of a stay nets correctly; A zero-price stay with a separate payment is counted once; An event fee and a hotel in one trip are not duplicates; Change a relationship after import; Reconciliation never changes Schengen days; Resolve a likely duplicate trip cost during import; Change a trip cost relationship after import
+- **Touches:** packages/domain (reconcile, template, importEdits, travel, recurrence), apps/web (derive, ImportReview, ImportCenter, Reconcile card, Today, trips editor)
+- **Decision:** ADR-0016
+
+## Slice 27: Simpler Plan, Ask NORTH answers the question, honest reserve sentence (owner feedback)
+- **Delivers:** the drawing toolbar is gone (pen, highlighter, eraser, shapes, arrows were not used); Board pages get an Add note button and Undo/Redo appear after a change; existing drawings and arrows still show and old drawings can be removed in Page options. A focused day on the Week page ends just after its last plan. With no AI model connected, Ask NORTH answers the question asked from the workspace (trips, Schengen, balances, spending, bills, income, reserve, forecast) and says when it cannot. Today says when checking is already below the reserve
+- **Why:** owner feedback 2026-12-07 with screenshots (toolbar unused; day card too tall; template AI answer; reserve sentence)
+- **Scenarios:** Plan without drawing tools; Undo the last change; Focus on this week or one day; Ask NORTH a specific question without a model; Say so when a question cannot be answered without a model; Today says when checking is already below the reserve
+- **Touches:** apps/web (Plan, answer, Workspace assistant, derive)
+- **Decision:** ADR-0014 amendment 3 (drawing tools retired); the scenarios for pen, eraser, shape snapping and drawn arrows are retired with them
+
+## Slice 28: Bug 20261207-NORTH-003, clearing data keeps plans unless asked
+- **Delivers:** "Clear data…" with "Finance data only — keep my plans" as the default; "Everything, including plans" lists what is lost and needs a backup acknowledgement; lock screen warning names plans
+- **Why:** the owner cleared the device and lost every plan without warning
+- **Scenarios:** Clear finance data and keep my plans
+- **Touches:** apps/web (Workspace Data & privacy, lock screen)
+
+## Slice 29: Goals — planned, costed, decided or not, the latest (owner request)
+- **Delivers:** a Goals tab and Today card; goals with decision, priority, five cost lines, dates, decide-by, waiting-for, notes, linked trip and history; drag, up/down/top and by-date ordering; Going / Not going; count-in-forecast switch feeding the shared forecast; what-if for open goals; goals CSV import; Ask NORTH answers about goals; backups merge plans and goals
+- **Why:** the owner's planner page made each race and trip's cost and status clear; NORTH did not
+- **Scenarios:** Review my goals at a glance on a phone; Rearrange my goals and keep the order; Decide on a goal and see the latest change; Rearrange goals in my own order; See what is decided and what still needs a decision; Record what changed last on a goal; Count a goal in the forecast only when I switch it on; Living while away replaces daily living at home; A linked trip's priced flights are not counted twice; Import goals from a file; Ask NORTH about a goal; Restore plans and goals from a backup
+- **Touches:** packages/domain (goals, forecast), packages/storage (archive), packages/test-fixtures, apps/web (Goals, Today, App, derive, answer, store, sync)
+- **Decision:** ADR-0017
+
+
+## Slice 30: Reminders before each deadline, in NORTH's style (owner request)
+- **Delivers:** several reminders per plan and per goal, picked from presets or a custom "N minutes/hours/days/weeks before", with a preview of exactly when each fires; goals also remind before their decide-by day; every reminder has NORTH wording (⚑ goal, ◆ plan, ? decision, time left, status and cost, a motivation line); "Add to Calendar" adds one alert event per reminder so the iPhone notifies with NORTH closed; "All goals to Calendar"; while NORTH is open it notifies each reminder once and a tap opens the goal or plan
+- **Why:** the owner wants to be notified before each planned item's deadline, choosing how many times and at what intervals, with a NORTH look
+- **Scenarios:** Choose how many reminders a plan gets and when; A goal reminds me before it starts and before I must decide; Each reminder reaches my phone with NORTH closed, in NORTH's style; NORTH notifies each reminder once while open; Set several reminders for a goal and add them to Calendar
+- **Touches:** packages/domain (alerts, plan, goals), apps/web (Alerts picker, Plan sheet, Goals, reminders, service worker)
+- **Decision:** ADR-0018
+
+## Slice 31: One clear place for notifications (owner feedback: "Plan reminders is not available for me to find")
+- **Delivers:** a Notifications card at the top of Goals and in Workspace showing On, Off, Blocked or Not available here, with the exact next step for each (Turn on, iPhone Settings path, or open NORTH from the Home Screen icon) and a test notification
+- **Why:** the only switch was a button deep in Today's Plan reminders card, shown only in the Home Screen app, with no explanation
+- **Scenarios:** Find and turn on notifications in one place
+- **Touches:** apps/web (Alerts, Goals, Workspace, PlanReminders)
+
+## Slice 32: Windows mode — time windows with success criteria (owner request)
+- **Delivers:** Plan gets a Notebook / Windows switch; must-haves by weekday (sleep, 9–5, workout + travel, chores + cooking, meals) build each day, with waking gaps cut into growth windows of a chosen length; each window has a goal, success criteria (tick or count to a target), plans, and alerts before it closes (in NORTH while open, Calendar file while closed); a live NOW window with time left; close-out marks each criterion Met / Partly / Missed, rates focus and sends every unfinished plan to the next window, later today, tomorrow or drop, recorded on the plan with a carry count; windows that ended without a close-out are offered; analysis for today and 7 days against 85% (criteria met, planned vs closed time by kind, sleep a night, best hours, carry-over rate, plans carried 3+ times with Give it a window / Drop); planning styles (Recovery-first, Timebox, Deep work, 12-week score) shape the days built; a what-if compares the day with a compressed one and warns under 7 h of sleep; Plan with Claude copies a brief (no finances) and applies Claude's north-plan block after a preview
+- **Why:** the owner wants to manage time in windows with success criteria, progress analysis at the end of each window, practices from successful people, alerts before windows close, and plans that carry instead of only being crossed out
+- **Scenarios:** Build my day in windows around my must-haves; Close a window and decide where unfinished plans go; See how I did against the 85% bar; Compare my day with a compressed one; Alerts before a window closes; Plan my windows with Claude and bring the plan back; Run a window on my phone from plan to close-out; Choose a planning style and test a compressed day; Bring a plan back from Claude
+- **Touches:** packages/domain (windows, alerts, plan), packages/storage (archive), packages/test-fixtures, apps/web (Windows view, Plan mode switch, reminders, store, sync, Workspace wipe)
+- **Decision:** ADR-0019
+
+## Slice 33: Notifications from NORTH and the Claude connector (owner request)
+- **Delivers:** NORTH's own server on Vercel (one function, Upstash Redis and QStash through the Vercel integration): Workspace → Notifications & Claude checks each setup step, makes the VAPID key pair and the NORTH key on the device for the owner to paste into Vercel, signs other devices in with the NORTH key, and turns on Web Push; the phone sends its plan, goal and window reminders (no costs) and QStash delivers each at its time, so alerts arrive with NORTH closed; a server test notification; a plan snapshot (routine, windows ±14 days, scores, open and stuck plans — never finances) for Claude; the NORTH connector (MCP over HTTP at /mcp, OAuth sign-in with the NORTH key, PKCE, Claude-only redirects, lockout after repeated wrong passwords) with tools get_overview, get_windows, get_open_plans, get_coaching_guide, propose_windows, list_proposals; Claude's proposals wait in Plan → Windows with a preview and Approve / Dismiss; the NORTH Time Coach skill is built into north-time-coach.zip
+- **Why:** the owner wants notifications from NORTH itself before each deadline and window close, and to plan windows with Claude on the phone without copy and paste
+- **Scenarios:** Window alerts arrive from NORTH while it is closed; The NORTH app must sign in with the NORTH key; Claude signs in to NORTH with the connector password; Claude reads my week and proposes windows I approve in NORTH; Reminders sent to the server carry no costs; Claude's snapshot holds plans, windows and scores only; Set up notifications from NORTH and Claude on my phone
+- **Touches:** api (Vercel function), vercel.json, skills/north-time-coach, packages/domain (cloud), packages/test-fixtures, apps/web (Notifications & Claude card, cloud client, reminders, service worker push, Windows proposals, build)
+- **Decision:** ADR-0020
+
+## Slice 34: Sync between devices through NORTH's server (owner priority)
+- **Delivers:** each device's encrypted workspace is kept in step through NORTH's Vercel server: Workspace → Notifications & Claude → Sync between your devices links a device once (start from this device, use the synced copy, or merge); then NORTH pulls, merges record by record against what it last synced, and pushes on top of the revision it saw — on open, on return to the screen, every 30 seconds and after each change; the copy is gzipped and AES-256-GCM encrypted on the device with a key derived from the NORTH key, so Upstash holds only ciphertext; a stale device is refused and merges again; edits on two devices both survive, deletions follow, an edit beats a deletion, and a device that lost its data cannot wipe the others
+- **Why:** the owner's laptop did not show what they changed on their phone: each device kept its own copy and the private-server sync was never set up
+- **Scenarios:** Changes on my phone reach my laptop and back; Edits on both devices are kept and deletions follow; The synced copy is encrypted with the NORTH key; My laptop shows what I changed on my phone
+- **Touches:** api (sync routes), packages/storage (devicesync), packages/test-fixtures, apps/web (devicesync, Notifications & Claude card, App)
+- **Decision:** ADR-0021
+
+## Slice 35: Add a device with a link — no keys to copy (owner request)
+- **Delivers:** on a set-up device, Workspace → Notifications & Claude → Add a device makes a one-time code and link (10 minutes, works once); the NORTH key is encrypted with the code on the phone, so the server never sees the key or the code; opening the link on a new device asks only for that device's passphrase (Add this device), then signs it in and takes the synced copy; the code can also be typed on the card; guessing is cut off after 20 tries; pasting the NORTH key stays as a fallback
+- **Why:** the owner should not have to copy keys between devices to keep them in sync
+- **Scenarios:** A code from my phone signs my laptop in once; My laptop shows what I changed on my phone
+- **Touches:** api (pair routes), apps/web (pairing, Notifications & Claude card, setup screen, main)
+- **Decision:** ADR-0021 (amended)
+
+## Slice 36: Sync where you are — prompt after the passphrase, banner, status chip (owner request)
+- **Delivers:** after the passphrase NORTH checks sync and, when this device is not syncing, opens a short "Sync this device" sheet once per session (Not now to skip): a device with the NORTH key gets one button (Turn on sync, or Sync this device — taking the other device's copy when this one is empty or demo, otherwise combining both); a device without it gets the code box; a banner on every screen says "Your iPhone has data this device does not" or "Not synced yet" with one Sync button; the status strip's sync chip shows Synced time / Syncing / Not synced and opens Sync now and Add a device; Notifications & Claude moves to the top of Workspace
+- **Why:** the owner should not have to scroll Workspace to find sync; NORTH should notice unsynced data and fix it in one tap
+- **Scenarios:** Set up notifications from NORTH and Claude on my phone; My laptop shows what I changed on my phone
+- **Touches:** apps/web (SyncPrompt, App status strip, Workspace order, Cloud card)
+- **Decision:** ADR-0021 (unchanged)
+
+## Slice 37: Devices button and two-step setup (owner request)
+- **Delivers:** a Devices button in the top bar on every screen opens one sheet: Add a device (code and link), Sync now, Turn on sync, or type a code; after the passphrase, Turn on sync goes straight to step 2, which shows the code for the laptop at once; the code box on a new device points to Devices, not Workspace
+- **Why:** the owner should never scroll Workspace to add a device
+- **Scenarios:** Set up notifications from NORTH and Claude on my phone; My laptop shows what I changed on my phone
+- **Touches:** apps/web (SyncPrompt, Cloud, App top bar)
+- **Decision:** ADR-0021 (unchanged)
+
+## Slice 38: Plan timeline: one board by day, week, month and year (owner request)
+- **Delivers:** Plan gets a third mode, Timeline, beside Notebook and Windows: Day / Week / Month / Year over every plan, with ‹ › and Today; hover a note (laptop) or focus it for its status, when, priority, category, window, reminders and description; tap or click it for the same details, status buttons and Edit in Notebook; plans with no date are listed apart
+- **Why:** the Notebook shows each date on its own; the owner wants to see the whole board over time and read a note's details without opening it
+- **Scenarios:** See every plan by day, week, month and year and tap one for its details; Hover a note on the laptop to see its details
+- **Touches:** packages/domain (timeline.ts), apps/web (views/Timeline, Plan mode switch)
+- **Decision:** no new stored data: Timeline is a view over planItems, and status changes use the existing status field, so Notebook, Windows, sync and reminders are unchanged
