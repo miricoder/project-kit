@@ -93,6 +93,15 @@ export function CloudCard({ ws }: { ws: Workspace }) {
           <button className="btn primary" type="submit" disabled={busy || entered.trim().length < 12}>Sign in</button>
         </form>)}
 
+        {!signedIn && (
+          <div className="cloud-step" data-testid="cloud-locked">
+            <h3>Sync between your devices · Notifications from NORTH · Claude</h3>
+            <p className="small">These switch on here as soon as the step{!s.keys ? "s" : ""} above {!s.keys ? "are" : "is"} done:</p>
+            <ol className="small cloud-howto">
+              {!s.keys && <><li>Tap <strong>Create keys</strong> above.</li><li>Add the 3 keys in Vercel and <strong>Redeploy</strong>.</li><li>Tap <strong>I redeployed — check again</strong>.</li></>}
+              {s.keys && <li>Sign this device in with your NORTH key above.</li>}
+            </ol>
+          </div>)}
         {signedIn && cloud && (<>
           <SyncSection ws={ws} />
           <div className="cloud-step" data-testid="cloud-push">

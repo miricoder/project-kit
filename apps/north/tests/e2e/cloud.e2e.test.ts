@@ -63,6 +63,8 @@ describe("Notifications & Claude", () => {
     await expect(card.getByTestId("cloud-checks").innerText()).resolves.toMatch(/✓ Upstash Redis connected[\s\S]*✓ Upstash QStash connected[\s\S]*○ NORTH keys added/);
 
     // Keys are made on the phone, shown with their Vercel names, and the NORTH key is kept on this device.
+    // Before the keys are in Vercel, the locked features are still listed with what unlocks them.
+    await expect(card.getByTestId("cloud-locked").innerText()).resolves.toMatch(/Sync between your devices[\s\S]*Create keys[\s\S]*Redeploy/);
     await (await mid(card.getByTestId("cloud-create"))).click();
     const pw = await card.getByTestId("key-NORTH_CONNECTOR_PASSWORD").innerText();
     expect(pw).toMatch(/^[A-Z2-9]{4}(-[A-Z2-9]{4}){4}$/);
