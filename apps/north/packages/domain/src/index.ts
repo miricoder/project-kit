@@ -17,4 +17,5 @@ export * from "./plan.ts";
 export * from "./goals.ts";
 export * from "./alerts.ts";
 export * from "./windows.ts";
+export * from "./cloud.ts";
 export const ENGINE_VERSION = "0.8.0";

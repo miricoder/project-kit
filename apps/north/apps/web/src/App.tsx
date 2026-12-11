@@ -12,6 +12,7 @@ import { Workspace } from "./views/Workspace.tsx";
 import { Plan } from "./views/Plan.tsx";
 import { Goals } from "./views/Goals.tsx";
 import { useReminderAlerts } from "./reminders.ts";
+import { useCloudSync } from "./cloud.ts";
 import { snapshot } from "@north/domain";
 import { usd0 } from "./fmt.ts";
 
@@ -39,6 +40,7 @@ export function App() {
   const [leaveDemo, setLeaveDemo] = useState(false);
   const today = todayISO();
   useReminderAlerts(phase === "ready" ? ws : null);
+  useCloudSync(phase === "ready" ? ws : null);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -106,7 +108,7 @@ export function App() {
               ? <span className={`chip ${queued ? "warn" : "ok"}`}><span className="dot" />Sync on · {queued ? `${queued} change${queued === 1 ? "" : "s"} waiting` : "up to date"}</span>
               : <span className="chip"><span className="dot" />Local only · sync off{queued > 0 ? ` · ${queued} change${queued === 1 ? "" : "s"} queued` : ""}</span>}
             <span className="chip off"><span className="dot" />Local AI unavailable</span>
-            <span className={`chip ${saveError ? "off" : "ok"}`}><span className="dot" />{saveError ? `Not saved: ${saveError}` : savedAt ? `Saved on device ${prettyTime(savedAt)}` : "Offline ready"}</span>
+            <span className={`chip ${saveError ? "off" : "ok"}`} data-testid="saved-chip" data-saved={savedAt ?? ""}><span className="dot" />{saveError ? `Not saved: ${saveError}` : savedAt ? `Saved on device ${prettyTime(savedAt)}` : "Offline ready"}</span>
             {ws && <span className="chip">Data as of {prettyTime(ws.updatedAt)}</span>}
           </div>
 

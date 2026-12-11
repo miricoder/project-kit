@@ -794,3 +794,26 @@ Feature: Windows mode (slice 32)
 
   Scenario: Bring a plan back from Claude
     Then a pasted reply is previewed and applied, and its windows are marked as from Claude
+
+Feature: Notifications from NORTH and the Claude connector (slice 33)
+
+  Scenario: Window alerts arrive from NORTH while it is closed
+    Then each reminder within six days is scheduled once on QStash, moved reminders are cancelled, and a signed delivery pushes an encrypted NORTH notification to every subscribed device
+
+  Scenario: The NORTH app must sign in with the NORTH key
+    Then server calls without the NORTH key are refused, only known push services can be subscribed, and status shows which setup steps are done without revealing secrets
+
+  Scenario: Claude signs in to NORTH with the connector password
+    Then Claude registers, signs in with the NORTH password and PKCE, gets a token it can refresh once, and only then lists NORTH's tools
+
+  Scenario: Claude reads my week and proposes windows I approve in NORTH
+    Then Claude reads the overview and windows NORTH shared, and a proposal is checked and waits for the owner to approve or dismiss
+
+  Scenario: Reminders sent to the server carry no costs
+    Then plan, goal and window reminders for the next 30 days are sent with their titles and motivation but no amounts or places
+
+  Scenario: Claude's snapshot holds plans, windows and scores only
+    Then the snapshot has the routine, windows with criteria and close-outs, scores, open and stuck plans, and no finances
+
+  Scenario: Set up notifications from NORTH and Claude on my phone
+    Then on a phone I create the keys, sign in, turn on notifications from NORTH, see the connector address and skill, and approve a proposal from Claude in Windows

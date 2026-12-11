@@ -1,5 +1,5 @@
 /* NORTH service worker: caches the versioned app shell and static assets only.
-   It never caches API responses or anything under /v1/ (spec §05). Record data lives in the
+   It never caches API responses or anything under /v1/ (spec §05) or NORTH's server under /n/. Record data lives in the
    encrypted IndexedDB vault, not here. */
 const VERSION = "north-shell-__BUILD__";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./icon-192.png", "./apple-touch-icon.png"];
@@ -25,7 +25,7 @@ self.addEventListener("activate", (e) => {
 });
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
-  if (e.request.method !== "GET" || url.origin !== location.origin || url.pathname.includes("/v1/")) return;
+  if (e.request.method !== "GET" || url.origin !== location.origin || url.pathname.includes("/v1/") || url.pathname.startsWith("/n/")) return;
   if (e.request.mode === "navigate") {
     e.respondWith(fetch(e.request).catch(() => caches.match("./index.html", { ignoreSearch: true })));
     return;
@@ -34,6 +34,13 @@ self.addEventListener("fetch", (e) => {
     if (res.ok && url.pathname.includes("/assets/")) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(e.request, copy)); }
     return res;
   })));
+});
+// A reminder pushed by NORTH's server (slice 33) while NORTH may be closed.
+self.addEventListener("push", (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data ? e.data.text() : "" }; }
+  const route = typeof d.route === "string" && /^#\/[a-z]+$/.test(d.route) ? d.route : "#/today";
+  e.waitUntil(self.registration.showNotification(String(d.title || "NORTH"), { body: String(d.body || ""), tag: d.tag ? String(d.tag) : undefined, icon: "icon-192.png", badge: "icon-192.png", data: { route } }));
 });
 // Tapping a reminder opens NORTH where it belongs (goals or plan); older ones open Today.
 self.addEventListener("notificationclick", (e) => {

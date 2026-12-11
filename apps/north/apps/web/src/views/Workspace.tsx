@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { NotificationsCard } from "../components/Alerts.tsx";
+import { CloudCard } from "../components/Cloud.tsx";
 import { emptyWorkspace, type Workspace as WS } from "@north/test-fixtures";
 import { FIELD_TYPES, WIDGETS, tripCosts, type CustomModule, type FieldType, type Widget } from "@north/domain";
 import { useStore } from "../store.tsx";
@@ -37,6 +38,7 @@ export function Workspace({ ws, focusId, onQuickAdd, go }: { ws: WS; focusId: st
       {!empty && <Assistant ws={ws} />}
       <ImportCenter ws={ws} />
       <NotificationsCard />
+      <CloudCard ws={ws} />
       <section className="card" aria-labelledby="priv-h"><h2 id="priv-h">Data &amp; privacy</h2>
         <p className="muted">Everything is encrypted on this device. Sync is off.</p>
         <BackupRestore ws={ws} />
@@ -182,7 +184,7 @@ function WipeLocal({ ws }: { ws: WS }) {
       <div className="controls" style={{ marginTop: 10 }}>
         {mode === "finance"
           ? <button className="btn danger" type="button" disabled={typed !== "DELETE"} onClick={() => {
-              dispatch({ type: "replace-workspace", ws: { ...emptyWorkspace(new Date().toISOString()), name: ws.name, planItems: ws.planItems ?? [], planPages: ws.planPages ?? [], goals: ws.goals ?? [], windows: ws.windows ?? [], routines: ws.routines ?? [] } });
+              dispatch({ type: "replace-workspace", ws: { ...emptyWorkspace(new Date().toISOString()), name: ws.name, planItems: ws.planItems ?? [], planPages: ws.planPages ?? [], goals: ws.goals ?? [], windows: ws.windows ?? [], routines: ws.routines ?? [], ...(ws.cloud ? { cloud: ws.cloud } : {}) } });
               close();
             }}>Clear finance data, keep plans</button>
           : <button className="btn danger" type="button" disabled={typed !== "DELETE" || (plans > 0 && !ack)} onClick={() => { void wipeLocal(); close(); }}>Erase everything</button>}

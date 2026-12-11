@@ -11,6 +11,8 @@ import { useStore } from "../store.tsx";
 import { Modal } from "../components/ui.tsx";
 import { AlertPicker, shareCalendar } from "../components/Alerts.tsx";
 import { prettyDate } from "../time.ts";
+import { dismissProposal, fetchProposals } from "../cloud.ts";
+import type { Proposal } from "@north/domain";
 
 const uid = () => crypto.randomUUID();
 const nowISO = () => new Date().toISOString();
@@ -63,6 +65,14 @@ export function WindowsView({ ws, today }: { ws: Workspace; today: string }) {
 
   return (
     <div className="windows" data-testid="view-windows">
+      {ws.cloud?.key && <ClaudeProposals cloudKey={ws.cloud.key} onApprove={(p) => {
+        const plan = parsePlan(JSON.stringify({ windows: p.windows }));
+        const r = applyPlan(windows, items, plan, routine.alerts, uid, nowISO());
+        const added: PlanItem[] = p.plans.map((x) => ({ id: uid(), kind: "task", text: x.text, ...(x.due ? { due: x.due } : {}), ...(x.priority ? { priority: x.priority } : {}), status: "committed", createdAt: nowISO() }));
+        save({ windows: r.windows, items: [...r.items, ...added] });
+        if (r.days[0]) setDate(r.days[0]);
+        return { days: r.days.length, plans: added.length };
+      }} />}
       <div className="controls windows-day">
         <button type="button" className="btn" aria-label="Previous day" onClick={() => setDate(addDays(date, -1))}>‹</button>
         <strong data-testid="windows-date">{date === today ? "Today · " : ""}{prettyDate(date, true)}</strong>
@@ -376,7 +386,7 @@ function ClaudeRoundTrip({ ws, routine, today, onApply }: { ws: Workspace; routi
   return (
     <section className="card" aria-labelledby="claude-h" data-testid="windows-claude">
       <h2 id="claude-h">Plan with Claude</h2>
-      <p className="small muted">Talk your windows through in the Claude app. Only your must-haves, windows, scores and open plans are shared — never your finances. With the NORTH connector (coming once Upstash is set up) Claude will read and send plans directly; until then, copy and paste.</p>
+      <p className="small muted">Talk your windows through in the Claude app. Only your must-haves, windows, scores and open plans are shared — never your finances. With the NORTH connector (Workspace → Notifications &amp; Claude) Claude reads your plans and sends windows straight here for you to approve; without it, copy and paste.</p>
       <ol className="claude-steps">
         <li><strong>Copy my week for Claude</strong>
           <button type="button" className="btn primary" data-testid="claude-copy" onClick={async () => {
@@ -403,6 +413,45 @@ function ClaudeRoundTrip({ ws, routine, today, onApply }: { ws: Workspace; routi
         </div>)}
     </section>
   );
+}
+
+// ---------------------------------------------------------------- Claude's proposals (slice 33)
+/** Plans Claude sent through the NORTH connector, waiting for the owner: preview, Approve or Dismiss. */
+function ClaudeProposals({ cloudKey, onApprove }: { cloudKey: string; onApprove: (p: Proposal) => { days: number; plans: number } }) {
+  const [list, setList] = useState<Proposal[]>([]);
+  const [msg, setMsg] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    const load = () => { void fetchProposals(cloudKey).then((p) => { if (live) setList(p); }); };
+    load();
+    const onShow = () => { if (document.visibilityState === "visible") load(); };
+    document.addEventListener("visibilitychange", onShow);
+    return () => { live = false; document.removeEventListener("visibilitychange", onShow); };
+  }, [cloudKey]);
+  const drop = async (id: string) => { setList((l) => l.filter((p) => p.id !== id)); await dismissProposal(cloudKey, id); };
+  if (!list.length && !msg) return null;
+  return (<>
+    {list.map((p) => {
+      const days = [...new Set(p.windows.map((w) => w.date))].sort();
+      return (
+        <section key={p.id} className="card proposal" data-testid="proposal" aria-label="Claude suggests a plan">
+          <div className="controls" style={{ justifyContent: "space-between" }}>
+            <strong>Claude suggests</strong><span className="badge st-ok">{p.windows.length} window{p.windows.length === 1 ? "" : "s"}{p.plans.length ? ` · ${p.plans.length} plan${p.plans.length === 1 ? "" : "s"}` : ""}</span>
+          </div>
+          {p.note && <p className="small" style={{ margin: "6px 0" }}>{p.note}</p>}
+          <ul className="small proposal-list">
+            {p.windows.slice(0, 30).map((w, i) => <li key={i}>{prettyDate(w.date)} {w.start}–{w.end} · <strong>{w.title}</strong>{w.criteria.length ? ` · ${w.criteria.map((c) => c.text + (c.target ? ` (${c.target})` : "")).join("; ")}` : ""}</li>)}
+            {p.plans.map((x, i) => <li key={`p${i}`}>◆ {x.text}{x.due ? ` · ${prettyDate(x.due)}` : ""}</li>)}
+          </ul>
+          {days.length > 0 && <p className="small muted">Approving replaces the open windows on {days.length === 1 ? prettyDate(days[0]!) : `${days.length} days`}; closed windows and their scores stay.</p>}
+          <div className="controls">
+            <button type="button" className="btn primary" data-testid="proposal-approve" onClick={async () => { const r = onApprove(p); setMsg(`Approved: ${r.days} day(s) planned${r.plans ? `, ${r.plans} plan(s) added` : ""}.`); await drop(p.id); }}>Approve</button>
+            <button type="button" className="btn ghost" data-testid="proposal-dismiss" onClick={() => void drop(p.id)}>Dismiss</button>
+          </div>
+        </section>);
+    })}
+    {msg && <p className="small" role="status" data-testid="proposal-msg">{msg}</p>}
+  </>);
 }
 
 // ---------------------------------------------------------------- routine

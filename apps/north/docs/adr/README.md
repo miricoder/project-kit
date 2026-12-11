@@ -15,3 +15,4 @@
 | 0011 | Private Docker + Tailscale hosting; Vercel evaluated |
 | 0012 | PWA first, native iPhone via free Personal Team |
 | 0013 | Deterministic release gate extends pk ship |
+| 0020 | NORTH server on Vercel for push and the Claude connector |

@@ -241,10 +241,12 @@ describe("entering real data", () => {
     const v = await form.getByLabel("Payment").locator("option", { hasText: "Hotel Delta City" }).getAttribute("value");
     await form.getByLabel("Payment").selectOption(v!);
     await form.getByLabel(/stay in Delta City/).check();
+    const before = await page.getByTestId("saved-chip").getAttribute("data-saved");
     await form.getByRole("button", { name: "Save link" }).click();
     await card.getByTestId("reconcile-clear").waitFor();
     await expect(page.getByTestId("trip-total").innerText()).resolves.toMatch(/\$480\.00/);
-    // Kept after a reload.
+    // Kept after a reload, once the encrypted save has finished (reloading sooner loses the change).
+    await expect.poll(() => page.getByTestId("saved-chip").getAttribute("data-saved")).not.toBe(before);
     await page.reload();
     await page.getByLabel("Local passphrase", { exact: true }).fill(PASSPHRASE);
     await page.getByRole("button", { name: /^unlock/i }).click();

@@ -453,3 +453,17 @@ dialog .dlg .import-edit-actions { max-width: none; }
 .windows, .windows .card, .window-criteria, .criterion, .closeout-item, .window-card { min-width: 0; }
 .criterion .grow, .window-title { overflow-wrap: anywhere; }
 .window-criteria .controls input { min-width: 0; }
+
+/* Slice 33: Notifications & Claude, Claude's proposals */
+.cloud-card h3 { font-size: 15px; margin: 4px 0 6px; }
+.cloud-checks { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 4px; }
+.cloud-checks li.ok span[aria-hidden] { color: var(--success-text); }
+.cloud-checks li.todo { color: var(--muted); }
+.cloud-step { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; display: grid; gap: 8px; min-width: 0; }
+.cloud-keys { margin: 0; display: grid; gap: 10px; min-width: 0; }
+.cloud-keys .key-row { display: grid; gap: 4px; min-width: 0; }
+.cloud-keys dt, .cloud-keys dd { margin: 0; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; min-width: 0; }
+.cloud-keys code, .cloud-howto code, .cloud-card code { overflow-wrap: anywhere; word-break: break-all; min-width: 0; }
+.cloud-howto { padding-left: 18px; display: grid; gap: 6px; margin: 6px 0 0; }
+.proposal { border-left: 3px solid var(--accent); }
+.proposal-list { padding-left: 18px; margin: 6px 0; display: grid; gap: 2px; }

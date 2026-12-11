@@ -5,15 +5,15 @@ import type { Workspace } from "@north/test-fixtures";
 /**
  * While NORTH is open, every reminder of a plan or goal (slice 30: several per deadline, each in
  * NORTH's wording) is shown as a notification when the owner allowed them; due plan reminders
- * also appear on Today. With NORTH closed, the calendar file's alerts notify instead; push from a
- * server is a later step (ADR-0018).
+ * also appear on Today. Once notifications from NORTH's server are on (slice 33), the server sends
+ * them instead — open or closed — so they are not shown twice.
  */
 export function useReminderAlerts(ws: Workspace | null) {
   const since = useRef<string | null>(null);
   const sent = useRef<Set<string>>(new Set());
-  const items = ws?.planItems, goals = ws?.goals, windows = ws?.windows;
+  const items = ws?.planItems, goals = ws?.goals, windows = ws?.windows, server = !!ws?.cloud?.push;
   useEffect(() => {
-    if (!items && !goals) { since.current = null; return; }
+    if ((!items && !goals) || server) { since.current = null; return; }
     // Reminders that came due before NORTH opened are listed on Today, not re-notified.
     if (!since.current) since.current = localStamp(new Date());
     const check = () => {
@@ -28,7 +28,7 @@ export function useReminderAlerts(ws: Workspace | null) {
     check();
     const t = setInterval(check, 20_000);
     return () => clearInterval(t);
-  }, [items, goals, windows]);
+  }, [items, goals, windows, server]);
 }
 
 export function notificationsSupported(): boolean {
