@@ -67,14 +67,16 @@ async function windowTitles(page: Page) {
 
 describe("Device sync", () => {
   it("Scenario: My laptop shows what I changed on my phone", async () => {
-    // The phone has the data: today's windows built in Windows mode.
+    // The phone has the data: a window started in Windows mode.
     const phone = await device({ phone: true, demo: true });
     // Right after the passphrase NORTH offers to sync this device; the owner can say Not now.
     await expect(phone.getByTestId("sync-sheet").innerText()).resolves.toMatch(/Get your data from your phone/);
     await phone.getByTestId("sync-sheet").getByRole("button", { name: "Not now" }).click();
     await windowTitles(phone);
-    await phone.getByRole("button", { name: "Build my day" }).click();
-    await expect.poll(() => phone.getByTestId("window-row").count()).toBeGreaterThan(3);
+    await phone.getByTestId("start-window").click();
+    await phone.getByTestId("start-title").fill("Deep work block");
+    await phone.getByTestId("start-go").click();
+    await expect.poll(() => phone.getByTestId("window-row").count()).toBeGreaterThan(0);
     const phoneTitles = await windowTitles(phone);
     const card = await signIn(phone);
     await (await mid(card.getByTestId("sync-upload"))).click();
@@ -110,9 +112,9 @@ describe("Device sync", () => {
     expect(server.pairs.size).toBe(0);
 
     // A window added on the laptop reaches the phone.
-    await laptop.getByRole("button", { name: "+ Add window" }).click();
-    await laptop.getByTestId("window-sheet").getByLabel("What is this window for?").fill("Laptop deep work");
-    await laptop.getByTestId("window-sheet").getByRole("button", { name: "Save", exact: true }).click();
+    await laptop.getByTestId("start-window").click();
+    await laptop.getByTestId("start-title").fill("Laptop deep work");
+    await laptop.getByTestId("start-go").click();
     await expect.poll(() => server.rev, { timeout: 15_000 }).toBe(2);
     // The status chip shows the state and syncs on a tap, from any screen.
     await go(phone, "today");

@@ -46,6 +46,12 @@ export interface TimeWindow {
   closed?: WindowClose;
   /** Where it came from: the routine, the owner, or Claude. */
   source?: "routine" | "owner" | "claude";
+  /** Rest / inactive time (sleep is rest too): not scored, nothing rolls into it (slice 39). */
+  rest?: boolean;
+  /** The label was suggested by NORTH, so it follows the window's plans until the owner names it. */
+  labelAuto?: boolean;
+  /** The block of the day it was set in (slice 39). */
+  blockId?: string;
   createdAt: string;
 }
 
@@ -67,7 +73,11 @@ export interface Routine {
   style: PlanStyle;
   /** Waking day: windows are only filled between these (sleep is a must-have). */
   dayStart: string; dayEnd: string;
+  /** Parts of the day, each with its own window length (slice 39). Unset: one block, dayStart–dayEnd. */
+  blocks?: DayBlock[];
 }
+/** A part of the day (morning, afternoon …) cut into windows of its own length, or one rest period. */
+export interface DayBlock { id: string; name: string; start: string; end: string; windowMin: number; rest: boolean }
 
 const WEEKDAYS_ALL = [0, 1, 2, 3, 4, 5, 6];
 const WORKDAYS = [1, 2, 3, 4, 5];

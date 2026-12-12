@@ -1,0 +1,111 @@
+import { describe, expect, it } from "vitest";
+import {
+  blocksOf, daySlots, defaultRoutine, earned, layoutDay, moneySeries, movePlans, refreshLabels, rollOver, startWindow, suggestLabel,
+  trayFor, windowForSlot, withStatus, type PlanItem, type Routine,
+} from "@north/domain";
+
+// Synthetic data only.
+const AT = "2027-03-01T08:00:00.000Z";
+let n = 0;
+const id = () => `w${++n}`;
+const plan = (pid: string, text: string, extra: Partial<PlanItem> = {}): PlanItem => ({ id: pid, kind: "task", text, due: "2027-03-02", createdAt: AT, ...extra });
+
+describe("Windows v2: windows I set, in blocks (slice 39)", () => {
+  it("Scenario: Lay out my day in blocks with their own window lengths", () => {
+    const r: Routine = { ...defaultRoutine(), windowMin: 120, blocks: [
+      { id: "night", name: "Night", start: "00:00", end: "08:00", windowMin: 120, rest: true },
+      { id: "am", name: "Morning", start: "08:00", end: "12:00", windowMin: 180, rest: false },
+      { id: "pm", name: "Afternoon", start: "12:00", end: "17:00", windowMin: 120, rest: false },
+    ] };
+    const slots = daySlots(r, "2027-03-02");
+    expect(slots.map((s) => `${s.start.slice(11)}-${s.end.slice(11)}${s.rest ? " rest" : ""}`)).toEqual([
+      "00:00-08:00 rest", "08:00-11:00", "11:00-12:00", "12:00-14:00", "14:00-16:00", "16:00-17:00",
+    ]);
+    // With no blocks set, one block over the waking day at the default length (2 h).
+    const plain = daySlots({ ...defaultRoutine(), blocks: undefined }, "2027-03-02");
+    expect(blocksOf(defaultRoutine())).toHaveLength(1);
+    expect(plain[0]).toMatchObject({ start: "2027-03-02T05:30", end: "2027-03-02T07:30" });
+    // A block past midnight ends on the next day.
+    const late = daySlots({ ...r, blocks: [{ id: "late", name: "Late", start: "22:00", end: "01:00", windowMin: 120, rest: false }] }, "2027-03-02");
+    expect(late.at(-1)).toMatchObject({ start: "2027-03-03T00:00", end: "2027-03-03T01:00" });
+    // A window I set hides the slots it covers; empty slots stay offered.
+    const w = windowForSlot(r, slots[1]!, id(), AT);
+    const day = layoutDay([w], slots);
+    expect(day.filter((e) => e.kind === "window")).toHaveLength(1);
+    expect(day).toHaveLength(slots.length);
+  });
+
+  it("Scenario: Start a rest window at midnight, then a 3-hour window at 8 with timed plans that roll over", () => {
+    const r: Routine = { ...defaultRoutine(), blocks: [{ id: "am", name: "Morning", start: "08:00", end: "12:00", windowMin: 180, rest: false }] };
+    // 12–8: rest, not scored, nothing rolls into it.
+    const rest = startWindow(r, "2027-03-02T00:02", { rest: true, end: "08:00" }, id(), AT);
+    expect(rest).toMatchObject({ start: "2027-03-02T00:00", end: "2027-03-02T08:00", rest: true, title: "Rest" });
+    // 8:00: a window of the block's length (3 h), label left blank.
+    const am = startWindow(r, "2027-03-02T08:03", {}, id(), AT);
+    expect(am).toMatchObject({ start: "2027-03-02T08:00", end: "2027-03-02T11:00", labelAuto: true });
+    const two = startWindow(r, "2027-03-02T11:00", { minutes: 120 }, id(), AT);
+    expect(two.end).toBe("2027-03-02T13:00");
+    let items = [
+      plan("a", "Draft the tax letter", { windowId: am.id, start: "08:00", time: "09:00", category: "Admin" }),
+      plan("b", "Email the accountant", { windowId: am.id, start: "09:00", time: "09:30", category: "Admin" }),
+      plan("c", "Read chapter 3", { windowId: am.id, start: "09:30", time: "11:00" }),
+    ];
+    let windows = refreshLabels([rest, am, two], items);
+    expect(windows[1]!.title).toBe("Admin");
+    // 9:05: the letter is done, the email's finish (9:30) has not passed, nothing moves.
+    items = items.map((i) => (i.id === "a" ? withStatus(i, "done") : i));
+    expect(rollOver(windows, items, "2027-03-02T09:05").moved).toBe(0);
+    // 9:31: the email is late, so it rolls to the next window (not the rest window), its times cleared, carry logged.
+    const r1 = rollOver(windows, items, "2027-03-02T09:31");
+    expect(r1.moved).toBe(1);
+    const b = r1.items.find((i) => i.id === "b")!;
+    expect(b).toMatchObject({ windowId: two.id, carried: 1 });
+    expect(b.start).toBeUndefined();
+    expect(b.time).toBeUndefined();
+    expect(b.log!.at(-1)).toMatchObject({ outcome: "carried", to: "next", windowId: am.id });
+    expect(r1.windows.find((w) => w.id === two.id)!.itemIds).toContain("b");
+    // 13:00: nothing ahead, so it goes back to the day's list for a new window.
+    const r2 = rollOver(r1.windows, r1.items, "2027-03-02T13:01");
+    expect(r2.items.find((i) => i.id === "b")).toMatchObject({ windowId: undefined, due: "2027-03-02", carried: 2 });
+    expect(r2.items.find((i) => i.id === "a")!.windowId).toBe(am.id);
+  });
+
+  it("Scenario: Labels suggested when I skip them, and plans ready to drop into a window", () => {
+    expect(suggestLabel({ rest: false, category: "growth", start: "2027-03-02T08:00" }, [])).toBe("Morning focus");
+    expect(suggestLabel({ rest: true, category: "sleep", start: "2027-03-02T23:30" }, [])).toBe("Sleep");
+    expect(suggestLabel({ rest: false, category: "growth", start: "2027-03-02T14:00" }, [plan("x", "Call the landlord about the lease"), plan("y", "Gym")])).toBe("Call landlord about + 1 more");
+    const items = [
+      plan("today", "Today's plan"), plan("old", "Overdue", { due: "2027-03-01" }), plan("stay", "Left on its day", { due: "2027-03-01", stayed: true }),
+      plan("done", "Done", { done: true, status: "done" }), plan("undated", "Someday task", { due: undefined }), plan("note", "A note", { kind: "note", due: undefined }),
+      plan("later", "Tomorrow", { due: "2027-03-03" }), plan("inwin", "In a window", { windowId: "live" }),
+    ];
+    const tray = trayFor(items, [{ id: "live", date: "2027-03-02", start: "2027-03-02T08:00", end: "2027-03-02T10:00", title: "x", category: "growth", must: false, criteria: [], itemIds: [], alerts: [], createdAt: AT }], "2027-03-02");
+    expect(tray.map((i) => i.id)).toEqual(["old", "today", "undated"]);
+    // Moving a plan to another day in the Notebook takes it out of its window.
+    expect(movePlans([plan("m", "Move me", { windowId: "live" })], ["m"], "2027-03-05")[0]!.windowId).toBeUndefined();
+  });
+});
+
+describe("Time as currency (slice 39)", () => {
+  it("Scenario: See time earned against time planned, and the change from the period before", () => {
+    const items = [
+      plan("1", "A", { due: "2027-03-02", durationMin: 60, done: true, status: "done" }),
+      plan("2", "B", { due: "2027-03-02", start: "10:00", time: "10:30" }),
+      plan("3", "C", { due: "2027-02-20", durationMin: 60 }),
+      plan("4", "D", { due: "2027-02-21", durationMin: 60, done: true, status: "done" }),
+    ];
+    expect(earned(items, "2027-03-02", "2027-03-02")).toEqual({ plannedMin: 90, earnedMin: 60, ratio: 60 / 90, done: 1, total: 2 });
+    const w = moneySeries(items, "1W", "2027-03-02");
+    expect(w.points).toHaveLength(7);
+    expect(w.points.at(-1)!.ratio).toBeCloseTo(2 / 3);
+    expect(w.before.ratio).toBe(0.5);
+    expect(w.change).toBeCloseTo(2 / 3 - 0.5);
+    expect(moneySeries(items, "1M", "2027-03-02").points).toHaveLength(30);
+    expect(moneySeries(items, "1Y", "2027-03-02").points).toHaveLength(52);
+    const five = moneySeries(items, "5Y", "2027-03-02");
+    expect(five.points).toHaveLength(60);
+    expect(five.points.at(-1)!.key).toBe("2027-03");
+    const day = moneySeries(items, "1D", "2027-03-02");
+    expect(day.points.at(-1)).toMatchObject({ plannedMin: 90, earnedMin: 60 });
+  });
+});

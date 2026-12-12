@@ -847,3 +847,37 @@ Feature: Plan timeline (slice 38)
     Given the Timeline on a laptop
     When I hover a note
     Then its details show beside it, and clicking it offers Edit in Notebook for that day
+
+Feature: Windows v2 and time as currency (slice 39)
+  Scenario: Lay out my day in blocks with their own window lengths
+    Given day blocks Night 00–08 rest, Morning 08–12 in 3 h windows and Afternoon 12–18 in 2 h windows
+    Then the day shows one rest slot and windows of each block's length, none shorter than 15 minutes
+
+  Scenario: Start a rest window at midnight, then a 3-hour window at 8 with timed plans that roll over
+    Given I start a rest window until 08:00 at midnight
+    And at 08:00 a 3-hour window with plans that each have a planned start and finish
+    When a plan is not done by its finish
+    Then it moves to the next window that is still open, or back to the tray, and counts as carried
+
+  Scenario: Labels suggested when I skip them, and plans ready to drop into a window
+    Given a window with no label
+    Then NORTH suggests one from its time and plans, and the tray lists today's open Notebook plans that are in no window
+
+  Scenario: See time earned against time planned, and the change from the period before
+    Given plans with planned minutes, some done
+    Then Time as currency shows the share earned for 1D, 1W, 1M, 1Y and 5Y and the change in points from the period before
+
+  Scenario: Set my own windows in blocks, with timed plans that roll over
+    Given Windows on my phone with no windows yet
+    When I set day blocks, start a 2-hour window, add timed plans and one is late
+    Then the dashboard shows it rolled over, I can place it in a later slot, and a rest window at midnight is not scored
+
+  Scenario: Drag a Notebook plan into a window on the laptop
+    Given a plan made in the Notebook for today
+    When I drag it from the tray into a free slot in Windows
+    Then a window is made with a suggested label, Timeline shows the window, marking it done there shows 1/1 in Windows, Time as currency counts it, and the Notebook day shows the window
+
+  Scenario: Board pages are removed and their notes are kept
+    Given a notebook with a Board page
+    Then the Board page goes, other pages keep their order, and its notes stay in the plan list
+

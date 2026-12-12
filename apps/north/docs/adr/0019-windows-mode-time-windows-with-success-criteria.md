@@ -37,3 +37,15 @@ the sleep it cuts to worse outcomes.
 ## Consequences
 - Plan opens on the Notebook by default; the last mode is remembered on the device.
 - Dropped plans leave Week pages and carry-over prompts but keep their record.
+
+## Amendment 1, 2026-12-12 (slice 39)
+Owner feedback: auto-built growth windows were not wanted. Windows no longer builds a day. The owner
+sets **day blocks** in general settings (name, from, to, window length, or rest) and a default length
+(30 min to 4 h); the day is shown as free slots cut from those blocks. A window starts now (any length)
+or for a slot, or is a **rest** window (`rest: true`, not scored). Plans in a window gain a planned
+`start` (and `time` as the planned finish); a plan not done by its finish **rolls over** on its own to
+the next open window, or back to the tray, and is logged as carried. An empty label is filled with a
+suggestion (`labelAuto`) that updates as plans change. Productivity is **time as currency**: planned
+minutes (length, else start→finish, else 30) against minutes of done plans, per day, week, month,
+year and five years, compared with the period before. Old empty routine windows are hidden, not deleted.
+

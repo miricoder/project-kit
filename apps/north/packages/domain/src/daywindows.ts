@@ -1,0 +1,202 @@
+/**
+ * Windows v2 (owner feedback 2026-12-12, slice 39): windows the owner sets, not a day filled with
+ * growth windows. The day is split into blocks (morning, afternoon …), each cut into slots of its own
+ * length; a slot becomes a window only when the owner starts or fills it. Plans inside a window have a
+ * planned start and finish and roll over to the next window when the finish passes unfinished.
+ * The same plans live in the Notebook and Timeline, so all three views stay in step.
+ * Pure: stamps are local wall-clock "YYYY-MM-DDTHH:MM".
+ */
+import { addDays, eachDay } from "./plaindate.ts";
+import { statusOf, type PlanItem } from "./plan.ts";
+import { minutesBetween, stamps, type DayBlock, type Routine, type TimeWindow } from "./windows.ts";
+
+const toMin = (hhmm: string) => +hhmm.slice(0, 2) * 60 + +hhmm.slice(3, 5);
+const hhmm = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+const clampLen = (m: number) => Math.min(480, Math.max(15, Math.round(m || 120)));
+
+export const WINDOW_LENGTHS = [30, 45, 60, 90, 120, 180, 240];
+export const isRest = (w: Pick<TimeWindow, "rest" | "category">) => !!w.rest || w.category === "sleep";
+
+/** The owner's blocks, or one block over the waking day with the default length. */
+export function blocksOf(r: Routine): DayBlock[] {
+  if (r.blocks?.length) return [...r.blocks].sort((a, b) => toMin(a.start) - toMin(b.start));
+  return [{ id: "day", name: "Day", start: r.dayStart, end: r.dayEnd, windowMin: clampLen(r.windowMin), rest: false }];
+}
+
+export interface Slot { start: string; end: string; blockId: string; blockName: string; rest: boolean }
+/** A stamp `m` minutes after the start of `date` (past midnight rolls into the next day). */
+const at = (date: string, m: number) => `${addDays(date, Math.floor(m / 1440))}T${hhmm(((m % 1440) + 1440) % 1440)}`;
+/** Every slot of a day: each active block cut into its window length (the last one shorter, none under 15 min), each rest block whole. */
+export function daySlots(r: Routine, date: string): Slot[] {
+  const out: Slot[] = [];
+  for (const b of blocksOf(r)) {
+    const s0 = toMin(b.start); let e0 = toMin(b.end); if (e0 <= s0) e0 += 1440;
+    if (b.rest) { out.push({ start: at(date, s0), end: at(date, e0), blockId: b.id, blockName: b.name, rest: true }); continue; }
+    const len = clampLen(b.windowMin);
+    for (let s = s0; e0 - s >= 15; s += len) out.push({ start: at(date, s), end: at(date, Math.min(e0, s + len)), blockId: b.id, blockName: b.name, rest: false });
+  }
+  return out.sort((x, y) => x.start.localeCompare(y.start));
+}
+
+export type DayEntry = { kind: "window"; w: TimeWindow } | { kind: "slot"; slot: Slot };
+/** The day in time order: the owner's windows, and the empty slots no window overlaps. */
+export function layoutDay(windows: readonly TimeWindow[], slots: readonly Slot[]): DayEntry[] {
+  const ws = [...windows].sort((a, b) => a.start.localeCompare(b.start));
+  const free = slots.filter((s) => !ws.some((w) => w.start < s.end && s.start < w.end));
+  return [...ws.map((w) => ({ kind: "window" as const, w })), ...free.map((slot) => ({ kind: "slot" as const, slot }))]
+    .sort((a, b) => (a.kind === "window" ? a.w.start : a.slot.start).localeCompare(b.kind === "window" ? b.w.start : b.slot.start));
+}
+
+/** The block a time falls in, if any. */
+export function blockAt(r: Routine, stamp: string): DayBlock | undefined {
+  const t = toMin(stamp.slice(11, 16));
+  return blocksOf(r).find((b) => { const s = toMin(b.start); let e = toMin(b.end); if (e <= s) e += 1440; const tt = t < s ? t + 1440 : t; return tt >= s && tt < e; });
+}
+
+export interface StartOptions { minutes?: number; end?: string; rest?: boolean; title?: string }
+/**
+ * A window starting now (rounded down to 5 minutes). Its length is the one asked for, else the
+ * length of the block now falls in, else the default; a rest window can run to a chosen end ("08:00").
+ */
+export function startWindow(r: Routine, now: string, o: StartOptions, id: string, createdAt: string): TimeWindow {
+  const startM = Math.floor(toMin(now.slice(11, 16)) / 5) * 5, date = now.slice(0, 10);
+  const b = blockAt(r, now);
+  const len = clampLen(o.minutes ?? b?.windowMin ?? r.windowMin);
+  const span = o.end ? stamps(date, hhmm(startM), o.end) : stamps(date, hhmm(startM), hhmm(startM + len));
+  const title = o.title?.trim();
+  return {
+    id, date, ...span, title: title || (o.rest ? "Rest" : "New window"), category: o.rest ? "sleep" : "growth", must: false,
+    criteria: [], itemIds: [], alerts: o.rest ? [] : [...r.alerts], source: "owner", rest: !!o.rest, labelAuto: !title, blockId: b?.id, createdAt,
+  };
+}
+/** A window filling an empty slot. */
+export function windowForSlot(r: Routine, slot: Slot, id: string, createdAt: string, title?: string): TimeWindow {
+  const t = title?.trim();
+  return {
+    id, date: slot.start.slice(0, 10), start: slot.start, end: slot.end, title: t || (slot.rest ? slot.blockName : "New window"), category: slot.rest ? "sleep" : "growth",
+    must: false, criteria: [], itemIds: [], alerts: slot.rest ? [] : [...r.alerts], source: "owner", rest: slot.rest, labelAuto: !t, blockId: slot.blockId, createdAt,
+  };
+}
+
+/** Plans in a window now (a plan is in one window at a time; the window keeps its history in itemIds). */
+export const membersOf = (w: Pick<TimeWindow, "id">, items: readonly PlanItem[]) => items.filter((i) => i.windowId === w.id && !i.dropped);
+
+const STOP = new Set(["the", "a", "an", "and", "or", "to", "of", "for", "in", "on", "with", "my", "at", "by", "up", "do"]);
+/** A label from the window's plans: the two biggest, or the most common word; "Rest" for rest. */
+export function suggestLabel(w: Pick<TimeWindow, "rest" | "category" | "start">, members: readonly PlanItem[]): string {
+  if (isRest(w)) return +w.start.slice(11, 13) >= 21 || +w.start.slice(11, 13) < 5 ? "Sleep" : "Rest";
+  const named = members.map((i) => i.text.trim()).filter(Boolean);
+  if (!named.length) { const h = +w.start.slice(11, 13); return h < 12 ? "Morning focus" : h < 17 ? "Afternoon focus" : "Evening focus"; }
+  const cats = members.map((i) => i.category?.trim()).filter((c): c is string => !!c);
+  const top = cats.length ? Object.entries(cats.reduce<Record<string, number>>((m, c) => ((m[c] = (m[c] ?? 0) + 1), m), {})).sort((a, b) => b[1] - a[1])[0]! : null;
+  if (top && top[1] >= 2) return top[0];
+  const short = (t: string) => t.split(/\s+/).filter((x) => !STOP.has(x.toLowerCase())).slice(0, 3).join(" ");
+  const label = named.length === 1 ? short(named[0]!) : `${short(named[0]!)} + ${named.length - 1} more`;
+  return label.length > 40 ? label.slice(0, 39) + "…" : label;
+}
+/** Keep auto labels in step with the plans after any change. */
+export function refreshLabels(windows: readonly TimeWindow[], items: readonly PlanItem[]): TimeWindow[] {
+  return windows.map((w) => {
+    if (!w.labelAuto || w.closed) return w;
+    const t = suggestLabel(w, membersOf(w, items));
+    return t === w.title ? w : { ...w, title: t };
+  });
+}
+
+/** When a plan in a window must be finished: its planned finish, else the window's end. */
+export function dueStamp(i: PlanItem, w: Pick<TimeWindow, "date" | "end">): string {
+  return i.time ? `${w.date}T${i.time}` : w.end;
+}
+
+/**
+ * Roll over: every unfinished plan whose planned finish (or window end) has passed moves to the
+ * window running now or the next one ahead (rest windows excluded), or back to the day's list when
+ * there is none. Its planned times are cleared, the carry count goes up and the move is logged.
+ */
+export function rollOver(windows: readonly TimeWindow[], items: readonly PlanItem[], now: string): { windows: TimeWindow[]; items: PlanItem[]; moved: number } {
+  const n = now.slice(0, 16);
+  const byId = new Map(windows.map((w) => [w.id, w]));
+  const ahead = windows.filter((w) => !w.closed && !isRest(w) && w.end > n).sort((a, b) => a.start.localeCompare(b.start));
+  let moved = 0;
+  const add = new Map<string, string[]>();
+  const nextItems = items.map((i) => {
+    const w = i.windowId ? byId.get(i.windowId) : undefined;
+    if (!w || i.dropped || statusOf(i) === "done" || dueStamp(i, w) > n) return i;
+    const to = ahead.find((x) => x.id !== w.id && x.start >= w.start);
+    moved++;
+    const { start: _s, time: _t, ...rest } = i;
+    const log = [...(i.log ?? []), { at: n, windowId: w.id, outcome: "carried" as const, to: to ? "next" as const : "later" as const }];
+    if (to) { add.set(to.id, [...(add.get(to.id) ?? []), i.id]); return { ...rest, windowId: to.id, due: to.date, carried: (i.carried ?? 0) + 1, log }; }
+    return { ...rest, windowId: undefined, due: n.slice(0, 10) > (i.due ?? "") ? n.slice(0, 10) : i.due, carried: (i.carried ?? 0) + 1, log };
+  });
+  if (!moved) return { windows: [...windows], items: [...items], moved };
+  const nextWindows = windows.map((w) => (add.has(w.id) ? { ...w, itemIds: [...w.itemIds, ...add.get(w.id)!.filter((x) => !w.itemIds.includes(x))] } : w));
+  return { windows: refreshLabels(nextWindows, nextItems), items: nextItems, moved };
+}
+
+/** Plans ready to drop into a window: this day's and overdue unfinished plans and undated tasks, not in a window. */
+export function trayFor(items: readonly PlanItem[], windows: readonly TimeWindow[], date: string): PlanItem[] {
+  const live = new Set(windows.filter((w) => !w.closed).map((w) => w.id));
+  return items.filter((i) => !i.dropped && statusOf(i) !== "done" && !(i.windowId && live.has(i.windowId)) && i.kind !== "north"
+      && ((i.due && i.due <= date && (i.due === date || !i.stayed)) || (!i.due && i.kind === "task")))
+    .sort((a, b) => (a.due ?? "9999").localeCompare(b.due ?? "9999") || (a.time ?? "99").localeCompare(b.time ?? "99"));
+}
+
+// ---------------------------------------------------------------- time as currency
+/** Minutes a plan is worth: its duration, else its planned start to finish, else 30. */
+export function plannedMinutes(i: PlanItem): number {
+  if (i.durationMin && i.durationMin > 0) return i.durationMin;
+  if (i.start && i.time) { const d = toMin(i.time) - toMin(i.start); if (d > 0) return d; }
+  return 30;
+}
+export interface Earned { plannedMin: number; earnedMin: number; ratio: number | null; done: number; total: number }
+/** Time planned and time earned (minutes of plans done) for plans due in [from, to]. */
+export function earned(items: readonly PlanItem[], from: string, to: string): Earned {
+  const mine = items.filter((i) => i.due && i.due >= from && i.due <= to && !i.dropped && i.kind !== "north");
+  const plannedMin = mine.reduce((s, i) => s + plannedMinutes(i), 0);
+  const doneOnes = mine.filter((i) => statusOf(i) === "done");
+  const earnedMin = doneOnes.reduce((s, i) => s + plannedMinutes(i), 0);
+  return { plannedMin, earnedMin, ratio: plannedMin ? earnedMin / plannedMin : null, done: doneOnes.length, total: mine.length };
+}
+
+export type MoneyScale = "1D" | "1W" | "1M" | "1Y" | "5Y";
+export const MONEY_SCALES: MoneyScale[] = ["1D", "1W", "1M", "1Y", "5Y"];
+export interface MoneyPoint { key: string; label: string; from: string; to: string; plannedMin: number; earnedMin: number; ratio: number | null }
+export interface MoneySeries { scale: MoneyScale; points: MoneyPoint[]; now: Earned; before: Earned; change: number | null }
+
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const monthStart = (d: string, back: number) => { let y = +d.slice(0, 4), m = +d.slice(5, 7) - back; while (m < 1) { m += 12; y--; } return `${y}-${String(m).padStart(2, "0")}-01`; };
+const monthEnd = (first: string) => addDays(monthStart(addDays(first, 32), 0), -1);
+
+/**
+ * Time as currency: earned ÷ planned over a period, as a series to draw like a price chart, with the
+ * period before it for the change. 1D: by hour of today (cumulative, by planned finish); 1W and 1M: by
+ * day; 1Y: by week; 5Y: by month.
+ */
+export function moneySeries(items: readonly PlanItem[], scale: MoneyScale, today: string): MoneySeries {
+  const pt = (key: string, label: string, from: string, to: string): MoneyPoint => { const e = earned(items, from, to); return { key, label, from, to, plannedMin: e.plannedMin, earnedMin: e.earnedMin, ratio: e.ratio }; };
+  let points: MoneyPoint[] = [], from = today, prevFrom = today, prevTo = today;
+  if (scale === "1D") {
+    const mine = items.filter((i) => i.due === today && !i.dropped && i.kind !== "north");
+    let p = 0, e = 0;
+    for (let h = 6; h <= 23; h++) {
+      for (const i of mine.filter((x) => +(x.time ?? "23:59").slice(0, 2) === h || (h === 6 && +(x.time ?? "23").slice(0, 2) < 6))) { p += plannedMinutes(i); if (statusOf(i) === "done") e += plannedMinutes(i); }
+      points.push({ key: `${today}T${String(h).padStart(2, "0")}`, label: `${String(h).padStart(2, "0")}:00`, from: today, to: today, plannedMin: p, earnedMin: e, ratio: p ? e / p : null });
+    }
+    prevFrom = prevTo = addDays(today, -1);
+  } else if (scale === "1W" || scale === "1M") {
+    const n = scale === "1W" ? 7 : 30;
+    from = addDays(today, -(n - 1));
+    points = eachDay(from, today).map((d) => pt(d, `${MON[+d.slice(5, 7) - 1]} ${+d.slice(8)}`, d, d));
+    prevTo = addDays(from, -1); prevFrom = addDays(prevTo, -(n - 1));
+  } else if (scale === "1Y") {
+    from = addDays(today, -363);
+    for (let k = 0; k < 52; k++) { const a = addDays(from, k * 7), b = addDays(a, 6); points.push(pt(a, `${MON[+a.slice(5, 7) - 1]} ${+a.slice(8)}`, a, b)); }
+    prevTo = addDays(from, -1); prevFrom = addDays(prevTo, -363);
+  } else {
+    for (let k = 59; k >= 0; k--) { const a = monthStart(today, k), b = k === 0 ? today : monthEnd(a); points.push(pt(a.slice(0, 7), `${MON[+a.slice(5, 7) - 1]} ${a.slice(2, 4)}`, a, b)); }
+    from = points[0]!.from; prevTo = addDays(from, -1); prevFrom = monthStart(prevTo, 59);
+  }
+  const now = earned(items, from, today), before = earned(items, prevFrom, prevTo);
+  return { scale, points, now, before, change: now.ratio !== null && before.ratio !== null ? now.ratio - before.ratio : null };
+}

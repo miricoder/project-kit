@@ -102,6 +102,7 @@ Decisions and open questions for this feature are in `docs/proposal.md` (Risks) 
 | 36 | Sync where you are: a prompt after the passphrase, an unsynced-data banner and a sync chip on every screen |
 | 37 | Devices button on every screen; after the passphrase, step 2 shows the laptop code at once |
 | 38 | Plan Timeline: every plan by day, week, month and year; hover or tap a note for its details and status |
+| 39 | Windows v2: day blocks, start-now and rest windows, timed plans that roll over, drag plans in; Time as currency in Timeline; Board pages removed |
 
 **Technical design:** [`docs/design/README.md`](docs/design/README.md) shows every process end to end (systems, inputs, outputs, result, status, setup) and how Project Kit built NORTH; [`docs/design/explorer.html`](docs/design/explorer.html) is the interactive map of the same model.
 | 23 | Empty workspace offers import first |

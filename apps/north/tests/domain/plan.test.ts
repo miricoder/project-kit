@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import {
   mondayOf, weekFrames, itemsByDay, livesOn, removeItem, dueReminders, upcomingReminders, reminderText, shortcutURL,
-  packPoints, unpackPoints, strokePath, strokeHit, snapShape, wrapText, edgePoint, clampToPage, newPage, starterNotebook,
+  packPoints, unpackPoints, strokePath, strokeHit, snapShape, wrapText, edgePoint, clampToPage, newPage, starterNotebook, withoutBoards,
   PAGE_W, PAGE_H, CARD_H, sortPlans, daySummary, formatMinutes, statusOf, withStatus, calendarFile, movePlans, carryOver, focusRange, inFocus, type PlanItem, type PlanPage, type Stroke,
 } from "@north/domain";
 import { toRecords, fromRecords } from "@north/storage";
@@ -29,9 +29,18 @@ describe("plan notebook: pages and weeks", () => {
     for (const r of f) { expect(r.x).toBeGreaterThanOrEqual(0); expect(r.x + r.w).toBeLessThanOrEqual(PAGE_W); expect(r.y + r.h).toBeLessThanOrEqual(PAGE_H); }
   });
 
-  it("starts a new owner with a Week page and a Board page", () => {
-    const pages = starterNotebook(NOW, "2027-03-03", ["w", "b"]);
-    expect(pages.map((p) => [p.template, p.weekStart])).toEqual([["week", "2027-03-01"], ["board", undefined]]);
+  it("starts a new owner with a Week page only", () => {
+    const pages = starterNotebook(NOW, "2027-03-03", ["w"]);
+    expect(pages.map((p) => [p.template, p.weekStart])).toEqual([["week", "2027-03-01"]]);
+  });
+
+  it("Scenario: Board pages are removed and their notes are kept", () => {
+    const week = newPage("week", "w", NOW, "2027-03-03", 0);
+    const board: PlanPage = { ...newPage("board", "b", NOW, "2027-03-03", 1), placements: { idea: { x: 40, y: 40 } } };
+    const lined = newPage("blank", "n", NOW, "2027-03-03", 2, "Notes");
+    expect(withoutBoards([week, lined])).toBeNull();
+    expect(withoutBoards([week, board, lined])!.map((p) => [p.id, p.order])).toEqual([["w", 0], ["n", 1]]);
+    // Notes live in planItems, which withoutBoards never touches.
   });
 
   it("Scenario: A dated card shows on its day and on the board", () => {

@@ -30,8 +30,10 @@ export interface PlanItem {
   ref?: NorthRef;
   /** Planner details (owner feedback 2026-12-06): typed plans with their own priority and deadline. */
   priority?: Priority;
-  /** Deadline time on the item's day, "HH:MM". */
+  /** Deadline time on the item's day, "HH:MM"; in a window it is the planned finish. */
   time?: string;
+  /** Planned start on the item's day, "HH:MM" (Windows v2, slice 39). */
+  start?: string;
   /** Planned duration in minutes. */
   durationMin?: number;
   category?: string;
@@ -77,7 +79,8 @@ export function movePlans(items: readonly PlanItem[], ids: readonly string[], to
     if (!set.has(i.id)) return i;
     const remindAt = i.remindAt && i.due && i.remindAt.slice(0, 10) === i.due ? `${to}${i.remindAt.slice(10)}` : i.remindAt;
     const { stayed: _s, ...rest } = i;
-    return { ...rest, due: to, remindAt };
+    // A plan moved to another day leaves its window there (Notebook, Timeline and Windows agree).
+    return { ...rest, due: to, remindAt, ...(i.due !== to ? { windowId: undefined } : {}) };
   });
 }
 
@@ -197,9 +200,15 @@ export function newPage(template: PlanTemplate, id: string, now: string, today: 
     order, placements: {}, strokes: [], links: [], createdAt: now };
 }
 
-/** The notebook a new owner starts with: a Week page and a Board page. */
-export function starterNotebook(now: string, today: string, ids: [string, string]): PlanPage[] {
-  return [newPage("week", ids[0], now, today, 0), newPage("board", ids[1], now, today, 1)];
+/** The notebook a new owner starts with: a Week page. (The Board page was removed in slice 39.) */
+export function starterNotebook(now: string, today: string, ids: [string, ...string[]]): PlanPage[] {
+  return [newPage("week", ids[0], now, today, 0)];
+}
+
+/** Slice 39 removed Board pages. Their notes stay in planItems (Timeline "No date", Windows tray); only the pages go. */
+export function withoutBoards(pages: readonly PlanPage[]): PlanPage[] | null {
+  if (!pages.some((p) => p.template === "board")) return null;
+  return pages.filter((p) => p.template !== "board").map((p, order) => ({ ...p, order }));
 }
 
 /** Items shown in each day of a Week page (dated items, undone first, then by creation). */

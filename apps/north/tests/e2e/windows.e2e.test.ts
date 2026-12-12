@@ -8,12 +8,13 @@ afterAll(closeBrowser);
 const mid = async (l: Locator) => { await l.evaluate((e) => e.scrollIntoView({ block: "center" })); return l; };
 
 /** iPhone-sized demo workspace on Plan → Windows, with the clock at Wednesday 3 March 2027, 18:20. */
-async function windowsOnPhone() {
+async function windowsOnPhone(installClock = false) {
   const ctx = await (await launch()).newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, colorScheme: "dark" });
   ctx.setDefaultTimeout(20_000);
   const page = await ctx.newPage();
   const errors: string[] = []; page.on("pageerror", (e) => errors.push(String(e))); (page as unknown as { errors: string[] }).errors = errors;
-  await page.clock.setFixedTime(new Date("2027-03-03T18:20:00"));
+  if (installClock) await page.clock.install({ time: new Date("2027-03-03T18:20:00") });
+  else await page.clock.setFixedTime(new Date("2027-03-03T18:20:00"));
   await page.goto(baseURL() + "/");
   await page.getByLabel("Local passphrase", { exact: true }).fill(PASSPHRASE);
   await page.getByLabel("Repeat passphrase").fill(PASSPHRASE);
@@ -26,55 +27,117 @@ async function windowsOnPhone() {
 }
 
 describe("Windows mode", () => {
-  it("Scenario: Run a window on my phone from plan to close-out", async () => {
-    const { page, close } = await windowsOnPhone();
-    await page.getByRole("button", { name: "Build my day" }).click();
-    const titles = () => page.getByTestId("window-row").evaluateAll((els) => els.map((e) => e.getAttribute("data-title")));
-    await expect(titles()).resolves.toEqual(["Workout + travel", "Get ready · breakfast", "Work 9–5", "Growth", "Growth", "Chores + cooking", "Growth", "Sleep"]);
-    await expect(page.getByTestId("window-now").innerText()).resolves.toMatch(/NOW · 40 min left/i);
+  it("Scenario: Set my own windows in blocks, with timed plans that roll over", async () => {
+    const { page, close } = await windowsOnPhone(true);
+    // No growth windows made for me: the day shows empty slots only.
+    await expect(page.getByTestId("window-row").count()).resolves.toBe(0);
+    await expect(page.getByTestId("windows-dashboard").innerText()).resolves.toMatch(/No window running/);
+    expect(await page.getByTestId("window-slot").count()).toBeGreaterThan(3);
 
-    // Give the live window a goal, success criteria and plans.
-    await page.getByRole("button", { name: /Growth, 17:00 to 19:00, now/ }).click();
+    // Settings: split the day into blocks with their own window lengths.
+    await page.getByTestId("windows-settings-open").click();
+    const set = page.getByTestId("windows-settings");
+    await set.getByTestId("preset-blocks").click();
+    await expect(set.getByTestId("block-row").count()).resolves.toBe(4);
+    await (await mid(set.getByTestId("settings-save"))).click();
+    const slotTimes = () => page.getByTestId("window-slot").locator(".window-card").evaluateAll((els) => els.map((e) => e.querySelector(".small")!.textContent!.slice(0, 11)));
+    await expect(slotTimes()).resolves.toEqual(["00:00–08:00", "08:00–11:00", "11:00–12:00", "12:00–14:00", "14:00–16:00", "16:00–18:00", "18:00–19:00", "19:00–20:00", "20:00–21:00", "21:00–22:00"]);
+
+    // Start a 2-hour window now (18:20) and skip the label.
+    await page.getByTestId("start-window").click();
+    const st = page.getByTestId("start-sheet");
+    await st.getByRole("button", { name: "2 h", exact: true }).click();
+    await expect(st.getByTestId("start-preview").innerText()).resolves.toMatch(/18:20–20:20/);
+    await st.getByTestId("start-go").click();
+    await expect(page.getByTestId("win-live").innerText()).resolves.toMatch(/NOW · 2:00 left[\s\S]*Evening focus/i);
+
+    // Plans with a planned start and finish.
+    await page.getByTestId("win-live").click();
     const sheet = page.getByTestId("window-sheet");
-    await sheet.getByLabel("What is this window for?").fill("Build portfolio site");
-    await sheet.getByLabel("New criterion").fill("Home page layout finished");
-    await sheet.getByRole("button", { name: "Add criterion" }).click();
-    await sheet.getByLabel("New criterion").fill("Project descriptions");
-    await sheet.getByLabel("Target number (optional)").fill("3");
-    await sheet.getByRole("button", { name: "Add criterion" }).click();
-    await sheet.getByRole("button", { name: "One more: Project descriptions" }).click();
-    await sheet.getByRole("button", { name: "One more: Project descriptions" }).click();
     for (const t of ["Pick a domain name", "Export project photos"]) { await sheet.getByLabel("New plan").fill(t); await sheet.getByRole("button", { name: "Add plan" }).click(); }
+    await sheet.getByLabel("Pick a domain name planned start").fill("18:20");
+    await sheet.getByLabel("Pick a domain name planned finish").fill("18:40");
+    await sheet.getByLabel("Export project photos planned finish").fill("19:30");
     await (await mid(sheet.getByRole("checkbox", { name: "Export project photos" }))).check();
-    await expect(sheet.getByTestId("window-alerts").locator("legend").innerText()).resolves.toMatch(/2 reminders/);
     await (await mid(sheet.getByRole("button", { name: "Save", exact: true }))).click();
-    await expect(page.locator('[data-title="Build portfolio site"]').innerText()).resolves.toMatch(/0\/2 criteria met · 2 plans/);
+    // The label follows the plans until I name it.
+    const live = page.getByTestId("window-row").first();
+    await expect(live.getAttribute("data-title")).resolves.toBe("Pick domain name + 1 more");
+    await expect(live.innerText()).resolves.toMatch(/1\/2 done/);
+    await expect(page.getByTestId("dash-done").innerText()).resolves.toBe("1/2");
 
-    // Close it: mark criteria, rate focus, decide where the unfinished plan goes.
-    await page.getByRole("button", { name: /Build portfolio site, 17:00 to 19:00, now/ }).click();
-    await (await mid(page.getByTestId("window-close-now"))).click();
-    const co = page.getByTestId("closeout");
-    await co.getByRole("radiogroup", { name: "Home page layout finished" }).getByText("Met").click();
-    await (await mid(co.getByRole("radiogroup", { name: "Focus" }).getByText("4"))).click();
-    await expect(co.getByTestId("closeout-score").innerText()).resolves.toBe("83%");
-    await expect(co.getByTestId("closeout-item").innerText()).resolves.toMatch(/Pick a domain name/);
-    await (await mid(co.getByTestId("closeout-save"))).click();
-    await expect(page.locator('[data-title="Build portfolio site"]').innerText()).resolves.toMatch(/83%/);
-    // The unfinished plan moved into the next window, with its record.
-    const next = page.getByTestId("window-row").nth(4);
-    await expect(next.innerText()).resolves.toMatch(/1 plan/);
-    await expect(page.getByTestId("analysis-score").innerText()).resolves.toBe("83%");
+    // 18:45: the domain plan missed its finish, so it rolls over (no window ahead: back to the tray).
+    await page.clock.fastForward("25:00");
+    await expect.poll(() => page.getByTestId("dash-rolled").innerText()).toBe("1");
+    await expect(page.getByTestId("windows-tray").innerText()).resolves.toMatch(/Pick a domain name[\s\S]*rolled 1×/);
+
+    // Tap it in the tray and put it in an empty slot: that slot becomes a window.
+    await (await mid(page.getByTestId("tray-item").filter({ hasText: "Pick a domain name" }))).click();
+    await page.getByTestId("place-sheet").getByTestId("place-slot").filter({ hasText: "21:00" }).click();
+    await expect(page.getByTestId("window-row").count()).resolves.toBe(2);
+    await expect(page.locator('[data-title="Pick domain name"]').innerText()).resolves.toMatch(/21:00–22:00/);
+
+    // Midnight: rest until 8, not scored.
+    await page.clock.fastForward("05:15:00");
+    await (await mid(page.getByRole("button", { name: "Today", exact: true }).first())).click().catch(() => {});
+    await page.getByTestId("start-rest").click();
+    await page.getByTestId("start-sheet").getByTestId("start-go").click();
+    await expect(page.getByTestId("win-live").innerText()).resolves.toMatch(/Sleep[\s\S]*rest, not scored/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     expect(pageErrors(page)).toEqual([]);
     await close();
+  });
+
+  it("Scenario: Drag a Notebook plan into a window on the laptop", async () => {
+    const ctx = await (await launch()).newContext({ viewport: { width: 1280, height: 900 } });
+    ctx.setDefaultTimeout(20_000);
+    const page = await ctx.newPage();
+    await page.clock.setFixedTime(new Date("2027-03-03T09:10:00"));
+    await page.goto(baseURL() + "/");
+    await page.getByLabel("Local passphrase", { exact: true }).fill(PASSPHRASE);
+    await page.getByLabel("Repeat passphrase").fill(PASSPHRASE);
+    await page.getByRole("button", { name: /explore with synthetic demo data/i }).click();
+    await page.getByTestId("hero-story").waitFor({ timeout: 30_000 });
+    await page.goto(baseURL() + "/#/plan");
+    // A plan made in the Notebook for today.
+    await page.getByTestId("plan-page").waitFor();
+    const box = (await page.getByTestId("plan-page").boundingBox())!;
+    await page.mouse.click(box.x + 100 * (box.width / 420), box.y + 150 * (box.width / 420));
+    const f = page.getByRole("form", { name: "Add a plan" });
+    const todayBtn = page.getByTestId("plan-day").getByRole("button", { name: "Today", exact: true });
+    if (await todayBtn.count()) await todayBtn.click();
+    await f.getByLabel("New plan").fill("Write the quarterly review");
+    await f.getByRole("button", { name: "Add" }).click();
+    await page.getByRole("button", { name: "‹ Week" }).click();
+    await page.getByRole("group", { name: "Plan mode" }).getByRole("button", { name: "Windows" }).click();
+    const item = page.getByTestId("tray-item").filter({ hasText: "Write the quarterly review" });
+    await item.waitFor();
+    await item.dragTo(page.getByTestId("window-slot").filter({ hasText: "09:30–11:30" }));
+    await expect(page.locator('[data-title="Write quarterly review"]').innerText()).resolves.toMatch(/09:30–11:30[\s\S]*0\/1 done/);
+    // Same plan in the Notebook and Timeline: done there, done here.
+    await page.getByRole("group", { name: "Plan mode" }).getByRole("button", { name: "Timeline" }).click();
+    await page.getByTestId("tl-note").filter({ hasText: "Write the quarterly review" }).click();
+    await expect(page.getByTestId("tl-details").innerText()).resolves.toMatch(/Window[\s\S]*Write quarterly review/);
+    await page.getByTestId("tl-details").getByRole("button", { name: /Done/ }).click();
+    await page.keyboard.press("Escape");
+    // Time as currency: the done plan is earned time today.
+    await page.getByTestId("time-money").getByRole("button", { name: "today" }).click();
+    await expect(page.getByTestId("money-earned").innerText()).resolves.toMatch(/30 min earned of 30 min planned/);
+    await expect(page.getByTestId("money-ratio").innerText()).resolves.toBe("100%");
+    await page.getByRole("group", { name: "Plan mode" }).getByRole("button", { name: "Windows" }).click();
+    await expect(page.locator('[data-title="Write quarterly review"]').innerText()).resolves.toMatch(/1\/1 done/);
+    // The Notebook day shows which window the plan is in.
+    await page.getByRole("group", { name: "Plan mode" }).getByRole("button", { name: "Notebook" }).click();
+    await page.mouse.click(box.x + 100 * (box.width / 420), box.y + 150 * (box.width / 420));
+    if (await todayBtn.count()) await todayBtn.click();
+    await expect(page.getByTestId("plan-window-chip").innerText()).resolves.toBe("In window 09:30–11:30 · Write quarterly review");
+    await ctx.close();
   });
 
   it("Scenario: Choose a planning style and test a compressed day", async () => {
     const { page, close } = await windowsOnPhone();
     await page.getByRole("tab", { name: "Style & what-if" }).click();
     await page.getByTestId("windows-style").getByText("Deep work", { exact: true }).click();
-    await page.getByRole("button", { name: "Build my day" }).click();
-    await expect(page.locator('[data-title="Plan tomorrow"]').count()).resolves.toBe(1);
     await (await mid(page.getByRole("button", { name: "Batch cooking (chores ÷ 2)" }))).click();
     await expect(page.getByTestId("whatif-result").innerText()).resolves.toMatch(/\+0\.5 h a day · \+3\.5 h a week/);
     await (await mid(page.getByRole("button", { name: "Try 3 × 2 h sleeps" }))).click();

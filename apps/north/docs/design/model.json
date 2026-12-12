@@ -1,7 +1,7 @@
 {
   "title": "NORTH technical design",
   "asOf": "2026-12-11",
-  "build": "slices 1–38",
+  "build": "slices 1–39",
   "statuses": {
     "live": {
       "label": "Live",
@@ -693,7 +693,7 @@
         [
           "app",
           "domain",
-          "Pages (week, board, blank), plans with priority, deadline, duration, category, status"
+          "Pages (week, matrix, lined; Board removed in slice 39), plans with priority, deadline, duration, category, status"
         ],
         [
           "domain",
@@ -709,6 +709,11 @@
           "app",
           "share",
           "Share page as an image"
+        ],
+        [
+          "app",
+          "app",
+          "A day's plan shows the window it is in"
         ]
       ],
       "inputs": [
@@ -726,7 +731,8 @@
         19,
         20,
         21,
-        27
+        27,
+        39
       ],
       "adr": [
         "0014"
@@ -762,6 +768,11 @@
           "app",
           "vault",
           "Status change saved through the same field"
+        ],
+        [
+          "domain",
+          "app",
+          "Time as currency: planned vs earned minutes for 1D, 1W, 1M, 1Y, 5Y, vs the period before"
         ]
       ],
       "inputs": [
@@ -769,15 +780,18 @@
       ],
       "outputs": [
         "Day / Week / Month / Year board",
-        "Note details"
+        "Note details",
+        "Time as currency chart"
       ],
       "result": "Every plan at a glance; change a status in one tap.",
       "setup": "None. Plan → Timeline.",
       "slices": [
-        38
+        38,
+        39
       ],
       "adr": [],
       "tests": [
+        "tests/domain/daywindows.test.ts",
         "tests/domain/timeline.test.ts",
         "tests/e2e/timeline.e2e.test.ts"
       ]
@@ -787,41 +801,54 @@
       "group": "plan",
       "name": "Windows mode",
       "status": "live",
-      "why": "Plans as time windows with success criteria, closed honestly.",
+      "why": "Windows you set yourself in day blocks; plans with a planned start and finish that roll over on their own.",
       "steps": [
         [
           "app",
           "domain",
-          "Routine + windows for the day, each with criteria"
+          "Settings: default length and day blocks (rest or windows of a set length)"
+        ],
+        [
+          "app",
+          "domain",
+          "Start a window now, rest until a time, or fill a free slot; label suggested if skipped"
+        ],
+        [
+          "app",
+          "domain",
+          "Drag or tap Notebook plans from the tray into a window; each gets a planned start and finish"
         ],
         [
           "domain",
           "app",
-          "Close a window: done, carried (next, later, tomorrow) or dropped; stats for 7 days"
+          "A plan not done by its finish rolls to the next open window, or back to the tray"
         ],
         [
           "app",
           "vault",
-          "Saved with each plan's record"
+          "Saved on the same plan record Notebook and Timeline use"
         ]
       ],
       "inputs": [
-        "Routine, windows, plans"
+        "Day blocks and default length",
+        "Notebook plans"
       ],
       "outputs": [
-        "Day of windows",
-        "Closing record",
-        "Stuck items"
+        "Dashboard: live window, done, rolled over, earned",
+        "Day of windows and free slots",
+        "Closing record"
       ],
-      "result": "You see what got done and what keeps slipping.",
+      "result": "Windows set around your day, plans that move themselves when late, one record across Notebook, Timeline and Windows.",
       "setup": "None. Plan → Windows.",
       "slices": [
-        32
+        32,
+        39
       ],
       "adr": [
         "0019"
       ],
       "tests": [
+        "tests/domain/daywindows.test.ts",
         "tests/domain/windows.test.ts",
         "tests/e2e/windows.e2e.test.ts"
       ]
@@ -1294,7 +1321,7 @@
       "outputs": [
         "A deployed, tested version"
       ],
-      "result": "38 slices delivered this way.",
+      "result": "39 slices delivered this way.",
       "setup": "None.",
       "slices": [],
       "adr": [
@@ -1494,7 +1521,7 @@
       {
         "id": "build",
         "status": "done",
-        "note": "38 slices, each closed by pk slice done on a green full suite."
+        "note": "39 slices, each closed by pk slice done on a green full suite."
       },
       {
         "id": "devops",
@@ -1561,7 +1588,7 @@
       {
         "name": "build",
         "used": true,
-        "how": "pk slice start / done, 38 times"
+        "how": "pk slice start / done, 39 times"
       },
       {
         "name": "devops",

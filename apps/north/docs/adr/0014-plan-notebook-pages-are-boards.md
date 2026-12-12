@@ -68,3 +68,11 @@ is lost: existing strokes and arrows still render (arrows can still be relabelle
 Page options can remove a page's old drawings. The page data model is unchanged. A day in focus
 on the Week page is drawn as one wide card that ends just after its last plan, and the page ends
 with it.
+
+## Amendment 4, 2026-12-12 (slice 39)
+The owner does not use Board pages, so the Board template is removed: new notebooks start with a Week
+page, Add a page offers Week, Priority matrix and Lined paper, and existing Board pages are removed
+from the notebook. Their notes are plan items and are kept: they show in Timeline (No date), in the
+Windows tray when they are tasks, and on any other page they were placed on. The `board` value stays
+in the type so older saved data still decodes.
+

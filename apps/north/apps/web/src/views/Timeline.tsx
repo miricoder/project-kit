@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState, type FocusEvent as RFocusEvent, type MouseEvent as RMouseEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FocusEvent as RFocusEvent, type MouseEvent as RMouseEvent } from "react";
 import type { Workspace } from "@north/test-fixtures";
 import {
   SCALES, timelineBuckets, timelineLabel, shiftAnchor, mondayOf, PRIORITIES, STATUSES, statusOf, withStatus,
-  alertLabel, formatMinutes, daySummary, type TimelineScale, type PlanItem, type PlanStatus,
+  alertLabel, formatMinutes, daySummary, moneySeries, MONEY_SCALES, type MoneyScale, type TimelineScale, type PlanItem, type PlanStatus,
 } from "@north/domain";
 import { useStore } from "../store.tsx";
 import { Modal } from "../components/ui.tsx";
@@ -33,7 +33,9 @@ export function Timeline({ ws, today, onOpenDay }: { ws: Workspace; today: strin
   const { buckets, undated } = useMemo(() => timelineBuckets(items, scale, anchor), [items, scale, anchor]);
   const byId = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
   const windows = useMemo(() => new Map((ws.windows ?? []).map((w) => [w.id, w])), [ws.windows]);
-  useEffect(() => { const f = () => setPeek(null); addEventListener("scroll", f, true); return () => removeEventListener("scroll", f, true); }, []);
+  const peekAt = useRef(0);
+  // Scrolling closes the peek, except the scroll that brought the note into view (it lands just after hovering).
+  useEffect(() => { const f = () => { if (Date.now() - peekAt.current > 400) setPeek(null); }; addEventListener("scroll", f, true); return () => removeEventListener("scroll", f, true); }, []);
 
   const setScale = (s: TimelineScale) => { setScaleState(s); try { localStorage.setItem(SCALE_KEY, JSON.stringify({ scale: s })); } catch { /* fine */ } };
   const zoom = (s: TimelineScale, d: string) => { setScale(s); setAnchor(d); };
@@ -42,6 +44,7 @@ export function Timeline({ ws, today, onOpenDay }: { ws: Workspace; today: strin
   const hoverOn = (id: string) => (e: RMouseEvent<HTMLElement> | RFocusEvent<HTMLElement>) => {
     if (e.type === "mouseenter" && !canHover()) return;
     const r = e.currentTarget.getBoundingClientRect();
+    peekAt.current = Date.now();
     setPeek({ id, x: Math.min(r.left, innerWidth - 300), y: r.bottom + 6 > innerHeight - 220 ? Math.max(8, r.top - 226) : r.bottom + 6 });
   };
   const note = (i: PlanItem, compact = false) => {
@@ -112,6 +115,7 @@ export function Timeline({ ws, today, onOpenDay }: { ws: Workspace; today: strin
   const openItem = open ? byId.get(open) : undefined;
   return (
     <div className="timeline" data-testid="view-timeline">
+      <TimeMoney items={items} today={today} />
       <div className="tl-scale" role="group" aria-label="Timeline scale">
         {SCALES.map((s) => <button key={s.id} type="button" aria-pressed={scale === s.id} onClick={() => setScale(s.id)}>{s.label}</button>)}
       </div>
@@ -171,3 +175,55 @@ function Details({ item: i, windowTitle }: { item: PlanItem; windowTitle?: strin
   );
 }
 
+
+/**
+ * Time as currency (slice 39): planned minutes are what you set out to spend, done plans are what you earned.
+ * The line is the share earned per period; the dashed baseline is the previous period's share.
+ */
+const MONEY_KEY = "north.plan.money";
+const MONEY_NAMES: Record<MoneyScale, string> = { "1D": "today", "1W": "last 7 days", "1M": "last 30 days", "1Y": "last 52 weeks", "5Y": "last 5 years" };
+function TimeMoney({ items, today }: { items: PlanItem[]; today: string }) {
+  const [scale, setScaleState] = useState<MoneyScale>(() => { try { const v = localStorage.getItem(MONEY_KEY); if (MONEY_SCALES.includes(v as MoneyScale)) return v as MoneyScale; } catch { /* fine */ } return "1W"; });
+  const [hover, setHover] = useState<number | null>(null);
+  const series = useMemo(() => moneySeries(items, scale, today), [items, scale, today]);
+  const setScale = (s: MoneyScale) => { setScaleState(s); setHover(null); try { localStorage.setItem(MONEY_KEY, s); } catch { /* fine */ } };
+  const W = 600, H = 160, P = 8;
+  const pts = series.points;
+  const xs = (k: number) => P + (pts.length <= 1 ? 0 : (k * (W - 2 * P)) / (pts.length - 1));
+  const ys = (r: number) => H - P - Math.min(1.2, Math.max(0, r)) / 1.2 * (H - 2 * P);
+  const known = pts.map((p, k) => ({ k, r: p.ratio })).filter((p): p is { k: number; r: number } => p.r !== null);
+  const path = known.map((p, n) => `${n ? "L" : "M"}${xs(p.k).toFixed(1)},${ys(p.r).toFixed(1)}`).join(" ");
+  const up = (series.change ?? 0) >= 0;
+  const tone = series.change === null ? "flat" : up ? "up" : "down";
+  const pct = (r: number | null) => (r === null ? "—" : `${Math.round(r * 100)}%`);
+  const shown = hover !== null ? pts[hover]! : null;
+  const head = shown ? { r: shown.ratio, e: shown.earnedMin, p: shown.plannedMin, label: shown.label } : { r: series.now.ratio, e: series.now.earnedMin, p: series.now.plannedMin, label: null };
+  const scrub = (clientX: number, el: SVGSVGElement) => {
+    const b = el.getBoundingClientRect(); const x = ((clientX - b.left) / b.width) * W;
+    setHover(Math.max(0, Math.min(pts.length - 1, Math.round(((x - P) / (W - 2 * P)) * (pts.length - 1)))));
+  };
+  return (
+    <section className={`card money ${tone}`} data-testid="time-money" aria-label="Time as currency">
+      <div className="money-head">
+        <span className="small muted">Time as currency{head.label ? ` · ${head.label}` : ""}</span>
+        <strong className="money-big" data-testid="money-ratio">{pct(head.r)}</strong>
+        <span className="small" data-testid="money-earned">{formatMinutes(head.e) || "0m"} earned of {formatMinutes(head.p) || "0m"} planned</span>
+        {!shown && <span className={`small money-change ${tone}`} data-testid="money-change">
+          {series.change === null ? "No earlier period to compare yet" : `${up ? "▲" : "▼"} ${Math.abs(Math.round(series.change * 100))} pts vs previous period`}</span>}
+      </div>
+      <svg viewBox={`0 0 ${W} ${H}`} className="money-chart" role="img" preserveAspectRatio="none"
+        aria-label={`Share of planned time earned, ${MONEY_NAMES[scale]}: ${pct(series.now.ratio)}`}
+        onPointerMove={(e) => scrub(e.clientX, e.currentTarget)} onPointerDown={(e) => scrub(e.clientX, e.currentTarget)} onPointerLeave={() => setHover(null)}>
+        {series.before.ratio !== null && <line x1={P} x2={W - P} y1={ys(series.before.ratio)} y2={ys(series.before.ratio)} className="money-base" />}
+        {path && <path d={path} className="money-line" fill="none" />}
+        {known.length === 1 && <circle cx={xs(known[0]!.k)} cy={ys(known[0]!.r)} r={4} className="money-dot" />}
+        {hover !== null && <line x1={xs(hover)} x2={xs(hover)} y1={P} y2={H - P} className="money-scrub" />}
+        {hover !== null && pts[hover]!.ratio !== null && <circle cx={xs(hover)} cy={ys(pts[hover]!.ratio!)} r={5} className="money-dot" />}
+      </svg>
+      {known.length === 0 && <p className="small muted">Give plans a time or a length and mark them done; this fills in as you go.</p>}
+      <div className="money-scales" role="group" aria-label="Time as currency range">
+        {MONEY_SCALES.map((s) => <button key={s} type="button" aria-label={MONEY_NAMES[s]} aria-pressed={scale === s} onClick={() => setScale(s)}>{s}</button>)}
+      </div>
+    </section>
+  );
+}

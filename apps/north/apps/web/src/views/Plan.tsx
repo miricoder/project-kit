@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from "react";
 import type { Workspace } from "@north/test-fixtures";
 import {
-  PAGE_W, PAGE_H, CARD_W, CARD_H, weekFrames, matrixFrames, itemsByDay, livesOn, removeItem, newPage, starterNotebook, mondayOf,
+  PAGE_W, PAGE_H, CARD_W, CARD_H, weekFrames, matrixFrames, itemsByDay, livesOn, removeItem, newPage, starterNotebook, withoutBoards, mondayOf,
   addDays, strokePath, wrapText, edgePoint, clampToPage, shortcutURL, reminderText, snapshot, planTarget, nudges,
   sortPlans, daySummary, formatMinutes, PRIORITIES, STATUSES, statusOf, withStatus, movePlans, carryOver, focusRange, inFocus,
-  type PlanStatus, type PlanFocus, type Priority, type PlanItem, type PlanPage, type PlanTemplate, type Rect, type NorthRef,
+  type PlanStatus, type PlanFocus, type Priority, type PlanItem, type PlanPage, type PlanTemplate, type Rect, type NorthRef, type TimeWindow,
 } from "@north/domain";
 import { AlertPicker, shareCalendar } from "../components/Alerts.tsx";
 import { WindowsView } from "./Windows.tsx";
@@ -68,9 +68,11 @@ function Notebook({ ws, today, openDay }: { ws: Workspace; today: string; openDa
   const svgRef = useRef<SVGSVGElement>(null);
   const schengenLeft = useMemo(() => { try { return story(ws, today).schengenRemaining; } catch { return 90; } }, [ws, today]);
 
-  // A first visit gets a Week page and a Board page.
+  // A first visit gets a Week page. Old Board pages are removed (slice 39); their notes stay in the plan list.
   useEffect(() => {
-    if ((ws.planPages ?? []).length === 0) dispatch({ type: "patch", patch: { planPages: starterNotebook(now(), today, [uid(), uid()]), planItems: ws.planItems ?? [] } });
+    const cleaned = withoutBoards(ws.planPages ?? []);
+    if (cleaned && cleaned.length > 0) dispatch({ type: "patch", patch: { planPages: cleaned } });
+    else if ((cleaned ?? ws.planPages ?? []).length === 0) dispatch({ type: "patch", patch: { planPages: starterNotebook(now(), today, [uid(), uid()]), planItems: ws.planItems ?? [] } });
   }, [ws.planPages, ws.planItems, dispatch, today]);
 
   const snapNow = useCallback((): Snap => ({ planItems: ws.planItems ?? [], planPages: ws.planPages ?? [] }), [ws.planItems, ws.planPages]);
@@ -325,7 +327,7 @@ function Notebook({ ws, today, openDay }: { ws: Workspace; today: string; openDa
   if (day) {
     return (
       <div className="plan" data-testid="view-plan">
-        <DayPlanner date={day} today={today} items={sortPlans(items.filter((i) => i.due === day))}
+        <DayPlanner date={day} today={today} windows={ws.windows ?? []} items={sortPlans(items.filter((i) => i.due === day))}
           onBack={() => { setDay(null); if (page.template === "week" && page.weekStart && (day < page.weekStart || day > addDays(page.weekStart, 6))) setPage({ ...page, weekStart: mondayOf(day) }); }}
           onDay={(d) => setDay(d)} onAdd={(t, p, tm) => addPlan(day, t, p, tm)} onToggle={toggleDone} onOpen={(id) => setSheet({ id, isNew: false })}
           onStatus={setStatus} onReschedule={() => setResched({ mode: "day", date: day })} banner={carryBanner} />
@@ -391,7 +393,6 @@ function Notebook({ ws, today, openDay }: { ws: Workspace; today: string; openDa
             <marker id="pg-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#1b3a5c" /></marker>
           </defs>
           <rect width={PAGE_W} height={pageH} fill={PAPER} />
-          {page.template === "board" && <rect width={PAGE_W} height={PAGE_H} fill="url(#pg-dots)" />}
           {page.template === "blank" && <rect width={PAGE_W} height={PAGE_H} fill="url(#pg-lines)" />}
           {page.template === "week" && page.weekStart && frames.map((f) => (
             <g key={f.label} opacity={range && (!f.date || !inFocus({ due: f.date }, range)) ? 0.3 : 1} data-testid={f.date ? `plan-frame-${f.date}` : undefined}>
@@ -624,8 +625,8 @@ function CardSheet({ item, isNew, pages, currentPage, north, categories, today, 
   );
 }
 
-function DayPlanner({ date, today, items, onBack, onDay, onAdd, onToggle, onOpen, onStatus, onReschedule, banner }: {
-  date: string; today: string; items: PlanItem[]; onBack: () => void; onDay: (d: string) => void;
+function DayPlanner({ date, today, windows, items, onBack, onDay, onAdd, onToggle, onOpen, onStatus, onReschedule, banner }: {
+  date: string; windows: TimeWindow[]; today: string; items: PlanItem[]; onBack: () => void; onDay: (d: string) => void;
   onAdd: (text: string, p: Priority, time: string) => void; onToggle: (id: string) => void; onOpen: (id: string) => void;
   onStatus: (id: string, s: PlanStatus) => void; onReschedule: () => void; banner: ReactNode;
 }) {
@@ -643,6 +644,8 @@ function DayPlanner({ date, today, items, onBack, onDay, onAdd, onToggle, onOpen
             {[PRIORITIES.find((p) => p.id === (i.priority ?? "medium"))!.label + " priority", i.time && `by ${i.time}`, i.durationMin && formatMinutes(i.durationMin),
               i.category, i.remindAt && st !== "done" && `⏰ ${i.remindAt.replace("T", " ")}`].filter(Boolean).join(" · ")}
           </span>
+          {(() => { const w = i.windowId ? windows.find((x) => x.id === i.windowId) : undefined;
+            return w ? <span className="plan-win-chip small" data-testid="plan-window-chip">In window {w.start.slice(11)}–{w.end.slice(11)} · {w.title}</span> : null; })()}
           {i.notes && <span className="small muted plan-row-notes">{i.notes}</span>}
         </button>
         <select className={`plan-status s-${st}`} value={st} aria-label={`${i.text} status`} onChange={(e) => onStatus(i.id, e.target.value as PlanStatus)}>
@@ -772,7 +775,6 @@ function AddPage({ open, onClose, onAdd }: { open: boolean; onClose: () => void;
   const [name, setName] = useState("");
   const kinds: Array<{ t: PlanTemplate; label: string; about: string }> = [
     { t: "week", label: "Week", about: "Seven day frames; dated cards appear in their day." },
-    { t: "board", label: "Board", about: "Dotted canvas for cards, connectors and ink." },
     { t: "matrix", label: "Priority matrix", about: "Urgent and important quadrants." },
     { t: "blank", label: "Lined paper", about: "Write freely." },
   ];

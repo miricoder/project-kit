@@ -1,6 +1,6 @@
 # NORTH technical design
 
-> **Status as of 2026-12-11 (slices 1–38).** 23 processes across 26 systems: 18 live, 2 ready, needs you, 2 built, not set up, 1 written, not installed.
+> **Status as of 2026-12-11 (slices 1–39).** 23 processes across 26 systems: 18 live, 2 ready, needs you, 2 built, not set up, 1 written, not installed.
 > Generated from [`model.json`](model.json) by `scripts/design-doc.mjs`; a test fails if this page and the model disagree.
 
 **How to read this on GitHub:** pick a process in the index below to jump to its end-to-end flow (sequence diagram, systems, inputs, outputs, result, status and setup). Every system is in the [catalog](#systems-catalog). For the hover version, where pointing at a process or a system lights up its path on the map, open [`explorer.html`](explorer.html) (download it, or use the link in the pull request / chat).
@@ -370,10 +370,11 @@ sequenceDiagram
   participant domain as Domain engine
   participant vault as Encrypted vault
   participant share as Share sheet
-  app->>domain: Pages (week, board, blank), plans with priority, deadline, duration, category, status
+  app->>domain: Pages (week, matrix, lined, Board removed in slice 39), plans with priority, deadline, duration, category, status
   domain->>app: Day planner, focus, carry-over of unfinished plans, reschedule
   app->>vault: Saved
   app->>share: Share page as an image
+  app->>app: A day's plan shows the window it is in
 ```
 
 | | |
@@ -383,7 +384,7 @@ sequenceDiagram
 | **Outputs** | Week and day pages; Carry-over prompts; Page image |
 | **End result** | Each day planned; unfinished plans offered for a new day. |
 | **Setup** | None. |
-| **Built in** | slices 18, 19, 20, 21, 27 ([backlog](../backlog.md)) |
+| **Built in** | slices 18, 19, 20, 21, 27, 39 ([backlog](../backlog.md)) |
 | **Decisions** | [ADR-0014](../adr/0014-plan-notebook-pages-are-boards.md) |
 | **Proven by** | [`tests/domain/plan.test.ts`](../../tests/domain/plan.test.ts), [`tests/e2e/plan.e2e.test.ts`](../../tests/e2e/plan.e2e.test.ts) |
 
@@ -403,23 +404,24 @@ sequenceDiagram
   domain->>app: Grouped by day (Day, Week, Month) or month (Year), undated apart
   app->>app: Hover (laptop) or tap (phone): status, when, priority, reminders, description
   app->>vault: Status change saved through the same field
+  domain->>app: Time as currency: planned vs earned minutes for 1D, 1W, 1M, 1Y, 5Y, vs the period before
 ```
 
 | | |
 |---|---|
 | **Systems** | [Encrypted vault](#encrypted-vault) → [Domain engine](#domain-engine) → [NORTH app (React)](#north-app-react) |
 | **Inputs** | Existing plans |
-| **Outputs** | Day / Week / Month / Year board; Note details |
+| **Outputs** | Day / Week / Month / Year board; Note details; Time as currency chart |
 | **End result** | Every plan at a glance; change a status in one tap. |
 | **Setup** | None. Plan → Timeline. |
-| **Built in** | slice 38 ([backlog](../backlog.md)) |
-| **Proven by** | [`tests/domain/timeline.test.ts`](../../tests/domain/timeline.test.ts), [`tests/e2e/timeline.e2e.test.ts`](../../tests/e2e/timeline.e2e.test.ts) |
+| **Built in** | slices 38, 39 ([backlog](../backlog.md)) |
+| **Proven by** | [`tests/domain/daywindows.test.ts`](../../tests/domain/daywindows.test.ts), [`tests/domain/timeline.test.ts`](../../tests/domain/timeline.test.ts), [`tests/e2e/timeline.e2e.test.ts`](../../tests/e2e/timeline.e2e.test.ts) |
 
 [↑ Process index](#process-index)
 
 #### Windows mode
 
-**Status:** 🟢 Live · **Why:** Plans as time windows with success criteria, closed honestly.
+**Status:** 🟢 Live · **Why:** Windows you set yourself in day blocks; plans with a planned start and finish that roll over on their own.
 
 ```mermaid
 sequenceDiagram
@@ -427,21 +429,23 @@ sequenceDiagram
   participant app as NORTH app (React)
   participant domain as Domain engine
   participant vault as Encrypted vault
-  app->>domain: Routine + windows for the day, each with criteria
-  domain->>app: Close a window: done, carried (next, later, tomorrow) or dropped, stats for 7 days
-  app->>vault: Saved with each plan's record
+  app->>domain: Settings: default length and day blocks (rest or windows of a set length)
+  app->>domain: Start a window now, rest until a time, or fill a free slot, label suggested if skipped
+  app->>domain: Drag or tap Notebook plans from the tray into a window, each gets a planned start and finish
+  domain->>app: A plan not done by its finish rolls to the next open window, or back to the tray
+  app->>vault: Saved on the same plan record Notebook and Timeline use
 ```
 
 | | |
 |---|---|
 | **Systems** | [NORTH app (React)](#north-app-react) → [Domain engine](#domain-engine) → [Encrypted vault](#encrypted-vault) |
-| **Inputs** | Routine, windows, plans |
-| **Outputs** | Day of windows; Closing record; Stuck items |
-| **End result** | You see what got done and what keeps slipping. |
+| **Inputs** | Day blocks and default length; Notebook plans |
+| **Outputs** | Dashboard: live window, done, rolled over, earned; Day of windows and free slots; Closing record |
+| **End result** | Windows set around your day, plans that move themselves when late, one record across Notebook, Timeline and Windows. |
 | **Setup** | None. Plan → Windows. |
-| **Built in** | slice 32 ([backlog](../backlog.md)) |
+| **Built in** | slices 32, 39 ([backlog](../backlog.md)) |
 | **Decisions** | [ADR-0019](../adr/0019-windows-mode-time-windows-with-success-criteria.md) |
-| **Proven by** | [`tests/domain/windows.test.ts`](../../tests/domain/windows.test.ts), [`tests/e2e/windows.e2e.test.ts`](../../tests/e2e/windows.e2e.test.ts) |
+| **Proven by** | [`tests/domain/daywindows.test.ts`](../../tests/domain/daywindows.test.ts), [`tests/domain/windows.test.ts`](../../tests/domain/windows.test.ts), [`tests/e2e/windows.e2e.test.ts`](../../tests/e2e/windows.e2e.test.ts) |
 
 [↑ Process index](#process-index)
 
@@ -699,7 +703,7 @@ sequenceDiagram
 | **Systems** | [Project Kit](#project-kit) → [GitHub repository](#github-repository) → [Test suite](#test-suite) → [Vercel build](#vercel-build) → [Static hosting](#static-hosting) → [iPhone app](#iphone-app) |
 | **Inputs** | A backlog slice with its scenarios |
 | **Outputs** | A deployed, tested version |
-| **End result** | 38 slices delivered this way. |
+| **End result** | 39 slices delivered this way. |
 | **Setup** | None. |
 | **Decisions** | [ADR-0013](../adr/0013-deterministic-release-gate-extends-pk-ship.md) |
 | **Proven by** | the whole suite |
@@ -1273,7 +1277,7 @@ flowchart LR
 | `/handover` | ⏭️ Waived | Judge panel skipped by you on 29 Nov; the OpenAI seat had no credit. |
 | `/verdict` | ⏭️ Waived | Waived with handover; recorded as a waiver in pipeline.json. |
 | `/initiate` | ✅ Complete | docs/backlog.md: every slice names the scenarios that prove it. |
-| `/build` | ✅ Complete | 38 slices, each closed by pk slice done on a green full suite. |
+| `/build` | ✅ Complete | 39 slices, each closed by pk slice done on a green full suite. |
 | `/devops` | 🟠 Blocked, needs you | Vercel target and one staging deploy recorded; CI workflow and tagged release wait for you. |
 | `/test` | ⚫ Not started | Gate not run: no test report yet. |
 | `/security` | ⚫ Not started | Gate not run: no threat model or secret scan of history recorded by pk ship. |
@@ -1289,7 +1293,7 @@ flowchart LR
 | `/verdict` | No | Waived |
 | `/remediate` | No | Not needed without a judge round |
 | `/initiate` | Yes | Backlog of slices |
-| `/build` | Yes | pk slice start / done, 38 times |
+| `/build` | Yes | pk slice start / done, 39 times |
 | `/devops` | Yes | Vercel target, staging deploy record; CI not installed |
 | `/test` | No | Not run yet |
 | `/security` | No | Not run yet |
