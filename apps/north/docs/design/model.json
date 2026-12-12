@@ -1,7 +1,7 @@
 {
   "title": "NORTH technical design",
   "asOf": "2026-12-11",
-  "build": "slices 1–40",
+  "build": "slices 1–41",
   "statuses": {
     "live": {
       "label": "Live",
@@ -34,6 +34,10 @@
     "not-started": {
       "label": "Not started",
       "meaning": "Not begun"
+    },
+    "retired": {
+      "label": "Retired",
+      "meaning": "Removed by your decision; data kept"
     }
   },
   "zones": [
@@ -94,7 +98,7 @@
       "zone": "device",
       "name": "NORTH app (React)",
       "status": "live",
-      "what": "React 19 + Vite. Screens: Today, Goals, Plan (Notebook, Timeline, Windows), Forecast, Workspace. Hash routes, store with patch / remote / replace actions.",
+      "what": "React 19 + Vite. Screens: Today, Goals, Plan (Timeline, Windows), Forecast, Workspace. Hash routes, store with patch / remote / replace actions.",
       "code": "apps/web/src",
       "holds": "The unlocked workspace, in memory only",
       "setup": "None"
@@ -687,8 +691,8 @@
       "id": "notebook",
       "group": "plan",
       "name": "Plan Notebook",
-      "status": "live",
-      "why": "Pen-and-paper planning: pages, a week of days, notes and NORTH cards.",
+      "status": "retired",
+      "why": "Retired in slice 41: planning moved into Windows. Saved plans are unchanged; old pages stay in the vault unused.",
       "steps": [
         [
           "app",
@@ -732,7 +736,8 @@
         20,
         21,
         27,
-        39
+        39,
+        41
       ],
       "adr": [
         "0014"
@@ -800,10 +805,20 @@
     {
       "id": "windows",
       "group": "plan",
-      "name": "Windows mode",
+      "name": "Windows: plan and run the day",
       "status": "live",
       "why": "Windows you set yourself in day blocks; plans with a planned start and finish that roll over on their own.",
       "steps": [
+        [
+          "app",
+          "domain",
+          "Quick add: one line → plan (time, length, priority, category, day), into a window or waiting"
+        ],
+        [
+          "app",
+          "app",
+          "Focus card: the plan to do now in the running window; plans listed inside each window with a planned-vs-length meter"
+        ],
         [
           "app",
           "domain",
@@ -836,8 +851,8 @@
         ]
       ],
       "inputs": [
-        "Day blocks and default length",
-        "Notebook plans"
+        "Typed plans",
+        "Day blocks and default length"
       ],
       "outputs": [
         "Dashboard: live window, done, rolled over, earned",
@@ -849,14 +864,17 @@
       "slices": [
         32,
         39,
-        40
+        40,
+        41
       ],
       "adr": [
         "0019"
       ],
       "tests": [
         "tests/domain/daywindows.test.ts",
+        "tests/domain/quickadd.test.ts",
         "tests/domain/windows.test.ts",
+        "tests/e2e/plan.e2e.test.ts",
         "tests/e2e/windows.e2e.test.ts"
       ]
     },
@@ -1328,7 +1346,7 @@
       "outputs": [
         "A deployed, tested version"
       ],
-      "result": "40 slices delivered this way.",
+      "result": "41 slices delivered this way.",
       "setup": "None.",
       "slices": [],
       "adr": [
@@ -1528,7 +1546,7 @@
       {
         "id": "build",
         "status": "done",
-        "note": "40 slices, each closed by pk slice done on a green full suite."
+        "note": "41 slices, each closed by pk slice done on a green full suite."
       },
       {
         "id": "devops",
@@ -1595,7 +1613,7 @@
       {
         "name": "build",
         "used": true,
-        "how": "pk slice start / done, 40 times"
+        "how": "pk slice start / done, 41 times"
       },
       {
         "name": "devops",

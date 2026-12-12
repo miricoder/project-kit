@@ -4,12 +4,17 @@ import { baseURL, closeBrowser, launch, PASSPHRASE, pageErrors } from "./helpers
 
 afterAll(closeBrowser);
 
-/** iPhone-sized demo workspace (synthetic data), opened on the Plan notebook. */
+/**
+ * Planning in Windows (slice 41): the Notebook was folded into Windows. iPhone-sized demo workspace
+ * (synthetic data), clock fixed at Wednesday 2027-03-03 09:10, opened on Plan → Windows.
+ */
+const TODAY = "2027-03-03", NOW = new Date(`${TODAY}T09:10:00`);
 async function planOnPhone(): Promise<{ page: Page; ctx: BrowserContext; close: () => Promise<void> }> {
   const ctx = await (await launch()).newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, colorScheme: "dark", acceptDownloads: true });
   ctx.setDefaultTimeout(20_000);
   const page = await ctx.newPage();
   const errors: string[] = []; page.on("pageerror", (e) => errors.push(String(e))); (page as Page & { errors: string[] }).errors = errors;
+  await page.clock.setFixedTime(NOW);
   await page.goto(baseURL() + "/");
   await page.getByLabel("Local passphrase", { exact: true }).fill(PASSPHRASE);
   await page.getByLabel("Repeat passphrase").fill(PASSPHRASE);
@@ -20,66 +25,84 @@ async function planOnPhone(): Promise<{ page: Page; ctx: BrowserContext; close: 
 }
 const openPlan = async (page: Page) => {
   await page.locator(".bottomnav").getByRole("link", { name: "Plan" }).click();
-  await page.getByTestId("plan-page").waitFor();
+  const tab = page.getByRole("group", { name: "Plan mode" }).getByRole("button", { name: "Windows" });
+  if ((await tab.getAttribute("aria-pressed")) !== "true") await tab.click();
+  await page.getByTestId("view-windows").waitFor();
 };
-
-async function tapPage(page: Page, x: number, y: number) {
-  const box = (await page.getByTestId("plan-page").boundingBox())!;
-  const k = box.width / 420;
-  await page.mouse.click(box.x + x * k, box.y + y * k);
-}
-/** The loose-notes page. Board pages are gone (slice 39); a Lined paper page named Notes holds undated cards. */
-async function notesTab(page: Page) {
-  const tab = page.getByRole("tab", { name: "Notes" });
-  if (!(await tab.count())) {
-    await page.getByRole("button", { name: "Add a page" }).click();
-    await page.getByLabel("Name (optional)").fill("Notes");
-    await page.getByRole("button", { name: /^Lined paper/ }).click();
-  }
-  if ((await tab.getAttribute("aria-selected")) !== "true") await tab.click();
-}
-/** A note on the Notes page (the Add note button; there are no drawing tools). */
-async function addNote(page: Page, text: string, extra?: (p: Page) => Promise<void>) {
-  await notesTab(page);
-  await page.getByRole("button", { name: "Add note", exact: true }).click();
-  await page.getByLabel("Text").fill(text);
-  if (extra) await extra(page);
-  await page.getByRole("button", { name: "Save" }).click();
-}
 const lock = async (page: Page) => {
   await page.getByRole("button", { name: "Lock NORTH on this device" }).click();
   await page.getByLabel("Local passphrase", { exact: true }).fill(PASSPHRASE);
   await page.getByRole("button", { name: /^unlock/i }).click();
-  await page.getByTestId("plan-page").waitFor({ timeout: 30_000 });
+  await page.getByTestId("view-windows").waitFor({ timeout: 30_000 });
 };
-const localStamp = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}T${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+const quick = async (page: Page, ...lines: string[]) => {
+  const f = page.getByRole("form", { name: "Add a plan" });
+  for (const t of lines) { await f.getByLabel("New plan").fill(t); await f.getByRole("button", { name: "Add", exact: true }).click(); }
+};
+const tray = (page: Page) => page.getByTestId("tray-item").locator(".grow").allInnerTexts();
+const inWindows = (page: Page) => page.getByTestId("win-plan").locator(".grow").allInnerTexts();
+const openPlanSheet = async (page: Page, text: string) => {
+  const inWin = page.getByTestId("win-plan").filter({ hasText: text });
+  if (await inWin.count()) { await inWin.locator(".win-plan-main").click(); return; }
+  await page.getByTestId("tray-item").filter({ hasText: text }).click();
+  await page.getByTestId("place-sheet").getByRole("button", { name: /Details, reminders and day/ }).click();
+};
 
-describe("Plan notebook", () => {
-  it("Scenario: Plan without drawing tools", async () => {
-    // Owner feedback: pen, highlighter, eraser, shapes and arrows were not used. Planning is cards and days.
+describe("Planning in Windows", () => {
+  it("Scenario: Plan my day inside windows without a Notebook", async () => {
     const { page, close } = await planOnPhone();
-    await expect(page.getByRole("tab").allInnerTexts()).resolves.toEqual(["Week"]);
-    // The Board page type is gone (slice 39).
-    await page.getByRole("button", { name: "Add a page" }).click();
-    await expect(page.getByRole("button", { name: /^Board/ }).count()).resolves.toBe(0);
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("toolbar", { name: "Planning tools" }).count()).resolves.toBe(0);
-    for (const name of ["Pen", "Highlighter", "Eraser", "Connect two cards"]) await expect(page.getByRole("button", { name, exact: true }).count()).resolves.toBe(0);
-    await expect(page.getByRole("button", { name: "Add note", exact: true }).count()).resolves.toBe(0);   // the Week page adds plans per day
-    await addNote(page, "Sublet room?");
-    await expect(page.locator('[data-testid="plan-card"][data-text="Sublet room?"]').count()).resolves.toBe(1);
-    // It survives locking and unlocking (it is in the encrypted vault).
-    await lock(page);
-    await notesTab(page);
-    await expect(page.locator('[data-testid="plan-card"][data-text="Sublet room?"]').count()).resolves.toBe(1);
+    // Two tabs only.
+    await expect(page.getByRole("group", { name: "Plan mode" }).getByRole("button").allInnerTexts()).resolves.toEqual(["Timeline", "Windows"]);
+    // One line, read as it is typed.
+    await page.getByLabel("New plan").fill("Call landlord 10:00 30m !high #money");
+    await expect(page.getByTestId("qa-preview").innerText()).resolves.toMatch(/Call landlord[\s\S]*10:00–10:30[\s\S]*30 min[\s\S]*High[\s\S]*#money/);
+    await page.getByRole("form", { name: "Add a plan" }).getByRole("button", { name: "Add", exact: true }).click();
+    await quick(page, "Pay rent by 17:00 !", "Gym 7-8am !low");
+    await expect(page.getByTestId("plan-day-summary-full").innerText()).resolves.toBe("3 plans · 2 high · 1 h 30 min");
+    // No window yet: they wait, and say when they go into one by themselves.
+    await expect(tray(page)).resolves.toEqual(["Gym", "Call landlord", "Pay rent"]);
+    await expect(page.getByTestId("windows-tray").innerText()).resolves.toMatch(/go into a window at 09:30 by themselves/);
+    // Make a window for the 09:30 slot, then type straight into it.
+    await page.getByRole("button", { name: "Set a window 09:30 to 11:30" }).click();
+    await page.getByTestId("window-sheet").getByRole("button", { name: "Save", exact: true }).click();
+    const win = page.getByTestId("window-row").first();
+    await expect(win.innerText()).resolves.toMatch(/09:30–11:30/);
+    await win.getByRole("button", { name: /^Add a plan to/ }).click();
+    await expect(page.getByTestId("qa-preview").innerText()).resolves.toMatch(/→/);
+    await quick(page, "Draft the lease email 45m");
+    await openPlanSheet(page, "Call landlord");
+    await page.getByTestId("plan-window").selectOption({ index: 1 });
+    await page.getByLabel("Notes").fill("Ask about subletting May to June");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(inWindows(page)).resolves.toEqual(["Call landlord", "Draft the lease email"]);
+    await expect(page.getByTestId("win-load").first().innerText()).resolves.toBe("1 h 15 min of 2 h planned");
+    // Done from the window.
+    await page.getByRole("checkbox", { name: "Call landlord done" }).check();
+    await expect(page.getByTestId("window-row").first().innerText()).resolves.toMatch(/1\/2 done/);
+    await expect(page.getByTestId("plan-day-summary-full").innerText()).resolves.toMatch(/^4 plans · 1 done/);
     expect(pageErrors(page)).toEqual([]);
+    await close();
+  });
+
+  it("Scenario: Focus on the plan that matters now", async () => {
+    const { page, close } = await planOnPhone();
+    await page.getByTestId("start-window").click();
+    await page.getByTestId("start-title").fill("Morning admin");
+    await page.getByTestId("start-go").click();
+    await quick(page, "Email the bank 09:15", "File receipts 09:40");
+    const focus = page.getByTestId("win-focus");
+    await expect(focus.innerText()).resolves.toMatch(/Focus on[\s\S]*Email the bank[\s\S]*then File receipts/);
+    await focus.getByRole("button", { name: "Mark Email the bank done" }).click();
+    await expect(focus.innerText()).resolves.toMatch(/File receipts/);
+    await focus.getByRole("button", { name: "Mark File receipts done" }).click();
+    await expect(page.getByTestId("win-live").innerText()).resolves.toMatch(/Everything in this window is done/);
     await close();
   });
 
   it("Scenario: Clear finance data and keep my plans", async () => {
     // Owner bug report 2026-12-07: clearing the device also erased every plan, with no warning about plans.
     const { page, close } = await planOnPhone();
-    await addNote(page, "Daily plan that must survive");
+    await quick(page, "Daily plan that must survive");
     await page.locator(".bottomnav").getByRole("link", { name: "Workspace" }).click();
     await page.getByRole("button", { name: "Clear data…" }).click();
     const dlg = page.getByRole("dialog", { name: "Clear NORTH data" });
@@ -96,66 +119,17 @@ describe("Plan notebook", () => {
     await page.getByTestId("get-started").waitFor();
     await openPlan(page);
     await lock(page);
-    await notesTab(page);
-    await expect(page.locator('[data-testid="plan-card"][data-text="Daily plan that must survive"]').count()).resolves.toBe(1);
+    await expect(tray(page)).resolves.toContain("Daily plan that must survive");
     expect(pageErrors(page)).toEqual([]);
-    await close();
-  });
-
-  it("Scenario: Undo the last change", async () => {
-    const { page, close } = await planOnPhone();
-    await addNote(page, "Undo me");
-    const cards = () => page.locator('[data-testid="plan-card"][data-text="Undo me"]').count();
-    await expect(cards()).resolves.toBe(1);
-    await page.getByRole("button", { name: "Undo", exact: true }).click();
-    await page.getByRole("button", { name: "Undo", exact: true }).click();   // the text, then the new card
-    await expect.poll(cards).toBe(0);
-    await page.getByRole("button", { name: "Redo", exact: true }).click();
-    await page.getByRole("button", { name: "Redo", exact: true }).click();
-    await expect.poll(cards).toBe(1);
-    await close();
-  });
-
-  it("Scenario: A dated card shows on its day and on the board", async () => {
-    const { page, close } = await planOnPhone();
-    // A note on the board, dated to this week's Monday.
-    const monday = new Date(); monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
-    await addNote(page, "Call landlord", async (p) => {
-      await p.getByLabel(/^Day/).fill(ymd(monday));
-      await expect(p.getByTestId("plan-lives-on").innerText()).resolves.toMatch(/Week · Mon · Notes/);
-    });
-    await page.getByRole("tab", { name: "Week" }).click();
-    await expect(page.locator('[data-testid="plan-card"][data-text="Call landlord"]').count()).resolves.toBe(1);
-    await notesTab(page);
-    const card = page.locator('[data-testid="plan-card"][data-text="Call landlord"]');
-    await expect(card.count()).resolves.toBe(1);
-    await expect(card.getByTestId("plan-card-elsewhere").textContent()).resolves.toBe("Week · Mon");
-    // Edit it once on the board; the Week page shows the change.
-    await card.click();
-    await page.getByLabel("Text").fill("Call landlord about sublet");
-    await page.getByRole("button", { name: "Save" }).click();
-    await page.getByRole("tab", { name: "Week" }).click();
-    await expect(page.locator('[data-testid="plan-card"][data-text="Call landlord about sublet"]').count()).resolves.toBe(1);
-    await close();
-  });
-
-  it("Scenario: Add a live NORTH card", async () => {
-    const { page, close } = await planOnPhone();
-    await notesTab(page);
-    await page.getByRole("button", { name: "Add NORTH card" }).click();
-    await page.getByRole("button", { name: "Schengen days" }).click();
-    const card = page.locator('[data-testid="plan-card"][data-text="Schengen days"]');
-    await expect(card.textContent()).resolves.toMatch(/\d+ \/ 90 days left/);
-    await page.getByRole("button", { name: "Add NORTH card" }).click();
-    await page.getByRole("button", { name: "Rent (demo)" }).click();
-    await expect(page.locator('[data-testid="plan-card"][data-text="Rent (demo)"]').textContent()).resolves.toMatch(/\$1,850 \/ month/);
     await close();
   });
 
   it("Scenario: A reminder appears on Today when it is due", async () => {
     const { page, close } = await planOnPhone();
-    const past = localStamp(new Date(Date.now() - 60_000));
-    await addNote(page, "Pay the deposit", async (p) => { await p.getByLabel("Remind me at").fill(past); });
+    await quick(page, "Pay the deposit");
+    await openPlanSheet(page, "Pay the deposit");
+    await page.getByLabel("Remind me at").fill(`${TODAY}T09:09`);
+    await page.getByRole("button", { name: "Save" }).click();
     await page.locator(".bottomnav").getByRole("link", { name: "Today" }).click();
     const due = page.getByTestId("plan-reminder-due");
     await expect(due.innerText()).resolves.toMatch(/Pay the deposit/);
@@ -166,9 +140,15 @@ describe("Plan notebook", () => {
 
   it("Scenario: Send a card to iPhone Reminders", async () => {
     const { page, close } = await planOnPhone();
-    await notesTab(page);
-    await page.getByRole("button", { name: "Add note", exact: true }).click();
-    await page.getByLabel("Text").fill("Book train & hotel");
+    await quick(page, "Book train & hotel later");
+    await page.getByRole("group", { name: "Plan mode" }).getByRole("button", { name: "Timeline" }).click();
+    await page.getByTestId("later-chip").filter({ hasText: "Book train & hotel" }).click();
+    await page.getByTestId("tl-plan-day").fill("2027-03-05");
+    await page.keyboard.press("Escape");
+    await page.getByRole("group", { name: "Plan mode" }).getByRole("button", { name: "Windows" }).click();
+    await page.getByRole("button", { name: "Next day" }).click();
+    await page.getByRole("button", { name: "Next day" }).click();
+    await openPlanSheet(page, "Book train & hotel");
     await page.getByLabel("Remind me at").fill("2027-03-05T09:00");
     // No setup: the share sheet gets the text (choose Reminders there).
     await page.evaluate(() => { (window as unknown as { shared: unknown[] }).shared = []; Object.defineProperty(navigator, "share", { configurable: true, value: async (d: unknown) => { (window as unknown as { shared: unknown[] }).shared.push(d); } }); });
@@ -186,202 +166,61 @@ describe("Plan notebook", () => {
     await close();
   });
 
-  it("Scenario: Share a page as an image", async () => {
-    const { page, close } = await planOnPhone();
-    const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Share page" }).click()]);
-    expect(dl.suggestedFilename()).toBe("north-week.png");
-    const buf = await (await dl.createReadStream()).toArray().then((c) => Buffer.concat(c as Buffer[]));
-    expect(buf.subarray(1, 4).toString()).toBe("PNG");
-    expect(buf.length).toBeGreaterThan(5_000);
-    await close();
-  });
-
-  it("Scenario: Open a day and plan it with priorities and deadlines", async () => {
-    const { page, close } = await planOnPhone();
-    await tapPage(page, 100, 150); // anywhere in Monday's frame (Select is the default tool)
-    const dayView = page.getByTestId("plan-day");
-    await dayView.waitFor();
-    const add = async (text: string, prio: string, time: string) => {
-      const f = page.getByRole("form", { name: "Add a plan" });
-      await f.getByLabel("New plan").fill(text);
-      await f.getByLabel("Priority").selectOption({ label: prio });
-      await f.getByLabel("Deadline").fill(time);
-      await f.getByRole("button", { name: "Add" }).click();
-    };
-    await add("Gym", "Low", "07:00");
-    await add("Pay rent", "High", "17:00");
-    await add("Call landlord", "High", "09:00");
-    const titles = () => page.getByTestId("plan-day-row").locator(".plan-row-title").allInnerTexts();
-    await expect(titles()).resolves.toEqual(["Call landlord", "Pay rent", "Gym"]);
-    // Open one plan for the rest of the planner details.
-    await page.getByRole("button", { name: /^Call landlord/ }).click();
-    await page.getByLabel("Duration (minutes)").fill("30");
-    await page.getByLabel("Category").fill("Money");
-    await page.getByLabel("Notes").fill("Ask about subletting May to June");
-    await page.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByTestId("plan-day-row").first().innerText()).resolves.toMatch(/High priority · by 09:00 · 30 min · Money[\s\S]*Ask about subletting/);
-    await page.getByRole("checkbox", { name: "Gym done" }).check();
-    await expect(page.getByRole("list", { name: "Done plans" }).innerText()).resolves.toMatch(/Gym/);
-    await expect(page.getByTestId("plan-day-summary-full").innerText()).resolves.toBe("3 plans · 1 done · 2 high · 30 min");
-    // Back on the week overview the day shows its plans in priority order.
-    await page.getByRole("button", { name: "‹ Week" }).click();
-    await expect(page.getByTestId("plan-day-summary").first().textContent()).resolves.toBe("3 plans · 1 done · 2 high · 30 min");
-    await expect(page.locator('[data-testid="plan-card"]').first().textContent()).resolves.toBe("09:00 Call landlord");
-    await close();
-  });
-
-  it("Scenario: Scroll the notebook overview with one finger", async () => {
-    const { page, close } = await planOnPhone();
-    // There is no pen, so a one-finger swipe always scrolls the page.
-    await expect(page.getByTestId("plan-page").evaluate((el) => getComputedStyle(el).touchAction)).resolves.toBe("pan-x pan-y");
-    // No box inside the page scrolls vertically; the whole screen does.
-    await expect(page.locator(".plan-scroll").evaluate((el) => el.scrollHeight - el.clientHeight)).resolves.toBeLessThanOrEqual(1);
-    // Two fingers scroll too.
-    const box = (await page.getByTestId("plan-page").boundingBox())!;
-    const cdp = await page.context().newCDPSession(page);
-    const x = box.x + 150, y0 = Math.min(box.y + 300, 760);
-    const pts = (dy: number) => [{ x, y: y0 + dy, id: 1 }, { x: x + 60, y: y0 + dy, id: 2 }];
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: pts(0) });
-    for (let k = 1; k <= 10; k++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: pts(-k * 20) });
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(50);
-    await close();
-  });
-
-  const ymd = (d: Date) => localStamp(d).slice(0, 10);
-  const addPlans = async (page: Page, ...texts: string[]) => {
-    const f = page.getByRole("form", { name: "Add a plan" });
-    for (const t of texts) { await f.getByLabel("New plan").fill(t); await f.getByRole("button", { name: "Add" }).click(); }
-  };
-  const openToday = async (page: Page) => {
-    await tapPage(page, 100, 150); await page.getByTestId("plan-day").waitFor();
-    const todayBtn = page.getByTestId("plan-day").getByRole("button", { name: "Today", exact: true });
-    if (await todayBtn.count()) await todayBtn.click();
-  };
-
-  it("Scenario: Focus on this week or one day", async () => {
-    const { page, close } = await planOnPhone();
-    await notesTab(page);
-    const later = new Date(); later.setDate(later.getDate() + 40);
-    await addNote(page, "Today card", (p) => p.getByLabel(/^Day/).fill(ymd(new Date())));
-    await addNote(page, "Later card", (p) => p.getByLabel(/^Day/).fill(ymd(later)));
-    await addNote(page, "Undated card");
-    await expect(page.getByTestId("plan-card").count()).resolves.toBe(3);
-    const focus = page.getByRole("group", { name: "Focus" });
-    await focus.getByRole("button", { name: "Today" }).click();
-    await expect.poll(() => page.getByTestId("plan-card").count()).toBe(1);
-    await expect(page.getByTestId("plan-card").getAttribute("data-text")).resolves.toBe("Today card");
-    await expect(page.getByTestId("plan-focus-status").innerText()).resolves.toMatch(/only · 2 cards hidden/);
-    await focus.getByRole("button", { name: "This week" }).click();
-    await expect(page.getByTestId("plan-card").count()).resolves.toBe(1);
-    // On the Week page a focused day is one wide card that ends just after its last plan.
-    await page.getByRole("tab", { name: "Week" }).click();
-    await focus.getByRole("button", { name: "Today" }).click();
-    await expect(page.locator('[data-testid^="plan-frame-"]').count()).resolves.toBe(1);
-    await expect(page.getByTestId(`plan-frame-${ymd(new Date())}`).count()).resolves.toBe(1);
-    const fit = async () => {
-      const frame = (await page.getByTestId(`plan-frame-${ymd(new Date())}`).locator("rect").first().boundingBox())!;
-      const last = (await page.getByTestId("plan-card").last().boundingBox())!;
-      const pageBox = (await page.getByTestId("plan-page").boundingBox())!;
-      return { gap: frame.y + frame.height - (last.y + last.height), pageEnd: pageBox.y + pageBox.height - (frame.y + frame.height) };
-    };
-    const f1 = await fit();
-    expect(f1.gap).toBeGreaterThan(0); expect(f1.gap).toBeLessThan(40);          // ends after the last plan
-    expect(f1.pageEnd).toBeLessThan(30);                                          // and the page ends with it
-    await notesTab(page);
-    await focus.getByRole("button", { name: "This week" }).click();
-    // A specific day.
-    await focus.getByLabel("Focus on a day").fill(ymd(later));
-    await expect.poll(() => page.getByTestId("plan-card").getAttribute("data-text")).toBe("Later card");
-    // The choice is remembered on this device, and nothing was deleted.
-    await page.reload(); await page.getByLabel("Local passphrase", { exact: true }).fill(PASSPHRASE);
-    await page.getByRole("button", { name: /^unlock/i }).click();
-    await openPlan(page);
-    await notesTab(page);
-    await expect(page.getByTestId("plan-focus-status")).toBeTruthy();
-    await page.getByRole("button", { name: "Show all" }).click();
-    await expect(page.getByTestId("plan-card").count()).resolves.toBe(3);
-    expect(pageErrors(page)).toEqual([]);
-    await close();
-  });
-
   it("Scenario: Move plans to different days", async () => {
     const { page, close } = await planOnPhone();
-    await openToday(page);
-    await addPlans(page, "Wrong day A", "Wrong day B", "Stays here");
-    const inThree = new Date(); inThree.setDate(inThree.getDate() + 3);
+    await quick(page, "Wrong day A", "Wrong day B", "Stays here");
     // Each plan gets its own day in one step.
     await page.getByRole("button", { name: "Move plans to other days…" }).click();
     const sheet = page.getByTestId("plan-carry");
     await sheet.getByLabel("Where should Wrong day A go").selectOption("pick");
-    await sheet.getByLabel("Day for Wrong day A").fill(ymd(inThree));
+    await sheet.getByLabel("Day for Wrong day A").fill("2027-03-06");
     await sheet.getByLabel("Where should Wrong day B go").selectOption("tomorrow");
     await sheet.getByRole("button", { name: "Apply 2 changes" }).click();
-    const titles = () => page.getByTestId("plan-day-row").locator(".plan-row-title").allInnerTexts();
-    await expect(titles()).resolves.toEqual(["Stays here"]);
+    await expect(tray(page)).resolves.toEqual(["Stays here"]);
     await page.getByRole("button", { name: "Next day" }).click();
-    await expect(titles()).resolves.toEqual(["Wrong day B"]);
-    await page.getByRole("button", { name: "Next day" }).click();
-    await page.getByRole("button", { name: "Next day" }).click();
-    await expect(titles()).resolves.toEqual(["Wrong day A"]);
-    // One plan can also be moved from its editor.
-    await page.getByRole("button", { name: /^Wrong day A/ }).click();
+    await expect(tray(page)).resolves.toEqual(["Stays here", "Wrong day B"]);   // today's leftovers show on later days too
+    // One plan can also be moved from its sheet, and a typed day goes straight there.
+    await openPlanSheet(page, "Wrong day B");
     await page.getByRole("button", { name: "Tomorrow" }).click();
     await page.getByRole("button", { name: "Save" }).click();
-    await expect(titles()).resolves.toEqual([]);
-    // Any time from the notebook: everything unfinished this week, all moved to one day at once.
-    await page.getByRole("button", { name: "‹ Week" }).click();
-    await page.getByRole("button", { name: "This week" }).first().click();
-    await page.getByRole("button", { name: "Reschedule…" }).click();
-    await expect(sheet.getByTestId("plan-carry-row").count()).resolves.toBeGreaterThanOrEqual(1);
-    const nextWeek = new Date(); nextWeek.setDate(nextWeek.getDate() + 14);
-    await sheet.getByLabel("Move all to a day").fill(ymd(nextWeek));
-    await sheet.getByRole("button", { name: /^Apply \d+ change/ }).click();
-    await openToday(page);
-    await expect(titles()).resolves.toEqual([]);
+    await quick(page, "Typed for Friday fri");
+    await expect(page.getByTestId("windows-msg").innerText()).resolves.toMatch(/Added to Mar 5/);
+    await page.getByRole("button", { name: "Next day" }).click();
+    await page.getByRole("button", { name: "Next day" }).click();
+    await expect(tray(page)).resolves.toEqual(expect.arrayContaining(["Wrong day A"]));
     expect(pageErrors(page)).toEqual([]);
     await close();
   });
 
   it("Scenario: Track each plan as Committed, In progress, Done or TBD", async () => {
     const { page, close } = await planOnPhone();
-    await openToday(page);
-    await addPlans(page, "Draft report", "Maybe gym", "Email bank", "Read lease");
-    await page.getByLabel("Draft report status").selectOption({ label: "In progress" });
-    await page.getByLabel("Maybe gym status").selectOption({ label: "TBD" });
-    await page.getByLabel("Read lease status").selectOption({ label: "Done" });
-    await expect(page.getByRole("list", { name: "In progress plans" }).innerText()).resolves.toMatch(/Draft report/);
-    await expect(page.getByRole("list", { name: "Committed plans" }).innerText()).resolves.toMatch(/Email bank/);
-    await expect(page.getByRole("list", { name: "TBD plans" }).innerText()).resolves.toMatch(/Maybe gym/);
-    await expect(page.getByRole("list", { name: "Done plans" }).innerText()).resolves.toMatch(/Read lease/);
-    await expect(page.getByTestId("plan-day-summary-full").innerText()).resolves.toBe("4 plans · 1 done · 1 in progress");
-    // The editor shows the same status.
-    await page.getByRole("button", { name: /^Draft report/ }).click();
+    await quick(page, "Draft report 30m", "Maybe gym");
+    await openPlanSheet(page, "Draft report");
+    await page.getByRole("radio", { name: "In progress" }).check();
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByTestId("plan-day-summary-full").innerText()).resolves.toBe("2 plans · 1 in progress · 30 min");
+    await openPlanSheet(page, "Draft report");
     await expect(page.getByRole("radio", { name: "In progress" }).isChecked()).resolves.toBe(true);
     await page.getByRole("radio", { name: "Done" }).check();
     await page.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByRole("list", { name: "Done plans" }).innerText()).resolves.toMatch(/Draft report/);
+    await expect(page.getByTestId("plan-day-summary-full").innerText()).resolves.toBe("2 plans · 1 done");
+    await expect(tray(page)).resolves.toEqual(["Maybe gym"]);   // done plans leave the waiting list
     await close();
   });
 
   it("Scenario: Decide where unfinished plans go on a new day", async () => {
     const { page, close } = await planOnPhone();
-    await openToday(page);
     await page.getByRole("button", { name: "Previous day" }).click();
-    await addPlans(page, "Pay deposit", "Book dentist", "Finished thing");
-    await page.getByRole("checkbox", { name: "Finished thing done" }).check();
+    await quick(page, "Pay deposit", "Book dentist");
     // Coming back to NORTH later (lock and unlock remounts Plan): the prompt appears.
     await lock(page);
     const sheet = page.getByTestId("plan-carry");
     await sheet.waitFor();
-    await expect(sheet.getByTestId("plan-carry-row").locator(".plan-row-title").allInnerTexts()).resolves.toEqual(["Pay deposit", "Book dentist"]);
+    await expect(sheet.getByTestId("plan-carry-row").locator(".plan-row-title").allInnerTexts().then((t) => t.sort())).resolves.toEqual(["Book dentist", "Pay deposit"]);
     await sheet.getByLabel("Where should Book dentist go").selectOption("keep");
     await sheet.getByRole("button", { name: /^Apply/ }).click();
     await expect(page.getByTestId("plan-carry-banner").count()).resolves.toBe(0);
-    await openToday(page);
-    await expect(page.getByTestId("plan-day-row").locator(".plan-row-title").allInnerTexts()).resolves.toEqual(["Pay deposit"]);
-    await page.getByRole("button", { name: "Previous day" }).click();
-    await expect(page.getByTestId("plan-day-row").locator(".plan-row-title").allInnerTexts()).resolves.toEqual(["Book dentist", "Finished thing"]);
+    await expect(tray(page)).resolves.toEqual(["Pay deposit"]);
     // Decided plans are not asked about again.
     await lock(page);
     await page.waitForTimeout(500);

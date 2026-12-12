@@ -76,3 +76,10 @@ from the notebook. Their notes are plan items and are kept: they show in Timelin
 Windows tray when they are tasks, and on any other page they were placed on. The `board` value stays
 in the type so older saved data still decodes.
 
+## Amendment 5, 2026-12-12 (slice 41): superseded for the app
+The owner plans every day in windows, so the Notebook tab is folded into Windows: plans are typed into
+the day or a window there, and opened in the same plan sheet. Pages (Week, Priority matrix, Lined paper),
+Undo / Redo, NORTH live cards, sharing a page as an image and the focus filter are retired. Plan items are
+unchanged; `planPages` stay in the vault unused, so nothing saved is lost. Timeline replaces the page
+overview (Now / Next / Later and the Day / Week / Month / Year list).
+

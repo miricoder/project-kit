@@ -26,7 +26,7 @@ const NAV: Array<{ r: Route; label: string; icon: () => ReactElement }> = [
   { r: "forecast", label: "Forecast", icon: Icon.forecast },
   { r: "workspace", label: "Workspace", icon: Icon.workspace },
 ];
-const TITLES: Record<Route, string> = { today: "Today", goals: "Goals", plan: "Plan Notebook", forecast: "Forecast", workspace: "Workspace" };
+const TITLES: Record<Route, string> = { today: "Today", goals: "Goals", plan: "Plan", forecast: "Forecast", workspace: "Workspace" };
 
 function readTheme(): "dark" | "light" {
   try { const t = localStorage.getItem("north.theme"); if (t === "light" || t === "dark") return t; } catch { /* storage unavailable */ }

@@ -1,11 +1,11 @@
 # NORTH technical design
 
-> **Status as of 2026-12-11 (slices 1–40).** 23 processes across 26 systems: 18 live, 2 ready, needs you, 2 built, not set up, 1 written, not installed.
+> **Status as of 2026-12-11 (slices 1–41).** 23 processes across 26 systems: 17 live, 2 ready, needs you, 2 built, not set up, 1 written, not installed, 1 retired.
 > Generated from [`model.json`](model.json) by `scripts/design-doc.mjs`; a test fails if this page and the model disagree.
 
 **How to read this on GitHub:** pick a process in the index below to jump to its end-to-end flow (sequence diagram, systems, inputs, outputs, result, status and setup). Every system is in the [catalog](#systems-catalog). For the hover version, where pointing at a process or a system lights up its path on the map, open [`explorer.html`](explorer.html) (download it, or use the link in the pull request / chat).
 
-**Status key:** 🟢 Live = Deployed and working today · ✅ Complete = Phase finished and recorded by pk · 🟡 Ready, needs you = Deployed; one step of yours turns it on · ⚪ Built, not set up = Code and tests exist; not running anywhere · 🟠 Written, not installed = Waiting for your approval · 🟠 Blocked, needs you = Phase waiting for your approval · ⏭️ Waived = Skipped by your decision · ⚫ Not started = Not begun
+**Status key:** 🟢 Live = Deployed and working today · ✅ Complete = Phase finished and recorded by pk · 🟡 Ready, needs you = Deployed; one step of yours turns it on · ⚪ Built, not set up = Code and tests exist; not running anywhere · 🟠 Written, not installed = Waiting for your approval · 🟠 Blocked, needs you = Phase waiting for your approval · ⏭️ Waived = Skipped by your decision · ⚫ Not started = Not begun · ⏹️ Retired = Removed by your decision; data kept
 
 ## Contents
 
@@ -106,9 +106,9 @@ flowchart TB
 | [Install and update](#install-and-update) | 🟢 Live | iPhone app, Static hosting, Service worker, NORTH app (React) | Once: Share → Add to Home Screen. |
 | [Ask NORTH](#ask-north) | 🟢 Live | NORTH app (React), Domain engine, Local AI | None for computed answers. |
 | **Planning** | | | |
-| [Plan Notebook](#plan-notebook) | 🟢 Live | NORTH app (React), Domain engine, Encrypted vault, Share sheet | None. |
+| [Plan Notebook](#plan-notebook) | ⏹️ Retired | NORTH app (React), Domain engine, Encrypted vault, Share sheet | None. |
 | [Plan Timeline](#plan-timeline) | 🟢 Live | Encrypted vault, Domain engine, NORTH app (React) | None. Plan → Timeline. |
-| [Windows mode](#windows-mode) | 🟢 Live | NORTH app (React), Domain engine, Encrypted vault | None. Plan → Windows. |
+| [Windows: plan and run the day](#windows-plan-and-run-the-day) | 🟢 Live | NORTH app (React), Domain engine, Encrypted vault | None. Plan → Windows. |
 | [Reminders without a server](#reminders-without-a-server) | 🟢 Live | Domain engine, NORTH app (React), Calendar / Reminders | None. |
 | [Plan with Claude by copy and paste](#plan-with-claude-by-copy-and-paste) | 🟢 Live | NORTH app (React), Claude, Domain engine, Encrypted vault | None. |
 | **Server, sync and Claude** | | | |
@@ -361,7 +361,7 @@ sequenceDiagram
 
 #### Plan Notebook
 
-**Status:** 🟢 Live · **Why:** Pen-and-paper planning: pages, a week of days, notes and NORTH cards.
+**Status:** ⏹️ Retired · **Why:** Retired in slice 41: planning moved into Windows. Saved plans are unchanged; old pages stay in the vault unused.
 
 ```mermaid
 sequenceDiagram
@@ -384,7 +384,7 @@ sequenceDiagram
 | **Outputs** | Week and day pages; Carry-over prompts; Page image |
 | **End result** | Each day planned; unfinished plans offered for a new day. |
 | **Setup** | None. |
-| **Built in** | slices 18, 19, 20, 21, 27, 39 ([backlog](../backlog.md)) |
+| **Built in** | slices 18, 19, 20, 21, 27, 39, 41 ([backlog](../backlog.md)) |
 | **Decisions** | [ADR-0014](../adr/0014-plan-notebook-pages-are-boards.md) |
 | **Proven by** | [`tests/domain/plan.test.ts`](../../tests/domain/plan.test.ts), [`tests/e2e/plan.e2e.test.ts`](../../tests/e2e/plan.e2e.test.ts) |
 
@@ -419,7 +419,7 @@ sequenceDiagram
 
 [↑ Process index](#process-index)
 
-#### Windows mode
+#### Windows: plan and run the day
 
 **Status:** 🟢 Live · **Why:** Windows you set yourself in day blocks; plans with a planned start and finish that roll over on their own.
 
@@ -429,6 +429,8 @@ sequenceDiagram
   participant app as NORTH app (React)
   participant domain as Domain engine
   participant vault as Encrypted vault
+  app->>domain: Quick add: one line → plan (time, length, priority, category, day), into a window or waiting
+  app->>app: Focus card: the plan to do now in the running window, plans listed inside each window with a planned-vs-length meter
   app->>domain: Settings: default length and day blocks (rest or windows of a set length)
   app->>domain: Start a window now, rest until a time, or fill a free slot, label suggested if skipped
   app->>domain: Drag or tap Notebook plans from the tray into a window, each gets a planned start and finish
@@ -440,13 +442,13 @@ sequenceDiagram
 | | |
 |---|---|
 | **Systems** | [NORTH app (React)](#north-app-react) → [Domain engine](#domain-engine) → [Encrypted vault](#encrypted-vault) |
-| **Inputs** | Day blocks and default length; Notebook plans |
+| **Inputs** | Typed plans; Day blocks and default length |
 | **Outputs** | Dashboard: live window, done, rolled over, earned; Day of windows and free slots; Closing record |
 | **End result** | Windows set around your day, plans that move themselves when late, one record across Notebook, Timeline and Windows. |
 | **Setup** | None. Plan → Windows. |
-| **Built in** | slices 32, 39, 40 ([backlog](../backlog.md)) |
+| **Built in** | slices 32, 39, 40, 41 ([backlog](../backlog.md)) |
 | **Decisions** | [ADR-0019](../adr/0019-windows-mode-time-windows-with-success-criteria.md) |
-| **Proven by** | [`tests/domain/daywindows.test.ts`](../../tests/domain/daywindows.test.ts), [`tests/domain/windows.test.ts`](../../tests/domain/windows.test.ts), [`tests/e2e/windows.e2e.test.ts`](../../tests/e2e/windows.e2e.test.ts) |
+| **Proven by** | [`tests/domain/daywindows.test.ts`](../../tests/domain/daywindows.test.ts), [`tests/domain/quickadd.test.ts`](../../tests/domain/quickadd.test.ts), [`tests/domain/windows.test.ts`](../../tests/domain/windows.test.ts), [`tests/e2e/plan.e2e.test.ts`](../../tests/e2e/plan.e2e.test.ts), [`tests/e2e/windows.e2e.test.ts`](../../tests/e2e/windows.e2e.test.ts) |
 
 [↑ Process index](#process-index)
 
@@ -704,7 +706,7 @@ sequenceDiagram
 | **Systems** | [Project Kit](#project-kit) → [GitHub repository](#github-repository) → [Test suite](#test-suite) → [Vercel build](#vercel-build) → [Static hosting](#static-hosting) → [iPhone app](#iphone-app) |
 | **Inputs** | A backlog slice with its scenarios |
 | **Outputs** | A deployed, tested version |
-| **End result** | 40 slices delivered this way. |
+| **End result** | 41 slices delivered this way. |
 | **Setup** | None. |
 | **Decisions** | [ADR-0013](../adr/0013-deterministic-release-gate-extends-pk-ship.md) |
 | **Proven by** | the whole suite |
@@ -859,14 +861,14 @@ The same app in any modern browser. Can be installed as an app from the address 
 
 **Status:** 🟢 Live
 
-React 19 + Vite. Screens: Today, Goals, Plan (Notebook, Timeline, Windows), Forecast, Workspace. Hash routes, store with patch / remote / replace actions.
+React 19 + Vite. Screens: Today, Goals, Plan (Timeline, Windows), Forecast, Workspace. Hash routes, store with patch / remote / replace actions.
 
 <details><summary>Code, data, setup and the processes that use it</summary>
 
 - **Code:** `apps/web/src`
 - **Holds:** The unlocked workspace, in memory only
 - **Setup:** None
-- **Used by:** [Open and unlock](#open-and-unlock), [Import a file](#import-a-file), [Today's story and the forecast](#todays-story-and-the-forecast), [Trips and Schengen days](#trips-and-schengen-days), [Goals](#goals), [Backup, restore and wipe](#backup-restore-and-wipe), [Install and update](#install-and-update), [Plan Notebook](#plan-notebook), [Plan Timeline](#plan-timeline), [Windows mode](#windows-mode), [Reminders without a server](#reminders-without-a-server), [Notifications with NORTH closed](#notifications-with-north-closed), [Add a device with a link](#add-a-device-with-a-link), [Plan with Claude through the connector](#plan-with-claude-through-the-connector), [Time Coach skill](#time-coach-skill), [Plan with Claude by copy and paste](#plan-with-claude-by-copy-and-paste), [Ask NORTH](#ask-north), [Private server and outbox sync](#private-server-and-outbox-sync)
+- **Used by:** [Open and unlock](#open-and-unlock), [Import a file](#import-a-file), [Today's story and the forecast](#todays-story-and-the-forecast), [Trips and Schengen days](#trips-and-schengen-days), [Goals](#goals), [Backup, restore and wipe](#backup-restore-and-wipe), [Install and update](#install-and-update), [Plan Notebook](#plan-notebook), [Plan Timeline](#plan-timeline), [Windows: plan and run the day](#windows-plan-and-run-the-day), [Reminders without a server](#reminders-without-a-server), [Notifications with NORTH closed](#notifications-with-north-closed), [Add a device with a link](#add-a-device-with-a-link), [Plan with Claude through the connector](#plan-with-claude-through-the-connector), [Time Coach skill](#time-coach-skill), [Plan with Claude by copy and paste](#plan-with-claude-by-copy-and-paste), [Ask NORTH](#ask-north), [Private server and outbox sync](#private-server-and-outbox-sync)
 
 </details>
 
@@ -881,7 +883,7 @@ Pure TypeScript functions: money in integer minor units, ledger, forecast, FX, S
 - **Code:** `packages/domain/src`
 - **Holds:** Nothing (pure functions)
 - **Setup:** None
-- **Used by:** [Import a file](#import-a-file), [Today's story and the forecast](#todays-story-and-the-forecast), [Trips and Schengen days](#trips-and-schengen-days), [Goals](#goals), [Plan Notebook](#plan-notebook), [Plan Timeline](#plan-timeline), [Windows mode](#windows-mode), [Reminders without a server](#reminders-without-a-server), [Plan with Claude by copy and paste](#plan-with-claude-by-copy-and-paste), [Ask NORTH](#ask-north)
+- **Used by:** [Import a file](#import-a-file), [Today's story and the forecast](#todays-story-and-the-forecast), [Trips and Schengen days](#trips-and-schengen-days), [Goals](#goals), [Plan Notebook](#plan-notebook), [Plan Timeline](#plan-timeline), [Windows: plan and run the day](#windows-plan-and-run-the-day), [Reminders without a server](#reminders-without-a-server), [Plan with Claude by copy and paste](#plan-with-claude-by-copy-and-paste), [Ask NORTH](#ask-north)
 
 </details>
 
@@ -896,7 +898,7 @@ IndexedDB store. AES-GCM with a key derived from your passphrase (PBKDF2). Holds
 - **Code:** `packages/storage/src/vault.ts · crypto.ts`
 - **Holds:** Everything, encrypted at rest
 - **Setup:** Choose a passphrase on first open (per device)
-- **Used by:** [Open and unlock](#open-and-unlock), [Import a file](#import-a-file), [Today's story and the forecast](#todays-story-and-the-forecast), [Trips and Schengen days](#trips-and-schengen-days), [Goals](#goals), [Backup, restore and wipe](#backup-restore-and-wipe), [Plan Notebook](#plan-notebook), [Plan Timeline](#plan-timeline), [Windows mode](#windows-mode), [Same data on phone and laptop](#same-data-on-phone-and-laptop), [Plan with Claude through the connector](#plan-with-claude-through-the-connector), [Plan with Claude by copy and paste](#plan-with-claude-by-copy-and-paste)
+- **Used by:** [Open and unlock](#open-and-unlock), [Import a file](#import-a-file), [Today's story and the forecast](#todays-story-and-the-forecast), [Trips and Schengen days](#trips-and-schengen-days), [Goals](#goals), [Backup, restore and wipe](#backup-restore-and-wipe), [Plan Notebook](#plan-notebook), [Plan Timeline](#plan-timeline), [Windows: plan and run the day](#windows-plan-and-run-the-day), [Same data on phone and laptop](#same-data-on-phone-and-laptop), [Plan with Claude through the connector](#plan-with-claude-through-the-connector), [Plan with Claude by copy and paste](#plan-with-claude-by-copy-and-paste)
 
 </details>
 
@@ -1278,7 +1280,7 @@ flowchart LR
 | `/handover` | ⏭️ Waived | Judge panel skipped by you on 29 Nov; the OpenAI seat had no credit. |
 | `/verdict` | ⏭️ Waived | Waived with handover; recorded as a waiver in pipeline.json. |
 | `/initiate` | ✅ Complete | docs/backlog.md: every slice names the scenarios that prove it. |
-| `/build` | ✅ Complete | 40 slices, each closed by pk slice done on a green full suite. |
+| `/build` | ✅ Complete | 41 slices, each closed by pk slice done on a green full suite. |
 | `/devops` | 🟠 Blocked, needs you | Vercel target and one staging deploy recorded; CI workflow and tagged release wait for you. |
 | `/test` | ⚫ Not started | Gate not run: no test report yet. |
 | `/security` | ⚫ Not started | Gate not run: no threat model or secret scan of history recorded by pk ship. |
@@ -1294,7 +1296,7 @@ flowchart LR
 | `/verdict` | No | Waived |
 | `/remediate` | No | Not needed without a judge round |
 | `/initiate` | Yes | Backlog of slices |
-| `/build` | Yes | pk slice start / done, 40 times |
+| `/build` | Yes | pk slice start / done, 41 times |
 | `/devops` | Yes | Vercel target, staging deploy record; CI not installed |
 | `/test` | No | Not run yet |
 | `/security` | No | Not run yet |

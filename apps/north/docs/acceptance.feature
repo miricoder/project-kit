@@ -480,27 +480,11 @@ Feature: NORTH private personal command center
 
   # Pen, highlighter, eraser, shape snapping and drawn arrows were retired on 2026-12-07 at the
   # owner's request (not used); see ADR-0014 amendment 3. Existing drawings and arrows still show.
-  Scenario: Plan without drawing tools
-    Given a new notebook with a Week page and a Board page
-    Then there is no drawing toolbar, and the Board page has an Add note button
-    And a note added there is still there after locking and unlocking NORTH
-
-  Scenario: Undo the last change
-    Given a note I just added
-    When I tap Undo
-    Then the note is gone
-    And Redo brings it back
-
   Scenario: A dated card shows on its day and on the board
     Given the Week page for this week
     When I add the note "Call landlord" on the Board page and give it Monday's date
     Then it appears in Monday on the Week page and on the Board page marked "Week · Mon"
     And editing it on the Board page changes it on the Week page
-
-  Scenario: Add a live NORTH card
-    Given a workspace with trips and commitments
-    When I add the Schengen days card and the Rent commitment card to the Board page
-    Then the cards show the days left out of 90 and the monthly rent from the workspace
 
   Scenario: A reminder appears on Today when it is due
     Given a note with a "Remind me at" time that has passed
@@ -513,11 +497,6 @@ Feature: NORTH private personal command center
     Then the share sheet opens with the note text and time, with no Shortcut needed
     And "Add to Calendar with alert" gives a calendar file with that time and an alert
     And the optional "NORTH Reminder" Shortcut link still carries the same text
-
-  Scenario: Share a page as an image
-    Given a page with ink on it
-    When I choose "Share page"
-    Then a PNG image of the page is offered to the share sheet, or saved where sharing is unavailable
 
   Scenario: Planning stays encrypted on this device
     Given notebook pages and cards
@@ -535,12 +514,6 @@ Feature: NORTH private personal command center
     Then the day lists Call landlord, Pay rent, Gym in priority and deadline order with their details
     And ticking Gym done moves it to Done and the day reads "3 plans · 1 done · 2 high · 30 min"
     And the Week page shows the same summary and the plans in the same order
-
-  Scenario: Scroll the notebook overview with one finger
-    Given the Plan notebook on an iPhone-sized screen
-    Then Select is the active tool and a one-finger swipe scrolls the page
-    And no box inside the page scrolls on its own
-    And with the pen active, a two-finger swipe scrolls without leaving ink
 
   # ---------------------------------------------------------------------------
   # Added 2026-12-06 (owner feedback on Plan v2): focus, moving, progress, carry-over.
@@ -872,7 +845,7 @@ Feature: Windows v2 and time as currency (slice 39)
     When I set day blocks, start a 2-hour window, add timed plans and one is late
     Then the dashboard shows it rolled over, I can place it in a later slot, and a rest window at midnight is not scored
 
-  Scenario: Drag a Notebook plan into a window on the laptop
+  Scenario: Drag a plan into a window on the laptop
     Given a plan made in the Notebook for today
     When I drag it from the tray into a free slot in Windows
     Then a window is made with a suggested label, Timeline shows the window, marking it done there shows 1/1 in Windows, Time as currency counts it, and the Notebook day shows the window
@@ -891,4 +864,22 @@ Feature: Timeline board and auto-placement (slice 40)
     Given a plan for today with no window on my phone
     When I open Plan, Timeline
     Then Now, Next and Later show on one screen, Now says when the plan goes into a window and Assign places it, a Later idea can be given a day, a day tile opens that day in the Notebook, and List shows the plans by day, week, month or year
+
+Feature: Planning inside Windows (slice 41)
+  # Retired with the Notebook pages (owner request): Plan without drawing tools; Undo the last change;
+  # Add a live NORTH card; Share a page as an image; Scroll the notebook overview with one finger.
+
+  Scenario: Type a plan in one line with its time, length, priority, category and day
+    Given the quick add line
+    When I type "Call bank 10:30 30m !high #money tomorrow"
+    Then the plan is Call bank, tomorrow 10:30–11:00, 30 min, high priority, category money
+
+  Scenario: Plan my day inside windows without a Notebook
+    Given Plan has two tabs, Timeline and Windows
+    When I type plans for today, set a window and add plans straight into it
+    Then plans without a window wait and say when they go into one, plans in a window show with their times, the window shows how much of its time is planned, and ticking one counts it done
+
+  Scenario: Focus on the plan that matters now
+    Given a window running now with timed plans
+    Then the top card shows the plan to focus on and the one after it, and Done moves to the next
 

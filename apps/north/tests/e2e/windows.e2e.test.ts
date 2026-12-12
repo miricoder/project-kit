@@ -88,7 +88,42 @@ describe("Windows mode", () => {
     await close();
   });
 
-  it("Scenario: Drag a Notebook plan into a window on the laptop", async () => {
+  it("Scenario: Run a window on my phone from plan to close-out", async () => {
+    const { page, close } = await windowsOnPhone();
+    await page.getByTestId("start-window").click();
+    await page.getByTestId("start-title").fill("Build portfolio site");
+    await page.getByTestId("start-go").click();
+    // Give the live window success criteria and plans.
+    await page.getByTestId("win-live").getByRole("button", { name: "Open Build portfolio site" }).click();
+    const sheet = page.getByTestId("window-sheet");
+    await sheet.getByLabel("New criterion").fill("Home page layout finished");
+    await sheet.getByRole("button", { name: "Add criterion" }).click();
+    await sheet.getByLabel("New criterion").fill("Project descriptions");
+    await sheet.getByLabel("Target number (optional)").fill("3");
+    await sheet.getByRole("button", { name: "Add criterion" }).click();
+    await sheet.getByRole("button", { name: "One more: Project descriptions" }).click();
+    await sheet.getByRole("button", { name: "One more: Project descriptions" }).click();
+    for (const t of ["Pick a domain name", "Export project photos"]) { await sheet.getByLabel("New plan").fill(t); await sheet.getByRole("button", { name: "Add plan" }).click(); }
+    await (await mid(sheet.getByRole("button", { name: "Save", exact: true }))).click();
+    await expect(page.locator('[data-title="Build portfolio site"]').innerText()).resolves.toMatch(/0\/2 done · 0\/2 criteria/);
+    await page.getByRole("checkbox", { name: "Export project photos done" }).check();
+    // Close it: mark criteria, rate focus, decide where the unfinished plan goes.
+    await page.getByTestId("win-live").getByRole("button", { name: "Open Build portfolio site" }).click();
+    await (await mid(page.getByTestId("window-close-now"))).click();
+    const co = page.getByTestId("closeout");
+    await co.getByRole("radiogroup", { name: "Home page layout finished" }).getByText("Met").click();
+    await (await mid(co.getByRole("radiogroup", { name: "Focus" }).getByText("4"))).click();
+    await expect(co.getByTestId("closeout-score").innerText()).resolves.toBe("83%");
+    await expect(co.getByTestId("closeout-item").innerText()).resolves.toMatch(/Pick a domain name/);
+    await (await mid(co.getByTestId("closeout-save"))).click();
+    await expect(page.locator('[data-title="Build portfolio site"]').innerText()).resolves.toMatch(/83%/);
+    await expect(page.getByTestId("analysis-score").innerText()).resolves.toBe("83%");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    expect(pageErrors(page)).toEqual([]);
+    await close();
+  });
+
+  it("Scenario: Drag a plan into a window on the laptop", async () => {
     const ctx = await (await launch()).newContext({ viewport: { width: 1280, height: 900 } });
     ctx.setDefaultTimeout(20_000);
     const page = await ctx.newPage();
@@ -99,22 +134,18 @@ describe("Windows mode", () => {
     await page.getByRole("button", { name: /explore with synthetic demo data/i }).click();
     await page.getByTestId("hero-story").waitFor({ timeout: 30_000 });
     await page.goto(baseURL() + "/#/plan");
-    // A plan made in the Notebook for today.
-    await page.getByTestId("plan-page").waitFor();
-    const box = (await page.getByTestId("plan-page").boundingBox())!;
-    await page.mouse.click(box.x + 100 * (box.width / 420), box.y + 150 * (box.width / 420));
+    // A plan typed for today, with no window yet.
+    await page.getByTestId("view-windows").waitFor();
     const f = page.getByRole("form", { name: "Add a plan" });
-    const todayBtn = page.getByTestId("plan-day").getByRole("button", { name: "Today", exact: true });
-    if (await todayBtn.count()) await todayBtn.click();
     await f.getByLabel("New plan").fill("Write the quarterly review");
-    await f.getByRole("button", { name: "Add" }).click();
-    await page.getByRole("button", { name: "‹ Week" }).click();
-    await page.getByRole("group", { name: "Plan mode" }).getByRole("button", { name: "Windows" }).click();
+    await f.getByRole("button", { name: "Add", exact: true }).click();
     const item = page.getByTestId("tray-item").filter({ hasText: "Write the quarterly review" });
     await item.waitFor();
-    await item.dragTo(page.getByTestId("window-slot").filter({ hasText: "09:30–11:30" }));
+    const slot = page.getByTestId("window-slot").filter({ hasText: "09:30–11:30" });
+    await slot.scrollIntoViewIfNeeded();
+    await item.dragTo(slot);
     await expect(page.locator('[data-title="Write quarterly review"]').innerText()).resolves.toMatch(/09:30–11:30[\s\S]*0\/1 done/);
-    // Same plan in the Notebook and Timeline: done there, done here.
+    // Same plan in Windows and Timeline: done there, done here.
     await page.getByRole("group", { name: "Plan mode" }).getByRole("button", { name: "Timeline" }).click();
     await expect(page.getByTestId("lane-window").filter({ hasText: "Write quarterly review" }).innerText()).resolves.toMatch(/09:30–11:30[\s\S]*0\/1 done/);
     await page.getByTestId("tl-view").click();
@@ -128,11 +159,8 @@ describe("Windows mode", () => {
     await expect(page.getByTestId("money-ratio").innerText()).resolves.toBe("100%");
     await page.getByRole("group", { name: "Plan mode" }).getByRole("button", { name: "Windows" }).click();
     await expect(page.locator('[data-title="Write quarterly review"]').innerText()).resolves.toMatch(/1\/1 done/);
-    // The Notebook day shows which window the plan is in.
-    await page.getByRole("group", { name: "Plan mode" }).getByRole("button", { name: "Notebook" }).click();
-    await page.mouse.click(box.x + 100 * (box.width / 420), box.y + 150 * (box.width / 420));
-    if (await todayBtn.count()) await todayBtn.click();
-    await expect(page.getByTestId("plan-window-chip").innerText()).resolves.toBe("In window 09:30–11:30 · Write quarterly review");
+    // The plan sits inside its window, ticked.
+    await expect(page.getByRole("checkbox", { name: "Write the quarterly review done" }).isChecked()).resolves.toBe(true);
     await ctx.close();
   });
 

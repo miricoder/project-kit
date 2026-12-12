@@ -24,7 +24,7 @@ const flowSystems = (f) => [...new Set(f.steps.flatMap(([a, b]) => [a, b]))];
 /** GitHub heading anchors: lower case, punctuation dropped, each space a hyphen. */
 const slug = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, "").replace(/\s/g, "-");
 const clean = (s) => String(s).replace(/[;#"]/g, (c) => (c === ";" ? "," : c === "#" ? "no." : "'"));
-const BADGE = { live: "🟢", done: "✅", ready: "🟡", optional: "⚪", pending: "🟠", blocked: "🟠", waived: "⏭️", "not-started": "⚫" };
+const BADGE = { retired: "⏹️", live: "🟢", done: "✅", ready: "🟡", optional: "⚪", pending: "🟠", blocked: "🟠", waived: "⏭️", "not-started": "⚫" };
 const st = (m, k) => `${BADGE[k] ?? ""} ${m.statuses[k].label}`;
 
 export function readme({ model: m, adr }) {

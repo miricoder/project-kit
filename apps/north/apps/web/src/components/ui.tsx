@@ -5,6 +5,7 @@ import type { TimelineItem } from "../derive.ts";
 
 const S = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
 export const Icon = {
+  settings: () => <svg {...S}><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1" /></svg>,
   devices: () => <svg {...S}><rect x="2" y="5" width="13" height="10" rx="1.5" /><path d="M5 19h7" /><rect x="17" y="8" width="5" height="11" rx="1.2" /></svg>,
   today: () => <svg {...S}><path d="M12 3 19 21 12 17 5 21Z" /></svg>,
   forecast: () => <svg {...S}><path d="M3 19h18M5 15l4-4 4 3 6-7" /></svg>,

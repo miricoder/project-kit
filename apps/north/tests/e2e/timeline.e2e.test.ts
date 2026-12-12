@@ -12,27 +12,23 @@ async function open(phone: boolean) {
   ctx.setDefaultTimeout(20_000);
   const page = await ctx.newPage();
   const errors: string[] = []; page.on("pageerror", (e) => errors.push(String(e)));
+  await page.clock.setFixedTime(new Date("2027-03-03T09:10:00"));   // a Wednesday; Monday is March 1
   await page.goto(baseURL() + "/");
   await page.getByLabel("Local passphrase", { exact: true }).fill(PASSPHRASE);
   await page.getByLabel("Repeat passphrase").fill(PASSPHRASE);
   await page.getByRole("button", { name: /explore with synthetic demo data/i }).click();
   await page.getByTestId("hero-story").waitFor({ timeout: 30_000 });
   await page.goto(baseURL() + "/#/plan");
-  await page.getByTestId("plan-page").waitFor();
-  // Plan Monday of this week in the Notebook, the same way the owner does.
-  const box = (await page.getByTestId("plan-page").boundingBox())!;
-  await page.mouse.click(box.x + 100 * (box.width / 420), box.y + 150 * (box.width / 420));
-  await page.getByTestId("plan-day").waitFor();
+  await page.getByTestId("view-windows").waitFor();
+  // Plan Monday of this week in Windows, the same way the owner does.
+  await page.getByRole("button", { name: "Previous day" }).click();
+  await page.getByRole("button", { name: "Previous day" }).click();
   const f = page.getByRole("form", { name: "Add a plan" });
-  for (const [text, time] of [["Call landlord", "09:00"], ["Gym", "07:00"]] as const) {
-    await f.getByLabel("New plan").fill(text);
-    await f.getByLabel("Deadline").fill(time);
-    await f.getByRole("button", { name: "Add" }).click();
-  }
-  await page.getByRole("button", { name: /^Call landlord/ }).click();
+  for (const line of ["Call landlord by 09:00", "Gym by 07:00"]) { await f.getByLabel("New plan").fill(line); await f.getByRole("button", { name: "Add", exact: true }).click(); }
+  await page.getByTestId("tray-item").filter({ hasText: "Call landlord" }).click();
+  await page.getByTestId("place-sheet").getByRole("button", { name: /Details, reminders and day/ }).click();
   await page.getByLabel("Notes").fill("Ask about subletting May to June");
   await page.getByRole("button", { name: "Save" }).click();
-  await page.getByRole("button", { name: "‹ Week" }).click();
   await page.getByRole("group", { name: "Plan mode" }).getByRole("button", { name: "Timeline" }).click();
   await page.getByTestId("view-timeline").waitFor();
   // Timeline opens on the Now / Next / Later board (slice 40); List shows these scales.
@@ -65,7 +61,7 @@ describe("Plan timeline (slice 38)", () => {
     await page.getByTestId("tl-year").waitFor();
     await expect(page.getByTestId("tl-year").locator("section").count()).resolves.toBe(12);
     await expect(note(page, "Gym").count()).resolves.toBe(1);
-    // Day: open from the month header; the Notebook still edits the same day.
+    // Day: the same plans, one day.
     await scale(page, "Day");
     await page.getByTestId("tl-day").waitFor();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
@@ -83,10 +79,10 @@ describe("Plan timeline (slice 38)", () => {
     await expect(peek.innerText()).resolves.toMatch(/Committed[\s\S]*by 09:00[\s\S]*Ask about subletting/);
     await page.mouse.move(5, 5);
     await expect(peek.count()).resolves.toBe(0);
-    // Edit in Notebook goes back to that day's planner.
+    // Edit in Windows opens that day where it is planned.
     await note(page, "Call landlord").click();
-    await page.getByTestId("tl-details").getByRole("button", { name: "Edit in Notebook" }).click();
-    await page.getByTestId("plan-day").waitFor();
+    await page.getByTestId("tl-details").getByRole("button", { name: "Edit in Windows" }).click();
+    await expect(page.getByTestId("windows-date").innerText()).resolves.toMatch(/Mon Mar 1/);
     expect(errors).toEqual([]);
     await close();
   });
@@ -103,16 +99,11 @@ describe("Plan timeline (slice 38)", () => {
     await page.getByRole("button", { name: /explore with synthetic demo data/i }).click();
     await page.getByTestId("hero-story").waitFor({ timeout: 30_000 });
     await page.goto(baseURL() + "/#/plan");
-    await page.getByTestId("plan-page").waitFor();
+    await page.getByTestId("view-windows").waitFor();
     // A plan for today with no window.
-    const box = (await page.getByTestId("plan-page").boundingBox())!;
-    await page.mouse.click(box.x + 100 * (box.width / 420), box.y + 150 * (box.width / 420));
-    const todayBtn = page.getByTestId("plan-day").getByRole("button", { name: "Today", exact: true });
-    if (await todayBtn.count()) await todayBtn.click();
     const f = page.getByRole("form", { name: "Add a plan" });
     await f.getByLabel("New plan").fill("Call the bank");
-    await f.getByRole("button", { name: "Add" }).click();
-    await page.getByRole("button", { name: "‹ Week" }).click();
+    await f.getByRole("button", { name: "Add", exact: true }).click();
     await page.getByRole("group", { name: "Plan mode" }).getByRole("button", { name: "Timeline" }).click();
     // The board: Now, Next and Later on one screen, no scrolling to find them.
     const lanes = page.getByTestId("tl-lanes");
@@ -133,9 +124,10 @@ describe("Plan timeline (slice 38)", () => {
     await page.keyboard.press("Escape");
     await expect(page.getByTestId("later-chip").filter({ hasText: "Renew passport" }).count()).resolves.toBe(0);
     await expect(page.getByTestId("lane-day").filter({ hasText: "Mar 5" }).innerText()).resolves.toMatch(/1 plan/);
-    // A day tile opens that day in the Notebook to plan it.
+    // A day tile opens that day in Windows to plan it.
     await page.getByTestId("lane-day").filter({ hasText: "Mar 5" }).click();
-    await expect(page.getByTestId("plan-day").innerText()).resolves.toMatch(/Renew passport/);
+    await expect(page.getByTestId("windows-date").innerText()).resolves.toMatch(/Fri Mar 5/);
+    await expect(page.getByTestId("windows-tray").innerText()).resolves.toMatch(/Renew passport/);
     // The list is one tap away.
     await page.getByRole("group", { name: "Plan mode" }).getByRole("button", { name: "Timeline" }).click();
     await page.getByTestId("tl-view").click();

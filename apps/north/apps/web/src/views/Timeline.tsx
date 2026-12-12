@@ -11,7 +11,7 @@ import { prettyDate } from "../time.ts";
 /**
  * Plan timeline (slice 38): every plan on one board, seen by day, week, month or year.
  * Hover a note (or focus it) for its details; tap it on a phone for the same details and status buttons.
- * Read-only projection of the plans Notebook already keeps, plus status changes through the same field.
+ * Read-only projection of the plans Windows keeps, plus status changes through the same field.
  */
 const SCALE_KEY = "north.plan.timeline";
 const readScale = (): TimelineScale => {
@@ -72,7 +72,7 @@ export function Timeline({ ws, today, onOpenDay, onOpenWindows, notice }: { ws: 
       <div className="card tl-day" data-testid="tl-day">
         <p className="small muted">{b.items.length ? daySummary(b.items).text : "Nothing planned."}</p>
         <div className="tl-list">{b.items.length ? b.items.map((i) => note(i)) : empty}</div>
-        <button type="button" className="btn ghost" onClick={() => onOpenDay(b.key)}>Open this day in Notebook</button>
+        <button type="button" className="btn ghost" onClick={() => onOpenDay(b.key)}>Plan this day in Windows</button>
       </div>);
   } else if (scale === "week") {
     body = (
@@ -154,7 +154,7 @@ export function Timeline({ ws, today, onOpenDay, onOpenWindows, notice }: { ws: 
               {STATUSES.map((s) => <button key={s.id} type="button" className="btn" aria-pressed={statusOf(openItem) === s.id} onClick={() => setStatus(openItem.id, s.id)}>{s.glyph} {s.label}</button>)}
             </div>
             {!openItem.due && <label className="field">Plan it for a day<input type="date" data-testid="tl-plan-day" onChange={(e) => { const d = e.target.value; if (/^\d{4}-\d{2}-\d{2}$/.test(d)) dispatch({ type: "patch", patch: { planItems: items.map((i) => (i.id === openItem.id ? { ...i, due: d } : i)) } }); }} /></label>}
-            {openItem.due && <button type="button" className="btn" onClick={() => { setOpen(null); onOpenDay(openItem.due!); }}>Edit in Notebook</button>}
+            {openItem.due && <button type="button" className="btn" onClick={() => { setOpen(null); onOpenDay(openItem.due!); }}>Edit in Windows</button>}
           </div>)}
       </Modal>
     </div>

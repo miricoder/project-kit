@@ -389,7 +389,7 @@ dialog .dlg .import-edit-actions { max-width: none; }
 .goal-reminders { display: grid; gap: 10px; }
 
 /* Windows mode (slice 32) */
-.plan-mode { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: var(--inset); border: 1px solid var(--line); border-radius: 12px; padding: 4px; margin: 0 0 12px; }
+.plan-mode { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; background: var(--inset); border: 1px solid var(--line); border-radius: 12px; padding: 4px; margin: 0 0 12px; }
 .plan-mode button { min-height: 44px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; }
 .plan-mode button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 .windows-day { align-items: center; margin-bottom: 10px; }
@@ -544,7 +544,10 @@ dialog .dlg .import-edit-actions { max-width: none; }
 .item-times { display: inline-flex; align-items: center; gap: 4px; }
 .item-times input { width: 6.6em; min-height: 36px; }
 @media (max-width: 560px) {
-  .win-figs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .win-figs { gap: 4px; }
+  .win-figs div { padding: 6px 6px; }
+  .win-figs b { font-size: 16px; }
+  .win-figs span { font-size: 11px; line-height: 1.2; }
   .criterion { flex-wrap: wrap; }
 }
 .win-main { display: grid; gap: 12px; }
@@ -591,3 +594,38 @@ dialog .dlg .import-edit-actions { max-width: none; }
 .lane-add input { flex: 1; min-height: 44px; }
 .lane-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .lane-chip { min-height: 44px; padding: 6px 12px; border-radius: 999px; border: 1px dashed color-mix(in srgb, currentColor 30%, transparent); background: transparent; color: inherit; font: inherit; font-size: .85rem; cursor: pointer; }
+/* Planning inside Windows (slice 41) */
+div.window-card { cursor: default; }
+.window-head, .win-hero-open { display: grid; gap: 4px; text-align: left; background: transparent; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; width: 100%; }
+.win-hero { cursor: default; }
+.win-focus { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); }
+.win-focus > span:first-child, .win-focus > strong, .win-focus > span:nth-child(3) { grid-column: 1; }
+.win-focus > strong { font-size: 17px; overflow-wrap: anywhere; }
+.win-focus > .btn { grid-column: 2; grid-row: 1 / span 3; min-height: 44px; }
+.win-plans { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; }
+.win-plan { display: flex; align-items: center; gap: 8px; min-height: 44px; border-top: 1px solid var(--line); }
+.win-plan input[type="checkbox"] { width: 22px; height: 22px; flex: none; }
+.win-plan-main { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; min-height: 44px; background: transparent; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.win-plan-main .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.win-plan.done .grow { text-decoration: line-through; color: var(--muted); }
+.win-plan .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.win-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 2px; }
+.win-foot .chip { min-height: 40px; }
+.win-load { color: var(--muted); }
+.win-load.over { color: #ff8a7a; font-weight: 600; }
+.qa { display: grid; gap: 8px; }
+.qa-row { display: flex; gap: 8px; }
+.qa-row input { flex: 1; min-width: 0; min-height: 48px; font-size: 16px; }
+.qa-row .btn { min-height: 48px; }
+.qa-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.qa-chip { display: inline-flex; align-items: center; min-height: 30px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--inset); font-size: 13px; color: var(--text); font-family: inherit; }
+.qa-chip.text { font-weight: 600; }
+.qa-chip.win { border-color: var(--accent); cursor: pointer; min-height: 36px; }
+.qa-help { margin: 0; }
+.qa-summary { justify-content: space-between; align-items: center; }
+/* Free slots: one compact line (slice 41) */
+.window-card.empty { display: flex; align-items: center; gap: 8px; padding: 6px 12px; min-height: 44px; }
+.window-card.empty .window-title { font-weight: 600; }
+.window-card.empty .small { flex: 1; }
+.slot-plus { font-size: 20px; line-height: 1; color: var(--accent-text, var(--accent)); }
+.windows-day .btn svg { width: 20px; height: 20px; }

@@ -282,3 +282,11 @@
 - **Touches:** packages/domain (daywindows.ts: unplaced, autoTarget, autoPlace), apps/web (views/Timeline Lanes, Plan clock, CardSheet window choice, Windows settings)
 - **Decision:** ADR-0019 amendment 2. Plans stay free to drag until the target window or slot starts (or within its first 15 minutes); a plan that just rolled out of a running window is not put back into it
 
+## Slice 41: Planning inside Windows; the Notebook folded in (owner request)
+- **Delivers:** Plan has two tabs, Timeline and Windows. Windows is where a day is planned: one quick-add line read as you type (a time or range, a length, !high / !low, #category, tomorrow, a weekday, later), a focus card for the running window (the plan to do now, the one after, Done), plans listed inside each window with checkboxes, their times and a planned-vs-length meter (over shows in red), + Plan on a window to type straight into it, free slots as one compact line, plans with no window waiting beside the day (they go into a window by themselves), the plan sheet (priority, day, window, deadline, reminders, Reminders and Calendar, notes, status), Move plans to other days and the daily prompt about unfinished plans; Timeline opens a day in Windows
+- **Why:** every plan lives in a window, so a separate Notebook was a second place to keep up; one place to plan and run the day is clearer
+- **Scenarios:** Type a plan in one line with its time, length, priority, category and day; Plan my day inside windows without a Notebook; Focus on the plan that matters now; Clear finance data and keep my plans; A reminder appears on Today when it is due; Send a card to iPhone Reminders; Move plans to different days; Track each plan as Committed, In progress, Done or TBD; Decide where unfinished plans go on a new day; Run a window on my phone from plan to close-out; Drag a plan into a window on the laptop
+- **Retired:** Notebook pages (Week, Priority matrix, Lined paper), Undo / Redo, NORTH live cards, Share page as image, Focus filter; their scenarios are removed from acceptance.feature. Saved plans are unchanged; saved pages stay in the vault, unused
+- **Touches:** packages/domain (quickadd.ts), apps/web (views/Plan, views/Windows, views/PlanParts, views/Timeline)
+- **Decision:** ADR-0014 amendment 5; ADR-0019 amendment 3
+

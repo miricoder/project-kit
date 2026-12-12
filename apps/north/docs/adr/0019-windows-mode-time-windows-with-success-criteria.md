@@ -56,3 +56,9 @@ default). Until then they stay unplaced so the owner can drag them; Assign place
 auto-placement run every 20 seconds in every Plan mode, in one update, so the two never overwrite each other.
 The owner can switch auto-placement off in Windows settings (`autoPlace: false`).
 
+## Amendment 3, 2026-12-12 (slice 41)
+Windows is now where a day is planned. A quick-add line parses a plan from one sentence (pure
+`parseQuickAdd`), placing it in the chosen window, else the window covering its start time, else
+leaving it unplaced for auto-placement. Plans show inside their windows with a planned-vs-length meter;
+the running window shows the plan to focus on. The plan sheet and rescheduling moved here from the Notebook.
+
