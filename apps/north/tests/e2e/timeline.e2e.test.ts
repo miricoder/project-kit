@@ -35,6 +35,8 @@ async function open(phone: boolean) {
   await page.getByRole("button", { name: "‹ Week" }).click();
   await page.getByRole("group", { name: "Plan mode" }).getByRole("button", { name: "Timeline" }).click();
   await page.getByTestId("view-timeline").waitFor();
+  // Timeline opens on the Now / Next / Later board (slice 40); List shows these scales.
+  if ((await page.getByTestId("tl-view").innerText()) === "List") await page.getByTestId("tl-view").click();
   return { page, errors, close: () => ctx.close() };
 }
 const note = (page: Page, text: string) => page.getByTestId("tl-note").filter({ hasText: text }).first();
@@ -88,4 +90,58 @@ describe("Plan timeline (slice 38)", () => {
     expect(errors).toEqual([]);
     await close();
   });
+
+  it("Scenario: See now, next and later on one board, and place plans with no window", async () => {
+    const ctx = await (await launch()).newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, colorScheme: "dark" });
+    ctx.setDefaultTimeout(20_000);
+    const page = await ctx.newPage();
+    const errors: string[] = []; page.on("pageerror", (e) => errors.push(String(e)));
+    await page.clock.setFixedTime(new Date("2027-03-03T09:10:00"));
+    await page.goto(baseURL() + "/");
+    await page.getByLabel("Local passphrase", { exact: true }).fill(PASSPHRASE);
+    await page.getByLabel("Repeat passphrase").fill(PASSPHRASE);
+    await page.getByRole("button", { name: /explore with synthetic demo data/i }).click();
+    await page.getByTestId("hero-story").waitFor({ timeout: 30_000 });
+    await page.goto(baseURL() + "/#/plan");
+    await page.getByTestId("plan-page").waitFor();
+    // A plan for today with no window.
+    const box = (await page.getByTestId("plan-page").boundingBox())!;
+    await page.mouse.click(box.x + 100 * (box.width / 420), box.y + 150 * (box.width / 420));
+    const todayBtn = page.getByTestId("plan-day").getByRole("button", { name: "Today", exact: true });
+    if (await todayBtn.count()) await todayBtn.click();
+    const f = page.getByRole("form", { name: "Add a plan" });
+    await f.getByLabel("New plan").fill("Call the bank");
+    await f.getByRole("button", { name: "Add" }).click();
+    await page.getByRole("button", { name: "‹ Week" }).click();
+    await page.getByRole("group", { name: "Plan mode" }).getByRole("button", { name: "Timeline" }).click();
+    // The board: Now, Next and Later on one screen, no scrolling to find them.
+    const lanes = page.getByTestId("tl-lanes");
+    await lanes.waitFor();
+    for (const id of ["lane-now", "lane-next", "lane-later"]) await expect(page.getByTestId(id).isVisible()).resolves.toBe(true);
+    await expect(page.getByTestId("lane-now").innerText()).resolves.toMatch(/No windows yet today/);
+    await expect(page.getByTestId("lane-unplaced").innerText()).resolves.toMatch(/1 plan has no window\. They go into a 2 h window at 09:30\./);
+    await expect(page.getByTestId("lane-day").count()).resolves.toBe(6);
+    // Assign places it now.
+    await page.getByTestId("lane-unplaced").getByRole("button", { name: "Assign" }).click();
+    await expect(page.getByTestId("lane-window").first().innerText()).resolves.toMatch(/09:30–11:30[\s\S]*Call bank[\s\S]*0\/1 done/);
+    await expect(page.getByTestId("lane-unplaced").count()).resolves.toBe(0);
+    // Later: an idea with no date, then given a day.
+    await page.getByLabel("Add for later").fill("Renew passport");
+    await page.getByTestId("lane-later").getByRole("button", { name: "Add" }).click();
+    await page.getByTestId("later-chip").filter({ hasText: "Renew passport" }).click();
+    await page.getByTestId("tl-plan-day").fill("2027-03-05");
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("later-chip").filter({ hasText: "Renew passport" }).count()).resolves.toBe(0);
+    await expect(page.getByTestId("lane-day").filter({ hasText: "Mar 5" }).innerText()).resolves.toMatch(/1 plan/);
+    // A day tile opens that day in the Notebook to plan it.
+    await page.getByTestId("lane-day").filter({ hasText: "Mar 5" }).click();
+    await expect(page.getByTestId("plan-day").innerText()).resolves.toMatch(/Renew passport/);
+    // The list is one tap away.
+    await page.getByRole("group", { name: "Plan mode" }).getByRole("button", { name: "Timeline" }).click();
+    await page.getByTestId("tl-view").click();
+    await page.getByRole("group", { name: "Timeline scale" }).waitFor();
+    expect(errors).toEqual([]);
+    await ctx.close();
+  });
 });
+

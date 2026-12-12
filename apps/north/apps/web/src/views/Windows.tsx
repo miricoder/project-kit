@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Workspace } from "@north/test-fixtures";
 import {
-  WINDOW_LENGTHS, blocksOf, daySlots, earned, isRest, layoutDay, membersOf, refreshLabels, rollOver, startWindow, suggestLabel, trayFor, windowForSlot,
+  WINDOW_LENGTHS, blocksOf, daySlots, earned, isRest, layoutDay, membersOf, refreshLabels, startWindow, suggestLabel, trayFor, windowForSlot,
   type DayBlock, type Slot, type StartOptions,
   CATEGORIES, STYLES, MIN_SLEEP_H, addDays, applyPlan, assignToWindow, briefFor, budgetOf, buildDay, categoryOf, closeWindow, compare, credit,
   currentWindow, defaultRoutine, impliedOutcome, localStamp, minutesBetween, parsePlan, stamps, stats, statusOf, unclosed, windowMinutes,
@@ -36,7 +36,7 @@ function useNow(): string {
  * with success criteria and plans, alerts before it closes, a close-out that decides where every
  * unfinished plan goes, analysis against 85%, planning styles, a what-if, and Claude round trips.
  */
-export function WindowsView({ ws, today }: { ws: Workspace; today: string }) {
+export function WindowsView({ ws, today, notice }: { ws: Workspace; today: string; notice?: { text: string; at: number } | null }) {
   const { dispatch } = useStore();
   const now = useNow();
   const routine: Routine = ws.routines?.[0] ?? defaultRoutine();
@@ -62,11 +62,8 @@ export function WindowsView({ ws, today }: { ws: Workspace; today: string }) {
     const nextWindows = patch.windows || patch.items ? refreshLabels(patch.windows ?? windows, nextItems) : undefined;
     dispatch({ type: "patch", patch: { ...(nextWindows ? { windows: nextWindows } : {}), ...(patch.items ? { planItems: patch.items } : {}), ...(patch.routine ? { routines: [patch.routine] } : {}) } });
   };
-  // Roll over: a plan unfinished at its planned finish moves on by itself (checked every 20 s).
-  useEffect(() => {
-    const r = rollOver(windows, items, now);
-    if (r.moved) { save(r); setMsg(`${r.moved} unfinished plan${r.moved === 1 ? "" : "s"} rolled over.`); }
-  }, [now]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Roll-over and auto-placement run in Plan (usePlanClock) for every mode; their notices show here.
+  useEffect(() => { if (notice) setMsg(notice.text); }, [notice]);
   const slots = daySlots(routine, date);
   const entries = layoutDay(day, slots);
   const tray = trayFor(items, windows, date);
@@ -656,8 +653,9 @@ function SettingsSheet({ routine, onClose, onSave, onMustHaves }: { routine: Rou
       <div className="grid" style={{ gap: 12 }} data-testid="windows-settings">
         <label className="field">Default window length<select value={WINDOW_LENGTHS.includes(r.windowMin) ? r.windowMin : 0} data-testid="default-length" onChange={(e) => Number(e.target.value) && setR({ ...r, windowMin: Number(e.target.value) })}>
           {WINDOW_LENGTHS.map((m) => <option key={m} value={m}>{lenLabel(m)}</option>)}{!WINDOW_LENGTHS.includes(r.windowMin) && <option value={0}>{lenLabel(r.windowMin)}</option>}</select></label>
+        <label className="check"><input type="checkbox" data-testid="auto-place" checked={r.autoPlace !== false} onChange={(e) => setR({ ...r, autoPlace: e.target.checked })} /> Put today's plans with no window into the next window or free slot when it starts</label>
         <h3 style={{ margin: "4px 0 0" }}>Blocks of the day</h3>
-        <p className="small muted">Split the day into parts, each with its own window length, or mark one as rest. Empty slots are laid out from these; nothing is filled in for you.</p>
+        <p className="small muted">Split the day into parts, each with its own window length, or mark one as rest. Empty slots are laid out from these.</p>
         {blocks.length === 0 && <p className="small">No blocks: the whole day ({r.dayStart}–{r.dayEnd}) uses the default length.</p>}
         {blocks.map((b) => (
           <fieldset key={b.id} className="must-row" aria-label={b.name} data-testid="block-row">

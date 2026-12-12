@@ -4,6 +4,7 @@ import {
   PAGE_W, PAGE_H, CARD_W, CARD_H, weekFrames, matrixFrames, itemsByDay, livesOn, removeItem, newPage, starterNotebook, withoutBoards, mondayOf,
   addDays, strokePath, wrapText, edgePoint, clampToPage, shortcutURL, reminderText, snapshot, planTarget, nudges,
   sortPlans, daySummary, formatMinutes, PRIORITIES, STATUSES, statusOf, withStatus, movePlans, carryOver, focusRange, inFocus,
+  localStamp, rollOver, autoPlace, refreshLabels, defaultRoutine, assignToWindow,
   type PlanStatus, type PlanFocus, type Priority, type PlanItem, type PlanPage, type PlanTemplate, type Rect, type NorthRef, type TimeWindow,
 } from "@north/domain";
 import { AlertPicker, shareCalendar } from "../components/Alerts.tsx";
@@ -306,7 +307,7 @@ function Notebook({ ws, today, openDay }: { ws: Workspace; today: string; openDa
   const sheetItem = sheet ? items.find((i) => i.id === sheet.id) : undefined;
 
   const sheetEl = sheetItem && sheet ? (
-    <CardSheet key={sheetItem.id} item={sheetItem} isNew={sheet.isNew} today={today} pages={pages} currentPage={page} categories={[...new Set(items.map((i) => i.category).filter((c): c is string => !!c))]}
+    <CardSheet key={sheetItem.id} item={sheetItem} isNew={sheet.isNew} today={today} pages={pages} windows={ws.windows ?? []} currentPage={page} categories={[...new Set(items.map((i) => i.category).filter((c): c is string => !!c))]}
       north={sheetItem.ref ? northCard(ws, sheetItem.ref, today, schengenLeft) : undefined}
       onClose={() => setSheet(null)}
       onSave={(next, placeOn) => {
@@ -317,7 +318,14 @@ function Notebook({ ws, today, openDay }: { ws: Workspace; today: string; openDa
           if (!want) { const { [next.id]: _gone, ...rest } = p.placements; return { ...p, placements: rest }; }
           return { ...p, placements: { ...p.placements, [next.id]: freeSpot(p) } };
         });
-        commit({ planItems: items.map((i) => (i.id === next.id ? next : i)), planPages });
+        let planItems = items.map((i) => (i.id === next.id ? next : i));
+        // A window chosen (or cleared) here is the same assignment Windows makes.
+        if ((next.windowId ?? null) !== (sheetItem.windowId ?? null)) {
+          const a = assignToWindow(ws.windows ?? [], planItems, next.id, next.windowId ?? null);
+          planItems = a.items.map((i) => (i.id === next.id ? { ...i, due: next.due } : i));
+          dispatch({ type: "patch", patch: { windows: refreshLabels(a.windows, planItems) } });
+        }
+        commit({ planItems, planPages });
         setSheet(null);
       }}
       onDelete={() => { const r = removeItem(items, ws.planPages ?? [], sheetItem.id); commit({ planItems: r.items, planPages: r.pages }); setSheet(null); }}
@@ -523,8 +531,8 @@ function CardShape({ it, r, compact, north, selected }: { it: PlanItem; r: Rect;
     {bell}</g>);
 }
 
-function CardSheet({ item, isNew, pages, currentPage, north, categories, today, onClose, onSave, onDelete }: {
-  item: PlanItem; isNew: boolean; today: string; pages: PlanPage[]; currentPage: PlanPage; north?: { title: string; sub: string }; categories: string[];
+function CardSheet({ item, isNew, pages, windows, currentPage, north, categories, today, onClose, onSave, onDelete }: {
+  item: PlanItem; isNew: boolean; today: string; pages: PlanPage[]; windows: TimeWindow[]; currentPage: PlanPage; north?: { title: string; sub: string }; categories: string[];
   onClose: () => void; onSave: (next: PlanItem, placeOn: string[]) => void; onDelete: () => void;
 }) {
   const [text, setText] = useState(item.text);
@@ -538,12 +546,15 @@ function CardSheet({ item, isNew, pages, currentPage, north, categories, today, 
   const [category, setCategory] = useState(item.category ?? "");
   const [notes, setNotes] = useState(item.notes ?? "");
   const [alerts, setAlerts] = useState<number[]>(item.alerts ?? (item.remindAt && item.due ? [] : [0]));
+  const [windowId, setWindowId] = useState(item.windowId ?? "");
+  const dayWindows = due ? windows.filter((w) => w.date === due && !w.closed && !w.rest && w.category !== "sleep").sort((a, b) => a.start.localeCompare(b.start)) : [];
+  const winOk = dayWindows.some((w) => w.id === windowId);
   const boards = pages.filter((p) => p.template !== "week");
   const [placeOn, setPlaceOn] = useState<string[]>(boards.filter((p) => p.placements[item.id]).map((p) => p.id));
   const [msg, setMsg] = useState<string | null>(null);
   const draft: PlanItem = { ...item, text: text.trim() || (north?.title ?? ""), kind, due: due || undefined, remindAt: remindAt || undefined, status, done: status === "done",
     priority, time: time || undefined, durationMin: Number(duration) > 0 ? Math.round(Number(duration)) : undefined,
-    category: category.trim() || undefined, notes: notes.trim() || undefined, alerts };
+    category: category.trim() || undefined, notes: notes.trim() || undefined, alerts, windowId: winOk ? windowId : undefined };
   const places = livesOn(draft, pages.map((p) => (p.template === "week" ? p : { ...p, placements: placeOn.includes(p.id) ? { ...p.placements, [item.id]: { x: 0, y: 0 } } : Object.fromEntries(Object.entries(p.placements).filter(([k]) => k !== item.id)) })));
   const empty = !draft.text;
   const close = () => { if (isNew && empty) onDelete(); else onClose(); };
@@ -591,6 +602,10 @@ function CardSheet({ item, isNew, pages, currentPage, north, categories, today, 
           <label className="field">Deadline time<input type="time" value={time} onChange={(e) => setTime(e.target.value)} /></label>
           <label className="field">Remind me at<input type="datetime-local" value={remindAt} onChange={(e) => setRemindAt(e.target.value)} /></label>
           <label className="field">Duration (minutes)<input type="number" min={0} step={5} inputMode="numeric" value={duration} onChange={(e) => setDuration(e.target.value)} placeholder="e.g. 30" /></label>
+          {due && <label className="field">Window<select data-testid="plan-window" value={winOk ? windowId : ""} onChange={(e) => setWindowId(e.target.value)}>
+            <option value="">{due === today ? "Auto: the next window when it starts" : "Auto: a window on the day"}</option>
+            {dayWindows.map((w) => <option key={w.id} value={w.id}>{w.start.slice(11)}–{w.end.slice(11)} · {w.title}</option>)}
+          </select></label>}
           <label className="field">Category<input value={category} list="plan-categories" onChange={(e) => setCategory(e.target.value)} placeholder="e.g. Money, Travel, Health" maxLength={30} /></label>
         </div>
         <AlertPicker value={alerts} onChange={setAlerts} target={target} label={draft.due ? (draft.time ? "Remind me before the deadline" : "Remind me before the day (09:00)") : "Remind me"} testid="plan-alerts" />
@@ -839,7 +854,30 @@ async function svgToPng(svg: SVGSVGElement): Promise<Blob> {
 /** Plan has two modes: the Notebook (pages and boards) and Windows (time windows, slice 32). The last one used is remembered on this device. */
 type PlanMode = "notebook" | "timeline" | "windows";
 const MODES: Array<[PlanMode, string]> = [["notebook", "Notebook"], ["timeline", "Timeline"], ["windows", "Windows"]];
+/**
+ * The plan clock (slices 39–40), on in every Plan mode: every 20 s a plan unfinished at its planned finish rolls
+ * on, and today's plans with no window go into the next window or free slot once it starts.
+ */
+function usePlanClock(ws: Workspace): { text: string; at: number } | null {
+  const { dispatch } = useStore();
+  const [tick, setTick] = useState(0);
+  const [notice, setNotice] = useState<{ text: string; at: number } | null>(null);
+  useEffect(() => { const t = setInterval(() => setTick((x) => x + 1), 20_000); return () => clearInterval(t); }, []);
+  useEffect(() => {
+    const now = localStamp(new Date());
+    const r = rollOver(ws.windows ?? [], ws.planItems ?? [], now);
+    const a = autoPlace(ws.routines?.[0] ?? defaultRoutine(), r.windows, r.items, now, crypto.randomUUID(), new Date().toISOString());
+    if (!r.moved && !a.placed) return;
+    dispatch({ type: "patch", patch: { windows: refreshLabels(a.windows, a.items), planItems: a.items } });
+    const parts = [r.moved && `${r.moved} unfinished plan${r.moved === 1 ? "" : "s"} rolled over.`,
+      a.placed && a.window && `${a.placed} plan${a.placed === 1 ? "" : "s"} placed in ${a.window.start.slice(11)}–${a.window.end.slice(11)}.`].filter(Boolean);
+    setNotice({ text: parts.join(" "), at: Date.now() });
+  }, [tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  return notice;
+}
+
 export function Plan({ ws, today }: { ws: Workspace; today: string }) {
+  const notice = usePlanClock(ws);
   const [mode, setMode] = useState<PlanMode>(() => { try { const m = localStorage.getItem("north.plan.mode"); return m === "windows" || m === "timeline" ? m : "notebook"; } catch { return "notebook"; } });
   const [openDay, setOpenDay] = useState<string | undefined>();
   const pick = (m: PlanMode) => { setMode(m); setOpenDay(undefined); try { localStorage.setItem("north.plan.mode", m); } catch { /* per-device convenience */ } };
@@ -848,8 +886,8 @@ export function Plan({ ws, today }: { ws: Workspace; today: string }) {
       <div className="plan-mode" role="group" aria-label="Plan mode">
         {MODES.map(([m, label]) => <button key={m} type="button" aria-pressed={mode === m} onClick={() => pick(m)}>{label}</button>)}
       </div>
-      {mode === "windows" ? <WindowsView ws={ws} today={today} />
-        : mode === "timeline" ? <Timeline ws={ws} today={today} onOpenDay={(d) => { pick("notebook"); setOpenDay(d); }} />
+      {mode === "windows" ? <WindowsView ws={ws} today={today} notice={notice} />
+        : mode === "timeline" ? <Timeline ws={ws} today={today} notice={notice} onOpenDay={(d) => { pick("notebook"); setOpenDay(d); }} onOpenWindows={() => pick("windows")} />
         : <Notebook key={openDay ?? "nb"} ws={ws} today={today} openDay={openDay} />}
     </>
   );

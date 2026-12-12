@@ -116,6 +116,8 @@ describe("Windows mode", () => {
     await expect(page.locator('[data-title="Write quarterly review"]').innerText()).resolves.toMatch(/09:30–11:30[\s\S]*0\/1 done/);
     // Same plan in the Notebook and Timeline: done there, done here.
     await page.getByRole("group", { name: "Plan mode" }).getByRole("button", { name: "Timeline" }).click();
+    await expect(page.getByTestId("lane-window").filter({ hasText: "Write quarterly review" }).innerText()).resolves.toMatch(/09:30–11:30[\s\S]*0\/1 done/);
+    await page.getByTestId("tl-view").click();
     await page.getByTestId("tl-note").filter({ hasText: "Write the quarterly review" }).click();
     await expect(page.getByTestId("tl-details").innerText()).resolves.toMatch(/Window[\s\S]*Write quarterly review/);
     await page.getByTestId("tl-details").getByRole("button", { name: /Done/ }).click();

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   blocksOf, daySlots, defaultRoutine, earned, layoutDay, moneySeries, movePlans, refreshLabels, rollOver, startWindow, suggestLabel,
-  trayFor, windowForSlot, withStatus, type PlanItem, type Routine,
+  trayFor, windowForSlot, withStatus, autoPlace, autoTarget, unplaced, type PlanItem, type Routine,
 } from "@north/domain";
 
 // Synthetic data only.
@@ -109,3 +109,29 @@ describe("Time as currency (slice 39)", () => {
     expect(day.points.at(-1)).toMatchObject({ plannedMin: 90, earnedMin: 60 });
   });
 });
+
+describe("Timeline lanes and auto-placement (slice 40)", () => {
+  it("Scenario: Plans I leave without a window go into the next 2-hour window when it starts", () => {
+    const r: Routine = { ...defaultRoutine(), windowMin: 120, blocks: undefined, dayStart: "08:00", dayEnd: "20:00" };
+    const items = [plan("a", "Call landlord"), plan("b", "Pay rent"), plan("c", "Done one", { done: true }), plan("d", "Tomorrow", { due: "2027-03-03" })];
+    // 09:10: nothing runs; the next free slot is 10:00–12:00. Until then the plans stay free to drag.
+    expect(unplaced(items, [], "2027-03-02").map((i) => i.id)).toEqual(["a", "b"]);
+    expect(autoTarget(r, [], "2027-03-02T09:10")).toMatchObject({ at: "2027-03-02T10:00", minutes: 120 });
+    expect(autoPlace(r, [], items, "2027-03-02T09:10", id(), AT).placed).toBe(0);
+    // 10:00: a 2 h window is made for that slot and both plans go in.
+    const at10 = autoPlace(r, [], items, "2027-03-02T10:00", "auto1", AT);
+    expect(at10.placed).toBe(2);
+    expect(at10.window).toMatchObject({ id: "auto1", start: "2027-03-02T10:00", end: "2027-03-02T12:00" });
+    expect(at10.items.filter((i) => i.windowId === "auto1").map((i) => i.id)).toEqual(["a", "b"]);
+    // A window I set that starts first is used instead; a window running now takes them at once.
+    const mine = startWindow(r, "2027-03-02T09:40", { minutes: 60, title: "Admin" }, "mine", AT);
+    expect(autoTarget(r, [mine], "2027-03-02T09:10")).toMatchObject({ at: "2027-03-02T09:40", window: { id: "mine" } });
+    expect(autoPlace(r, [mine], items, "2027-03-02T09:45", id(), AT).items.find((i) => i.id === "a")!.windowId).toBe("mine");
+    // Assign places them now; switching auto-placement off leaves them alone until then.
+    expect(autoPlace(r, [], items, "2027-03-02T09:10", "now1", AT, { now: true }).window!.id).toBe("now1");
+    expect(autoPlace({ ...r, autoPlace: false }, [], items, "2027-03-02T10:00", id(), AT).placed).toBe(0);
+    // Nothing left today: no target.
+    expect(autoTarget(r, [], "2027-03-02T19:30")).toBeNull();
+  });
+});
+

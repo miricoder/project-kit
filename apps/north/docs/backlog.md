@@ -275,3 +275,10 @@
 - **Touches:** packages/domain (daywindows.ts, windows.ts, plan.ts), apps/web (views/Windows, views/Timeline, views/Plan)
 - **Decision:** ADR-0019 amendment 1; ADR-0014 amendment 4. One plan record serves all three views (windowId, start, time, done), so no copy can drift; existing windows and plans are kept; old empty growth windows are only hidden
 
+## Slice 40: Timeline board: Now, Next, Later; plans with no window placed on their own (owner request, design C)
+- **Delivers:** Timeline opens on one board under Time as currency: Now (today's windows as cards with progress, and "N plans have no window. They go into … at HH:MM" with Assign), Next (the next six days as tiles; tap one to plan it in the Notebook) and Later (plans with no date: add one in a line, tap it to give it a day); a List button shows the earlier Day / Week / Month / Year list; today's plans with no window go by themselves into the next window or free slot when it starts (a 2 h window by default; on/off in Windows settings); the Notebook plan sheet has a Window choice for the plan's day
+- **Why:** the owner wants one bird's-eye view of what is planned, what is next and what is undecided, without scrolling, with a list when wanted, and plans that land in a window even if they skip choosing one
+- **Scenarios:** Plans I leave without a window go into the next 2-hour window when it starts; See now, next and later on one board, and place plans with no window
+- **Touches:** packages/domain (daywindows.ts: unplaced, autoTarget, autoPlace), apps/web (views/Timeline Lanes, Plan clock, CardSheet window choice, Windows settings)
+- **Decision:** ADR-0019 amendment 2. Plans stay free to drag until the target window or slot starts (or within its first 15 minutes); a plan that just rolled out of a running window is not put back into it
+

@@ -881,3 +881,14 @@ Feature: Windows v2 and time as currency (slice 39)
     Given a notebook with a Board page
     Then the Board page goes, other pages keep their order, and its notes stay in the plan list
 
+Feature: Timeline board and auto-placement (slice 40)
+  Scenario: Plans I leave without a window go into the next 2-hour window when it starts
+    Given plans for today with no window and no window running
+    When the next free 2-hour slot starts
+    Then NORTH makes a window for it and puts the plans in; a window I set that starts sooner is used instead; Assign does it at once; it can be switched off
+
+  Scenario: See now, next and later on one board, and place plans with no window
+    Given a plan for today with no window on my phone
+    When I open Plan, Timeline
+    Then Now, Next and Later show on one screen, Now says when the plan goes into a window and Assign places it, a Later idea can be given a day, a day tile opens that day in the Notebook, and List shows the plans by day, week, month or year
+

@@ -567,3 +567,27 @@ dialog .dlg .import-edit-actions { max-width: none; }
 .money-scales { display: flex; gap: 4px; }
 .money-scales button { flex: 1; min-height: 44px; border: 0; border-radius: 8px; background: transparent; color: inherit; font-weight: 600; }
 .money-scales button[aria-pressed="true"] { background: color-mix(in srgb, var(--money) 22%, transparent); color: var(--money); }
+/* Timeline board: Now / Next / Later lanes (slice 40) */
+.money-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.tl-view { min-height: 44px; min-width: 64px; }
+.lanes { display: grid; gap: 16px; }
+.lane { display: grid; gap: 8px; }
+.lane-head { display: flex; justify-content: space-between; align-items: baseline; }
+.lane-wins, .lane-days { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+@media (min-width: 900px) { .lane-wins, .lane-days { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.lane-win, .lane-day, .lane-empty { display: flex; flex-direction: column; align-items: stretch; gap: 4px; text-align: left; padding: 8px 10px; border-radius: 12px;
+  border: 1px solid var(--line, #222a36); background: var(--card, #181d26); color: inherit; font: inherit; min-height: 56px; cursor: pointer; }
+.lane-win { min-height: 96px; }
+.lane-win.live { border-color: #6ea8ff; background: color-mix(in srgb, #6ea8ff 12%, var(--card, #181d26)); }
+.lane-win.past { opacity: .75; }
+.lane-win-title { font-size: .9rem; line-height: 1.2; overflow-wrap: anywhere; }
+.lane-bar { display: block; height: 4px; border-radius: 2px; background: color-mix(in srgb, currentColor 18%, transparent); overflow: hidden; }
+.lane-bar > span { display: block; height: 100%; background: #3ccf7e; }
+.lane-empty { justify-content: center; color: var(--muted, #a3adbb); }
+.lane-loose { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, #f2a65a 16%, transparent); font-size: .85rem; }
+.lane-loose > span { flex: 1; }
+.lane-loose .btn { min-height: 44px; }
+.lane-add { display: flex; gap: 6px; }
+.lane-add input { flex: 1; min-height: 44px; }
+.lane-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.lane-chip { min-height: 44px; padding: 6px 12px; border-radius: 999px; border: 1px dashed color-mix(in srgb, currentColor 30%, transparent); background: transparent; color: inherit; font: inherit; font-size: .85rem; cursor: pointer; }

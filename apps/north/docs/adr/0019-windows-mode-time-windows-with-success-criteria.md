@@ -49,3 +49,10 @@ suggestion (`labelAuto`) that updates as plans change. Productivity is **time as
 minutes (length, else start→finish, else 30) against minutes of done plans, per day, week, month,
 year and five years, compared with the period before. Old empty routine windows are hidden, not deleted.
 
+## Amendment 2, 2026-12-12 (slice 40)
+Today's plans with no window are placed by themselves: into a window that starts next (or one that started
+under 15 minutes ago), else a window NORTH makes for the next free active slot (its block's length, 2 h by
+default). Until then they stay unplaced so the owner can drag them; Assign places them at once. Roll-over and
+auto-placement run every 20 seconds in every Plan mode, in one update, so the two never overwrite each other.
+The owner can switch auto-placement off in Windows settings (`autoPlace: false`).
+

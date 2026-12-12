@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type FocusEvent as RFocusEvent, type MouseEvent as RMouseEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode, type FocusEvent as RFocusEvent, type MouseEvent as RMouseEvent } from "react";
 import type { Workspace } from "@north/test-fixtures";
 import {
   SCALES, timelineBuckets, timelineLabel, shiftAnchor, mondayOf, PRIORITIES, STATUSES, statusOf, withStatus,
-  alertLabel, formatMinutes, daySummary, moneySeries, MONEY_SCALES, type MoneyScale, type TimelineScale, type PlanItem, type PlanStatus,
+  alertLabel, formatMinutes, daySummary, moneySeries, addDays, autoPlace, autoTarget, unplaced, membersOf, isRest, windowsOn, defaultRoutine, localStamp, MONEY_SCALES, type MoneyScale, type TimelineScale, type PlanItem, type PlanStatus,
 } from "@north/domain";
 import { useStore } from "../store.tsx";
 import { Modal } from "../components/ui.tsx";
@@ -23,8 +23,11 @@ const prio = (i: PlanItem) => PRIORITIES.find((p) => p.id === (i.priority ?? "me
 const stat = (i: PlanItem) => STATUSES.find((s) => s.id === statusOf(i))!;
 const canHover = () => { try { return matchMedia("(hover: hover) and (pointer: fine)").matches; } catch { return false; } };
 
-export function Timeline({ ws, today, onOpenDay }: { ws: Workspace; today: string; onOpenDay: (date: string) => void }) {
+const VIEW_KEY = "north.plan.timeline.view";
+export function Timeline({ ws, today, onOpenDay, onOpenWindows, notice }: { ws: Workspace; today: string; onOpenDay: (date: string) => void; onOpenWindows?: () => void; notice?: { text: string; at: number } | null }) {
   const { dispatch } = useStore();
+  const [view, setViewState] = useState<"board" | "list">(() => { try { return localStorage.getItem(VIEW_KEY) === "list" ? "list" : "board"; } catch { return "board"; } });
+  const setView = (v: "board" | "list") => { setViewState(v); try { localStorage.setItem(VIEW_KEY, v); } catch { /* per-device convenience */ } };
   const [scale, setScaleState] = useState<TimelineScale>(readScale);
   const [anchor, setAnchor] = useState(today);
   const [peek, setPeek] = useState<{ id: string; x: number; y: number } | null>(null);
@@ -115,7 +118,11 @@ export function Timeline({ ws, today, onOpenDay }: { ws: Workspace; today: strin
   const openItem = open ? byId.get(open) : undefined;
   return (
     <div className="timeline" data-testid="view-timeline">
-      <TimeMoney items={items} today={today} />
+      <TimeMoney items={items} today={today} toggle={
+        <button type="button" className="btn tl-view" data-testid="tl-view" aria-label={view === "board" ? "Show as a list" : "Show as a board"} onClick={() => setView(view === "board" ? "list" : "board")}>{view === "board" ? "List" : "Board"}</button>} />
+      {notice && <p className="small muted" role="status" data-testid="tl-notice">{notice.text}</p>}
+      {view === "board" && <Lanes ws={ws} today={today} onOpenDay={onOpenDay} onOpenWindows={onOpenWindows} onOpen={(id) => setOpen(id)} />}
+      {view === "list" && <>
       <div className="tl-scale" role="group" aria-label="Timeline scale">
         {SCALES.map((s) => <button key={s.id} type="button" aria-pressed={scale === s.id} onClick={() => setScale(s.id)}>{s.label}</button>)}
       </div>
@@ -133,6 +140,7 @@ export function Timeline({ ws, today, onOpenDay }: { ws: Workspace; today: strin
           <h3>No date</h3>
           <div className="tl-list">{undated.map((i) => note(i))}</div>
         </section>)}
+      </>}
 
       {peekItem && (
         <div className="tl-peek card" role="tooltip" data-testid="tl-peek" style={{ left: Math.max(8, peek!.x), top: peek!.y }}>
@@ -145,6 +153,7 @@ export function Timeline({ ws, today, onOpenDay }: { ws: Workspace; today: strin
             <div className="controls" role="group" aria-label="Status">
               {STATUSES.map((s) => <button key={s.id} type="button" className="btn" aria-pressed={statusOf(openItem) === s.id} onClick={() => setStatus(openItem.id, s.id)}>{s.glyph} {s.label}</button>)}
             </div>
+            {!openItem.due && <label className="field">Plan it for a day<input type="date" data-testid="tl-plan-day" onChange={(e) => { const d = e.target.value; if (/^\d{4}-\d{2}-\d{2}$/.test(d)) dispatch({ type: "patch", patch: { planItems: items.map((i) => (i.id === openItem.id ? { ...i, due: d } : i)) } }); }} /></label>}
             {openItem.due && <button type="button" className="btn" onClick={() => { setOpen(null); onOpenDay(openItem.due!); }}>Edit in Notebook</button>}
           </div>)}
       </Modal>
@@ -182,7 +191,7 @@ function Details({ item: i, windowTitle }: { item: PlanItem; windowTitle?: strin
  */
 const MONEY_KEY = "north.plan.money";
 const MONEY_NAMES: Record<MoneyScale, string> = { "1D": "today", "1W": "last 7 days", "1M": "last 30 days", "1Y": "last 52 weeks", "5Y": "last 5 years" };
-function TimeMoney({ items, today }: { items: PlanItem[]; today: string }) {
+function TimeMoney({ items, today, toggle }: { items: PlanItem[]; today: string; toggle?: ReactNode }) {
   const [scale, setScaleState] = useState<MoneyScale>(() => { try { const v = localStorage.getItem(MONEY_KEY); if (MONEY_SCALES.includes(v as MoneyScale)) return v as MoneyScale; } catch { /* fine */ } return "1W"; });
   const [hover, setHover] = useState<number | null>(null);
   const series = useMemo(() => moneySeries(items, scale, today), [items, scale, today]);
@@ -205,7 +214,7 @@ function TimeMoney({ items, today }: { items: PlanItem[]; today: string }) {
   return (
     <section className={`card money ${tone}`} data-testid="time-money" aria-label="Time as currency">
       <div className="money-head">
-        <span className="small muted">Time as currency{head.label ? ` · ${head.label}` : ""}</span>
+        <div className="money-top"><span className="small muted">Time as currency{head.label ? ` · ${head.label}` : ""}</span>{toggle}</div>
         <strong className="money-big" data-testid="money-ratio">{pct(head.r)}</strong>
         <span className="small" data-testid="money-earned">{formatMinutes(head.e) || "0m"} earned of {formatMinutes(head.p) || "0m"} planned</span>
         {!shown && <span className={`small money-change ${tone}`} data-testid="money-change">
@@ -225,5 +234,95 @@ function TimeMoney({ items, today }: { items: PlanItem[]; today: string }) {
         {MONEY_SCALES.map((s) => <button key={s} type="button" aria-label={MONEY_NAMES[s]} aria-pressed={scale === s} onClick={() => setScale(s)}>{s}</button>)}
       </div>
     </section>
+  );
+}
+
+/**
+ * Timeline board (slice 40, design C): Now (today's windows and what has no window yet), Next (the coming
+ * days) and Later (plans with no date), on one screen. The List button shows the same plans by day, week, month or year.
+ */
+const dayName = (d: string) => `${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][new Date(`${d}T12:00`).getDay()]} ${prettyDate(d)}`;
+function Lanes({ ws, today, onOpenDay, onOpenWindows, onOpen }: { ws: Workspace; today: string; onOpenDay: (d: string) => void; onOpenWindows?: () => void; onOpen: (id: string) => void }) {
+  const { dispatch } = useStore();
+  const [now, setNow] = useState(() => localStamp(new Date()));
+  useEffect(() => { const t = setInterval(() => setNow(localStamp(new Date())), 20_000); return () => clearInterval(t); }, []);
+  const [adding, setAdding] = useState("");
+  const items = ws.planItems ?? [], windows = ws.windows ?? [];
+  const routine = ws.routines?.[0] ?? defaultRoutine();
+  const todays = windowsOn(windows, today).filter((w) => !isRest(w));
+  const loose = unplaced(items, windows, today);
+  const target = autoTarget(routine, windows, now);
+  const open = (i: PlanItem) => !i.dropped && i.kind !== "north";
+  const dueToday = items.filter((i) => open(i) && i.due === today);
+  const doneToday = dueToday.filter((i) => statusOf(i) === "done").length;
+  const later = items.filter((i) => open(i) && !i.due && statusOf(i) !== "done");
+  const next = Array.from({ length: 6 }, (_, k) => addDays(today, k + 1)).map((d) => ({
+    d, plans: items.filter((i) => open(i) && i.due === d).length, wins: windowsOn(windows, d).filter((w) => !isRest(w)).length,
+  }));
+  const t = (st: string) => st.slice(11, 16);
+  const assign = () => {
+    const a = autoPlace(routine, windows, items, now, crypto.randomUUID(), new Date().toISOString(), { now: true });
+    if (a.placed) dispatch({ type: "patch", patch: { windows: a.windows, planItems: a.items } });
+  };
+  const addLater = () => {
+    const text = adding.trim(); if (!text) return;
+    dispatch({ type: "patch", patch: { planItems: [...items, { id: crypto.randomUUID(), kind: "task", text, createdAt: new Date().toISOString() }] } });
+    setAdding("");
+  };
+  const lenLabel = (m: number) => (m % 60 ? `${m} min` : `${m / 60} h`);
+  const where = routine.autoPlace === false ? "Auto-placement is off; tap Assign to place them."
+    : !target ? "No free time left today; tap Assign to start a window now."
+    : target.window ? `They go into ${target.window.title} at ${target.at <= now ? "once it is due" : t(target.at)}.`
+    : `They go into a ${lenLabel(target.minutes)} window at ${t(target.at)}.`;
+  return (
+    <div className="lanes" data-testid="tl-lanes">
+      <section className="lane" aria-label="Now" data-testid="lane-now">
+        <div className="lane-head"><strong>Now · {dayName(today)}</strong><span className="small muted" data-testid="now-done">{doneToday}/{dueToday.length} done</span></div>
+        {todays.length === 0 ? (
+          <button type="button" className="lane-empty" onClick={onOpenWindows}>No windows yet today. Open Windows to start one.</button>
+        ) : (
+          <div className="lane-wins">
+            {todays.map((w) => {
+              const m = w.closed ? items.filter((i) => w.itemIds.includes(i.id)) : membersOf(w, items);
+              const done = m.filter((i) => statusOf(i) === "done").length;
+              const live = w.start <= now && now < w.end && !w.closed;
+              return (
+                <button key={w.id} type="button" className={`lane-win${live ? " live" : ""}${w.end <= now ? " past" : ""}`} data-testid="lane-window" data-title={w.title} onClick={onOpenWindows}
+                  aria-label={`${w.title}, ${t(w.start)} to ${t(w.end)}, ${done} of ${m.length} done${live ? ", now" : ""}. Open Windows`}>
+                  <span className="small muted">{t(w.start)}–{t(w.end)}</span>
+                  <strong className="lane-win-title">{w.title}</strong>
+                  <span className="lane-bar"><span style={{ width: `${m.length ? Math.round((done / m.length) * 100) : 0}%` }} /></span>
+                  <span className="small muted">{done}/{m.length} done{live ? " · now" : ""}</span>
+                </button>);
+            })}
+          </div>)}
+        {loose.length > 0 && (
+          <div className="lane-loose" data-testid="lane-unplaced">
+            <span>{loose.length} plan{loose.length === 1 ? " has" : "s have"} no window. {where}</span>
+            <button type="button" className="btn" onClick={assign}>Assign</button>
+          </div>)}
+      </section>
+      <section className="lane" aria-label="Next" data-testid="lane-next">
+        <div className="lane-head"><strong>Next · this week</strong><span className="small muted">{next.reduce((s, x) => s + x.plans, 0)} plans</span></div>
+        <div className="lane-days">
+          {next.map((x) => (
+            <button key={x.d} type="button" className="lane-day" data-testid="lane-day" onClick={() => onOpenDay(x.d)} aria-label={`${dayName(x.d)}: ${x.plans} plans, ${x.wins} windows. Plan this day`}>
+              <strong>{dayName(x.d)}</strong>
+              <span className="small muted">{x.plans ? `${x.plans} plan${x.plans === 1 ? "" : "s"}` : "nothing yet"}{x.wins ? ` · ${x.wins} window${x.wins === 1 ? "" : "s"}` : ""}</span>
+            </button>))}
+        </div>
+      </section>
+      <section className="lane" aria-label="Later" data-testid="lane-later">
+        <div className="lane-head"><strong>Later · undecided</strong><span className="small muted">{later.length}</span></div>
+        <form className="lane-add" onSubmit={(e) => { e.preventDefault(); addLater(); }}>
+          <input aria-label="Add for later" placeholder="Something for later…" value={adding} onChange={(e) => setAdding(e.target.value)} maxLength={120} />
+          <button type="submit" className="btn" disabled={!adding.trim()}>Add</button>
+        </form>
+        <div className="lane-chips">
+          {later.map((i) => <button key={i.id} type="button" className="lane-chip" data-testid="later-chip" onClick={() => onOpen(i.id)}>{i.text || "Untitled"}</button>)}
+          {later.length === 0 && <span className="small muted">Nothing undecided. Add ideas here and give them a day when you are ready.</span>}
+        </div>
+      </section>
+    </div>
   );
 }

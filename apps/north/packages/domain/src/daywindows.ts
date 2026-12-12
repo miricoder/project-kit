@@ -8,7 +8,7 @@
  */
 import { addDays, eachDay } from "./plaindate.ts";
 import { statusOf, type PlanItem } from "./plan.ts";
-import { minutesBetween, stamps, type DayBlock, type Routine, type TimeWindow } from "./windows.ts";
+import { assignToWindow, minutesBetween, stamps, type DayBlock, type Routine, type TimeWindow } from "./windows.ts";
 
 const toMin = (hhmm: string) => +hhmm.slice(0, 2) * 60 + +hhmm.slice(3, 5);
 const hhmm = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
@@ -199,4 +199,55 @@ export function moneySeries(items: readonly PlanItem[], scale: MoneyScale, today
   }
   const now = earned(items, from, today), before = earned(items, prevFrom, prevTo);
   return { scale, points, now, before, change: now.ratio !== null && before.ratio !== null ? now.ratio - before.ratio : null };
+}
+
+// ---------------------------------------------------------------- auto-placement (slice 40)
+/** Today's open plans that are in no live window (what auto-placement would pick up). */
+export function unplaced(items: readonly PlanItem[], windows: readonly TimeWindow[], today: string): PlanItem[] {
+  const live = new Set(windows.filter((w) => !w.closed).map((w) => w.id));
+  return items.filter((i) => i.due === today && !i.dropped && statusOf(i) !== "done" && i.kind !== "north" && !(i.windowId && live.has(i.windowId)));
+}
+
+export interface AutoTarget { at: string; end: string; minutes: number; window?: TimeWindow; slot?: Slot }
+/**
+ * Where today's unplaced plans go next: the next active window to start (or the one running now), else the
+ * next free active slot of the day (one that started under 15 minutes ago still counts). `at` is when that
+ * happens; null when nothing is left today.
+ */
+export function autoTarget(r: Routine, windows: readonly TimeWindow[], now: string): AutoTarget | null {
+  const n = now.slice(0, 16), date = n.slice(0, 10);
+  const day = windows.filter((w) => !w.closed && w.date === date);
+  // A running window takes them only in its first 15 minutes, so a plan that just rolled out of it is not put back.
+  const running = day.find((w) => !isRest(w) && w.start <= n && n < w.end && minutesBetween(w.start, n) < 15);
+  if (running) return { at: n, end: running.end, minutes: minutesBetween(n, running.end), window: running };
+  const nextWin = day.filter((w) => !isRest(w) && w.start > n).sort((a, b) => a.start.localeCompare(b.start))[0];
+  const slots = daySlots(r, date).filter((s) => !s.rest && s.start.slice(0, 10) === date);
+  // A free slot counts from its start until 15 minutes in (the app may open a little late); after that, the next one.
+  const free = slots.filter((s) => s.end > n && minutesBetween(s.start, n) < 15 && !day.some((w) => w.start < s.end && s.start < w.end)).sort((a, b) => a.start.localeCompare(b.start))[0];
+  if (nextWin && (!free || nextWin.start <= free.start)) return { at: nextWin.start, end: nextWin.end, minutes: minutesBetween(nextWin.start, nextWin.end), window: nextWin };
+  if (free) return { at: free.start, end: free.end, minutes: minutesBetween(free.start, free.end), slot: free };
+  return null;
+}
+
+/**
+ * Put today's unplaced plans into a window. Runs by itself once the target's time comes (so plans stay free to
+ * drag until then); `now: true` places them at once (the Assign button), starting a window now if nothing is ahead.
+ */
+export function autoPlace(r: Routine, windows: readonly TimeWindow[], items: readonly PlanItem[], now: string, newId: string, createdAt: string, opts: { now?: boolean } = {}):
+  { windows: TimeWindow[]; items: PlanItem[]; placed: number; window?: TimeWindow } {
+  const n = now.slice(0, 16);
+  const pending = unplaced(items, windows, n.slice(0, 10));
+  const none = { windows: [...windows], items: [...items], placed: 0 };
+  if (!pending.length || (!opts.now && r.autoPlace === false)) return none;
+  const t = autoTarget(r, windows, n);
+  if (!opts.now && (!t || t.at > n)) return none;
+  let ws = [...windows];
+  let target = t?.window;
+  if (!target) {
+    target = t?.slot ? windowForSlot(r, t.slot, newId, createdAt) : startWindow(r, n, {}, newId, createdAt);
+    ws = [...ws, target];
+  }
+  let its = [...items];
+  for (const p of pending) { const a = assignToWindow(ws, its, p.id, target.id); ws = a.windows; its = a.items; }
+  return { windows: refreshLabels(ws, its), items: its, placed: pending.length, window: target };
 }

@@ -75,6 +75,8 @@ export interface Routine {
   dayStart: string; dayEnd: string;
   /** Parts of the day, each with its own window length (slice 39). Unset: one block, dayStart–dayEnd. */
   blocks?: DayBlock[];
+  /** Plans for today with no window go into the next window or free slot when it starts (slice 40). Default on. */
+  autoPlace?: boolean;
 }
 /** A part of the day (morning, afternoon …) cut into windows of its own length, or one rest period. */
 export interface DayBlock { id: string; name: string; start: string; end: string; windowMin: number; rest: boolean }

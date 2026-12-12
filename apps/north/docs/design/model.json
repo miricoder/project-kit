@@ -1,7 +1,7 @@
 {
   "title": "NORTH technical design",
   "asOf": "2026-12-11",
-  "build": "slices 1–39",
+  "build": "slices 1–40",
   "statuses": {
     "live": {
       "label": "Live",
@@ -747,47 +747,48 @@
       "group": "plan",
       "name": "Plan Timeline",
       "status": "live",
-      "why": "The whole board over time, without opening each date.",
+      "why": "One bird's-eye view: what is on now, what is next, what is undecided, and whether time spent is paying off.",
       "steps": [
         [
           "vault",
           "domain",
-          "All plans"
+          "All plans and windows"
         ],
         [
           "domain",
           "app",
-          "Grouped by day (Day, Week, Month) or month (Year); undated apart"
+          "Board: Now (today's windows, plans with no window), Next (six days), Later (no date)"
+        ],
+        [
+          "domain",
+          "app",
+          "Time as currency: planned vs earned minutes for 1D, 1W, 1M, 1Y, 5Y"
         ],
         [
           "app",
           "app",
-          "Hover (laptop) or tap (phone): status, when, priority, reminders, description"
+          "List: plans by day, week, month or year; hover or tap for details"
         ],
         [
           "app",
           "vault",
-          "Status change saved through the same field"
-        ],
-        [
-          "domain",
-          "app",
-          "Time as currency: planned vs earned minutes for 1D, 1W, 1M, 1Y, 5Y, vs the period before"
+          "Assign, a day for a Later idea, or a status change: saved on the same plan record"
         ]
       ],
       "inputs": [
         "Existing plans"
       ],
       "outputs": [
-        "Day / Week / Month / Year board",
-        "Note details",
-        "Time as currency chart"
+        "Now / Next / Later board",
+        "Time as currency chart",
+        "Day / Week / Month / Year list"
       ],
       "result": "Every plan at a glance; change a status in one tap.",
       "setup": "None. Plan → Timeline.",
       "slices": [
         38,
-        39
+        39,
+        40
       ],
       "adr": [],
       "tests": [
@@ -824,6 +825,11 @@
           "A plan not done by its finish rolls to the next open window, or back to the tray"
         ],
         [
+          "domain",
+          "app",
+          "Plans for today with no window go into the next window or free slot when it starts"
+        ],
+        [
           "app",
           "vault",
           "Saved on the same plan record Notebook and Timeline use"
@@ -842,7 +848,8 @@
       "setup": "None. Plan → Windows.",
       "slices": [
         32,
-        39
+        39,
+        40
       ],
       "adr": [
         "0019"
@@ -1321,7 +1328,7 @@
       "outputs": [
         "A deployed, tested version"
       ],
-      "result": "39 slices delivered this way.",
+      "result": "40 slices delivered this way.",
       "setup": "None.",
       "slices": [],
       "adr": [
@@ -1521,7 +1528,7 @@
       {
         "id": "build",
         "status": "done",
-        "note": "39 slices, each closed by pk slice done on a green full suite."
+        "note": "40 slices, each closed by pk slice done on a green full suite."
       },
       {
         "id": "devops",
@@ -1588,7 +1595,7 @@
       {
         "name": "build",
         "used": true,
-        "how": "pk slice start / done, 39 times"
+        "how": "pk slice start / done, 40 times"
       },
       {
         "name": "devops",
