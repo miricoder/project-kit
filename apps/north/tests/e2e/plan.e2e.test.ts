@@ -321,4 +321,25 @@ describe("Planning in Windows", () => {
     expect(pageErrors(page)).toEqual([]);
     await close();
   });
+  // Slice 43 (owner bug report 2026-12-13): "Give it a window" placed the plan but it stayed under "Needs a decision".
+  it("Scenario: Give a stuck plan a window from How I did", async () => {
+    const { page, close } = await planOnPhone();
+    await page.getByTestId("start-window").click();
+    await page.getByTestId("start-go").click();
+    await quick(page, "Export project photos 09:12-09:20");
+    // The plan clock runs when Plan opens: move the clock on and reopen Plan, three times past a planned finish.
+    for (const t of ["09:25", "11:31", "13:31", "15:31"]) {
+      await page.clock.setFixedTime(new Date(`${TODAY}T${t}:00`));
+      await page.locator(".bottomnav").getByRole("link", { name: "Today" }).click();
+      await openPlan(page);
+    }
+    const stuck = page.getByTestId("analysis-stuck");
+    await expect(stuck.innerText()).resolves.toMatch(/Export project photos — carried 3×/);
+    await stuck.getByRole("button", { name: "Give it a window" }).click();
+    await expect(page.getByTestId("analysis-note").innerText()).resolves.toMatch(/^Export project photos is in .+, today 15:30–17:30\.$/);
+    await expect(page.getByTestId("analysis-stuck").count()).resolves.toBe(0);
+    await expect(inWindows(page)).resolves.toContain("Export project photos");
+    expect(pageErrors(page)).toEqual([]);
+    await close();
+  });
 });

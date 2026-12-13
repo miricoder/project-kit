@@ -1,7 +1,7 @@
 {
   "title": "NORTH technical design",
   "asOf": "2026-12-11",
-  "build": "slices 1–42",
+  "build": "slices 1–43",
   "statuses": {
     "live": {
       "label": "Live",
@@ -871,7 +871,8 @@
         39,
         40,
         41,
-        42
+        42,
+        43
       ],
       "adr": [
         "0019"
@@ -882,7 +883,8 @@
         "tests/domain/windows.test.ts",
         "tests/e2e/plan.e2e.test.ts",
         "tests/e2e/windows.e2e.test.ts",
-        "tests/domain/followup.test.ts"
+        "tests/domain/followup.test.ts",
+        "tests/e2e/audit.e2e.test.ts"
       ]
     },
     {

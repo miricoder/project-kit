@@ -106,6 +106,7 @@ Decisions and open questions for this feature are in `docs/proposal.md` (Risks) 
 | 40 | Timeline board: Now / Next / Later on one screen with a List button; plans with no window go into the next window by themselves |
 | 41 | Planning inside Windows: one-line quick add, a focus card, plans inside each window; the Notebook folded in (two tabs: Timeline, Windows) |
 | 42 | Move or follow up: any day and time, Waiting on someone with a reminder, window Day field, repeats, snooze, dates in quick add |
+| 43 | Whole-app button audit; Give it a window always finds a window; close-out keeps rolled plans; goal History tappable |
 
 **Technical design:** [`docs/design/README.md`](docs/design/README.md) shows every process end to end (systems, inputs, outputs, result, status, setup) and how Project Kit built NORTH; [`docs/design/explorer.html`](docs/design/explorer.html) is the interactive map of the same model.
 | 23 | Empty workspace offers import first |

@@ -326,14 +326,15 @@ function GoalSheet({ goal, isNew, ws, onClose, onSave, onDelete }: {
           </section>);
         })()}
         {err && <p className="small error" role="alert">{err}</p>}
+        {/* Above the sticky actions, so the bar cannot cover it on a phone (slice 43 audit). */}
+        {!isNew && (goal.history?.length ?? 0) > 0 && <details><summary className="small">History ({goal.history!.length})</summary>
+          <ul className="small" data-testid="goal-history">{goal.history!.map((h, i) => <li key={i}>{h.text} · <span className="muted">{ago(h.at)}</span></li>)}</ul></details>}
         <div className="controls import-edit-actions">
           <button className="btn primary" type="submit" disabled={!!err}>Save goal</button>
           <button className="btn" type="button" onClick={onClose}>Cancel</button>
           {!isNew && (!confirmDelete ? <button className="btn ghost danger" type="button" onClick={() => setConfirmDelete(true)}>Delete</button>
             : <button className="btn danger" type="button" onClick={onDelete}>Delete “{goal.name}” for good</button>)}
         </div>
-        {!isNew && (goal.history?.length ?? 0) > 0 && <details><summary className="small">History ({goal.history!.length})</summary>
-          <ul className="small" data-testid="goal-history">{goal.history!.map((h, i) => <li key={i}>{h.text} · <span className="muted">{ago(h.at)}</span></li>)}</ul></details>}
       </form>
     </Modal>
   );

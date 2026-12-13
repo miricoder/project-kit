@@ -1,6 +1,6 @@
 # NORTH technical design
 
-> **Status as of 2026-12-11 (slices 1–42).** 23 processes across 26 systems: 17 live, 2 ready, needs you, 2 built, not set up, 1 written, not installed, 1 retired.
+> **Status as of 2026-12-11 (slices 1–43).** 23 processes across 26 systems: 17 live, 2 ready, needs you, 2 built, not set up, 1 written, not installed, 1 retired.
 > Generated from [`model.json`](model.json) by `scripts/design-doc.mjs`; a test fails if this page and the model disagree.
 
 **How to read this on GitHub:** pick a process in the index below to jump to its end-to-end flow (sequence diagram, systems, inputs, outputs, result, status and setup). Every system is in the [catalog](#systems-catalog). For the hover version, where pointing at a process or a system lights up its path on the map, open [`explorer.html`](explorer.html) (download it, or use the link in the pull request / chat).
@@ -447,9 +447,9 @@ sequenceDiagram
 | **Outputs** | Dashboard: live window, done, rolled over, earned; Day of windows and free slots; Closing record |
 | **End result** | Windows set around your day, plans that move themselves when late, one record across Notebook, Timeline and Windows. |
 | **Setup** | None. Plan → Windows. |
-| **Built in** | slices 32, 39, 40, 41, 42 ([backlog](../backlog.md)) |
+| **Built in** | slices 32, 39, 40, 41, 42, 43 ([backlog](../backlog.md)) |
 | **Decisions** | [ADR-0019](../adr/0019-windows-mode-time-windows-with-success-criteria.md) |
-| **Proven by** | [`tests/domain/daywindows.test.ts`](../../tests/domain/daywindows.test.ts), [`tests/domain/quickadd.test.ts`](../../tests/domain/quickadd.test.ts), [`tests/domain/windows.test.ts`](../../tests/domain/windows.test.ts), [`tests/e2e/plan.e2e.test.ts`](../../tests/e2e/plan.e2e.test.ts), [`tests/e2e/windows.e2e.test.ts`](../../tests/e2e/windows.e2e.test.ts), [`tests/domain/followup.test.ts`](../../tests/domain/followup.test.ts) |
+| **Proven by** | [`tests/domain/daywindows.test.ts`](../../tests/domain/daywindows.test.ts), [`tests/domain/quickadd.test.ts`](../../tests/domain/quickadd.test.ts), [`tests/domain/windows.test.ts`](../../tests/domain/windows.test.ts), [`tests/e2e/plan.e2e.test.ts`](../../tests/e2e/plan.e2e.test.ts), [`tests/e2e/windows.e2e.test.ts`](../../tests/e2e/windows.e2e.test.ts), [`tests/domain/followup.test.ts`](../../tests/domain/followup.test.ts), [`tests/e2e/audit.e2e.test.ts`](../../tests/e2e/audit.e2e.test.ts) |
 
 [↑ Process index](#process-index)
 

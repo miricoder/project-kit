@@ -297,3 +297,10 @@
 - **Scenarios:** Move a plan to another day and time and follow up on it; A timed plan waits for the window that covers its time; Repeat a plan and snooze a reminder; Move a window and its plans to another day
 - **Touches:** packages/domain (followup.ts, plan.ts, quickadd.ts, daywindows.ts), apps/web (views/Windows, views/PlanParts, views/Timeline, views/Plan, components/PlanReminders)
 - **Decision:** ADR-0019 amendment 4
+
+## Slice 43: Whole-app audit; Give it a window fixed (owner bug report)
+- **Delivers:** "Give it a window" (How I did → Needs a decision) always finds or makes a window (the one running with 15 min or more left, else the earliest of the next window and the next free slot today, else a later window, else tomorrow's first slot) and says where, next to the button; the plan leaves Needs a decision (its carry count starts again; the log keeps the history). A close-out no longer pulls plans out of the window they rolled into. The goal sheet's History can be tapped on a phone (the sticky Save bar covered it). Clear data no longer mentions notebook pages. A whole-app audit test opens every screen and every sheet a button opens, clicks each button once, and fails when a click changes nothing, cannot be tapped or throws
+- **Why:** the button placed the plan but it stayed listed, and with no window ahead its message showed out of sight and pointed at a removed feature; no test had clicked it
+- **Scenarios:** Give a stuck plan a window from How I did; Closing an ended window keeps plans that rolled into the next one; Every button on every screen does something visible
+- **Touches:** packages/domain (daywindows.ts giveWindow, windows.ts closeWindow), apps/web (views/Windows, views/Goals, views/Workspace), tests/e2e/audit.e2e.test.ts
+- **Decision:** ADR-0019 amendment 5

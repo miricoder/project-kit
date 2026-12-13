@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { Workspace } from "@north/test-fixtures";
 import {
   WINDOW_LENGTHS, blocksOf, daySlots, earned, isRest, layoutDay, membersOf, refreshLabels, startWindow, suggestLabel, trayFor, windowForSlot,
-  parseQuickAdd, plannedMinutes, daySummary, carryOver, sortPlans, PRIORITIES, STATUSES, autoTarget, moveTo, followUpLine, spawnRepeats, REPEATS,
+  parseQuickAdd, giveWindow, plannedMinutes, daySummary, carryOver, sortPlans, PRIORITIES, STATUSES, autoTarget, moveTo, followUpLine, spawnRepeats, REPEATS,
   type MoveTarget,
   type DayBlock, type Slot, type StartOptions,
   CATEGORIES, STYLES, MIN_SLEEP_H, addDays, applyPlan, assignToWindow, briefFor, budgetOf, buildDay, categoryOf, closeWindow, compare, credit,
@@ -329,9 +329,11 @@ export function WindowsView({ ws, today, notice, initialDate }: { ws: Workspace;
         <button type="button" role="tab" className="chip" aria-selected={tab === "claude"} aria-pressed={tab === "claude"} onClick={() => setTab("claude")}>Plan with Claude</button>
       </div>
       {tab === "did" && <Analysis ws={ws} today={today} onGive={(itemId) => {
-        const target = windows.filter((w) => !w.closed && !w.must && w.category !== "sleep" && w.end > now).sort((a, b) => a.start.localeCompare(b.start))[0];
-        if (!target) { setMsg("No open growth window ahead. Build a day or add a window first."); return; }
-        save(assignToWindow(windows, items, itemId, target.id)); setMsg(`Moved into ${target.title} at ${time(target.start)} on ${prettyDate(target.date)}.`);
+        const r = giveWindow(routine, windows, items, itemId, now, uid(), nowISO());
+        save({ windows: r.windows, items: r.items });
+        const text = items.find((i) => i.id === itemId)?.text ?? "Plan";
+        const m = `${text} is in ${r.window.title}, ${r.window.date === today ? "today" : prettyDate(r.window.date, true)} ${time(r.window.start)}–${time(r.window.end)}${r.created ? " (new window)" : ""}.`;
+        setMsg(m); return m;
       }} onDrop={(itemId) => save({ items: items.map((i) => (i.id === itemId ? { ...i, dropped: true, windowId: undefined, log: [...(i.log ?? []), { at: nowISO(), windowId: i.windowId ?? "", outcome: "dropped" as const }] } : i)) })} />}
       {tab === "style" && <StyleWhatIf routine={routine} onStyle={(s) => save({ routine: { ...routine, style: s } })} />}
       {tab === "claude" && <ClaudeRoundTrip ws={ws} routine={routine} today={today} onApply={(plan) => { const r = applyPlan(windows, items, plan, routine.alerts, uid, nowISO()); save({ windows: r.windows, items: r.items }); setDate(r.days[0] ?? date); return r.days; }} />}
@@ -500,7 +502,8 @@ function CloseOut({ w, items, onCancel, onSave }: { w: TimeWindow; items: PlanIt
   const [outcomes, setOutcomes] = useState<Record<string, Outcome>>(() => Object.fromEntries(w.criteria.map((c) => [c.id, impliedOutcome(c)])));
   const [focus, setFocus] = useState<number | undefined>(undefined);
   const [note, setNote] = useState("");
-  const unfinished = items.filter((i) => w.itemIds.includes(i.id) && statusOf(i) !== "done");
+  // Only plans still in this window: ones that rolled on are decided where they are now.
+  const unfinished = items.filter((i) => w.itemIds.includes(i.id) && statusOf(i) !== "done" && (!i.windowId || i.windowId === w.id) && !i.dropped);
   const done = items.filter((i) => w.itemIds.includes(i.id) && statusOf(i) === "done");
   const [carry, setCarry] = useState<Record<string, CarryTo>>(() => Object.fromEntries(unfinished.map((i) => [i.id, "next" as CarryTo])));
   const preview = windowScore({ criteria: w.criteria.map((c) => ({ ...c, outcome: outcomes[c.id] })), itemIds: w.itemIds }, items);
@@ -541,8 +544,9 @@ function CloseOut({ w, items, onCancel, onSave }: { w: TimeWindow; items: PlanIt
 }
 
 // ---------------------------------------------------------------- analysis
-function Analysis({ ws, today, onGive, onDrop }: { ws: Workspace; today: string; onGive: (itemId: string) => void; onDrop: (itemId: string) => void }) {
+function Analysis({ ws, today, onGive, onDrop }: { ws: Workspace; today: string; onGive: (itemId: string) => string; onDrop: (itemId: string) => void }) {
   const [range, setRange] = useState<"day" | "week">("week");
+  const [note, setNote] = useState<string | null>(null);
   const from = range === "day" ? today : addDays(today, -6);
   const s = stats(ws.windows ?? [], ws.planItems ?? [], from, today);
   const max = Math.max(1, ...s.byCategory.map((c) => c.plannedMin));
@@ -572,7 +576,8 @@ function Analysis({ ws, today, onGive, onDrop }: { ws: Workspace; today: string;
       {s.stuck.length > 0 && <div className="callout warn card" data-testid="analysis-stuck"><strong>Needs a decision</strong>
         {s.stuck.map((i) => (
           <div key={i.id} className="controls" style={{ justifyContent: "space-between" }}><span>{i.text} — carried {i.carried}×</span>
-            <span className="controls"><button type="button" className="btn primary" onClick={() => onGive(i.id)}>Give it a window</button><button type="button" className="btn" onClick={() => onDrop(i.id)}>Drop</button></span></div>))}</div>}
+            <span className="controls"><button type="button" className="btn primary" onClick={() => setNote(onGive(i.id))}>Give it a window</button><button type="button" className="btn" onClick={() => { onDrop(i.id); setNote(`${i.text} dropped.`); }}>Drop</button></span></div>))}</div>}
+      {note && <p className="small" role="status" data-testid="analysis-note">{note}</p>}
     </section>
   );
 }

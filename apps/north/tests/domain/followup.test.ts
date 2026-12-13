@@ -69,3 +69,40 @@ describe("slice 42: move, follow up, repeat, snooze", () => {
     expect(parseQuickAdd("Feb 30 party", "2027-03-03").text).toBe("Feb 30 party");
   });
 });
+
+describe("slice 43: give a stuck plan a window", () => {
+  it("Scenario: Give a stuck plan a window from How I did", async () => {
+    const { giveWindow, stats } = await import("@north/domain");
+    const r = defaultRoutine();
+    const stuck = plan({ id: "s", due: "2027-03-03", carried: 3, status: "committed" });
+    expect(stats([], [stuck], "2027-03-03", "2027-03-03").stuck.map((i) => i.id)).toEqual(["s"]);
+    // Nothing set: the next free slot (09:30) becomes a window.
+    const a = giveWindow(r, [], [stuck], "s", "2027-03-03T09:10", "nw", at);
+    expect(a).toMatchObject({ created: true, window: { id: "nw", start: "2027-03-03T09:30", itemIds: ["s"] } });
+    expect(a.items[0]).toMatchObject({ windowId: "nw", carried: 0 });
+    // Once it has an open window it no longer needs a decision.
+    expect(stats(a.windows, a.items, "2027-03-03", "2027-03-03").stuck).toEqual([]);
+    // A running window with time left is used; one about to end is not; must-haves and rest are never used.
+    const running = win("run", "2027-03-03", "09:00", "11:00");
+    expect(giveWindow(r, [running], [stuck], "s", "2027-03-03T09:10", "x", at).window.id).toBe("run");
+    expect(giveWindow(r, [running], [stuck], "s", "2027-03-03T10:50", "x", at).window.id).toBe("x");
+    const must = { ...win("m", "2027-03-03", "09:30", "11:30"), must: true } as TimeWindow;
+    expect(giveWindow(r, [must], [stuck], "s", "2027-03-03T09:10", "x", at).window.id).not.toBe("m");
+    // Late at night: tomorrow's first free slot.
+    expect(giveWindow(r, [], [stuck], "s", "2027-03-03T23:00", "t", at).window.start).toBe("2027-03-04T05:30");
+  });
+});
+
+describe("slice 43: close-out leaves plans that rolled on", () => {
+  it("Scenario: Closing an ended window keeps plans that rolled into the next one", async () => {
+    const { closeWindow, rollOver } = await import("@north/domain");
+    const w1 = win("w1", "2027-03-03", "09:00", "10:00", ["p"]), w2 = win("w2", "2027-03-03", "10:00", "12:00");
+    const items = [plan({ id: "p", due: "2027-03-03", windowId: "w1", status: "committed" })];
+    const r = rollOver([w1, w2], items, "2027-03-03T10:05");
+    expect(r.items[0]!.windowId).toBe("w2");
+    const c = closeWindow(r.windows, r.items, "w1", { criteria: {}, carry: { p: "later" } }, "2027-03-03T10:06");
+    expect(c.items[0]).toMatchObject({ windowId: "w2", carried: 1 });
+    expect(c.windows.find((w) => w.id === "w2")!.itemIds).toEqual(["p"]);
+    expect(c.windows.find((w) => w.id === "w1")!.closed!.score).toBe(0);   // the promise in w1 was not met
+  });
+});

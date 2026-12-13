@@ -252,3 +252,34 @@ export function autoPlace(r: Routine, windows: readonly TimeWindow[], items: rea
   for (const p of pending) { const a = assignToWindow(ws, its, p.id, target.id); ws = a.windows; its = a.items; }
   return { windows: refreshLabels(ws, its), items: its, placed: pending.length, window: target };
 }
+
+/**
+ * Give a plan a window (slice 43): the window running now (with 15 minutes or more left), else the earliest of
+ * the next window and the next free slot today (a slot becomes a window), else the next window on a later day,
+ * else tomorrow's first free slot, else a window starting now. Never a rest or must-have window. The carry
+ * count is reset, so the plan leaves "Needs a decision" until it rolls over three more times.
+ */
+export function giveWindow(r: Routine, windows: readonly TimeWindow[], items: readonly PlanItem[], itemId: string, now: string, newId: string, createdAt: string):
+  { windows: TimeWindow[]; items: PlanItem[]; window: TimeWindow; created: boolean } {
+  const n = now.slice(0, 16), date = n.slice(0, 10);
+  const usable = windows.filter((w) => !w.closed && !isRest(w) && !w.must && w.category !== "sleep");
+  const freeSlot = (d: string, after: string) => daySlots(r, d).filter((s) => !s.rest && s.start >= after && !windows.some((w) => !w.closed && w.start < s.end && s.start < w.end))
+    .sort((a, b) => a.start.localeCompare(b.start))[0];
+  let target = usable.find((w) => w.start <= n && n < w.end && minutesBetween(n, w.end) >= 15);
+  let created = false;
+  if (!target) {
+    const next = usable.filter((w) => w.start > n).sort((a, b) => a.start.localeCompare(b.start))[0];
+    const slot = freeSlot(date, n);
+    if (slot && (!next || slot.start < next.start)) { target = windowForSlot(r, slot, newId, createdAt); created = true; }
+    else if (next) target = next;
+    else {
+      const t = freeSlot(addDays(date, 1), `${addDays(date, 1)}T00:00`);
+      target = t ? windowForSlot(r, t, newId, createdAt) : startWindow(r, n, {}, newId, createdAt);
+      created = true;
+    }
+  }
+  const a0 = assignToWindow(created ? [...windows, target] : windows, items, itemId, target.id);
+  // A deliberate decision: the carry count starts again (the log keeps the history), so it leaves "Needs a decision".
+  const a = { ...a0, items: a0.items.map((i) => (i.id === itemId ? { ...i, carried: 0, log: [...(i.log ?? []), { at: n, windowId: target!.id, outcome: "moved" as const, to: "window" }] } : i)) };
+  return { windows: refreshLabels(a.windows, a.items), items: a.items, window: a.windows.find((w) => w.id === target!.id)!, created };
+}

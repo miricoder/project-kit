@@ -903,3 +903,19 @@ Feature: Move, follow up, repeat and snooze (slice 42)
     Given a window with plans
     When I change its day in the window sheet
     Then the window and its plans move to that day
+
+Feature: Whole-app audit (slice 43)
+  Scenario: Give a stuck plan a window from How I did
+    Given a plan carried over three times shows under Needs a decision
+    When I tap Give it a window
+    Then it goes into the running window, the next window or a free slot (made into a window), NORTH says which beside the button, and it leaves Needs a decision
+
+  Scenario: Closing an ended window keeps plans that rolled into the next one
+    Given a plan rolled from an ended window into the next one
+    When I close out the ended window
+    Then the plan stays in the window it rolled into and the ended window's score still counts it as not done there
+
+  Scenario: Every button on every screen does something visible
+    Given the synthetic demo with plans, a running window, a stuck plan, an ended window and plans from yesterday
+    When each button on every screen, and in every sheet those buttons open, is clicked once
+    Then each one changes what is shown, opens something or starts a download, and none throws an error or is covered

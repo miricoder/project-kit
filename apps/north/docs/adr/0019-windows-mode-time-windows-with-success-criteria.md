@@ -68,3 +68,9 @@ to any day and optional time: it leaves its window, keeps its planned length, ca
 reminder at the new time, and joins the window covering the new time. `spawnRepeats` adds the next
 occurrence of a done repeating plan once (`repeatNext`), run on save and by the plan clock. Auto-placement
 no longer takes a plan whose own start lies after the target window's end, so a timed plan keeps its time.
+
+## Amendment 5, 2026-12-13 (slice 43)
+`giveWindow` replaces the inline "first open window" lookup behind Give it a window: it never fails (it can
+make a window from a free slot, or start one now) and resets the carry count as a deliberate decision.
+`closeWindow` leaves alone plans whose `windowId` already points to another window. A whole-app audit test
+clicks every button reachable on every screen (and one sheet deep) and fails on a click with no visible effect.

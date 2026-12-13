@@ -223,6 +223,8 @@ export function closeWindow(windows: readonly TimeWindow[], items: readonly Plan
     if (!w.itemIds.includes(i.id)) return i;
     const log = [...(i.log ?? [])];
     if (statusOf(i) === "done") return { ...i, log: [...log, { at: now, windowId: w.id, outcome: "done" as const }] };
+    // A plan that already rolled on (or was moved) to another window keeps its place (slice 43 audit).
+    if (i.windowId && i.windowId !== w.id) return i;
     const to = input.carry[i.id] ?? "later";
     if (to === "drop") return { ...i, dropped: true, windowId: undefined, log: [...log, { at: now, windowId: w.id, outcome: "dropped" as const }] };
     const carried = (i.carried ?? 0) + 1;
