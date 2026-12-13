@@ -19,7 +19,12 @@ const planTab = (tab: "Windows" | "Timeline", sub?: string) => async (p: Page) =
   await nav("Plan")(p);
   const b = p.getByRole("group", { name: "Plan mode" }).getByRole("button", { name: tab });
   if ((await b.getAttribute("aria-pressed")) !== "true") await b.click();
-  if (sub) await p.getByRole("tab", { name: sub }).click();
+  if (sub) {
+    const t = p.getByRole("tab", { name: sub });
+    // A window level (Day, Week…) hides the section tabs; reopening Plan resets it.
+    if (!(await t.isVisible())) { await nav("Today")(p); await nav("Plan")(p); }
+    await t.click();
+  }
   await p.waitForTimeout(150);
 };
 const SCREENS: Screen[] = [
@@ -127,6 +132,11 @@ export async function auditButtons(screens: string[]) {
     };
     // AUDIT_SCREENS=Workspace,Goals limits the run while investigating.
     const only = process.env.AUDIT_SCREENS?.split(",") ?? screens;
+    // The Windows group is split across files: a part without "Plan · Windows" leaves its buttons to that part.
+    if (!only.includes("Plan · Windows") && only.some((o) => o.startsWith("Plan · Windows"))) {
+      await dismiss(p); await planTab("Windows")(p);
+      for (const b of await buttons(p, false).all()) { const n = await label(b); if (n && !/^(Style & what-if|Plan with Claude)$/.test(n)) seen.add(`Windows › ${n}`); }
+    }
     for (const s of SCREENS.filter((x) => only.some((o) => x.name === o || (o.endsWith("*") && x.name.startsWith(o.slice(0, -1)))))) {
       for (let guard = 0; guard < 150; guard++) {
         await dismiss(p); await s.go(p);
