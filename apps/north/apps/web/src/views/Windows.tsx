@@ -281,11 +281,11 @@ export function WindowsView({ ws, today, notice, initialDate }: { ws: Workspace;
           return (
           <div className="win-hero idle">
             <strong className="win-hero-title">{date === today ? "No window running" : prettyDate(date, true)}</strong>
-            <span className="small muted">{soon ? `${soon.title} starts at ${time(soon.start)}.` : date === today ? `Start one now from ${time(now)} (${zone()} time), or tap an empty slot below.` : "Tap an empty slot below to set a window for that day."}</span>
+            <span className="small muted">{soon ? `${soon.title} starts at ${time(soon.start)}.` : date === today ? `Clock in now to start a window from ${time(now)} (${zone()} time), or tap an empty slot below to set one for later.` : "Tap an empty slot below to set a window for that day."}</span>
             {soon && <ClockPanel w={soon} state="soon" now={now} windows={windows} onIn={(m) => doClockIn(soon.id, m)} onSkip={() => doSkip(soon.id)} onOut={() => doClockOut(soon.id)} onExtend={(m) => doExtend(soon.id, m)} />}
           </div>); })()}
         {date === today && <div className="controls">
-          <button type="button" className="btn primary" data-testid="start-window" onClick={() => setStartOpen({ rest: false })}>Start a window</button>
+          <button type="button" className="btn primary" data-testid="start-window" onClick={() => setStartOpen({ rest: false })}>Clock in now</button>
           <button type="button" className="btn" data-testid="start-rest" onClick={() => setStartOpen({ rest: true })}>Rest until…</button>
         </div>}
         <p className="win-story small" data-testid="win-story">
@@ -314,7 +314,7 @@ export function WindowsView({ ws, today, notice, initialDate }: { ws: Workspace;
 
       <div className="win-main">
       <ol className="windows-list" aria-label="Windows and empty slots" data-testid="windows-day">
-        {earlier > 0 && !showEarlier && <li className="window-row slot-more"><button type="button" className="chip" data-testid="show-earlier" onClick={() => setShowEarlier(true)}>Show {earlier} earlier free slot{earlier === 1 ? "" : "s"}</button></li>}
+        {earlier > 0 && !showEarlier && <li className="slot-more"><button type="button" className="btn ghost" data-testid="show-earlier" onClick={() => setShowEarlier(true)}>Show {earlier} earlier free slot{earlier === 1 ? "" : "s"}</button></li>}
         {entries.filter((e) => showEarlier || !(e.kind === "slot" && isPastSlot(e.slot))).map((e) => {
           if (e.kind === "slot") {
             const sl = e.slot, nowIn = sl.start <= now && now < sl.end, key = `slot-${sl.start}`;
@@ -857,7 +857,7 @@ function StartSheet({ count, routine, rest, now, tray, onClose, onStart }: { cou
   const endPreview = isRestW ? until : (() => { const m = +startT.slice(0, 2) * 60 + +startT.slice(3) + len; return `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; })();
   const suggestion = isRestW ? suggestLabel({ rest: true, category: "sleep", start: `${now.slice(0, 11)}${startT}` }, []) : `Window ${count + 1} · ${startT}`;
   return (
-    <Modal open onClose={onClose} title={isRestW ? "Rest window" : "Start a window"}>
+    <Modal open onClose={onClose} title={isRestW ? "Rest window" : "Clock in: start a window now"}>
       <div className="grid" style={{ gap: 12 }} data-testid="start-sheet">
         <div className="plan-mode" role="group" aria-label="Kind of window" style={{ gridTemplateColumns: "1fr 1fr", margin: 0 }}>
           <button type="button" aria-pressed={!isRestW} onClick={() => setRest(false)}>Active</button>
@@ -877,7 +877,7 @@ function StartSheet({ count, routine, rest, now, tray, onClose, onStart }: { cou
           {tray.slice(0, 12).map((i) => <label key={i.id} className="check"><input type="checkbox" checked={pick.includes(i.id)} onChange={(e) => setPick(e.target.checked ? [...pick, i.id] : pick.filter((x) => x !== i.id))} /> {i.text}</label>)}
         </fieldset>}
         <div className="controls">
-          <button type="button" className="btn primary" data-testid="start-go" onClick={() => onStart(isRestW ? { rest: true, end: until, title } : { minutes: len, title }, isRestW ? [] : pick)}>{isRestW ? "Start rest" : "Start window"}</button>
+          <button type="button" className="btn primary" data-testid="start-go" onClick={() => onStart(isRestW ? { rest: true, end: until, title } : { minutes: len, title }, isRestW ? [] : pick)}>{isRestW ? "Start rest" : `Clock in · ${startT}`}</button>
           <button type="button" className="btn" onClick={onClose}>Cancel</button>
         </div>
       </div>

@@ -757,3 +757,4 @@ span.crumb.here { cursor: default; }
 .chapter-cap.green { color: var(--pace-green); } .chapter-cap.yellow { color: var(--pace-yellow); } .chapter-cap.red { color: var(--pace-red); }
 .you-are-here { display: block; color: var(--text); font-weight: 600; margin-bottom: 2px; }
 ::view-transition-old(focus), ::view-transition-new(focus) { animation-duration: 180ms; }
+.slot-more { list-style: none; padding: 6px 0; }

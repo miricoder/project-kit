@@ -56,6 +56,8 @@ describe("Focus windows, clock in and the Timeline story", () => {
     await st.getByTestId("start-go").click();
     const live = page.getByTestId("win-live");
     await expect(live.innerText()).resolves.toMatch(/Window \d+ · 15:10[\s\S]*15:10–17:10/);
+    await expect(page.getByTestId("start-window").innerText()).resolves.toBe("Clock in now");
+    await expect(page.getByTestId("clocked-in").innerText()).resolves.toMatch(/Clocked in 15:10 · ends 17:10/);
     // A named one keeps its name.
     await page.clock.runFor(2 * 3600_000 + 60_000);
     await page.getByTestId("start-window").click();

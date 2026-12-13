@@ -100,6 +100,7 @@ export function ClockPanel({ w, state, now, windows, onIn, onSkip, onOut, onExte
   if (state === "running" || state === "wrapup") {
     return (
       <div className={`clock-row${state === "wrapup" ? " wrapup" : ""}`} data-testid="clock-panel" data-state={state}>
+        {state === "running" && <span className="small" data-testid="clocked-in"><b>Clocked in {hm(w.clockIn ?? w.start)}</b> · ends {hm(w.end)}</span>}
         {state === "wrapup" && <span className="small"><b>{fmtMin(Math.max(0, minutesBetween(now.slice(0, 16), w.end)))} left.</b> Wrap up or extend.</span>}
         <span className="controls">
           <button type="button" className={`btn${state === "wrapup" ? " primary" : " ghost"}`} data-testid="clock-out" onClick={onOut}>Clock out</button>
