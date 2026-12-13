@@ -32,6 +32,7 @@ describe("Windows mode", () => {
     // No growth windows made for me: the day shows empty slots only.
     await expect(page.getByTestId("window-row").count()).resolves.toBe(0);
     await expect(page.getByTestId("windows-dashboard").innerText()).resolves.toMatch(/No window running/);
+    if (await page.getByTestId("show-earlier").count()) await page.getByTestId("show-earlier").click();
     expect(await page.getByTestId("window-slot").count()).toBeGreaterThan(3);
 
     // Settings: split the day into blocks with their own window lengths.
@@ -40,6 +41,8 @@ describe("Windows mode", () => {
     await set.getByTestId("preset-blocks").click();
     await expect(set.getByTestId("block-row").count()).resolves.toBe(4);
     await (await mid(set.getByTestId("settings-save"))).click();
+    // Free time already gone by today is folded away (slice 44); show it to see the whole day.
+    if (await page.getByTestId("show-earlier").count()) await page.getByTestId("show-earlier").click();
     const slotTimes = () => page.getByTestId("window-slot").locator(".window-card").evaluateAll((els) => els.map((e) => e.querySelector(".small")!.textContent!.slice(0, 11)));
     await expect(slotTimes()).resolves.toEqual(["00:00–08:00", "08:00–11:00", "11:00–12:00", "12:00–14:00", "14:00–16:00", "16:00–18:00", "18:00–19:00", "19:00–20:00", "20:00–21:00", "21:00–22:00"]);
 
@@ -49,10 +52,10 @@ describe("Windows mode", () => {
     await st.getByRole("button", { name: "2 h", exact: true }).click();
     await expect(st.getByTestId("start-preview").innerText()).resolves.toMatch(/18:20–20:20/);
     await st.getByTestId("start-go").click();
-    await expect(page.getByTestId("win-live").innerText()).resolves.toMatch(/NOW · 2:00 left[\s\S]*Evening focus/i);
+    await expect(page.getByTestId("win-live").innerText()).resolves.toMatch(/Window 1 · 18:20[\s\S]*NOW · 2:00 left/i);
 
     // Plans with a planned start and finish.
-    await page.getByTestId("win-live").click();
+    await page.getByTestId("win-live").getByRole("button", { name: "Open Window 1 · 18:20" }).click();
     const sheet = page.getByTestId("window-sheet");
     for (const t of ["Pick a domain name", "Export project photos"]) { await sheet.getByLabel("New plan").fill(t); await sheet.getByRole("button", { name: "Add plan" }).click(); }
     await sheet.getByLabel("Pick a domain name planned start").fill("18:20");
@@ -60,9 +63,9 @@ describe("Windows mode", () => {
     await sheet.getByLabel("Export project photos planned finish").fill("19:30");
     await (await mid(sheet.getByRole("checkbox", { name: "Export project photos" }))).check();
     await (await mid(sheet.getByRole("button", { name: "Save", exact: true }))).click();
-    // The label follows the plans until I name it.
+    // Unnamed windows get a unique label: number and start time (slice 44).
     const live = page.getByTestId("window-row").first();
-    await expect(live.getAttribute("data-title")).resolves.toBe("Pick domain name + 1 more");
+    await expect(live.getAttribute("data-title")).resolves.toBe("Window 1 · 18:20");
     await expect(live.innerText()).resolves.toMatch(/1\/2 done/);
     await expect(page.getByTestId("dash-done").innerText()).resolves.toBe("1/2");
 
@@ -75,7 +78,7 @@ describe("Windows mode", () => {
     await (await mid(page.getByTestId("tray-item").filter({ hasText: "Pick a domain name" }))).click();
     await page.getByTestId("place-sheet").getByTestId("place-slot").filter({ hasText: "21:00" }).click();
     await expect(page.getByTestId("window-row").count()).resolves.toBe(2);
-    await expect(page.locator('[data-title="Pick domain name"]').innerText()).resolves.toMatch(/21:00–22:00/);
+    await expect(page.locator('[data-title="Window 2 · 21:00"]').innerText()).resolves.toMatch(/21:00–22:00/);
 
     // Midnight: rest until 8, not scored.
     await page.clock.fastForward("05:15:00");
@@ -141,16 +144,17 @@ describe("Windows mode", () => {
     await f.getByRole("button", { name: "Add", exact: true }).click();
     const item = page.getByTestId("tray-item").filter({ hasText: "Write the quarterly review" });
     await item.waitFor();
+    if (await page.getByTestId("show-earlier").count()) await page.getByTestId("show-earlier").click();
     const slot = page.getByTestId("window-slot").filter({ hasText: "09:30–11:30" });
     await slot.scrollIntoViewIfNeeded();
     await item.dragTo(slot);
-    await expect(page.locator('[data-title="Write quarterly review"]').innerText()).resolves.toMatch(/09:30–11:30[\s\S]*0\/1 done/);
+    await expect(page.getByTestId("window-row").filter({ hasText: "09:30–11:30" }).innerText()).resolves.toMatch(/09:30–11:30[\s\S]*0\/1 done/);
     // Same plan in Windows and Timeline: done there, done here.
     await page.getByRole("group", { name: "Plan mode" }).getByRole("button", { name: "Timeline" }).click();
-    await expect(page.getByTestId("lane-window").filter({ hasText: "Write quarterly review" }).innerText()).resolves.toMatch(/09:30–11:30[\s\S]*0\/1 done/);
+    await expect(page.getByTestId("lane-window").filter({ hasText: "09:30–11:30" }).innerText()).resolves.toMatch(/09:30–11:30[\s\S]*0\/1 done/);
     await page.getByTestId("tl-view").click();
     await page.getByTestId("tl-note").filter({ hasText: "Write the quarterly review" }).click();
-    await expect(page.getByTestId("tl-details").innerText()).resolves.toMatch(/Window[\s\S]*Write quarterly review/);
+    await expect(page.getByTestId("tl-details").innerText()).resolves.toMatch(/Window[\s\S]*Window \d+ · 09:30/);
     await page.getByTestId("tl-details").getByRole("button", { name: /Done/ }).click();
     await page.keyboard.press("Escape");
     // Time as currency: the done plan is earned time today.
@@ -158,7 +162,7 @@ describe("Windows mode", () => {
     await expect(page.getByTestId("money-earned").innerText()).resolves.toMatch(/30 min earned of 30 min planned/);
     await expect(page.getByTestId("money-ratio").innerText()).resolves.toBe("100%");
     await page.getByRole("group", { name: "Plan mode" }).getByRole("button", { name: "Windows" }).click();
-    await expect(page.locator('[data-title="Write quarterly review"]').innerText()).resolves.toMatch(/1\/1 done/);
+    await expect(page.getByTestId("window-row").filter({ hasText: "09:30–11:30" }).innerText()).resolves.toMatch(/1\/1 done/);
     // The plan sits inside its window, ticked.
     await expect(page.getByRole("checkbox", { name: "Write the quarterly review done" }).isChecked()).resolves.toBe(true);
     await ctx.close();

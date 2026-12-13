@@ -68,7 +68,9 @@ export function PlanSheet({ item, isNew, windows, north, categories, today, onCl
   const [notes, setNotes] = useState(item.notes ?? "");
   const [alerts, setAlerts] = useState<number[]>(item.alerts ?? (item.remindAt && item.due ? [] : [0]));
   const [windowId, setWindowId] = useState(item.windowId ?? "");
-  const dayWindows = due ? windows.filter((w) => w.date === due && !w.closed && !w.rest && w.category !== "sleep").sort((a, b) => a.start.localeCompare(b.start)) : [];
+  // A window that day, or a week / month / year window covering it (slice 44).
+  const dayWindows = due ? windows.filter((w) => !w.closed && !w.rest && w.category !== "sleep" && (w.level ? w.start.slice(0, 10) <= due && due < w.end.slice(0, 10) : w.date === due))
+    .sort((a, b) => Number(!!a.level) - Number(!!b.level) || a.start.localeCompare(b.start)) : [];
   const winOk = dayWindows.some((w) => w.id === windowId);
   const [msg, setMsg] = useState<string | null>(null);
   const draft: PlanItem = { ...item, text: text.trim() || (north?.title ?? ""), kind, due: due || undefined, remindAt: remindAt || undefined, status, done: status === "done",
@@ -124,7 +126,7 @@ export function PlanSheet({ item, isNew, windows, north, categories, today, onCl
           <label className="field">Duration (minutes)<input type="number" min={0} step={5} inputMode="numeric" value={duration} onChange={(e) => setDuration(e.target.value)} placeholder="e.g. 30" /></label>
           {due && <label className="field">Window<select data-testid="plan-window" value={winOk ? windowId : ""} onChange={(e) => setWindowId(e.target.value)}>
             <option value="">{due === today ? "Auto: the next window when it starts" : "Auto: a window on the day"}</option>
-            {dayWindows.map((w) => <option key={w.id} value={w.id}>{w.start.slice(11)}–{w.end.slice(11)} · {w.title}</option>)}
+            {dayWindows.map((w) => <option key={w.id} value={w.id}>{w.level ? `${w.title} · whole ${w.level === "span" ? "range" : w.level}` : `${w.start.slice(11)}–${w.end.slice(11)} · ${w.title}`}</option>)}
           </select></label>}
           <label className="field">Repeat<select value={repeat} data-testid="plan-repeat" onChange={(e) => setRepeat(e.target.value as Repeat | "")}>
             <option value="">Does not repeat</option>{REPEATS.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}</select></label>
@@ -246,7 +248,7 @@ export function MoveSheet({ item, today, now, windows, onClose, onMove }: {
   const days = Array.from({ length: 6 }, (_, k) => addDays(today, k + 2));
   const nextWeek = addDays(mondayOf(today), 7);
   const at = date && start ? `${date}T${start}` : null;
-  const into = at ? windows.find((w) => !w.closed && !w.rest && w.category !== "sleep" && w.date === date && w.start <= at && at < w.end) : undefined;
+  const into = at ? windows.find((w) => !w.closed && !w.rest && !w.level && w.category !== "sleep" && w.date === date && w.start <= at && at < w.end) : undefined;
   const pick = (d: string | null, t?: string) => { setDate(d); if (t !== undefined) setStart(t); };
   const chip = (label: string, d: string | null, t?: string, testid?: string) => (
     <button type="button" className="chip" aria-pressed={date === d && (t === undefined || start === t)} data-testid={testid} onClick={() => pick(d, t)}>{label}</button>);

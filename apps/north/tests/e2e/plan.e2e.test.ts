@@ -91,7 +91,7 @@ describe("Planning in Windows", () => {
     await page.getByTestId("start-go").click();
     await quick(page, "Email the bank 09:15", "File receipts 09:40");
     const focus = page.getByTestId("win-focus");
-    await expect(focus.innerText()).resolves.toMatch(/Focus on[\s\S]*Email the bank[\s\S]*then File receipts/);
+    await expect(focus.innerText()).resolves.toMatch(/Do now[\s\S]*Email the bank[\s\S]*then File receipts/);
     await focus.getByRole("button", { name: "Mark Email the bank done" }).click();
     await expect(focus.innerText()).resolves.toMatch(/File receipts/);
     await focus.getByRole("button", { name: "Mark File receipts done" }).click();
@@ -335,8 +335,11 @@ describe("Planning in Windows", () => {
     }
     const stuck = page.getByTestId("analysis-stuck");
     await expect(stuck.innerText()).resolves.toMatch(/Export project photos — carried 3×/);
-    await stuck.getByRole("button", { name: "Give it a window" }).click();
-    await expect(page.getByTestId("analysis-note").innerText()).resolves.toMatch(/^Export project photos is in .+, today 15:30–17:30\.$/);
+    await stuck.getByRole("button", { name: "Give it a window…" }).click();
+    // NORTH asks where it goes; a new window at the suggested free time.
+    await expect(page.getByTestId("give-sheet").getByTestId("give-day").isVisible()).resolves.toBe(true);
+    await page.getByTestId("give-sheet").getByTestId("give-new-go").click();
+    await expect(page.getByTestId("analysis-note").innerText()).resolves.toMatch(/^Export project photos is in Window \d+ · \d\d:\d\d, today \d\d:\d\d–\d\d:\d\d/);
     await expect(page.getByTestId("analysis-stuck").count()).resolves.toBe(0);
     await expect(inWindows(page)).resolves.toContain("Export project photos");
     expect(pageErrors(page)).toEqual([]);

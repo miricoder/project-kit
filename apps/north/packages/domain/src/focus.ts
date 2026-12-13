@@ -17,6 +17,8 @@ import { daySlots, isRest, membersOf, plannedMinutes, refreshLabels } from "./da
 const hm = (s: string) => s.slice(11, 16);
 const toMin = (t: string) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
+/** Long spans read in days: "4.5 days", "1 day 6 h"; under a day as fmtMin. */
+export const fmtSpan = (m: number) => (m >= 2880 ? `${Math.round((m / 1440) * 2) / 2} days` : m >= 1440 ? `1 day${Math.round((m - 1440) / 60) ? ` ${Math.round((m - 1440) / 60)} h` : ""}` : fmtMin(m));
 export const fmtMin = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}` : `${Math.max(0, Math.round(m))} min`);
 
 // ---------------------------------------------------------------- pace
@@ -53,8 +55,8 @@ export function paceOf(done: number, total: number, from: string, to: string, no
   else if (n >= to) sentence = `${done} of ${total} done.`;
   else {
     const each = Math.max(1, Math.round(leftMin / remaining));
-    sentence = `${tone === "green" ? "On pace" : tone === "yellow" ? "Behind" : "Urgent"}: ${done} of ${total} done, ${fmtMin(leftMin)} left. `
-      + (remaining === 1 ? `Finish the last one in ${fmtMin(leftMin)}.` : `Finish one every ${fmtMin(each)} to land on time.`);
+    sentence = `${tone === "green" ? "On pace" : tone === "yellow" ? "Behind" : "Urgent"}: ${done} of ${total} done, ${fmtSpan(leftMin)} left. `
+      + (remaining === 1 ? `Finish the last one in ${fmtSpan(leftMin)}.` : `Finish one every ${fmtSpan(each)} to land on time.`);
   }
   return { done, total, expected, elapsed, tone, label, leftMin, sentence };
 }

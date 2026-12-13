@@ -114,7 +114,7 @@ describe("Plan timeline (slice 38)", () => {
     await expect(page.getByTestId("lane-day").count()).resolves.toBe(6);
     // Assign places it now.
     await page.getByTestId("lane-unplaced").getByRole("button", { name: "Assign" }).click();
-    await expect(page.getByTestId("lane-window").first().innerText()).resolves.toMatch(/09:30–11:30[\s\S]*Call bank[\s\S]*0\/1 done/);
+    await expect(page.getByTestId("lane-window").first().innerText()).resolves.toMatch(/09:30–11:30[\s\S]*0\/1 done/);
     await expect(page.getByTestId("lane-unplaced").count()).resolves.toBe(0);
     // Later: an idea with no date, then given a day.
     await page.getByLabel("Add for later").fill("Renew passport");

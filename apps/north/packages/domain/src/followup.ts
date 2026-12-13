@@ -54,7 +54,7 @@ export function moveTo(windows: readonly TimeWindow[], items: readonly PlanItem[
   }, status);
   let r = { windows: windows.map((w) => (w.itemIds.includes(id) ? { ...w, itemIds: w.itemIds.filter((x) => x !== id) } : w)), items: items.map((i) => (i.id === id ? moved : i)) };
   const at = to.date && start ? `${to.date}T${start}` : null;
-  const into = at ? r.windows.find((w) => !w.closed && !w.rest && w.category !== "sleep" && w.date === to.date && w.start <= at && at < w.end) : undefined;
+  const into = at ? r.windows.find((w) => !w.closed && !w.rest && !w.level && w.category !== "sleep" && w.date === to.date && w.start <= at && at < w.end) : undefined;
   if (into) r = assignToWindow(r.windows, r.items, id, into.id);
   return { ...r, ...(into ? { window: into } : {}) };
 }

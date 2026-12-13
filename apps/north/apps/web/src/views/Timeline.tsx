@@ -8,6 +8,7 @@ import { useStore } from "../store.tsx";
 import { Modal } from "../components/ui.tsx";
 import { prettyDate } from "../time.ts";
 import { MoveSheet } from "./PlanParts.tsx";
+import { StoryView } from "./Focus.tsx";
 
 /**
  * Plan timeline (slice 38): every plan on one board, seen by day, week, month or year.
@@ -120,6 +121,8 @@ export function Timeline({ ws, today, onOpenDay, onOpenWindows, notice }: { ws: 
   const openItem = open ? byId.get(open) : undefined;
   return (
     <div className="timeline" data-testid="view-timeline">
+      {/* Design E (slice 44): the story first — time earned, lost and left, and a line through the windows. */}
+      <StoryView ws={ws} today={today} onOpenDay={onOpenDay} onOpenWindows={onOpenWindows} />
       <TimeMoney items={items} today={today} toggle={
         <button type="button" className="btn tl-view" data-testid="tl-view" aria-label={view === "board" ? "Show as a list" : "Show as a board"} onClick={() => setView(view === "board" ? "list" : "board")}>{view === "board" ? "List" : "Board"}</button>} />
       {notice && <p className="small muted" role="status" data-testid="tl-notice">{notice.text}</p>}
