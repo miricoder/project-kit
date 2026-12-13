@@ -61,7 +61,14 @@ async function probe(p: Page, b: Locator, where: string, problems: string[], err
   p.once("download", onDl); p.once("filechooser", onDl); p.once("popup", onDl);
   try { await b.click({ timeout: 3000 }); } catch (e) {
     const why = String(e).split("\n").find((l) => /intercepts pointer events/.test(l))?.replace(/\x1b\[[0-9;]*m/g, "").trim() ?? String(e).split("\n")[0];
-    problems.push(`${where} › “${name}”: cannot be clicked (${why})`); return false;
+    const under = await b.evaluate((el) => {
+      el.scrollIntoView({ block: "center" });
+      const r = el.getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      const fixed = [...document.querySelectorAll("body *")].filter((x) => ["fixed", "sticky"].includes(getComputedStyle(x).position) && x.getBoundingClientRect().height > 0)
+        .map((x) => `${x.tagName.toLowerCase()}.${(x as HTMLElement).className}`).slice(0, 6);
+      return `y=${Math.round(r.y)} vh=${innerHeight} top=${top?.tagName.toLowerCase()}.${(top as HTMLElement | null)?.className ?? ""} fixed=[${fixed.join(" ")}] dialogs=${document.querySelectorAll("dialog[open]").length}`;
+    }).catch(() => "");
+    problems.push(`${where} › “${name}”: cannot be clicked (${why}; ${under})`); return false;
   }
   await p.waitForTimeout(150);
   p.off("download", onDl); p.off("filechooser", onDl); p.off("popup", onDl);
