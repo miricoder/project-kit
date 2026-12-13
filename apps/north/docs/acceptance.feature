@@ -919,3 +919,8 @@ Feature: Whole-app audit (slice 43)
     Given the synthetic demo with plans, a running window, a stuck plan, an ended window and plans from yesterday
     When each button on every screen, and in every sheet those buttons open, is clicked once
     Then each one changes what is shown, opens something or starts a download, and none throws an error or is covered
+
+  Scenario: Every screen fits the phone's width
+    Given a phone 320, 360 or 390 points wide
+    When I open each screen
+    Then nothing is wider than the screen, so the page never zooms out and taps land on the button I touch

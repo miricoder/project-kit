@@ -297,7 +297,7 @@ button, a, summary, label { -webkit-tap-highlight-color: transparent; }
 @media (max-width: 900px) { .status.plan-hide { display: none; } }
 
 /* Plan: focus, status, move and carry-over (slice 20) */
-.plan-focus { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; overflow-x: auto; padding: 2px 0 6px; scrollbar-width: none; }
+.plan-focus { display: flex; min-width: 0; max-width: 100%; align-items: center; gap: 6px; flex-wrap: nowrap; overflow-x: auto; padding: 2px 0 6px; scrollbar-width: none; }
 .plan-focus::-webkit-scrollbar { display: none; }
 button.chip, label.chip { cursor: pointer; font: inherit; font-size: 13px; color: var(--text); white-space: nowrap; }
 button.chip[aria-pressed="true"], label.chip.on { background: var(--accent, #45bfff); border-color: transparent; color: #04121f; font-weight: 700; }
@@ -635,3 +635,7 @@ div.window-card { cursor: default; }
 .move-days { flex-wrap: wrap; gap: 6px; }
 .move-days .chip[aria-pressed="true"] { background: var(--accent, #2f80ed); color: #fff; border-color: transparent; }
 .win-focus .controls { gap: 6px; }
+
+/* Slice 43 audit: on a 320 px phone these single-column grids grew past the screen (the page then zooms out). */
+.qa, .money, .money-head, .lanes, .lane, .win-dash, .windows { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.qa-row > *, .money-top > *, .lane-head > * { min-width: 0; }

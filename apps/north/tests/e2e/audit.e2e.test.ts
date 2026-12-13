@@ -160,4 +160,26 @@ describe("Whole-app audit", () => {
     console.log(`AUDIT ${problems.length} problem(s):\n${problems.join("\n")}`);
     expect(problems).toEqual([]);
   }, 3_000_000);
+
+  it("Scenario: Every screen fits the phone's width", async () => {
+    // Wider content makes a phone zoom the page out and taps land beside buttons (found by the audit above).
+    const wide: string[] = [];
+    for (const w of [320, 360, 390]) {
+      const ctx = await (await launch()).newContext({ viewport: { width: w, height: 740 }, hasTouch: true, isMobile: true });
+      const p = await ctx.newPage(); ctx.setDefaultTimeout(15_000);
+      await p.clock.setFixedTime(new Date(`${TODAY}T09:10:00`));
+      await p.goto(baseURL() + "/");
+      await p.getByLabel("Local passphrase", { exact: true }).fill(PASSPHRASE);
+      await p.getByLabel("Repeat passphrase").fill(PASSPHRASE);
+      await p.getByRole("button", { name: /explore with synthetic demo data/i }).click();
+      await p.getByTestId("hero-story").waitFor({ timeout: 30_000 });
+      for (const s of SCREENS) {
+        await dismiss(p); await s.go(p); await p.waitForTimeout(200);
+        const r = await p.evaluate(() => ({ iw: innerWidth, sw: document.documentElement.scrollWidth }));
+        if (r.iw !== w || r.sw > w) wide.push(`${w} px · ${s.name}: page ${Math.max(r.iw, r.sw)} px wide`);
+      }
+      await ctx.close();
+    }
+    expect(wide).toEqual([]);
+  });
 });
