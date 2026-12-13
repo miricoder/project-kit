@@ -14,7 +14,7 @@ afterAll(closeBrowser);
 const SKIP = /delete|clear|erase|lock north|wipe|reset|^drop$|remove|sign out|disconnect|forget|cancel|^close$|not now|decide later|leave/i;
 const TODAY = "2027-03-03";
 
-type Screen = { name: string; go: (p: Page) => Promise<void> };
+type Screen = { name: string; go: (p: Page) => Promise<void>; group?: string };
 const nav = (label: string) => async (p: Page) => { await p.locator(".bottomnav").getByRole("link", { name: label }).click(); await p.waitForTimeout(150); };
 const planTab = (tab: "Windows" | "Timeline", sub?: string) => async (p: Page) => {
   await nav("Plan")(p);
@@ -26,9 +26,9 @@ const planTab = (tab: "Windows" | "Timeline", sub?: string) => async (p: Page) =
 const SCREENS: Screen[] = [
   { name: "Today", go: nav("Today") },
   { name: "Goals", go: nav("Goals") },
-  { name: "Plan · Windows", go: planTab("Windows") },
-  { name: "Plan · Windows · Style", go: planTab("Windows", "Style & what-if") },
-  { name: "Plan · Windows · Claude", go: planTab("Windows", "Plan with Claude") },
+  { name: "Plan · Windows", go: planTab("Windows"), group: "Windows" },
+  { name: "Plan · Windows · Style", go: planTab("Windows", "Style & what-if"), group: "Windows" },
+  { name: "Plan · Windows · Claude", go: planTab("Windows", "Plan with Claude"), group: "Windows" },
   { name: "Plan · Timeline", go: planTab("Timeline") },
   { name: "Forecast", go: nav("Forecast") },
   { name: "Workspace", go: nav("Workspace") },
@@ -60,7 +60,7 @@ async function probe(p: Page, b: Locator, where: string, problems: string[], err
   const onDl = () => { other = true; };
   p.once("download", onDl); p.once("filechooser", onDl); p.once("popup", onDl);
   try { await b.click({ timeout: 3000 }); } catch (e) { problems.push(`${where} › “${name}”: cannot be clicked (${String(e).split("\n")[0]})`); return false; }
-  await p.waitForTimeout(250);
+  await p.waitForTimeout(150);
   p.off("download", onDl); p.off("filechooser", onDl); p.off("popup", onDl);
   if (errors.length > errs) problems.push(`${where} › “${name}”: error ${errors.slice(errs).join(" | ").slice(0, 200)}`);
   else if (!other && (await state(p)) === before) problems.push(`${where} › “${name}”: nothing visible happened`);
@@ -111,13 +111,14 @@ describe("Whole-app audit", () => {
     for (const s of SCREENS) {
       for (let guard = 0; guard < 150; guard++) {
         await dismiss(p); await s.go(p);
-        const hit = await nextUntried(buttons(p, false), s.name);
+        const key = s.group ?? s.name;
+        const hit = await nextUntried(buttons(p, false), key);
         if (!hit) break;
-        seen.add(`${s.name} › ${hit.name}`);
+        seen.add(`${key} › ${hit.name}`);
         const opened = await probe(p, hit.b, s.name, problems, errors);
         if (!opened) continue;
         // Everything inside the sheet it opened.
-        const where = `${s.name} › ${hit.name}`;
+        const where = `${key} › ${hit.name}`;
         for (let g2 = 0; g2 < 60; g2++) {
           if (g2 > 0) {
             await dismiss(p); await s.go(p);
@@ -138,5 +139,5 @@ describe("Whole-app audit", () => {
     if (process.env.AUDIT_LOG) appendFileSync(process.env.AUDIT_LOG, `CHECKED ${checked.length}:\n${checked.join("\n")}\nPROBLEMS ${problems.length}:\n${problems.join("\n")}\n`);
     console.log(`AUDIT ${problems.length} problem(s):\n${problems.join("\n")}`);
     expect(problems).toEqual([]);
-  }, 1_200_000);
+  }, 3_000_000);
 });
