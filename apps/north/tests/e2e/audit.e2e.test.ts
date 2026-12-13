@@ -59,7 +59,10 @@ async function probe(p: Page, b: Locator, where: string, problems: string[], err
   let other = false;
   const onDl = () => { other = true; };
   p.once("download", onDl); p.once("filechooser", onDl); p.once("popup", onDl);
-  try { await b.click({ timeout: 3000 }); } catch (e) {
+  // A tap that fails once is retried with the button in the middle of the screen (where a person would tap it);
+  // only a button still covered there is a problem.
+  const tap = async () => { try { await b.click({ timeout: 3000 }); } catch { await b.evaluate((el) => el.scrollIntoView({ block: "center" })); await p.waitForTimeout(300); await b.click({ timeout: 3000 }); } };
+  try { await tap(); } catch (e) {
     const why = String(e).split("\n").find((l) => /intercepts pointer events/.test(l))?.replace(/\x1b\[[0-9;]*m/g, "").trim() ?? String(e).split("\n")[0];
     const under = await b.evaluate((el) => {
       el.scrollIntoView({ block: "center" });
