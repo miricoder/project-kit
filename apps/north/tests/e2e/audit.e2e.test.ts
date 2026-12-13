@@ -59,7 +59,10 @@ async function probe(p: Page, b: Locator, where: string, problems: string[], err
   let other = false;
   const onDl = () => { other = true; };
   p.once("download", onDl); p.once("filechooser", onDl); p.once("popup", onDl);
-  try { await b.click({ timeout: 3000 }); } catch (e) { problems.push(`${where} › “${name}”: cannot be clicked (${String(e).split("\n")[0]})`); return false; }
+  try { await b.click({ timeout: 3000 }); } catch (e) {
+    const why = String(e).split("\n").find((l) => /intercepts pointer events/.test(l))?.replace(/\x1b\[[0-9;]*m/g, "").trim() ?? String(e).split("\n")[0];
+    problems.push(`${where} › “${name}”: cannot be clicked (${why})`); return false;
+  }
   await p.waitForTimeout(150);
   p.off("download", onDl); p.off("filechooser", onDl); p.off("popup", onDl);
   if (errors.length > errs) problems.push(`${where} › “${name}”: error ${errors.slice(errs).join(" | ").slice(0, 200)}`);
@@ -108,7 +111,9 @@ describe("Whole-app audit", () => {
       }
       return null;
     };
-    for (const s of SCREENS) {
+    // AUDIT_SCREENS=Workspace,Goals limits the run while investigating.
+    const only = process.env.AUDIT_SCREENS?.split(",");
+    for (const s of SCREENS.filter((x) => !only || only.some((o) => x.name.startsWith(o)))) {
       for (let guard = 0; guard < 150; guard++) {
         await dismiss(p); await s.go(p);
         const key = s.group ?? s.name;
