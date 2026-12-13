@@ -51,7 +51,8 @@ describe("Windows v2: windows I set, in blocks (slice 39)", () => {
       plan("c", "Read chapter 3", { windowId: am.id, start: "09:30", time: "11:00" }),
     ];
     let windows = refreshLabels([rest, am, two], items);
-    expect(windows[1]!.title).toBe("Admin");
+    // Slice 44 (owner rule): an unnamed window is "Window N · start", N in the order the day's windows were made.
+    expect(windows.map((w) => w.title)).toEqual(["Sleep", "Window 1 · 08:00", "Window 2 · 11:00"]);
     // 9:05: the letter is done, the email's finish (9:30) has not passed, nothing moves.
     items = items.map((i) => (i.id === "a" ? withStatus(i, "done") : i));
     expect(rollOver(windows, items, "2027-03-02T09:05").moved).toBe(0);

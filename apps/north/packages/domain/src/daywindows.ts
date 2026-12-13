@@ -41,7 +41,7 @@ export function daySlots(r: Routine, date: string): Slot[] {
 export type DayEntry = { kind: "window"; w: TimeWindow } | { kind: "slot"; slot: Slot };
 /** The day in time order: the owner's windows, and the empty slots no window overlaps. */
 export function layoutDay(windows: readonly TimeWindow[], slots: readonly Slot[]): DayEntry[] {
-  const ws = [...windows].sort((a, b) => a.start.localeCompare(b.start));
+  const ws = windows.filter((w) => !w.level).sort((a, b) => a.start.localeCompare(b.start));
   const free = slots.filter((s) => !ws.some((w) => w.start < s.end && s.start < w.end));
   return [...ws.map((w) => ({ kind: "window" as const, w })), ...free.map((slot) => ({ kind: "slot" as const, slot }))]
     .sort((a, b) => (a.kind === "window" ? a.w.start : a.slot.start).localeCompare(b.kind === "window" ? b.w.start : b.slot.start));
@@ -66,7 +66,9 @@ export function startWindow(r: Routine, now: string, o: StartOptions, id: string
   const title = o.title?.trim();
   return {
     id, date, ...span, title: title || (o.rest ? "Rest" : "New window"), category: o.rest ? "sleep" : "growth", must: false,
-    criteria: [], itemIds: [], alerts: o.rest ? [] : [...r.alerts], source: "owner", rest: !!o.rest, labelAuto: !title, blockId: b?.id, createdAt,
+    criteria: [], itemIds: [], alerts: o.rest ? [] : [...r.alerts], source: "owner", rest: !!o.rest, labelAuto: !title, blockId: b?.id,
+    // Started now, so it is clocked in now (slice 44).
+    ...(o.rest ? {} : { clockIn: span.start }), createdAt,
   };
 }
 /** A window filling an empty slot. */
@@ -94,18 +96,29 @@ export function suggestLabel(w: Pick<TimeWindow, "rest" | "category" | "start">,
   const label = named.length === 1 ? short(named[0]!) : `${short(named[0]!)} + ${named.length - 1} more`;
   return label.length > 40 ? label.slice(0, 39) + "…" : label;
 }
-/** Keep auto labels in step with the plans after any change. */
-export function refreshLabels(windows: readonly TimeWindow[], items: readonly PlanItem[]): TimeWindow[] {
+/**
+ * A window's own name until the owner gives one (slice 44): "Window N · HH:MM", N in the order the day's
+ * windows were made (first come, first served) and the time it starts; rest windows are "Rest" or "Sleep".
+ */
+export function autoName(w: Pick<TimeWindow, "id" | "date" | "start" | "rest" | "category">, windows: readonly TimeWindow[]): string {
+  if (isRest(w)) return suggestLabel(w, []);
+  const same = windows.filter((x) => x.date === w.date && !isRest(x) && !x.level && x.source !== "routine")
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
+  const n = same.findIndex((x) => x.id === w.id) + 1 || same.length + 1;
+  return `Window ${n} · ${w.start.slice(11, 16)}`;
+}
+/** Keep auto labels in step after any change. */
+export function refreshLabels(windows: readonly TimeWindow[], _items: readonly PlanItem[]): TimeWindow[] {
   return windows.map((w) => {
-    if (!w.labelAuto || w.closed) return w;
-    const t = suggestLabel(w, membersOf(w, items));
+    if (!w.labelAuto || w.closed || w.level) return w;
+    const t = autoName(w, windows);
     return t === w.title ? w : { ...w, title: t };
   });
 }
 
 /** When a plan in a window must be finished: its planned finish, else the window's end. */
-export function dueStamp(i: PlanItem, w: Pick<TimeWindow, "date" | "end">): string {
-  return i.time ? `${w.date}T${i.time}` : w.end;
+export function dueStamp(i: PlanItem, w: Pick<TimeWindow, "date" | "end" | "level">): string {
+  return i.time && !w.level ? `${w.date}T${i.time}` : w.end;
 }
 
 /**
@@ -116,13 +129,14 @@ export function dueStamp(i: PlanItem, w: Pick<TimeWindow, "date" | "end">): stri
 export function rollOver(windows: readonly TimeWindow[], items: readonly PlanItem[], now: string): { windows: TimeWindow[]; items: PlanItem[]; moved: number } {
   const n = now.slice(0, 16);
   const byId = new Map(windows.map((w) => [w.id, w]));
-  const ahead = windows.filter((w) => !w.closed && !isRest(w) && w.end > n).sort((a, b) => a.start.localeCompare(b.start));
+  const ahead = windows.filter((w) => !w.closed && !isRest(w) && !w.level && w.end > n).sort((a, b) => a.start.localeCompare(b.start));
   let moved = 0;
   const add = new Map<string, string[]>();
   const nextItems = items.map((i) => {
     const w = i.windowId ? byId.get(i.windowId) : undefined;
     if (!w || i.dropped || statusOf(i) === "done" || dueStamp(i, w) > n) return i;
-    const to = ahead.find((x) => x.id !== w.id && x.start >= w.start);
+    // A plan held by a week, month or year window goes back to the day's list when that span ends.
+    const to = w.level ? undefined : ahead.find((x) => x.id !== w.id && x.start >= w.start);
     moved++;
     const { start: _s, time: _t, ...rest } = i;
     const log = [...(i.log ?? []), { at: n, windowId: w.id, outcome: "carried" as const, to: to ? "next" as const : "later" as const }];
@@ -216,7 +230,7 @@ export interface AutoTarget { at: string; end: string; minutes: number; window?:
  */
 export function autoTarget(r: Routine, windows: readonly TimeWindow[], now: string): AutoTarget | null {
   const n = now.slice(0, 16), date = n.slice(0, 10);
-  const day = windows.filter((w) => !w.closed && w.date === date);
+  const day = windows.filter((w) => !w.closed && !w.level && w.date === date);
   // A running window takes them only in its first 15 minutes, so a plan that just rolled out of it is not put back.
   const running = day.find((w) => !isRest(w) && w.start <= n && n < w.end && minutesBetween(w.start, n) < 15);
   if (running) return { at: n, end: running.end, minutes: minutesBetween(n, running.end), window: running };
@@ -262,8 +276,8 @@ export function autoPlace(r: Routine, windows: readonly TimeWindow[], items: rea
 export function giveWindow(r: Routine, windows: readonly TimeWindow[], items: readonly PlanItem[], itemId: string, now: string, newId: string, createdAt: string):
   { windows: TimeWindow[]; items: PlanItem[]; window: TimeWindow; created: boolean } {
   const n = now.slice(0, 16), date = n.slice(0, 10);
-  const usable = windows.filter((w) => !w.closed && !isRest(w) && !w.must && w.category !== "sleep");
-  const freeSlot = (d: string, after: string) => daySlots(r, d).filter((s) => !s.rest && s.start >= after && !windows.some((w) => !w.closed && w.start < s.end && s.start < w.end))
+  const usable = windows.filter((w) => !w.closed && !isRest(w) && !w.must && w.category !== "sleep" && !w.level);
+  const freeSlot = (d: string, after: string) => daySlots(r, d).filter((s) => !s.rest && s.start >= after && !windows.some((w) => !w.closed && !w.level && w.start < s.end && s.start < w.end))
     .sort((a, b) => a.start.localeCompare(b.start))[0];
   let target = usable.find((w) => w.start <= n && n < w.end && minutesBetween(n, w.end) >= 15);
   let created = false;

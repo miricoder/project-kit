@@ -52,8 +52,18 @@ export interface TimeWindow {
   labelAuto?: boolean;
   /** The block of the day it was set in (slice 39). */
   blockId?: string;
+  /** Slice 44: a window over a whole day, week, month, year or a custom range of days; it holds plans, never timed windows' work. */
+  level?: SpanLevel;
+  /** Slice 44: set for later (saved with a start in the future), so it is clocked in. */
+  scheduled?: boolean;
+  /** Slice 44: when the owner clocked in and out, and the times first planned before a clock-in moved them. */
+  clockIn?: string; clockOut?: string;
+  planned?: { start: string; end: string };
   createdAt: string;
 }
+export type SpanLevel = "day" | "week" | "month" | "year" | "span";
+/** A window over whole days (slice 44): kept out of a day's timed windows, roll-over, auto-placement and scores by hour. */
+export const isSpan = (w: Pick<TimeWindow, "level">) => !!w.level;
 
 export interface MustHave { id: string; title: string; category: WindowCategory; start: string; end: string; /** 0 = Sunday … 6 = Saturday */ days: number[] }
 export type PlanStyle = "recovery" | "timebox" | "deep" | "score12";
@@ -77,6 +87,8 @@ export interface Routine {
   blocks?: DayBlock[];
   /** Plans for today with no window go into the next window or free slot when it starts (slice 40). Default on. */
   autoPlace?: boolean;
+  /** Remind me to clock in to windows set for later (slice 44). Default on. */
+  clockRemind?: boolean;
 }
 /** A part of the day (morning, afternoon …) cut into windows of its own length, or one rest period. */
 export interface DayBlock { id: string; name: string; start: string; end: string; windowMin: number; rest: boolean }
@@ -171,10 +183,10 @@ export function buildDay(r: Routine, date: string, id: () => string, now: string
 
 /** Waking day: windows in the order they happen; a window is open when start ≤ now < end. */
 export const windowsOn = (ws: readonly TimeWindow[], date: string) => ws.filter((w) => w.date === date).sort((a, b) => a.start.localeCompare(b.start));
-export const currentWindow = (ws: readonly TimeWindow[], now: string) => ws.find((w) => !w.closed && w.start <= now.slice(0, 16) && now.slice(0, 16) < w.end) ?? null;
-export const nextWindow = (ws: readonly TimeWindow[], after: string) => [...ws].filter((w) => !w.closed && w.start >= after.slice(0, 16)).sort((a, b) => a.start.localeCompare(b.start))[0] ?? null;
+export const currentWindow = (ws: readonly TimeWindow[], now: string) => ws.find((w) => !w.closed && !w.level && w.start <= now.slice(0, 16) && now.slice(0, 16) < w.end) ?? null;
+export const nextWindow = (ws: readonly TimeWindow[], after: string) => [...ws].filter((w) => !w.closed && !w.level && w.start >= after.slice(0, 16)).sort((a, b) => a.start.localeCompare(b.start))[0] ?? null;
 /** Windows whose time is over but which were never closed: offered for close-out. */
-export const unclosed = (ws: readonly TimeWindow[], now: string) => ws.filter((w) => !w.closed && w.end <= now.slice(0, 16) && w.category !== "sleep").sort((a, b) => a.start.localeCompare(b.start));
+export const unclosed = (ws: readonly TimeWindow[], now: string) => ws.filter((w) => !w.closed && !w.level && w.end <= now.slice(0, 16) && w.category !== "sleep").sort((a, b) => a.start.localeCompare(b.start));
 
 // ---------------------------------------------------------------- scoring
 /** One criterion's credit: met 1, partly its count ÷ target (else ½), missed 0. */
@@ -266,7 +278,7 @@ export interface Stats {
 }
 
 export function stats(windows: readonly TimeWindow[], items: readonly PlanItem[], from: string, to: string): Stats {
-  const ws = windows.filter((w) => w.date >= from && w.date <= to);
+  const ws = windows.filter((w) => w.date >= from && w.date <= to && !w.level);
   let met = 0, planned = 0;
   const closed = ws.filter((w) => w.closed);
   for (const w of closed) {
@@ -322,9 +334,11 @@ export function compare(now: DayBudget, next: DayBudget): { gained: number; perW
 // ---------------------------------------------------------------- alerts
 /** A window's close alerts as reminder targets (slice 30 engine): "⏱ Deep work · closes in 15 min". */
 export function windowTarget(w: TimeWindow): AlertTarget | null {
-  if (w.closed || w.category === "sleep" || !w.alerts.length) return null;
+  if (w.closed || w.category === "sleep" || w.level || (!w.alerts.length && !w.clockIn)) return null;
+  // Clocked in (slice 44): also a reminder to clock out when it ends.
+  const alerts = w.clockIn && !w.alerts.includes(0) ? [...w.alerts, 0] : [...w.alerts];
   return { key: `window:${w.id}`, kind: "window", name: w.title, detail: w.criteria.length ? `${w.criteria.length} success criteria` : w.itemIds.length ? `${w.itemIds.length} plans` : categoryOf(w.category).label,
-    deadline: w.end, allDay: false, alerts: [...w.alerts], route: "#/plan" };
+    deadline: w.end, allDay: false, alerts, route: "#/plan" };
 }
 
 // ---------------------------------------------------------------- Claude: brief out, plan in

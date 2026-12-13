@@ -8,13 +8,15 @@ import type { Goal } from "./goals.ts";
 import { addDays } from "./plaindate.ts";
 import { statusOf, type PlanItem } from "./plan.ts";
 import { STYLES, stats, windowTarget, type Routine, type Stats, type TimeWindow } from "./windows.ts";
+import { clockTarget } from "./focus.ts";
 
 export interface PushNudge { id: string; at: string; title: string; body: string; route: string }
 
 /** Reminders for the next `days` days as the server stores them. Goal reminders carry no costs. */
 export function pushNudges(items: readonly PlanItem[], goals: readonly Goal[], windows: readonly TimeWindow[], now: string, days = 30): PushNudge[] {
   const until = shiftStamp(now.slice(0, 16), days * 1440);
-  const extra = windows.map(windowTarget).filter((t): t is AlertTarget => !!t);
+  // Close alerts, and clock-in reminders for windows set for later (slice 44).
+  const extra = [...windows.map(windowTarget), ...windows.map((w) => clockTarget(w))].filter((t): t is AlertTarget => !!t);
   return upcomingNudges(items, goals, now, extra).filter((n) => n.at <= until).map((n) => ({
     id: `${n.key}.${n.at.replace(/\D/g, "")}`.replace(/[^\w:.-]/g, "_").slice(0, 160),
     at: n.at,

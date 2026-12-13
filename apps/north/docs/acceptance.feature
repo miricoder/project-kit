@@ -908,7 +908,7 @@ Feature: Whole-app audit (slice 43)
   Scenario: Give a stuck plan a window from How I did
     Given a plan carried over three times shows under Needs a decision
     When I tap Give it a window
-    Then it goes into the running window, the next window or a free slot (made into a window), NORTH says which beside the button, and it leaves Needs a decision
+    Then NORTH asks where it goes (the window now, the next window, the day without a time, or a new window at a time I pick), puts it there, says where beside the button, and it leaves Needs a decision
 
   Scenario: Closing an ended window keeps plans that rolled into the next one
     Given a plan rolled from an ended window into the next one
@@ -924,3 +924,44 @@ Feature: Whole-app audit (slice 43)
     Given a phone 320, 360 or 390 points wide
     When I open each screen
     Then nothing is wider than the screen, so the page never zooms out and taps land on the button I touch
+
+Feature: Focus windows, clock in and the Timeline story (slice 44)
+  Scenario: Start a window from the current hour and name it
+    Given it is 15:10 in my time zone
+    When I start a window without choosing a length
+    Then it runs 15:10–17:10, shows my time zone, is named "Window N · 15:10" in the order windows were made that day, and keeps the name I give it
+
+  Scenario: A window's line shows its pace
+    Given a window with plans, some done
+    When I look at it
+    Then its burndown line is green on or ahead of the ideal line, yellow when behind but at least half of what is due is done, and red under half, with one sentence saying what it takes to land on time
+
+  Scenario: See the week, month and year and drill down
+    Given plans and windows across the month
+    When I tap Week, then a day, then Month and Year in the path
+    Then each level shows its own line and pace, its days or months coloured by pace, its windows and its unscheduled plans, and a week window holds plans of its own
+
+  Scenario: Clock in early or late to a scheduled window
+    Given a window set yesterday for 08:00–13:00 today
+    When I clock in at 07:30 keeping the end, or at 08:40 shifting the window
+    Then it runs 07:30–13:00, or 08:40–13:40 with its plans moved and any clash named, and its pace line starts when I clocked in
+
+  Scenario: Get reminded to clock in and to clock out
+    Given a window set for later
+    When its start nears and passes without a clock-in, and when its end nears
+    Then I am reminded 10 minutes before, nudged 5 and 15 minutes after, warned 15 minutes before the end and told to clock out at the end, and no start reminders come once I clocked in
+
+  Scenario: Clock out or extend a window
+    Given a window I clocked in to that is about to end
+    When I extend it by 15 minutes, then clock out
+    Then it ends 15 minutes later unless that clashes with the next window, and clocking out closes it at that minute with the close-out for its open plans
+
+  Scenario: The Timeline tells the day as a story
+    Given windows today that went well, one that lost time and one still running
+    When I open Timeline
+    Then it shows the time earned, lost and left today and a line through the windows with a caption for each, and I can switch to the week or month
+
+  Scenario: Add a plan to the window I am in
+    Given a window is running
+    When I type a plan in the bar at the bottom
+    Then it goes into that window, and when the window is already full NORTH says so and offers the next window

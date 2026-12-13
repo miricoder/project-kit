@@ -55,6 +55,8 @@ export interface PlanItem {
   repeat?: Repeat;
   /** Slice 42: the id of the next repeat once it was added, so it is added only once. */
   repeatNext?: string;
+  /** Slice 44: when it was marked done (local stamp), for the burndown line. */
+  doneAt?: string;
   createdAt: string;
 }
 
@@ -73,8 +75,10 @@ export function statusOf(i: Pick<PlanItem, "done" | "status">): PlanStatus {
   return i.status && i.status !== "done" ? i.status : "committed";
 }
 /** Set a plan's progress, keeping `done` in step. */
-export function withStatus<T extends PlanItem>(i: T, s: PlanStatus): T {
-  return { ...i, status: s, done: s === "done" };
+export function withStatus<T extends PlanItem>(i: T, s: PlanStatus, at?: string): T {
+  // Slice 44: the time it was done feeds the burndown line; undoing clears it.
+  if (s !== "done") { const { doneAt: _d, ...rest } = i; return { ...rest, status: s, done: false } as T; }
+  return { ...i, status: s, done: true, ...(at ? { doneAt: at.slice(0, 16) } : {}) };
 }
 
 /**

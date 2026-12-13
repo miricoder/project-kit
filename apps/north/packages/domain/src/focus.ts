@@ -1,0 +1,352 @@
+/**
+ * Focus windows (slice 44, owner design pick A + E, ADR-0019 amendment 6).
+ *
+ * Pace: done against a straight ideal line from a window's start (or clock-in) to its end. Green at or above
+ * the line, yellow at half or more of what is due by now, red below half. The same rule applies to a day,
+ * week, month or year, which are calendar periods computed here, and to windows spanning whole days.
+ * Clock in and out for windows set for later, with reminders as ordinary alert targets. Give it a window is a
+ * choice. The Timeline story turns a day, week or month into chapters with a caption each.
+ * Pure: stamps are local wall-clock "YYYY-MM-DDTHH:MM".
+ */
+import { addDays, daysInMonth } from "./plaindate.ts";
+import { shiftStamp, type AlertTarget } from "./alerts.ts";
+import { statusOf, type PlanItem } from "./plan.ts";
+import { assignToWindow, closeWindow, minutesBetween, type Routine, type SpanLevel, type TimeWindow } from "./windows.ts";
+import { daySlots, isRest, membersOf, plannedMinutes, refreshLabels } from "./daywindows.ts";
+
+const hm = (s: string) => s.slice(11, 16);
+const toMin = (t: string) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
+export const fmtMin = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}` : `${Math.max(0, Math.round(m))} min`);
+
+// ---------------------------------------------------------------- pace
+export type Tone = "green" | "yellow" | "red" | "idle";
+export const TONE_LABEL: Record<Tone, string> = { green: "On pace", yellow: "Behind", red: "Urgent", idle: "Not started" };
+export interface Pace {
+  done: number; total: number;
+  /** Plans that should be done by now on the ideal line. */
+  expected: number;
+  /** Share of the time gone, 0–1. */
+  elapsed: number;
+  tone: Tone; label: string;
+  leftMin: number;
+  /** One sentence: where it stands and what it takes to land on time. */
+  sentence: string;
+}
+/** Pace of `done` of `total` between two stamps at `now`. */
+export function paceOf(done: number, total: number, from: string, to: string, now: string): Pace {
+  const n = now.slice(0, 16), span = Math.max(1, minutesBetween(from, to));
+  const elapsed = clamp01(minutesBetween(from, n) / span);
+  const expected = total * elapsed;
+  const leftMin = Math.max(0, minutesBetween(n, to));
+  const remaining = Math.max(0, total - done);
+  let tone: Tone;
+  if (!total || n < from) tone = "idle";
+  else if (done >= total || done + 1e-9 >= expected) tone = "green";
+  else if (done + 1e-9 >= expected / 2) tone = "yellow";
+  else tone = "red";
+  const label = total && done >= total ? "Done" : TONE_LABEL[tone];
+  let sentence: string;
+  if (!total) sentence = "Nothing planned yet.";
+  else if (done >= total) sentence = `All ${total} done.`;
+  else if (n < from) sentence = `${total} plan${total === 1 ? "" : "s"} planned.`;
+  else if (n >= to) sentence = `${done} of ${total} done.`;
+  else {
+    const each = Math.max(1, Math.round(leftMin / remaining));
+    sentence = `${tone === "green" ? "On pace" : tone === "yellow" ? "Behind" : "Urgent"}: ${done} of ${total} done, ${fmtMin(leftMin)} left. `
+      + (remaining === 1 ? `Finish the last one in ${fmtMin(leftMin)}.` : `Finish one every ${fmtMin(each)} to land on time.`);
+  }
+  return { done, total, expected, elapsed, tone, label, leftMin, sentence };
+}
+
+// ---------------------------------------------------------------- burndown
+export interface Burn {
+  total: number;
+  /** Remaining plans over time; t is the share of the time gone (0–1). A step line up to now. */
+  actual: Array<{ t: number; v: number }>;
+  /** Where now is (0–1), or null before the start. */
+  nowT: number | null;
+}
+/** When a done plan was done: its stamp, its window close, its planned finish that day, else now. */
+function doneStamp(i: PlanItem, day: string, now: string): string {
+  if (i.doneAt) return i.doneAt;
+  const logged = i.log?.find((l) => l.outcome === "done")?.at;
+  if (logged) return logged.slice(0, 16);
+  if (i.time) return `${i.due ?? day}T${i.time}`;
+  return now.slice(0, 16);
+}
+export function burndown(items: readonly PlanItem[], from: string, to: string, now: string): Burn {
+  const n = now.slice(0, 16), span = Math.max(1, minutesBetween(from, to));
+  const total = items.length;
+  if (n < from) return { total, actual: [], nowT: null };
+  const nowT = clamp01(minutesBetween(from, n) / span);
+  const times = items.filter((i) => statusOf(i) === "done").map((i) => clamp01(minutesBetween(from, doneStamp(i, from.slice(0, 10), n)) / span))
+    .map((t) => Math.min(t, nowT)).sort((a, b) => a - b);
+  const actual = [{ t: 0, v: total }];
+  let v = total;
+  for (const t of times) { actual.push({ t, v }); v--; actual.push({ t, v }); }
+  actual.push({ t: nowT, v });
+  return { total, actual, nowT };
+}
+
+// ---------------------------------------------------------------- windows
+/** Plans a window counts: a timed window's plans now; a span's every plan it has held (scheduled down or not). */
+export function windowPlans(w: TimeWindow, items: readonly PlanItem[]): PlanItem[] {
+  if (w.closed) return items.filter((i) => w.itemIds.includes(i.id) && !i.dropped);
+  if (w.level) return items.filter((i) => !i.dropped && (i.windowId === w.id || w.itemIds.includes(i.id)));
+  return membersOf(w, items);
+}
+/** When a window's line starts: when it was clocked in, else its start. */
+export const lineStart = (w: Pick<TimeWindow, "start" | "clockIn">) => w.clockIn ?? w.start;
+export function windowPace(w: TimeWindow, items: readonly PlanItem[], now: string): Pace {
+  const mine = windowPlans(w, items);
+  return paceOf(mine.filter((i) => statusOf(i) === "done").length, mine.length, lineStart(w), w.end, now);
+}
+export function windowBurn(w: TimeWindow, items: readonly PlanItem[], now: string): Burn {
+  return burndown(windowPlans(w, items), lineStart(w), w.end, now);
+}
+
+// ---------------------------------------------------------------- levels (calendar periods)
+export type Level = "day" | "week" | "month" | "year";
+export interface Period { level: Level; key: string; from: string; to: string; label: string; short: string }
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const weekdayOf = (d: string) => new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10))).getUTCDay();
+export const mondayOfDate = (d: string) => addDays(d, -((weekdayOf(d) + 6) % 7));
+/** ISO week number. */
+export function isoWeek(d: string): number {
+  const thu = addDays(mondayOfDate(d), 3);
+  const jan1 = `${thu.slice(0, 4)}-01-01`;
+  return Math.floor((Date.UTC(+thu.slice(0, 4), +thu.slice(5, 7) - 1, +thu.slice(8, 10)) - Date.UTC(+jan1.slice(0, 4), 0, 1)) / 86400000 / 7) + 1;
+}
+export function periodOf(level: Level, date: string): Period {
+  const y = +date.slice(0, 4), m = +date.slice(5, 7);
+  if (level === "day") return { level, key: date, from: date, to: date, label: `${WD[weekdayOf(date)]} ${+date.slice(8, 10)}`, short: `${WD[weekdayOf(date)]} ${+date.slice(8, 10)}` };
+  if (level === "week") { const from = mondayOfDate(date); return { level, key: from, from, to: addDays(from, 6), label: `Week ${isoWeek(date)}`, short: `W${isoWeek(date)}` }; }
+  if (level === "month") { const from = `${date.slice(0, 7)}-01`; return { level, key: date.slice(0, 7), from, to: `${date.slice(0, 7)}-${String(daysInMonth(y, m)).padStart(2, "0")}`, label: MONTHS[m - 1]!, short: MONTHS[m - 1]!.slice(0, 3) }; }
+  return { level, key: date.slice(0, 4), from: `${y}-01-01`, to: `${y}-12-31`, label: String(y), short: String(y) };
+}
+/** The periods one level down: a week's days, a month's weeks, a year's months. */
+export function childPeriods(p: Period): Period[] {
+  if (p.level === "week") return Array.from({ length: 7 }, (_, k) => periodOf("day", addDays(p.from, k)));
+  if (p.level === "month") { const out: Period[] = []; for (let d = mondayOfDate(p.from); d <= p.to; d = addDays(d, 7)) out.push(periodOf("week", d)); return out; }
+  if (p.level === "year") return Array.from({ length: 12 }, (_, k) => periodOf("month", `${p.key}-${String(k + 1).padStart(2, "0")}-01`));
+  return [];
+}
+/** Plans that belong to a period: dated in it, not dropped, not NORTH's own reminders. */
+export function periodPlans(items: readonly PlanItem[], p: Pick<Period, "from" | "to">): PlanItem[] {
+  return items.filter((i) => i.due && i.due >= p.from && i.due <= p.to && !i.dropped && i.kind !== "north");
+}
+/** A period's start and end stamps; a day runs over the waking day when one is given. */
+export function periodSpan(p: Period, day?: { start: string; end: string }): { from: string; to: string } {
+  if (p.level === "day" && day) return { from: `${p.from}T${day.start}`, to: toMin(day.end) > toMin(day.start) ? `${p.from}T${day.end}` : `${addDays(p.from, 1)}T${day.end}` };
+  return { from: `${p.from}T00:00`, to: `${addDays(p.to, 1)}T00:00` };
+}
+export interface LevelPace { period: Period; pace: Pace; burn: Burn; plans: PlanItem[] }
+export function levelPace(p: Period, items: readonly PlanItem[], now: string, day?: { start: string; end: string }): LevelPace {
+  const plans = periodPlans(items, p), s = periodSpan(p, day);
+  return { period: p, plans, pace: paceOf(plans.filter((i) => statusOf(i) === "done").length, plans.length, s.from, s.to, now), burn: burndown(plans, s.from, s.to, now) };
+}
+/** A finished period is judged on what got done; one under way on pace; one ahead is idle. */
+export function periodTone(p: Period, items: readonly PlanItem[], now: string, day?: { start: string; end: string }): Tone {
+  const lp = levelPace(p, items, now, day);
+  if (!lp.plans.length) return "idle";
+  const s = periodSpan(p, day);
+  if (now.slice(0, 16) >= s.to) { const r = lp.pace.done / lp.pace.total; return r >= 0.85 ? "green" : r >= 0.5 ? "yellow" : "red"; }
+  return lp.pace.tone;
+}
+
+// ---------------------------------------------------------------- span windows
+/** A window over whole days: a day, week, month, year or custom range (inclusive dates). */
+export function spanWindow(level: SpanLevel, from: string, to: string, title: string, id: string, createdAt: string): TimeWindow {
+  return {
+    id, date: from, start: `${from}T00:00`, end: `${addDays(to, 1)}T00:00`, level, title: title.trim() || "Window", category: "growth", must: false,
+    criteria: [], itemIds: [], alerts: [], source: "owner", createdAt,
+  };
+}
+/** Span windows that overlap a period, longest first. */
+export function spansIn(windows: readonly TimeWindow[], p: Pick<Period, "from" | "to">): TimeWindow[] {
+  const from = `${p.from}T00:00`, to = `${addDays(p.to, 1)}T00:00`;
+  return windows.filter((w) => w.level && w.start < to && from < w.end)
+    .sort((a, b) => minutesBetween(b.start, b.end) - minutesBetween(a.start, a.end) || a.start.localeCompare(b.start));
+}
+/** The last day a span window covers. */
+export const spanLastDay = (w: Pick<TimeWindow, "end">) => addDays(w.end.slice(0, 10), -1);
+
+// ---------------------------------------------------------------- clock in and out
+export type ClockState = "scheduled" | "soon" | "late" | "running" | "wrapup" | "over" | "closed" | "free";
+/** Minutes before the start a window can be clocked in early. */
+export const EARLY_MAX = 120;
+export function clockState(w: TimeWindow, now: string): ClockState {
+  const n = now.slice(0, 16);
+  if (w.closed) return "closed";
+  if (isRest(w) || w.level) return "free";
+  const needs = !!w.scheduled && !w.clockIn;
+  if (n < w.start) return needs && minutesBetween(n, w.start) <= EARLY_MAX ? "soon" : "scheduled";
+  if (n >= w.end) return "over";
+  if (needs) return "late";
+  return minutesBetween(n, w.end) <= 15 ? "wrapup" : "running";
+}
+export interface ClockResult { windows: TimeWindow[]; items: PlanItem[]; window: TimeWindow; clash?: TimeWindow }
+const clashOf = (windows: readonly TimeWindow[], w: TimeWindow) =>
+  windows.filter((x) => x.id !== w.id && !x.closed && !isRest(x) && !x.level && x.start < w.end && w.start < x.end).sort((a, b) => a.start.localeCompare(b.start))[0];
+/** Where a clock-in would put the window, without saving: keep the end, or shift the whole window to start now. */
+export function clockInPreview(w: TimeWindow, now: string, mode: "keep" | "shift"): { start: string; end: string; delta: number } {
+  const n = now.slice(0, 16), delta = minutesBetween(w.start, n);
+  return mode === "keep" ? { start: n, end: w.end, delta } : { start: n, end: shiftStamp(w.end, delta), delta };
+}
+export function clockIn(windows: readonly TimeWindow[], items: readonly PlanItem[], id: string, now: string, mode: "keep" | "shift"): ClockResult {
+  const w = windows.find((x) => x.id === id)!;
+  const p = clockInPreview(w, now, mode);
+  const next: TimeWindow = { ...w, start: p.start, end: p.end, clockIn: p.start, planned: w.planned ?? { start: w.start, end: w.end } };
+  // Shifting moves its plans' planned times with it.
+  const move = (t?: string) => { if (!t) return t; const m = toMin(t) + p.delta; return m >= 0 && m < 1440 ? `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}` : t; };
+  const nextItems = mode === "shift" && p.delta ? items.map((i) => (i.windowId === w.id && statusOf(i) !== "done" ? { ...i, ...(i.start ? { start: move(i.start) } : {}), ...(i.time ? { time: move(i.time) } : {}) } : i)) : [...items];
+  const ws = windows.map((x) => (x.id === id ? next : x));
+  return { windows: refreshLabels(ws, nextItems), items: nextItems, window: next, clash: clashOf(ws, next) };
+}
+/** What a window would clash with if it ran from `start` to `end`. */
+export const clashAt = (windows: readonly TimeWindow[], w: TimeWindow, start: string, end: string) => clashOf(windows, { ...w, start, end });
+/** Clock out now: the window ends at this minute (or keeps its end when that already passed). Close-out follows. */
+export function clockOut(windows: readonly TimeWindow[], id: string, now: string): TimeWindow[] {
+  const n = now.slice(0, 16);
+  return windows.map((w) => (w.id === id ? { ...w, clockOut: n, ...(n > w.start && n < w.end ? { end: n } : {}), planned: w.planned ?? { start: w.start, end: w.end } } : w));
+}
+/** Extend by some minutes unless that runs into the next window. */
+export function extendWindow(windows: readonly TimeWindow[], id: string, minutes: number): { windows: TimeWindow[]; clash?: TimeWindow } {
+  const w = windows.find((x) => x.id === id)!;
+  const end = shiftStamp(w.end, minutes);
+  const clash = clashOf(windows, { ...w, end });
+  if (clash) return { windows: [...windows], clash };
+  return { windows: windows.map((x) => (x.id === id ? { ...x, end, planned: x.planned ?? { start: w.start, end: w.end } } : x)) };
+}
+/** Skip a window: it closes, and its open plans go back to the day's list. */
+export function skipWindow(windows: readonly TimeWindow[], items: readonly PlanItem[], id: string, now: string): { windows: TimeWindow[]; items: PlanItem[] } {
+  const w = windows.find((x) => x.id === id)!;
+  const mine = membersOf(w, items);
+  const carry = Object.fromEntries(mine.filter((i) => statusOf(i) !== "done").map((i) => [i.id, "later" as const]));
+  // Its history may lag its members (plans set straight on the plan); the close-out walks the history.
+  const ws = windows.map((x) => (x.id === id ? { ...x, itemIds: [...new Set([...x.itemIds, ...mine.map((i) => i.id)])] } : x));
+  return closeWindow(ws, items, id, { criteria: {}, carry, note: "Skipped" }, now.slice(0, 16));
+}
+/** Reminders to clock in: 10 minutes before, then 5 and 15 minutes after the start while not clocked in. */
+export function clockTarget(w: TimeWindow, on = true): AlertTarget | null {
+  if (!on || !w.scheduled || w.clockIn || w.closed || isRest(w) || w.level) return null;
+  return { key: `clock:${w.id}`, kind: "start", name: w.title, detail: `${hm(w.start)}–${hm(w.end)} · clock in`, deadline: w.start, allDay: false, alerts: [10, -5, -15], route: "#/plan" };
+}
+/** Windows saved with a start in the future are set for later, so they are clocked in. */
+export function markScheduled(before: readonly TimeWindow[], after: readonly TimeWindow[], now: string): TimeWindow[] {
+  const old = new Set(before.map((w) => w.id)), n = now.slice(0, 16);
+  return after.map((w) => (!old.has(w.id) && !w.level && !isRest(w) && !w.clockIn && w.start > n && !w.scheduled ? { ...w, scheduled: true } : w));
+}
+
+// ---------------------------------------------------------------- give it a window (a choice)
+export interface GiveChoice { kind: "now" | "next" | "day" | "new"; label: string; detail: string; windowId?: string; date: string; start?: string }
+/** Where a plan could go: the window now, the next one, the day without a time, or a new window at a time. */
+export function giveChoices(r: Routine, windows: readonly TimeWindow[], itemId: string, items: readonly PlanItem[], now: string): GiveChoice[] {
+  const n = now.slice(0, 16), date = n.slice(0, 10);
+  const item = items.find((i) => i.id === itemId);
+  const usable = windows.filter((w) => !w.closed && !isRest(w) && !w.must && w.category !== "sleep" && !w.level && w.id !== item?.windowId);
+  const out: GiveChoice[] = [];
+  const running = usable.find((w) => w.start <= n && n < w.end && minutesBetween(n, w.end) >= 15);
+  if (running) out.push({ kind: "now", label: `Now · ${running.title}`, detail: `${fmtMin(minutesBetween(n, running.end))} left`, windowId: running.id, date });
+  const next = usable.filter((w) => w.start > n).sort((a, b) => a.start.localeCompare(b.start))[0];
+  if (next) out.push({ kind: "next", label: `Next · ${next.title}`, detail: `${next.date === date ? "today" : next.date} at ${hm(next.start)}`, windowId: next.id, date: next.date });
+  out.push({ kind: "day", label: "Today · no window", detail: "on today's list; it goes into a window when one starts", date });
+  const free = daySlots(r, date).find((s) => !s.rest && s.start > n && !windows.some((w) => !w.closed && !w.level && w.start < s.end && s.start < w.end));
+  const m = Math.ceil(toMin(hm(n)) / 5) * 5;
+  const start = free ? hm(free.start) : m < 1440 ? `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}` : "09:00";
+  out.push({ kind: "new", label: "New window at…", detail: `pick a time (suggested ${start})`, date: free || m < 1440 ? date : addDays(date, 1), start });
+  return out;
+}
+/** A timed window at a chosen day and time. */
+export function windowAt(r: Routine, date: string, start: string, minutes: number, id: string, createdAt: string, title?: string): TimeWindow {
+  const s = `${date}T${start}`;
+  return {
+    id, date, start: s, end: shiftStamp(s, Math.max(15, minutes || r.windowMin || 120)), title: title?.trim() || "New window", category: "growth", must: false,
+    criteria: [], itemIds: [], alerts: [...r.alerts], source: "owner", labelAuto: !title?.trim(), createdAt,
+  };
+}
+/** Apply a choice: the plan moves there, its carry count starts again and the move is logged. */
+export function giveTo(r: Routine, windows: readonly TimeWindow[], items: readonly PlanItem[], itemId: string, c: GiveChoice, now: string, newId: string, createdAt: string, minutes?: number):
+  { windows: TimeWindow[]; items: PlanItem[]; window?: TimeWindow; created: boolean } {
+  const n = now.slice(0, 16);
+  let ws = [...windows], its = [...items], target: TimeWindow | undefined, created = false;
+  if (c.kind === "now" || c.kind === "next") target = ws.find((w) => w.id === c.windowId);
+  if (c.kind === "new") {
+    target = windowAt(r, c.date, c.start ?? hm(n), minutes ?? r.windowMin, newId, createdAt);
+    if (target.start > n) target = { ...target, scheduled: true };
+    ws = [...ws, target]; created = true;
+  }
+  if (target) { const a = assignToWindow(ws, its, itemId, target.id); ws = a.windows; its = a.items; }
+  else { const a = assignToWindow(ws, its, itemId, null); ws = a.windows; its = a.items.map((i) => (i.id === itemId ? { ...i, due: c.date } : i)); }
+  its = its.map((i) => (i.id === itemId ? { ...i, carried: 0, log: [...(i.log ?? []), { at: n, windowId: target?.id ?? "", outcome: "moved" as const, to: target ? "window" : "day" }] } : i));
+  ws = refreshLabels(ws, its);
+  return { windows: ws, items: its, window: target ? ws.find((w) => w.id === target!.id) : undefined, created };
+}
+
+// ---------------------------------------------------------------- the story (Timeline, design E)
+export interface Chapter {
+  key: string; from: string; to: string; title: string; tone: Tone; when: "past" | "now" | "ahead";
+  caption: string; detail: string; done: number; total: number; windowId?: string; date?: string;
+}
+export interface Story { chapters: Chapter[]; earnedMin: number; lostMin: number; leftMin: number; headline: string }
+const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
+function caption(tone: Tone, when: Chapter["when"], done: number, total: number, pace?: Pace): string {
+  if (when === "ahead") return total ? `Ahead: ${plural(total, "plan")}` : "Ahead: nothing planned yet";
+  if (!total) return when === "now" ? "Under way: nothing planned in it" : "Nothing planned";
+  if (when === "now") return `${pace?.label ?? TONE_LABEL[tone]}: ${done} of ${total} done`;
+  if (done >= total) return `All ${total} done`;
+  return tone === "green" ? `Strong: ${done} of ${total} done` : tone === "yellow" ? `Partly: ${done} of ${total} done` : `Lost time: ${done} of ${total} done`;
+}
+const judge = (done: number, total: number): Tone => (!total ? "idle" : done / total >= 0.85 ? "green" : done / total >= 0.5 ? "yellow" : "red");
+
+/** A day as chapters, one per window: what went well, where time was lost, where you are, what is ahead. */
+export function dayStory(windows: readonly TimeWindow[], items: readonly PlanItem[], date: string, now: string): Story {
+  const n = now.slice(0, 16);
+  const ws = windows.filter((w) => w.date === date && !isRest(w) && !w.level).sort((a, b) => a.start.localeCompare(b.start));
+  let earnedMin = 0, lostMin = 0, leftMin = 0;
+  const chapters = ws.map((w): Chapter => {
+    const when: Chapter["when"] = w.closed || n >= w.end ? "past" : n >= lineStart(w) && n >= w.start ? "now" : "ahead";
+    const held = items.filter((i) => !i.dropped && (w.itemIds.includes(i.id) || i.windowId === w.id));
+    const doneHere = held.filter((i) => statusOf(i) === "done" && (i.windowId === w.id || i.log?.some((l) => l.windowId === w.id && l.outcome === "done")));
+    const rolled = held.filter((i) => statusOf(i) !== "done" && i.windowId && i.windowId !== w.id).length;
+    const total = when === "past" ? held.length : windowPlans(w, items).length + (when === "now" ? 0 : 0);
+    const done = when === "past" ? doneHere.length : windowPlans(w, items).filter((i) => statusOf(i) === "done").length;
+    const len = minutesBetween(lineStart(w), w.end);
+    const earned = Math.min(len, doneHere.reduce((s, i) => s + plannedMinutes(i), 0));
+    let tone: Tone, pace: Pace | undefined;
+    if (when === "past") { tone = judge(done, total); earnedMin += earned; lostMin += Math.max(0, len - earned); }
+    else if (when === "now") { pace = windowPace(w, items, n); tone = pace.tone; earnedMin += earned; leftMin += Math.max(0, minutesBetween(n, w.end)); }
+    else { tone = "idle"; leftMin += len; }
+    const late = w.planned && w.clockIn && w.clockIn > w.planned.start ? minutesBetween(w.planned.start, w.clockIn) : 0;
+    const bits = [late ? `started ${fmtMin(late)} late` : "", rolled ? `${rolled} rolled on` : "", w.closed?.note === "Skipped" ? "skipped" : "",
+      when === "now" && pace ? pace.sentence.replace(/^[^:]+: /, "") : ""].filter(Boolean);
+    return { key: w.id, from: w.start, to: w.end, title: w.title, tone, when, caption: caption(tone, when, done, total, pace), detail: bits.join(" · "), done, total, windowId: w.id, date };
+  });
+  const headline = !chapters.length ? "No windows today yet. Start one and the story begins."
+    : `${fmtMin(earnedMin)} earned${lostMin ? `, ${fmtMin(lostMin)} lost` : ""}${leftMin ? `, ${fmtMin(leftMin)} left` : ""}.`;
+  return { chapters, earnedMin, lostMin, leftMin, headline };
+}
+
+/** A week (by day) or month (by week) as chapters, judged by plans done against plans due. */
+export function periodStory(level: "week" | "month", date: string, items: readonly PlanItem[], now: string): Story {
+  const p = periodOf(level, date), n = now.slice(0, 16), today = n.slice(0, 10);
+  let earnedMin = 0, lostMin = 0, leftMin = 0;
+  const chapters = childPeriods(p).map((c): Chapter => {
+    const plans = periodPlans(items, c);
+    const done = plans.filter((i) => statusOf(i) === "done");
+    const when: Chapter["when"] = c.to < today ? "past" : c.from > today ? "ahead" : "now";
+    earnedMin += done.reduce((s, i) => s + plannedMinutes(i), 0);
+    for (const i of plans) if (statusOf(i) !== "done") { if (i.due! < today) lostMin += plannedMinutes(i); else leftMin += plannedMinutes(i); }
+    const pace = when === "now" ? levelPace(c, items, n).pace : undefined;
+    const tone = when === "past" ? judge(done.length, plans.length) : when === "now" ? pace!.tone : "idle";
+    const title = level === "week" ? `${c.label}` : `${c.label} · ${c.from.slice(8)}–${c.to.slice(8)}`;
+    return { key: c.key, from: `${c.from}T00:00`, to: `${addDays(c.to, 1)}T00:00`, title, tone, when, caption: caption(tone, when, done.length, plans.length, pace), detail: "", done: done.length, total: plans.length, date: c.from };
+  });
+  const headline = `${fmtMin(earnedMin)} earned${lostMin ? `, ${fmtMin(lostMin)} lost` : ""}${leftMin ? `, ${fmtMin(leftMin)} left` : ""}.`;
+  return { chapters, earnedMin, lostMin, leftMin, headline };
+}
+
+/** Time zone as the owner reads it: "Lisbon" from "Europe/Lisbon". */
+export const zoneName = (tz: string) => (tz.split("/").pop() ?? tz).replace(/_/g, " ");

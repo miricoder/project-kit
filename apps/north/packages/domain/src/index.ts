@@ -23,3 +23,4 @@ export * from "./timeline.ts";
 export const ENGINE_VERSION = "0.8.0";
 export * from "./quickadd.ts";
 export * from "./followup.ts";
+export * from "./focus.ts";

@@ -74,3 +74,20 @@ no longer takes a plan whose own start lies after the target window's end, so a 
 make a window from a free slot, or start one now) and resets the carry count as a deliberate decision.
 `closeWindow` leaves alone plans whose `windowId` already points to another window. A whole-app audit test
 clicks every button reachable on every screen (and one sheet deep) and fails on a click with no visible effect.
+
+## Amendment 6, 2026-12-13 (slice 44)
+The owner picked design A (focus stack) for Windows and E (story river) for Timeline. Decisions:
+- **Levels are calendar periods, not stored objects.** Year, month, week and day are computed from plans and
+  windows (`focus.ts`: `periodOf`, `levelPace`); only a window someone makes is stored. A stored window may span
+  a week, month, year or custom range (`TimeWindow.level`); it holds plans but never shows as a timed window in a
+  day, never takes rolled-over or auto-placed plans, and is left out of scoring by hour. Timed windows hold no
+  windows (nesting is by time, so an hour window has nothing inside it).
+- **Pace** compares done with what is due by now on a straight ideal line from the start (the clock-in time when
+  there is one) to the end: green at or above it, yellow at half or more, red below half.
+- **Clock in** only applies to windows set for later (`scheduled`, marked when a window is saved with a start in the
+  future). Windows started now are clocked in when made, and windows from before this slice run by the clock as
+  they did, so nothing existing starts nagging. Reminders are ordinary alert targets (`clockTarget`, kind "start"),
+  so they reach the phone the same way as close alerts: notifications while NORTH is open, push from NORTH's server,
+  and the calendar file.
+- **Auto labels** are "Window N · HH:MM", N in the order the day's windows were made; a name the owner types sticks.
+- **Give it a window** is a choice sheet (`giveChoices`), never an automatic drop.

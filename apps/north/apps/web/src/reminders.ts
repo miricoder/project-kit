@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { localStamp, nudgesDue, windowTarget, type AlertTarget } from "@north/domain";
+import { clockTarget, localStamp, nudgesDue, windowTarget, type AlertTarget } from "@north/domain";
 import type { Workspace } from "@north/test-fixtures";
 
 /**
@@ -18,7 +18,7 @@ export function useReminderAlerts(ws: Workspace | null) {
     if (!since.current) since.current = localStamp(new Date());
     const check = () => {
       const now = localStamp(new Date());
-      const extra = (windows ?? []).map(windowTarget).filter((t): t is AlertTarget => !!t);
+      const extra = [...(windows ?? []).map(windowTarget), ...(windows ?? []).map((w) => clockTarget(w, ws?.routines?.[0]?.clockRemind !== false))].filter((t): t is AlertTarget => !!t);
       for (const n of nudgesDue(items ?? [], goals ?? [], since.current!, now, extra)) {
         if (sent.current.has(n.key)) continue;
         sent.current.add(n.key);
