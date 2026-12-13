@@ -49,6 +49,7 @@ async function label(b: Locator): Promise<string> {
 const buttons = (p: Page, inDialog: boolean) => (inDialog ? p.locator("dialog[open]").last() : p.locator("main")).locator("button:visible, a.btn:visible, [role=tab]:visible, summary:visible");
 
 const checked: string[] = [];
+let zoomed = false;
 /** Click one button; report when nothing happened or an error was thrown. */
 async function probe(p: Page, b: Locator, where: string, problems: string[], errors: string[]): Promise<boolean> {
   const name = await label(b);
@@ -75,6 +76,10 @@ async function probe(p: Page, b: Locator, where: string, problems: string[], err
   }
   await p.waitForTimeout(150);
   p.off("download", onDl); p.off("filechooser", onDl); p.off("popup", onDl);
+  // The page must stay as wide as the phone: wider content makes a phone zoom out and taps land off target.
+  const fit = await p.evaluate(() => ({ iw: innerWidth, sw: document.documentElement.scrollWidth,
+    el: [...document.querySelectorAll("body *")].filter((e) => e.getBoundingClientRect().right > innerWidth + 1).slice(-2).map((e) => `${e.tagName.toLowerCase()}.${(e as HTMLElement).className} "${(e as HTMLElement).innerText?.slice(0, 40) ?? ""}"`).join(" ; ") }));
+  if ((fit.iw !== 390 || fit.sw > 391) && !zoomed) { zoomed = true; problems.push(`${where} › “${name}”: page became wider than the phone (width ${fit.iw}, content ${fit.sw}) ${fit.el}`); }
   if (errors.length > errs) problems.push(`${where} › “${name}”: error ${errors.slice(errs).join(" | ").slice(0, 200)}`);
   else if (!other && (await state(p)) === before) problems.push(`${where} › “${name}”: nothing visible happened`);
   return (await p.locator("dialog[open]").count()) > 0;
