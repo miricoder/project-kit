@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  autoPlace, burndown, childPeriods, clockIn, clockOut, clockState, clockTarget, dayStory, defaultRoutine, extendWindow, giveChoices, giveTo,
-  isoWeek, levelPace, markScheduled, nudges, paceOf, periodOf, periodStory, refreshLabels, rollOver, skipWindow, spanWindow, spansIn, startWindow,
+  autoPlace, burndown, childPeriods, clockTarget, isClockedIn, planClockIn, planClockOut, runningPlan, windowClock, wonOn, dayStory, defaultRoutine, extendWindow, giveChoices, giveTo,
+  isoWeek, levelPace, markScheduled, nudges, paceOf, periodOf, periodStory, refreshLabels, rollOver, spanWindow, spansIn, startWindow,
   trayFor, windowAt, windowPace, withStatus, windowTarget, type PlanItem, type Routine, type TimeWindow,
 } from "@north/domain";
 
@@ -13,13 +13,16 @@ const timed = (id: string, start: string, end: string, extra: Partial<TimeWindow
 
 describe("Focus windows (slice 44)", () => {
   it("Scenario: Start a window from the current hour and name it", () => {
-    // 15:10 local: starts 15:10, runs the default 2 h, clocked in, named by order and time until renamed.
-    const a = startWindow(r, "2027-03-03T15:12", {}, "a", "2027-03-03T15:12:00Z");
-    expect(a).toMatchObject({ start: "2027-03-03T15:10", end: "2027-03-03T17:10", clockIn: "2027-03-03T15:10", labelAuto: true });
+    // 15:03 local: starts at the current minute (slice 45: no rounding), runs the default 2 h, named by order and time until renamed.
+    const a = startWindow(r, "2027-03-03T15:03", {}, "a", "2027-03-03T15:03:00Z");
+    expect(a).toMatchObject({ start: "2027-03-03T15:03", end: "2027-03-03T17:03", labelAuto: true });
+    expect(a.clockIn).toBeUndefined();
+    // A start I pick wins.
+    expect(startWindow(r, "2027-03-03T15:03", { start: "15:30", minutes: 60 }, "c", AT)).toMatchObject({ start: "2027-03-03T15:30", end: "2027-03-03T16:30" });
     const b = startWindow(r, "2027-03-03T09:00", {}, "b", "2027-03-03T16:00:00Z");
     const named = refreshLabels([a, b], []);
     // First come, first served: a was made first, so it is Window 1 even though b starts earlier.
-    expect(named.map((w) => w.title)).toEqual(["Window 1 · 15:10", "Window 2 · 09:00"]);
+    expect(named.map((w) => w.title)).toEqual(["Window 1 · 15:03", "Window 2 · 09:00"]);
     const renamed = refreshLabels([{ ...named[0]!, title: "Deep work", labelAuto: false }, named[1]!], []);
     expect(renamed[0]!.title).toBe("Deep work");
   });
@@ -31,6 +34,9 @@ describe("Focus windows (slice 44)", () => {
     expect(paceOf(2, 5, from, to, "2027-03-03T15:00").tone).toBe("yellow");
     expect(paceOf(1, 5, from, to, "2027-03-03T15:00").tone).toBe("red");
     expect(paceOf(0, 5, from, to, "2027-03-03T13:00").tone).toBe("idle");
+    // Minutes after the start nothing is due yet: green, not red (one plan of 2 in 60 min is due after 30 min).
+    expect(paceOf(0, 2, "2027-03-03T15:10", "2027-03-03T16:00", "2027-03-03T15:15").tone).toBe("green");
+    expect(paceOf(0, 2, "2027-03-03T15:10", "2027-03-03T16:00", "2027-03-03T15:40").tone).toBe("red");
     expect(paceOf(2, 5, from, to, "2027-03-03T15:00").sentence).toBe("Behind: 2 of 5 done, 1 h left. Finish one every 20 min to land on time.");
     // The line steps down when each plan is done, up to now.
     const items = [plan("a", "A", { done: true, status: "done", doneAt: "2027-03-03T14:30" }), plan("b", "B", { done: true, status: "done", doneAt: "2027-03-03T14:45" }), plan("c", "C")];
@@ -68,31 +74,23 @@ describe("Focus windows (slice 44)", () => {
     expect(windowTarget(week)).toBeNull();
   });
 
-  it("Scenario: Clock in early or late to a scheduled window", () => {
-    const w = timed("w", "2027-03-03T08:00", "2027-03-03T13:00", { scheduled: true });
-    const lunch = timed("l", "2027-03-03T13:00", "2027-03-03T14:00");
-    expect(clockState(w, "2027-03-02T21:00")).toBe("scheduled");
-    expect(clockState(w, "2027-03-03T07:30")).toBe("soon");
-    expect(clockState(w, "2027-03-03T08:40")).toBe("late");
-    // Early, keeping the end: 07:30–13:00.
-    const early = clockIn([w, lunch], [], "w", "2027-03-03T07:30", "keep");
-    expect(early.window).toMatchObject({ start: "2027-03-03T07:30", end: "2027-03-03T13:00", clockIn: "2027-03-03T07:30", planned: { start: "2027-03-03T08:00" } });
-    expect(early.clash).toBeUndefined();
-    // Late, shifting: 08:40–13:40, its plans move 40 min, and the clash with lunch is named.
-    const items = [plan("p", "Budget", { windowId: "w", start: "08:00", time: "09:00" })];
-    const late = clockIn([w, lunch], items, "w", "2027-03-03T08:40", "shift");
-    expect(late.window).toMatchObject({ start: "2027-03-03T08:40", end: "2027-03-03T13:40" });
-    expect(late.items[0]).toMatchObject({ start: "08:40", time: "09:40" });
-    expect(late.clash?.id).toBe("l");
-    expect(clockState(late.window, "2027-03-03T09:00")).toBe("running");
-    // Windows saved for later are marked scheduled; ones made now are not; older windows run by the clock.
-    const later = timed("x", "2027-03-04T08:00", "2027-03-04T10:00");
-    expect(markScheduled([], [later], "2027-03-03T20:00")[0]!.scheduled).toBe(true);
-    expect(clockState(timed("old", "2027-03-03T08:00", "2027-03-03T10:00"), "2027-03-03T09:00")).toBe("running");
-    // Skipping closes it and sends its plans back to the day.
-    const sk = skipWindow([w], items, "w", "2027-03-03T09:00");
-    expect(sk.windows[0]!.closed?.note).toBe("Skipped");
-    expect(sk.items[0]!.windowId).toBeUndefined();
+  it("Scenario: Clock in and out of a plan in a window", () => {
+    const w = timed("w", "2027-03-03T15:00", "2027-03-03T16:00");
+    const items = [plan("a", "Draft the brief", { windowId: "w" }), plan("b", "Email the printer", { windowId: "w" })];
+    // 15:10: 10 min late, 50 min left before clocking out.
+    const i1 = planClockIn(items, [w], "a", "2027-03-03T15:10");
+    expect(i1).toMatchObject({ lateMin: 10, leftMin: 50 });
+    expect(i1.windows[0]!.clockIn).toBe("2027-03-03T15:10");
+    expect(runningPlan(w, i1.items)?.id).toBe("a");
+    // Clock out: done at that minute.
+    const o1 = planClockOut(i1.items, i1.windows, "a", "2027-03-03T15:25");
+    expect(o1.items[0]).toMatchObject({ status: "done", doneAt: "2027-03-03T15:25", clock: { in: "2027-03-03T15:10", out: "2027-03-03T15:25" } });
+    expect(o1.windows[0]!.clockOut).toBeUndefined();
+    // Clocking in to another plan clocks out of the running one without marking it done.
+    const both = planClockIn(planClockIn(items, [w], "a", "2027-03-03T15:10").items, [w], "b", "2027-03-03T15:20");
+    expect(both.stopped?.id).toBe("a");
+    expect(both.items[0]).toMatchObject({ status: "committed", clock: { out: "2027-03-03T15:20" } });
+    expect(isClockedIn(both.items[1]!)).toBe(true);
   });
 
   it("Scenario: Get reminded to clock in and to clock out", () => {
@@ -104,20 +102,32 @@ describe("Focus windows (slice 44)", () => {
       ["2027-03-03T08:15", "▶ Window 1 · 08:00 · started 15 minutes ago · not clocked in"],
     ]);
     expect(clockTarget(w, false)).toBeNull();
-    const inn = { ...w, clockIn: "2027-03-03T08:00", alerts: [15] };
+    // Clocking in to a plan in it clocks the window in: no more start reminders.
+    const inn = { ...planClockIn([plan("p", "Plan", { windowId: "w" })], [w], "p", "2027-03-03T08:00").windows[0]!, alerts: [15] };
     expect(clockTarget(inn)).toBeNull();
     expect(nudges(windowTarget(inn)!).map((n) => n.title)).toEqual(["⏱ Window 1 · 08:00 · closes in 15 minutes", "⏱ Window 1 · 08:00 · closing now"]);
   });
 
-  it("Scenario: Clock out or extend a window", () => {
-    const w = timed("w", "2027-03-03T08:40", "2027-03-03T13:00", { clockIn: "2027-03-03T08:40" });
-    const next = timed("n", "2027-03-03T13:20", "2027-03-03T14:00");
-    const ext = extendWindow([w, next], "w", 15);
-    expect(ext.clash).toBeUndefined();
-    expect(ext.windows[0]!.end).toBe("2027-03-03T13:15");
-    expect(extendWindow(ext.windows, "w", 15).clash?.id).toBe("n");
-    const out = clockOut(ext.windows, "w", "2027-03-03T12:50");
-    expect(out[0]).toMatchObject({ end: "2027-03-03T12:50", clockOut: "2027-03-03T12:50" });
+  it("Scenario: The window shows when I clocked in and out and the time won", () => {
+    const w = timed("w", "2027-03-03T15:00", "2027-03-03T16:00");
+    const items = [plan("a", "Draft the brief", { windowId: "w" }), plan("b", "Email the printer", { windowId: "w" })];
+    let r1 = planClockIn(items, [w], "a", "2027-03-03T15:10");
+    let r2 = planClockOut(r1.items, r1.windows, "a", "2027-03-03T15:25");
+    r1 = planClockIn(r2.items, r2.windows, "b", "2027-03-03T15:25");
+    expect(windowClock(r1.windows[0]!, r1.items).line).toBe("Clocked in 15:10 · 10 min late · on Email the printer since 15:25");
+    r2 = planClockOut(r1.items, r1.windows, "b", "2027-03-03T15:40");
+    expect(r2.windows[0]!.clockOut).toBe("2027-03-03T15:40");
+    const c = windowClock(r2.windows[0]!, r2.items);
+    expect(c).toMatchObject({ lateMin: 10, earlyMin: 20, wonMin: 20 });
+    expect(c.line).toBe("Clocked in 15:10 · 10 min late · out 15:40 · 20 min early · 20 min won");
+    expect(wonOn(r2.windows, r2.items, "2027-03-03")).toBe(20);
+    // On time in, over at the end: nothing won.
+    const late = planClockOut(planClockIn(items.slice(0, 1), [w], "a", "2027-03-03T15:00").items, [w], "a", "2027-03-03T16:10");
+    expect(windowClock(late.windows[0]!, late.items).line).toBe("Clocked in 15:00 · on time · out 16:10 · 10 min over");
+    // Extending a window near its end still refuses a clash.
+    const next = timed("n", "2027-03-03T16:20", "2027-03-03T17:00");
+    expect(extendWindow([w, next], "w", 15).windows[0]!.end).toBe("2027-03-03T16:15");
+    expect(extendWindow([w, next], "w", 30).clash?.id).toBe("n");
   });
 
   it("Scenario: Give a stuck plan a window from How I did", () => {

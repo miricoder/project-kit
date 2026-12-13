@@ -927,9 +927,9 @@ Feature: Whole-app audit (slice 43)
 
 Feature: Focus windows, clock in and the Timeline story (slice 44)
   Scenario: Start a window from the current hour and name it
-    Given it is 15:10 in my time zone
-    When I start a window without choosing a length
-    Then it runs 15:10–17:10, shows my time zone, is named "Window N · 15:10" in the order windows were made that day, and keeps the name I give it
+    Given it is 15:03 in my time zone
+    When I start a window without choosing a start or a length
+    Then the start is filled in as 15:03 (I can change it), it runs 15:03–17:03, shows my time zone, is named "Window N · 15:03" in the order windows were made that day, and keeps the name I give it
 
   Scenario: A window's line shows its pace
     Given a window with plans, some done
@@ -941,20 +941,20 @@ Feature: Focus windows, clock in and the Timeline story (slice 44)
     When I tap Week, then a day, then Month and Year in the path
     Then each level shows its own line and pace, its days or months coloured by pace, its windows and its unscheduled plans, and a week window holds plans of its own
 
-  Scenario: Clock in early or late to a scheduled window
-    Given a window set yesterday for 08:00–13:00 today
-    When I clock in at 07:30 keeping the end, or at 08:40 shifting the window
-    Then it runs 07:30–13:00, or 08:40–13:40 with its plans moved and any clash named, and its pace line starts when I clocked in
+  Scenario: Clock in and out of a plan in a window
+    Given a 1 hour window 15:00–16:00 with two plans in it
+    When I clock in to a plan at 15:10 and clock out of it when it is done, then clock in to the other
+    Then NORTH tells me I clocked in 10 minutes late with 50 minutes left before I clock out, clocking out marks the plan done at that minute, and clocking in to a plan clocks out of the one running without marking it done
 
   Scenario: Get reminded to clock in and to clock out
-    Given a window set for later
-    When its start nears and passes without a clock-in, and when its end nears
-    Then I am reminded 10 minutes before, nudged 5 and 15 minutes after, warned 15 minutes before the end and told to clock out at the end, and no start reminders come once I clocked in
+    Given a window set for later with plans in it
+    When its start nears and passes with no plan clocked in, and when its end nears
+    Then I am reminded 10 minutes before, nudged 5 and 15 minutes after, warned 15 minutes before the end and told to clock out at the end, and no start reminders come once I clocked in to a plan
 
-  Scenario: Clock out or extend a window
-    Given a window I clocked in to that is about to end
-    When I extend it by 15 minutes, then clock out
-    Then it ends 15 minutes later unless that clashes with the next window, and clocking out closes it at that minute with the close-out for its open plans
+  Scenario: The window shows when I clocked in and out and the time won
+    Given a window 15:00–16:00 whose plans I clocked in to at 15:10 and out of by 15:40
+    When I look at the window
+    Then it shows clocked in 15:10, 10 minutes late, clocked out 15:40, 20 minutes early, and 20 minutes won, and the day counts the time won
 
   Scenario: The Timeline tells the day as a story
     Given windows today that went well, one that lost time and one still running

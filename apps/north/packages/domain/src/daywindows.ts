@@ -53,13 +53,13 @@ export function blockAt(r: Routine, stamp: string): DayBlock | undefined {
   return blocksOf(r).find((b) => { const s = toMin(b.start); let e = toMin(b.end); if (e <= s) e += 1440; const tt = t < s ? t + 1440 : t; return tt >= s && tt < e; });
 }
 
-export interface StartOptions { minutes?: number; end?: string; rest?: boolean; title?: string }
+export interface StartOptions { minutes?: number; end?: string; rest?: boolean; title?: string; /** "HH:MM"; unset: the current minute (slice 45). */ start?: string }
 /**
- * A window starting now (rounded down to 5 minutes). Its length is the one asked for, else the
+ * A window starting now (the current minute, or the start chosen). Its length is the one asked for, else the
  * length of the block now falls in, else the default; a rest window can run to a chosen end ("08:00").
  */
 export function startWindow(r: Routine, now: string, o: StartOptions, id: string, createdAt: string): TimeWindow {
-  const startM = Math.floor(toMin(now.slice(11, 16)) / 5) * 5, date = now.slice(0, 10);
+  const startM = toMin(o.start ?? now.slice(11, 16)), date = now.slice(0, 10);
   const b = blockAt(r, now);
   const len = clampLen(o.minutes ?? b?.windowMin ?? r.windowMin);
   const span = o.end ? stamps(date, hhmm(startM), o.end) : stamps(date, hhmm(startM), hhmm(startM + len));
@@ -67,8 +67,7 @@ export function startWindow(r: Routine, now: string, o: StartOptions, id: string
   return {
     id, date, ...span, title: title || (o.rest ? "Rest" : "New window"), category: o.rest ? "sleep" : "growth", must: false,
     criteria: [], itemIds: [], alerts: o.rest ? [] : [...r.alerts], source: "owner", rest: !!o.rest, labelAuto: !title, blockId: b?.id,
-    // Started now, so it is clocked in now (slice 44).
-    ...(o.rest ? {} : { clockIn: span.start }), createdAt,
+    createdAt,
   };
 }
 /** A window filling an empty slot. */

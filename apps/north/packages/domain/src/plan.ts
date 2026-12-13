@@ -57,6 +57,8 @@ export interface PlanItem {
   repeatNext?: string;
   /** Slice 44: when it was marked done (local stamp), for the burndown line. */
   doneAt?: string;
+  /** Slice 45: clocked in to (and out of) this plan, local stamps "YYYY-MM-DDTHH:MM". */
+  clock?: { in: string; out?: string };
   createdAt: string;
 }
 

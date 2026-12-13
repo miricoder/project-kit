@@ -91,3 +91,8 @@ The owner picked design A (focus stack) for Windows and E (story river) for Time
   and the calendar file.
 - **Auto labels** are "Window N · HH:MM", N in the order the day's windows were made; a name the owner types sticks.
 - **Give it a window** is a choice sheet (`giveChoices`), never an automatic drop.
+
+## Amendment 7 (2026-12-13): clock in per plan
+
+Owner testing feedback replaced the window-level clock-in of amendment 6. A plan is clocked in and out (`PlanItem.clock = { in, out? }`); one plan runs at a time, and clocking out marks it done at that minute. A window's clock-in is its first plan clock-in and its clock-out the last, once no plan in it is running and every plan is done; the window reports late or on time against its start, early or over against its end, and the minutes won (end minus clock-out when early). Start and clock-in reminders still go out for windows set for later until a plan in them is clocked in. Starting a window takes the current minute as its start (editable), with no rounding down to 5 minutes. The keep/shift choice and window-level skip and clock out are removed; extending a window near its end stays.
+

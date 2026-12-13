@@ -49,15 +49,16 @@ const top = (page: Page) => page.evaluate(() => window.scrollTo(0, 0));
 describe("Focus windows, clock in and the Timeline story", () => {
   it("Scenario: Start a window from the current hour and name it", async () => {
     const { page, close } = await focusOnPhone();
+    await page.clock.runFor(3 * 60_000); // 15:13: the current minute, not rounded
+    await expect(page.getByTestId("start-window").innerText()).resolves.toBe("Start a window");
     await page.getByTestId("start-window").click();
     const st = page.getByTestId("start-sheet");
-    await expect(st.getByTestId("start-preview").innerText()).resolves.toMatch(/^15:10–17:10 · from now, .+ time/);
-    await expect(st.getByTestId("start-title").getAttribute("placeholder")).resolves.toMatch(/Window \d+ · 15:10/);
+    await expect(st.getByTestId("start-time").inputValue()).resolves.toBe("15:13");
+    await expect(st.getByTestId("start-preview").innerText()).resolves.toMatch(/^15:13–17:13 · from now, .+ time/);
+    await expect(st.getByTestId("start-title").getAttribute("placeholder")).resolves.toMatch(/Window \d+ · 15:13/);
     await st.getByTestId("start-go").click();
     const live = page.getByTestId("win-live");
-    await expect(live.innerText()).resolves.toMatch(/Window \d+ · 15:10[\s\S]*15:10–17:10/);
-    await expect(page.getByTestId("start-window").innerText()).resolves.toBe("Clock in now");
-    await expect(page.getByTestId("clocked-in").innerText()).resolves.toMatch(/Clocked in 15:10 · ends 17:10/);
+    await expect(live.innerText()).resolves.toMatch(/Window \d+ · 15:13[\s\S]*15:13–17:13/);
     // A named one keeps its name.
     await page.clock.runFor(2 * 3600_000 + 60_000);
     await page.getByTestId("start-window").click();
@@ -118,25 +119,38 @@ describe("Focus windows, clock in and the Timeline story", () => {
     await close();
   });
 
-  it("Scenario: Clock in early or late to a scheduled window", async () => {
+  /** A 1 h window 15:00–16:00 started at 15:10, with two plans. */
+  const hourWindow = async (page: Page) => {
+    await page.getByTestId("start-window").click();
+    const st = page.getByTestId("start-sheet");
+    await st.getByTestId("start-time").fill("15:00");
+    await st.getByRole("button", { name: "1 h", exact: true }).click();
+    await expect(st.getByTestId("start-preview").innerText()).resolves.toMatch(/^15:00–16:00 · from 15:00/);
+    await st.getByTestId("start-go").click();
+    await addPlan(page, "Draft the brief");
+    await addPlan(page, "Email the printer");
+    await top(page);
+  };
+
+  it("Scenario: Clock in and out of a plan in a window", async () => {
     const { page, close } = await focusOnPhone();
-    await laterWindow(page, "17:30 to 19:30");
-    // 17:00, half an hour early: shift the whole window.
-    await page.clock.runFor(110 * 60_000);
-    await top(page);
-    const panel = page.getByTestId("clock-panel");
-    await expect(panel.getAttribute("data-state")).resolves.toBe("soon");
-    await panel.getByText("Shift the whole window").click();
-    await panel.getByTestId("clock-in").click();
-    await expect(page.getByTestId("win-live").innerText()).resolves.toMatch(/17:00–19:00/);
-    // A second window set for 19:30; I am 20 minutes late and keep its end.
-    await laterWindow(page, "19:30");
-    await page.clock.runFor(170 * 60_000);
-    await top(page);
-    await expect.poll(() => page.getByTestId("clock-panel").getAttribute("data-state")).toBe("late");
-    await expect(page.getByTestId("clock-skip").isVisible()).resolves.toBe(true);
-    await page.getByTestId("clock-in").click();
-    await expect(page.getByTestId("win-live").innerText()).resolves.toMatch(/19:50–21:30/);
+    await hourWindow(page);
+    // Clock in to the plan to do now: 10 min late, 50 min left.
+    const focus = page.getByTestId("win-focus");
+    await expect(focus.innerText()).resolves.toMatch(/Draft the brief/);
+    await focus.getByTestId("plan-clock-in").click();
+    await expect(page.getByTestId("windows-msg").innerText()).resolves.toBe("Clocked in to Draft the brief at 15:10, 10 min late. 50 min left before you clock out at 16:00.");
+    await expect(page.getByTestId("plan-clocked").innerText()).resolves.toMatch(/Clocked in 15:10/);
+    // Clock in to the other plan from its row: the first stops, not done.
+    await (await mid(page.getByRole("button", { name: "Clock in to Email the printer" }))).click();
+    await expect(page.getByTestId("windows-msg").innerText()).resolves.toMatch(/^Clocked out of Draft the brief \(not done\)\. Clocked in to Email the printer/);
+    await expect(page.getByRole("checkbox", { name: "Draft the brief done" }).isChecked()).resolves.toBe(false);
+    // Clock out when done: it is done at that minute.
+    await page.clock.runFor(15 * 60_000);
+    await (await mid(page.getByRole("button", { name: "Clock out of Email the printer: done" }))).click();
+    await expect(page.getByRole("checkbox", { name: "Email the printer done" }).isChecked()).resolves.toBe(true);
+    await expect(page.getByTestId("windows-msg").innerText()).resolves.toMatch(/^Email the printer done at 15:25\./);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     expect(pageErrors(page)).toEqual([]);
     await close();
   });
@@ -144,13 +158,17 @@ describe("Focus windows, clock in and the Timeline story", () => {
   it("Scenario: Get reminded to clock in and to clock out", async () => {
     const { page, close } = await focusOnPhone();
     await laterWindow(page, "17:30 to 19:30");
+    await addPlan(page, "Prepare the slides 18:00");
     await page.clock.runFor(132 * 60_000); // 17:22
     await expect.poll(async () => (await notes(page)).join("\n")).toMatch(/starts in 10 min/);
     await page.clock.runFor(14 * 60_000); // 17:36
     await expect.poll(async () => (await notes(page)).join("\n")).toMatch(/not clocked in/);
     await top(page);
-    await page.getByTestId("clock-in").click();
-    await page.clock.runFor(120 * 60_000); // past 19:30
+    await page.getByTestId("win-focus").getByTestId("plan-clock-in").click();
+    const before = (await notes(page)).length;
+    await page.clock.runFor(30 * 60_000);
+    expect((await notes(page)).slice(before).join("\n")).not.toMatch(/not clocked in/);
+    await page.clock.runFor(90 * 60_000); // past 19:30
     await expect.poll(async () => (await notes(page)).join("\n")).toMatch(/clos|ends|ending/i);
     // The clock-in reminders can be turned off.
     await page.getByTestId("windows-settings-open").click();
@@ -159,17 +177,23 @@ describe("Focus windows, clock in and the Timeline story", () => {
     await close();
   });
 
-  it("Scenario: Clock out or extend a window", async () => {
+  it("Scenario: The window shows when I clocked in and out and the time won", async () => {
     const { page, close } = await focusOnPhone();
-    await page.getByTestId("start-window").click();
-    await page.getByTestId("start-go").click();
-    await page.clock.runFor(110 * 60_000); // 17:00, 10 min left
+    await hourWindow(page);
+    await page.getByTestId("win-focus").getByTestId("plan-clock-in").click();
+    await page.clock.runFor(15 * 60_000);
+    await page.getByTestId("win-focus").getByTestId("plan-clock-out").click();
+    await page.getByTestId("win-focus").getByTestId("plan-clock-in").click();
+    await expect(page.getByTestId("win-clock").innerText()).resolves.toBe("Clocked in 15:10 · 10 min late · on Email the printer since 15:25");
+    await page.clock.runFor(15 * 60_000);
+    await page.getByTestId("win-focus").getByTestId("plan-clock-out").click();
+    await expect(page.getByTestId("win-clock").innerText()).resolves.toBe("Clocked in 15:10 · 10 min late · out 15:40 · 20 min early · 20 min won");
+    await expect(page.getByTestId("dash-won").innerText()).resolves.toBe("20 min");
+    // Near the end the window can still be extended.
+    await page.clock.runFor(10 * 60_000);
     await top(page);
-    await expect.poll(() => page.getByTestId("clock-panel").getAttribute("data-state")).toBe("wrapup");
     await page.getByTestId("extend-15").click();
-    await expect(page.getByTestId("win-live").innerText()).resolves.toMatch(/15:10–17:25/);
-    await page.getByTestId("clock-out").click();
-    await expect(page.getByTestId("closeout").isVisible()).resolves.toBe(true);
+    await expect(page.getByTestId("win-live").innerText()).resolves.toMatch(/15:00–16:15/);
     expect(pageErrors(page)).toEqual([]);
     await close();
   });

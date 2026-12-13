@@ -108,6 +108,7 @@ Decisions and open questions for this feature are in `docs/proposal.md` (Risks) 
 | 42 | Move or follow up: any day and time, Waiting on someone with a reminder, window Day field, repeats, snooze, dates in quick add |
 | 43 | Whole-app button audit; Give it a window always finds a window; close-out keeps rolled plans; goal History tappable |
 | 44 | Focus windows (design A): pace line and colour, week/month/year with drill-down and back gesture, windows for a whole week or month, clock in early or late with reminders, clock out or extend, Give it a window as a choice; Timeline told as a story (design E) |
+| 45 | Clock in and out of each plan (not the window): late/on time, left before clock-out, out early or over, minutes won; start a window at the current minute |
 
 **Technical design:** [`docs/design/README.md`](docs/design/README.md) shows every process end to end (systems, inputs, outputs, result, status, setup) and how Project Kit built NORTH; [`docs/design/explorer.html`](docs/design/explorer.html) is the interactive map of the same model.
 | 23 | Empty workspace offers import first |

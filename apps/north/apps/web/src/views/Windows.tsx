@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Workspace } from "@north/test-fixtures";
 import {
   WINDOW_LENGTHS, blocksOf, daySlots, earned, isRest, layoutDay, membersOf, refreshLabels, startWindow, suggestLabel, trayFor, windowForSlot,
-  parseQuickAdd, plannedMinutes, clockState, clockIn, clockOut, extendWindow, skipWindow, clockTarget, markScheduled, giveChoices, giveTo,
+  parseQuickAdd, plannedMinutes, extendWindow, clockTarget, markScheduled, planClockIn, planClockOut, windowClock, isClockedIn, wonOn, fmtMin, giveChoices, giveTo,
   windowPace, windowBurn, lineStart, autoName, spanLastDay, type Level, type Period, daySummary, carryOver, sortPlans, PRIORITIES, STATUSES, autoTarget, moveTo, followUpLine, spawnRepeats, REPEATS,
   type MoveTarget,
   type DayBlock, type Slot, type StartOptions,
@@ -19,7 +19,7 @@ import { prettyDate } from "../time.ts";
 import { dismissProposal, fetchProposals } from "../cloud.ts";
 import { MoveSheet, PlanSheet, Reschedule, applyDecisions, northCard, prioColor } from "./PlanParts.tsx";
 import { story } from "../derive.ts";
-import { Burndown, ClockPanel, Crumbs, GiveSheet, LevelView, PacePill, SpanSheet, transition, zone } from "./Focus.tsx";
+import { Burndown, Crumbs, GiveSheet, LevelView, PacePill, SpanSheet, transition, zone } from "./Focus.tsx";
 import type { Proposal } from "@north/domain";
 
 const uid = () => crypto.randomUUID();
@@ -132,6 +132,7 @@ export function WindowsView({ ws, today, notice, initialDate }: { ws: Workspace;
   const todayDone = day.filter((w) => !isRest(w)).flatMap((w) => items.filter((i) => i.windowId === w.id || w.itemIds.includes(i.id)));
   const rolled = items.filter((i) => i.log?.some((l) => l.outcome === "carried" && l.at.slice(0, 10) === date)).length;
   const money = earned(items, date, date);
+  const won = wonOn(windows, items, date);
   const liveMembers = live ? membersOf(live, items) : [];
   const liveDone = liveMembers.filter((i) => statusOf(i) === "done").length;
   const liveLeft = live ? minutesBetween(now, live.end) : 0;
@@ -178,12 +179,21 @@ export function WindowsView({ ws, today, notice, initialDate }: { ws: Workspace;
   };
   // Clock in and out (slice 44).
   const swipe = useRef<{ x: number; y: number } | null>(null);
-  const doClockIn = (id: string, mode: "keep" | "shift") => {
-    const r = clockIn(windows, items, id, now, mode); save(r);
-    setMsg(`Clocked in at ${time(now)}: ${time(r.window.start)}–${time(r.window.end)}${r.clash ? `. It clashes with ${r.clash.title} at ${time(r.clash.start)}` : ""}.`);
+  // Clock in and out of plans (slice 45): one plan runs at a time; clocking out marks it done.
+  const doPlanIn = (id: string) => {
+    const i = items.find((x) => x.id === id); if (!i) return;
+    const r = planClockIn(items, windows, id, now); save({ items: r.items, windows: r.windows });
+    const w = r.window;
+    const head = r.stopped ? `Clocked out of ${r.stopped.text} (not done). ` : "";
+    setMsg(`${head}Clocked in to ${i.text} at ${time(now)}${w ? `${r.lateMin > 0 ? `, ${fmtMin(r.lateMin)} late` : ", on time"}. ${fmtMin(r.leftMin)} left before you clock out at ${time(w.end)}` : ""}.`);
   };
-  const doSkip = (id: string) => { const w = target(id); save(skipWindow(windows, items, id, now)); setMsg(`${w?.title ?? "Window"} skipped. Its plans are back on the day's list.`); };
-  const doClockOut = (id: string) => { save({ windows: clockOut(windows, id, now) }); setClosing(id); };
+  const doPlanOut = (id: string) => {
+    const i = items.find((x) => x.id === id); if (!i) return;
+    const r = planClockOut(items, windows, id, now); save(r);
+    const w = r.windows.find((x) => x.id === i.windowId);
+    const c = w ? windowClock(w, r.items) : null;
+    setMsg(`${i.text} done at ${time(now)}.${c?.outAt ? ` ${w!.title}: ${c.line}.` : ""}`);
+  };
   const doExtend = (id: string, m: number) => {
     const r = extendWindow(windows, id, m);
     if (r.clash) { setMsg(`Can't add ${m} min: ${r.clash.title} starts at ${time(r.clash.start)}.`); return; }
@@ -251,7 +261,7 @@ export function WindowsView({ ws, today, notice, initialDate }: { ws: Workspace;
         {live && date === today ? (() => {
           const focus = sortPlans(liveMembers.filter((i) => statusOf(i) !== "done")).sort((a, b) => (a.start ?? "99").localeCompare(b.start ?? "99"));
           const cur = focus[0], after = focus[1];
-          const pace = windowPace(live, items, now), st = clockState(live, now);
+          const pace = windowPace(live, items, now), lc = windowClock(live, items), wrap = liveLeft <= 15;
           return (
           <div className={`win-hero focus${isRest(live) ? " rest" : ""}`} data-testid="win-live">
             <div className="focus-top">
@@ -264,33 +274,38 @@ export function WindowsView({ ws, today, notice, initialDate }: { ws: Workspace;
             </div>
             {!isRest(live) && <Burndown burn={windowBurn(live, items, now)} tone={pace.tone} label={`${live.title}: ${pace.sentence}`} startLabel={time(lineStart(live))} endLabel={time(live.end)} testid="win-burn" />}
             {!isRest(live) && <p className="focus-sentence" data-testid="win-sentence">{pace.sentence}</p>}
-            {!isRest(live) && <ClockPanel w={live} state={st} now={now} windows={windows} onIn={(m) => doClockIn(live.id, m)} onSkip={() => doSkip(live.id)} onOut={() => doClockOut(live.id)} onExtend={(m) => doExtend(live.id, m)} />}
-            {!isRest(live) && st !== "late" && cur && (
+            {!isRest(live) && lc.line && <p className="small win-clock" data-testid="win-clock">{lc.line}</p>}
+            {!isRest(live) && wrap && <div className="clock-row wrapup" data-testid="wrapup"><span className="small"><b>{left(Math.max(0, liveLeft))} left.</b> Wrap up or extend.</span>
+              <span className="controls"><button type="button" className="btn" data-testid="extend-15" onClick={() => doExtend(live.id, 15)}>+15 min</button><button type="button" className="btn" onClick={() => doExtend(live.id, 30)}>+30 min</button></span></div>}
+            {!isRest(live) && cur && (
               <div className="win-focus" data-testid="win-focus">
                 <span className="small muted">Do now</span>
                 <strong>{cur.text}</strong>
                 <span className="small muted">{cur.time ? `until ${cur.time}` : cur.durationMin ? formatMin(cur.durationMin) : ""}{after ? ` · then ${after.text}` : ""}</span>
+                {isClockedIn(cur) && <span className="small clock-on" data-testid="plan-clocked">● Clocked in {cur.clock!.in.slice(11, 16)} · {fmtMin(Math.max(0, minutesBetween(cur.clock!.in, now.slice(0, 16))))}</span>}
                 <span className="controls">
-                  <button type="button" className="btn primary" onClick={() => toggle(cur.id)} aria-label={`Mark ${cur.text} done`}>Done</button>
+                  {isClockedIn(cur)
+                    ? <button type="button" className="btn primary" data-testid="plan-clock-out" onClick={() => doPlanOut(cur.id)} aria-label={`Clock out of ${cur.text}: done`}>Clock out · done</button>
+                    : <button type="button" className="btn primary" data-testid="plan-clock-in" onClick={() => doPlanIn(cur.id)} aria-label={`Clock in to ${cur.text}`}>▶ Clock in</button>}
+                  {!isClockedIn(cur) && <button type="button" className="btn" onClick={() => toggle(cur.id)} aria-label={`Mark ${cur.text} done`}>Done</button>}
                   <button type="button" className="btn" onClick={() => setMoving(cur.id)} aria-label={`Move ${cur.text}`}>Move…</button>
                 </span>
               </div>)}
             {!isRest(live) && !cur && <span className="small muted">{liveMembers.length ? "Everything in this window is done." : "Nothing in this window yet: type a plan in the bar below."}</span>}
           </div>); })() : (() => {
-          const soon = date === today ? visible.find((w) => clockState(w, now) === "soon") : undefined;
+          const soon = date === today ? visible.filter((w) => !isRest(w) && !w.closed && w.start > now).sort((a, b) => a.start.localeCompare(b.start))[0] : undefined;
           return (
           <div className="win-hero idle">
             <strong className="win-hero-title">{date === today ? "No window running" : prettyDate(date, true)}</strong>
-            <span className="small muted">{soon ? `${soon.title} starts at ${time(soon.start)}.` : date === today ? `Clock in now to start a window from ${time(now)} (${zone()} time), or tap an empty slot below to set one for later.` : "Tap an empty slot below to set a window for that day."}</span>
-            {soon && <ClockPanel w={soon} state="soon" now={now} windows={windows} onIn={(m) => doClockIn(soon.id, m)} onSkip={() => doSkip(soon.id)} onOut={() => doClockOut(soon.id)} onExtend={(m) => doExtend(soon.id, m)} />}
+            <span className="small muted">{soon ? `${soon.title} starts at ${time(soon.start)}.` : date === today ? `Start a window from ${time(now)} (${zone()} time), or tap an empty slot below to set one for later. You clock in to each plan inside it.` : "Tap an empty slot below to set a window for that day."}</span>
           </div>); })()}
         {date === today && <div className="controls">
-          <button type="button" className="btn primary" data-testid="start-window" onClick={() => setStartOpen({ rest: false })}>Clock in now</button>
+          <button type="button" className="btn primary" data-testid="start-window" onClick={() => setStartOpen({ rest: false })}>Start a window</button>
           <button type="button" className="btn" data-testid="start-rest" onClick={() => setStartOpen({ rest: true })}>Rest until…</button>
         </div>}
         <p className="win-story small" data-testid="win-story">
           <b data-testid="dash-done">{todayDone.filter((i) => statusOf(i) === "done").length}/{todayDone.length}</b> plans done in <b data-testid="dash-windows">{day.filter((w) => !isRest(w)).length}</b> window{day.filter((w) => !isRest(w)).length === 1 ? "" : "s"}
-          {" · "}<b data-testid="dash-earned">{hrs(money.earnedMin)}</b> of {hrs(money.plannedMin)} earned{rolled ? <> · <b data-testid="dash-rolled">{rolled}</b> rolled over</> : <span hidden data-testid="dash-rolled">0</span>}
+          {" · "}<b data-testid="dash-earned">{hrs(money.earnedMin)}</b> of {hrs(money.plannedMin)} earned{won > 0 && <> · <b data-testid="dash-won">{fmtMin(won)}</b> won</>}{rolled ? <> · <b data-testid="dash-rolled">{rolled}</b> rolled over</> : <span hidden data-testid="dash-rolled">0</span>}
         </p>
       </section>
 
@@ -350,6 +365,7 @@ export function WindowsView({ ws, today, notice, initialDate }: { ws: Workspace;
                   <span className="small muted">{time(w.start)}–{time(w.end)} · {hrs(windowMinutes(w))}{isRest(w) ? " · rest" : ` · ${done}/${mem.length} done`}{w.criteria.length ? ` · ${w.criteria.filter((c) => credit(c) >= 1).length}/${w.criteria.length} criteria` : ""}{w.source === "claude" ? " · from Claude" : ""}</span>
                   {wp && <span className="win-line-mini"><Burndown burn={windowBurn(w, items, now)} tone={w.closed ? (s !== null && s >= 0.85 ? "green" : s !== null && s >= 0.5 ? "yellow" : "red") : wp.tone} label="" mini />
                     <span className={`pct ${wp.tone}`}>{Math.round((done / mem.length) * 100)}%</span></span>}
+                  {!isRest(w) && !isLive && (() => { const c = windowClock(w, items); return c.line ? <span className="small win-clock" data-testid="win-clock-row">{c.line}</span> : null; })()}
                   {w.closed && <span className={`window-score ${s !== null && s >= 0.85 ? "pos" : ""}`}>{s === null ? "Closed" : pct(s)}</span>}
                 </button>
                 {!isRest(w) && (() => {
@@ -362,8 +378,11 @@ export function WindowsView({ ws, today, notice, initialDate }: { ws: Workspace;
                           <button type="button" className="win-plan-main" onClick={() => setSheet({ id: i.id })}>
                             <span className="dot" style={{ background: prioColor(i.priority) }} aria-hidden="true" />
                             <span className="grow">{i.text}</span>
-                            <span className="small muted">{i.start ? `${i.start}${i.time ? `–${i.time}` : ""}` : i.time ? `by ${i.time}` : ""}{(i.carried ?? 0) > 0 ? ` · rolled ${i.carried}×` : ""}{badge(i) ? ` · ${badge(i)}` : ""}</span>
+                            <span className="small muted">{i.clock ? `${isClockedIn(i) ? "● in " : "clocked "}${i.clock.in.slice(11, 16)}${i.clock.out ? `–${i.clock.out.slice(11, 16)} · ${fmtMin(Math.max(0, minutesBetween(i.clock.in, i.clock.out)))}` : ""} · ` : ""}{i.start ? `${i.start}${i.time ? `–${i.time}` : ""}` : i.time ? `by ${i.time}` : ""}{(i.carried ?? 0) > 0 ? ` · rolled ${i.carried}×` : ""}{badge(i) ? ` · ${badge(i)}` : ""}</span>
                           </button>
+                          {!w.closed && statusOf(i) !== "done" && date === today && (isClockedIn(i)
+                            ? <button type="button" className="btn primary win-plan-clock" data-testid="row-clock-out" onClick={() => doPlanOut(i.id)} aria-label={`Clock out of ${i.text}: done`} title="Clock out: done">■</button>
+                            : <button type="button" className="btn ghost win-plan-clock" data-testid="row-clock-in" onClick={() => doPlanIn(i.id)} aria-label={`Clock in to ${i.text}`} title="Clock in">▶</button>)}
                           {!w.closed && statusOf(i) !== "done" && <button type="button" className="btn ghost win-plan-move" onClick={() => setMoving(i.id)} aria-label={`Move ${i.text}`} title="Move to another day or time">⇢</button>}
                         </li>))}
                     </ul>}
@@ -853,16 +872,18 @@ function StartSheet({ count, routine, rest, now, tray, onClose, onStart }: { cou
   const [title, setTitle] = useState("");
   const [pick, setPick] = useState<string[]>([]);
   const len = Number(custom) > 0 ? Number(custom) : minutes;
-  const startT = `${String(Math.floor((+now.slice(11, 13) * 60 + Math.floor(+now.slice(14, 16) / 5) * 5) / 60)).padStart(2, "0")}:${String(Math.floor(+now.slice(14, 16) / 5) * 5).padStart(2, "0")}`;
+  // Slice 45: the start is the current minute unless I change it.
+  const [startT, setStartT] = useState(now.slice(11, 16));
   const endPreview = isRestW ? until : (() => { const m = +startT.slice(0, 2) * 60 + +startT.slice(3) + len; return `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; })();
   const suggestion = isRestW ? suggestLabel({ rest: true, category: "sleep", start: `${now.slice(0, 11)}${startT}` }, []) : `Window ${count + 1} · ${startT}`;
   return (
-    <Modal open onClose={onClose} title={isRestW ? "Rest window" : "Clock in: start a window now"}>
+    <Modal open onClose={onClose} title={isRestW ? "Rest window" : "Start a window"}>
       <div className="grid" style={{ gap: 12 }} data-testid="start-sheet">
         <div className="plan-mode" role="group" aria-label="Kind of window" style={{ gridTemplateColumns: "1fr 1fr", margin: 0 }}>
           <button type="button" aria-pressed={!isRestW} onClick={() => setRest(false)}>Active</button>
           <button type="button" aria-pressed={isRestW} onClick={() => setRest(true)}>Rest · inactive</button>
         </div>
+        {!isRestW && <label className="field">Starts<input type="time" value={startT} onChange={(e) => e.target.value && setStartT(e.target.value)} data-testid="start-time" /></label>}
         {isRestW ? (
           <label className="field">Rest until<input type="time" value={until} onChange={(e) => setUntil(e.target.value)} data-testid="rest-until" /></label>
         ) : (<>
@@ -871,13 +892,13 @@ function StartSheet({ count, routine, rest, now, tray, onClose, onStart }: { cou
           </div>
           <label className="field">Or minutes<input inputMode="numeric" value={custom} onChange={(e) => setCustom(e.target.value.replace(/\D/g, "").slice(0, 3))} placeholder={block ? `${block.name}: ${lenLabel(block.windowMin)}` : "e.g. 75"} /></label>
         </>)}
-        <p className="small" data-testid="start-preview"><strong>{startT}–{endPreview}</strong> · from now, {zone()} time{block && !isRestW ? ` · ${block.name} block` : ""}</p>
+        <p className="small" data-testid="start-preview"><strong>{startT}–{endPreview}</strong> · {startT === now.slice(11, 16) ? "from now" : `from ${startT}`}, {zone()} time{block && !isRestW ? ` · ${block.name} block` : ""}</p>
         <label className="field">Label (optional)<input value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} placeholder={`Skip it and NORTH calls it “${suggestion}”`} data-testid="start-title" /></label>
         {!isRestW && tray.length > 0 && <fieldset className="window-criteria"><legend className="small muted">Plans for this window</legend>
           {tray.slice(0, 12).map((i) => <label key={i.id} className="check"><input type="checkbox" checked={pick.includes(i.id)} onChange={(e) => setPick(e.target.checked ? [...pick, i.id] : pick.filter((x) => x !== i.id))} /> {i.text}</label>)}
         </fieldset>}
         <div className="controls">
-          <button type="button" className="btn primary" data-testid="start-go" onClick={() => onStart(isRestW ? { rest: true, end: until, title } : { minutes: len, title }, isRestW ? [] : pick)}>{isRestW ? "Start rest" : `Clock in · ${startT}`}</button>
+          <button type="button" className="btn primary" data-testid="start-go" onClick={() => onStart(isRestW ? { rest: true, end: until, title } : { minutes: len, title, start: startT }, isRestW ? [] : pick)}>{isRestW ? "Start rest" : `Start · ${startT}`}</button>
           <button type="button" className="btn" onClick={onClose}>Cancel</button>
         </div>
       </div>

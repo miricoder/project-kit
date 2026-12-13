@@ -10,7 +10,7 @@
  */
 import { addDays, daysInMonth } from "./plaindate.ts";
 import { shiftStamp, type AlertTarget } from "./alerts.ts";
-import { statusOf, type PlanItem } from "./plan.ts";
+import { statusOf, withStatus, type PlanItem } from "./plan.ts";
 import { assignToWindow, closeWindow, minutesBetween, type Routine, type SpanLevel, type TimeWindow } from "./windows.ts";
 import { daySlots, isRest, membersOf, plannedMinutes, refreshLabels } from "./daywindows.ts";
 
@@ -44,7 +44,8 @@ export function paceOf(done: number, total: number, from: string, to: string, no
   const remaining = Math.max(0, total - done);
   let tone: Tone;
   if (!total || n < from) tone = "idle";
-  else if (done >= total || done + 1e-9 >= expected) tone = "green";
+  // Slice 45: nothing is late until one plan's share of the window has gone by (not red minutes after the start).
+  else if (done >= total || done + 1e-9 >= expected || expected < 1) tone = "green";
   else if (done + 1e-9 >= expected / 2) tone = "yellow";
   else tone = "red";
   const label = total && done >= total ? "Done" : TONE_LABEL[tone];
@@ -352,3 +353,60 @@ export function periodStory(level: "week" | "month", date: string, items: readon
 
 /** Time zone as the owner reads it: "Lisbon" from "Europe/Lisbon". */
 export const zoneName = (tz: string) => (tz.split("/").pop() ?? tz).replace(/_/g, " ");
+
+// ---------------------------------------------------------------- clock in per plan (slice 45)
+export const isClockedIn = (i: PlanItem) => !!i.clock && !i.clock.out;
+/** The plan running in a window, if one is clocked in. */
+export const runningPlan = (w: Pick<TimeWindow, "id">, items: readonly PlanItem[]) => membersOf(w, items).find(isClockedIn);
+export interface PlanClockResult { items: PlanItem[]; windows: TimeWindow[]; window?: TimeWindow; stopped?: PlanItem; lateMin: number; leftMin: number }
+/**
+ * Clock in to a plan: one plan runs at a time, so the one running (anywhere) is clocked out
+ * without being marked done. The window's clock-in is its first plan clock-in.
+ */
+export function planClockIn(items: readonly PlanItem[], windows: readonly TimeWindow[], id: string, now: string): PlanClockResult {
+  const n = now.slice(0, 16);
+  let stopped: PlanItem | undefined;
+  const its = items.map((i) => {
+    if (i.id === id) return { ...i, clock: { in: n } };
+    if (isClockedIn(i)) { stopped = i; return { ...i, clock: { ...i.clock!, out: n } }; }
+    return i;
+  });
+  const wid = items.find((i) => i.id === id)?.windowId;
+  let window: TimeWindow | undefined;
+  const ws = windows.map((w) => { if (w.id !== wid) return w; window = w.clockIn ? w : { ...w, clockIn: n }; return window; });
+  return { items: its, windows: ws, window, stopped, lateMin: window ? Math.max(0, minutesBetween(window.start, n)) : 0, leftMin: window ? Math.max(0, minutesBetween(n, window.end)) : 0 };
+}
+/** Clock out of a plan: it is done at that minute. The window is clocked out once nothing in it runs and every plan is done. */
+export function planClockOut(items: readonly PlanItem[], windows: readonly TimeWindow[], id: string, now: string): { items: PlanItem[]; windows: TimeWindow[] } {
+  const n = now.slice(0, 16);
+  const its = items.map((i) => (i.id === id ? withStatus({ ...i, clock: { in: i.clock?.in ?? n, out: n } }, "done", n) : i));
+  const wid = items.find((i) => i.id === id)?.windowId;
+  const ws = windows.map((w) => {
+    if (w.id !== wid) return w;
+    const mem = membersOf(w, its);
+    const allDone = mem.length > 0 && mem.every((i) => statusOf(i) === "done") && !mem.some(isClockedIn);
+    return allDone ? { ...w, clockIn: w.clockIn ?? n, clockOut: n } : w;
+  });
+  return { items: its, windows: ws };
+}
+export interface WindowClock { inAt?: string; outAt?: string; lateMin: number; earlyMin: number; overMin: number; wonMin: number; running?: PlanItem; line: string }
+/** When a window was clocked in (late, early or on time) and out (early or over), and the minutes won. */
+export function windowClock(w: TimeWindow, items: readonly PlanItem[]): WindowClock {
+  const mem = w.closed ? items.filter((i) => w.itemIds.includes(i.id)) : membersOf(w, items);
+  const ins = mem.map((i) => i.clock?.in).filter((x): x is string => !!x).sort();
+  const inAt = ins[0] ?? w.clockIn;
+  const running = mem.find(isClockedIn);
+  const outAt = w.clockOut ?? (!running && mem.length && mem.every((i) => statusOf(i) === "done") ? mem.map((i) => i.clock?.out ?? i.doneAt).filter((x): x is string => !!x).sort().pop() : undefined);
+  const late = inAt ? minutesBetween(w.start, inAt) : 0;
+  const end = outAt ? minutesBetween(outAt, w.end) : 0;
+  const hm2 = (s: string) => s.slice(11, 16);
+  const parts: string[] = [];
+  if (inAt) parts.push(`Clocked in ${hm2(inAt)} · ${late > 0 ? `${fmtMin(late)} late` : late < 0 ? `${fmtMin(-late)} early` : "on time"}`);
+  if (running) parts.push(`on ${running.text} since ${hm2(running.clock!.in)}`);
+  if (outAt) parts.push(`out ${hm2(outAt)} · ${end > 0 ? `${fmtMin(end)} early` : end < 0 ? `${fmtMin(-end)} over` : "on time"}`);
+  if (outAt && end > 0) parts.push(`${fmtMin(end)} won`);
+  return { inAt, outAt, lateMin: Math.max(0, late), earlyMin: Math.max(0, end), overMin: Math.max(0, -end), wonMin: outAt ? Math.max(0, end) : 0, running, line: parts.join(" · ") };
+}
+/** Minutes won on a day: clocked out of windows before their end. */
+export const wonOn = (windows: readonly TimeWindow[], items: readonly PlanItem[], date: string) =>
+  windows.filter((w) => w.date === date && !w.level && !isRest(w)).reduce((n, w) => n + windowClock(w, items).wonMin, 0);

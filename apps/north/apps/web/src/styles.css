@@ -610,10 +610,10 @@ dialog .dlg .import-edit-actions { max-width: none; }
 div.window-card { cursor: default; }
 .window-head, .win-hero-open { display: grid; gap: 4px; text-align: left; background: transparent; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; width: 100%; }
 .win-hero { cursor: default; }
-.win-focus { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); }
-.win-focus > span:first-child, .win-focus > strong, .win-focus > span:nth-child(3) { grid-column: 1; }
+.win-focus { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 10px 12px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); }
+.win-focus .controls { margin-top: 6px; flex-wrap: wrap; }
 .win-focus > strong { font-size: 17px; overflow-wrap: anywhere; }
-.win-focus > .btn { grid-column: 2; grid-row: 1 / span 3; min-height: 44px; }
+.win-focus .btn { min-height: 44px; }
 .win-plans { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; }
 .win-plan { display: flex; align-items: center; gap: 8px; min-height: 44px; border-top: 1px solid var(--line); }
 .win-plan input[type="checkbox"] { width: 22px; height: 22px; flex: none; }
@@ -758,3 +758,7 @@ span.crumb.here { cursor: default; }
 .you-are-here { display: block; color: var(--text); font-weight: 600; margin-bottom: 2px; }
 ::view-transition-old(focus), ::view-transition-new(focus) { animation-duration: 180ms; }
 .slot-more { list-style: none; padding: 6px 0; }
+/* Slice 45: clock in per plan. */
+.win-plan-clock { flex: none; min-width: 44px; min-height: 44px; padding: 0 8px; font-size: 1rem; }
+.win-clock { display: block; margin: 4px 0 0; color: var(--text); }
+.clock-on { color: var(--pace-green); font-weight: 700; }

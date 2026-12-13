@@ -38,10 +38,10 @@ describe("Windows v2: windows I set, in blocks (slice 39)", () => {
   it("Scenario: Start a rest window at midnight, then a 3-hour window at 8 with timed plans that roll over", () => {
     const r: Routine = { ...defaultRoutine(), blocks: [{ id: "am", name: "Morning", start: "08:00", end: "12:00", windowMin: 180, rest: false }] };
     // 12–8: rest, not scored, nothing rolls into it.
-    const rest = startWindow(r, "2027-03-02T00:02", { rest: true, end: "08:00" }, id(), AT);
+    const rest = startWindow(r, "2027-03-02T00:00", { rest: true, end: "08:00" }, id(), AT);
     expect(rest).toMatchObject({ start: "2027-03-02T00:00", end: "2027-03-02T08:00", rest: true, title: "Rest" });
     // 8:00: a window of the block's length (3 h), label left blank.
-    const am = startWindow(r, "2027-03-02T08:03", {}, id(), AT);
+    const am = startWindow(r, "2027-03-02T08:00", {}, id(), AT);
     expect(am).toMatchObject({ start: "2027-03-02T08:00", end: "2027-03-02T11:00", labelAuto: true });
     const two = startWindow(r, "2027-03-02T11:00", { minutes: 120 }, id(), AT);
     expect(two.end).toBe("2027-03-02T13:00");
