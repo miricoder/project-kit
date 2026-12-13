@@ -3,6 +3,7 @@ import type { Workspace } from "@north/test-fixtures";
 import {
   TONE_LABEL, childPeriods, clashAt, clockInPreview, dayStory, defaultRoutine, fmtMin, levelPace, minutesBetween, periodOf, periodStory, periodTone,
   periodPlans, spanLastDay, spanWindow, spansIn, statusOf, windowBurn, windowPace, windowPlans, zoneName, addDays,
+  LEVEL_NAMES, UNLOCK_SHOWUPS, levelOf, recentShowUps, ringLeft, streak, suggestStarters, weekDots, isHabit,
   type Burn, type ClockState, type GiveChoice, type Level, type Period, type PlanItem, type Routine, type SpanLevel, type TimeWindow, type Tone,
 } from "@north/domain";
 import { Modal } from "../components/ui.tsx";
@@ -312,3 +313,76 @@ export function StoryView({ ws, today, onOpenDay, onOpenWindows }: { ws: Workspa
   );
 }
 function localNow() { const d = new Date(); const p = (n: number) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; }
+
+// ---------------------------------------------------------------- the 2-minute start (slice 46)
+/** Asked the first time you clock in to a plan (or when you edit it): its smallest first step. */
+export function StarterSheet({ item, editing, onSave, onSkip, onClose }: { item: PlanItem; editing: boolean; onSave: (s: string) => void; onSkip: () => void; onClose: () => void }) {
+  const ideas = useMemo(() => suggestStarters(item.text), [item.text]);
+  const [text, setText] = useState(item.habit?.starter || ideas[0]!);
+  return (
+    <Modal open onClose={onClose} title="What's the 2-minute start?">
+      <div className="grid" style={{ gap: 10 }} data-testid="starter-sheet">
+        <p className="small muted" style={{ margin: 0 }}>The smallest step that gets “{item.text}” going. Tap one or type your own.</p>
+        <div className="controls">{ideas.map((x) => <button key={x} type="button" className="chip" aria-pressed={text === x} onClick={() => setText(x)}>{x}</button>)}</div>
+        <label className="field">2-minute start<input value={text} maxLength={120} onChange={(e) => setText(e.target.value)} data-testid="starter-input" /></label>
+        <div className="controls">
+          <button type="button" className="btn primary" data-testid="starter-save" disabled={!text.trim()} onClick={() => onSave(text)}>{editing ? "Save" : "Save and clock in"}</button>
+          {!editing && <button type="button" className="btn" data-testid="starter-skip" onClick={onSkip}>Skip · just clock in</button>}
+        </div>
+        <span className="small muted">Kept for next time. Repeating plans level up from 2 minutes to 10, 25 and the full plan as you keep showing up.</span>
+      </div>
+    </Modal>
+  );
+}
+/** The ring: only the first step on screen, counting down; calls onEnd once at 0 (also when NORTH reopens after it ended). */
+export function RingCard({ item, windowLabel, onEnd, onSkip }: { item: PlanItem; windowLabel: string; onEnd: () => void; onSkip: () => void }) {
+  const [ms, setMs] = useState(() => Date.now());
+  useEffect(() => { const t = setInterval(() => setMs(Date.now()), 1000); return () => clearInterval(t); }, []);
+  const left = ringLeft(item, ms) ?? 0, total = (item.habit?.ringMin ?? 2) * 60;
+  useEffect(() => { if (left <= 0) onEnd(); }, [left <= 0]); // eslint-disable-line react-hooks/exhaustive-deps
+  const r = 94, c = 2 * Math.PI * r, frac = total ? left / total : 0;
+  const mm = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+  return (
+    <div className="ring-card" data-testid="ring-card">
+      <span className="small muted">Just start</span>
+      <strong className="ring-step">{item.habit?.starter}</strong>
+      <svg viewBox="0 0 220 220" width="200" height="200" role="timer" aria-label={`${mm} left of ${fmtMin(total / 60)}`}>
+        <circle cx="110" cy="110" r={r} className="ring-track" />
+        <circle cx="110" cy="110" r={r} className="ring-fill" strokeDasharray={c} strokeDashoffset={c * (1 - frac)} transform="rotate(-90 110 110)" />
+        <text x="110" y="118" textAnchor="middle" className="ring-time" data-testid="ring-left">{mm}</text>
+        <text x="110" y="146" textAnchor="middle" className="ring-sub">left of {fmtMin(total / 60)}</text>
+      </svg>
+      <span className="small muted">{item.text} · {windowLabel}</span>
+      <button type="button" className="btn" data-testid="ring-skip" onClick={onSkip}>I'm already going · skip the ring</button>
+    </div>
+  );
+}
+/** At the end of the ring: you showed up, the week, and Keep going or Stop here. */
+export function ShowedUpCard({ item, today, onKeep, onStop }: { item: PlanItem; today: string; onKeep: () => void; onStop: () => void }) {
+  const days = weekDots(item, today), n = streak(item, today), lvl = levelOf(item);
+  return (
+    <div className="showed-up" data-testid="showed-up">
+      <strong className="showed-title">✓ You showed up</strong>
+      <span>{item.text}{n > 1 ? ` · day ${n} in a row` : ""}</span>
+      <div className="week-dots" aria-label={`Last 7 days: ${days.filter((d) => d.on).length} shown up`}>
+        {days.map((d) => <span key={d.date} className={`wd${d.on ? " on" : ""}${d.date === today ? " today" : ""}`}>{"SMTWTFS"[new Date(`${d.date}T12:00`).getDay()]}</span>)}
+      </div>
+      {isHabit(item) && lvl < 4 && <span className="small muted" data-testid="unlock-progress">{Math.min(UNLOCK_SHOWUPS, recentShowUps(item, today))} of {UNLOCK_SHOWUPS} show-ups to unlock Level {lvl + 1} ({LEVEL_NAMES[lvl]})</span>}
+      <button type="button" className="btn primary" data-testid="keep-going" onClick={onKeep}>Keep going · clock runs on</button>
+      <button type="button" className="btn" data-testid="stop-here" onClick={onStop}>Stop here · it counts</button>
+    </div>
+  );
+}
+/** A repeating plan with 5 show-ups in 7 days: offer the next level. */
+export function UnlockCard({ item, onUp, onStay }: { item: PlanItem; onUp: () => void; onStay: () => void }) {
+  const lvl = levelOf(item);
+  return (
+    <div className="unlock" data-testid="unlock-card">
+      <span className="small" style={{ color: "var(--accent)" }}>Unlocked · {UNLOCK_SHOWUPS} show-ups this week</span>
+      <strong>{item.text} · Level {lvl + 1}</strong>
+      <ol className="ladder">{LEVEL_NAMES.map((n, k) => <li key={n} className={k + 1 < lvl + 1 ? "done" : k + 1 === lvl + 1 ? "next" : "locked"}><b>Level {k + 1} · {n}</b><span>{k + 1 <= lvl ? "✓ done" : k + 1 === lvl + 1 ? "next" : "🔒"}</span></li>)}</ol>
+      <button type="button" className="btn primary" data-testid="level-up" onClick={onUp}>Step up to {LEVEL_NAMES[lvl]}</button>
+      <button type="button" className="btn" data-testid="level-stay" onClick={onStay}>Stay at {LEVEL_NAMES[lvl - 1]} for now</button>
+    </div>
+  );
+}

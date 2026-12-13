@@ -44,6 +44,12 @@ const laterWindow = async (page: Page, slot: string) => {
   await page.getByTestId("window-sheet").waitFor();
   await page.keyboard.press("Escape");
 };
+/** Clock in; the first time NORTH asks for the 2-minute start (slice 46): skip it here. */
+const clockInSkip = async (page: Page, button: Locator) => {
+  await button.click();
+  const sheet = page.getByTestId("starter-sheet");
+  await sheet.waitFor({ timeout: 3000 }).then(() => sheet.getByTestId("starter-skip").click(), () => undefined);
+};
 const top = (page: Page) => page.evaluate(() => window.scrollTo(0, 0));
 
 describe("Focus windows, clock in and the Timeline story", () => {
@@ -138,11 +144,11 @@ describe("Focus windows, clock in and the Timeline story", () => {
     // Clock in to the plan to do now: 10 min late, 50 min left.
     const focus = page.getByTestId("win-focus");
     await expect(focus.innerText()).resolves.toMatch(/Draft the brief/);
-    await focus.getByTestId("plan-clock-in").click();
+    await clockInSkip(page, focus.getByTestId("plan-clock-in"));
     await expect(page.getByTestId("windows-msg").innerText()).resolves.toBe("Clocked in to Draft the brief at 15:10, 10 min late. 50 min left before you clock out at 16:00.");
     await expect(page.getByTestId("plan-clocked").innerText()).resolves.toMatch(/Clocked in 15:10/);
     // Clock in to the other plan from its row: the first stops, not done.
-    await (await mid(page.getByRole("button", { name: "Clock in to Email the printer" }))).click();
+    await clockInSkip(page, await mid(page.getByRole("button", { name: "Clock in to Email the printer" })));
     await expect(page.getByTestId("windows-msg").innerText()).resolves.toMatch(/^Clocked out of Draft the brief \(not done\)\. Clocked in to Email the printer/);
     await expect(page.getByRole("checkbox", { name: "Draft the brief done" }).isChecked()).resolves.toBe(false);
     // Clock out when done: it is done at that minute.
@@ -164,7 +170,7 @@ describe("Focus windows, clock in and the Timeline story", () => {
     await page.clock.runFor(14 * 60_000); // 17:36
     await expect.poll(async () => (await notes(page)).join("\n")).toMatch(/not clocked in/);
     await top(page);
-    await page.getByTestId("win-focus").getByTestId("plan-clock-in").click();
+    await clockInSkip(page, page.getByTestId("win-focus").getByTestId("plan-clock-in"));
     const before = (await notes(page)).length;
     await page.clock.runFor(30 * 60_000);
     expect((await notes(page)).slice(before).join("\n")).not.toMatch(/not clocked in/);
@@ -180,15 +186,16 @@ describe("Focus windows, clock in and the Timeline story", () => {
   it("Scenario: The window shows when I clocked in and out and the time won", async () => {
     const { page, close } = await focusOnPhone();
     await hourWindow(page);
-    await page.getByTestId("win-focus").getByTestId("plan-clock-in").click();
+    await clockInSkip(page, page.getByTestId("win-focus").getByTestId("plan-clock-in"));
     await page.clock.runFor(15 * 60_000);
     await page.getByTestId("win-focus").getByTestId("plan-clock-out").click();
-    await page.getByTestId("win-focus").getByTestId("plan-clock-in").click();
-    await expect(page.getByTestId("win-clock").innerText()).resolves.toBe("Clocked in 15:10 · 10 min late · on Email the printer since 15:25");
+    await clockInSkip(page, page.getByTestId("win-focus").getByTestId("plan-clock-in"));
+    await expect(page.getByTestId("win-clock").innerText()).resolves.toBe("Clocked in 15:10 · 10 min late · on Email the printer since 15:25 · 1 show-up");
     await page.clock.runFor(15 * 60_000);
     await page.getByTestId("win-focus").getByTestId("plan-clock-out").click();
-    await expect(page.getByTestId("win-clock").innerText()).resolves.toBe("Clocked in 15:10 · 10 min late · out 15:40 · 20 min early · 20 min won");
+    await expect(page.getByTestId("win-clock").innerText()).resolves.toBe("Clocked in 15:10 · 10 min late · out 15:40 · 20 min early · 20 min won · 2 show-ups");
     await expect(page.getByTestId("dash-won").innerText()).resolves.toBe("20 min");
+    await expect(page.getByTestId("dash-showups").innerText()).resolves.toBe("2");
     // Near the end the window can still be extended.
     await page.clock.runFor(10 * 60_000);
     await top(page);

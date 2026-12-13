@@ -59,6 +59,8 @@ export interface PlanItem {
   doneAt?: string;
   /** Slice 45: clocked in to (and out of) this plan, local stamps "YYYY-MM-DDTHH:MM". */
   clock?: { in: string; out?: string };
+  /** Slice 46: the 2-minute start, show-ups and level (a repeating plan carries it to its next repeat). */
+  habit?: import("./habits.ts").Habit;
   createdAt: string;
 }
 

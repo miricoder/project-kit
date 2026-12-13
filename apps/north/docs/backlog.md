@@ -318,3 +318,11 @@
 - **Scenarios:** Start a window from the current hour and name it; Clock in and out of a plan in a window; Get reminded to clock in and to clock out; The window shows when I clocked in and out and the time won
 - **Touches:** packages/domain (focus.ts, daywindows.ts, plan.ts), apps/web (views/Windows, views/Focus), tests
 - **Decision:** ADR-0019 amendment 7
+
+## Slice 46: The 2-minute start (Atomic Habits)
+- **Delivers:** A plan can have a 2-minute start (asked the first time you clock in, with three suggestions; kept for next time; skippable). Clocking in opens a ring with only that first step on screen: 2 minutes, or the level's minutes for a repeating plan. At the end NORTH says you showed up, shows the week, vibrates and notifies, and offers Keep going (the clock runs on) or Stop here (clocked out, the plan stays open, the show-up counts). Any clock session of 2 minutes or more is a show-up. Repeating plans level up 2 → 10 → 25 min → the full plan after 5 show-ups in 7 days, when you choose (or stay for a week); the level and show-ups carry to the next repeat. After a missed day a repeating plan says "Never miss twice" and offers just the 2-minute version. Show-ups count on the window line and the day line
+- **Why:** owner request 2026-12-13: add the 2-minute rule before or during clock in so habits are adopted and further exposure is unlocked for consistency
+- **Scenarios:** Set a 2-minute start before clocking in; Show up with the 2-minute ring; Stop at two minutes and it still counts; Unlock the next level after five show-ups; Never miss twice
+- **Touches:** packages/domain (habits.ts, focus.ts, plan.ts, followup.ts), apps/web (views/Windows, views/Focus, styles.css), tests
+- **Decision:** ADR-0019 amendment 8
+

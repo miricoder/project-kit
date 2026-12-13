@@ -96,6 +96,7 @@ export function spawnRepeats(items: readonly PlanItem[], newId: () => string, cr
       ...(i.ref ? { ref: i.ref } : {}), ...(i.priority ? { priority: i.priority } : {}), ...(i.start ? { start: i.start } : {}), ...(i.time ? { time: i.time } : {}),
       ...(i.durationMin ? { durationMin: i.durationMin } : {}), ...(i.category ? { category: i.category } : {}), ...(i.notes ? { notes: i.notes } : {}),
       ...(i.alerts ? { alerts: i.alerts } : {}), ...(remindAt ? { remindAt } : {}),
+      ...(i.habit ? { habit: (({ ringAt: _r, ...h }) => h)(i.habit) } : {}),
     });
     added++;
   }

@@ -114,16 +114,16 @@ describe("Focus windows (slice 44)", () => {
     let r1 = planClockIn(items, [w], "a", "2027-03-03T15:10");
     let r2 = planClockOut(r1.items, r1.windows, "a", "2027-03-03T15:25");
     r1 = planClockIn(r2.items, r2.windows, "b", "2027-03-03T15:25");
-    expect(windowClock(r1.windows[0]!, r1.items).line).toBe("Clocked in 15:10 · 10 min late · on Email the printer since 15:25");
+    expect(windowClock(r1.windows[0]!, r1.items).line).toBe("Clocked in 15:10 · 10 min late · on Email the printer since 15:25 · 1 show-up");
     r2 = planClockOut(r1.items, r1.windows, "b", "2027-03-03T15:40");
     expect(r2.windows[0]!.clockOut).toBe("2027-03-03T15:40");
     const c = windowClock(r2.windows[0]!, r2.items);
     expect(c).toMatchObject({ lateMin: 10, earlyMin: 20, wonMin: 20 });
-    expect(c.line).toBe("Clocked in 15:10 · 10 min late · out 15:40 · 20 min early · 20 min won");
+    expect(c.line).toBe("Clocked in 15:10 · 10 min late · out 15:40 · 20 min early · 20 min won · 2 show-ups");
     expect(wonOn(r2.windows, r2.items, "2027-03-03")).toBe(20);
     // On time in, over at the end: nothing won.
     const late = planClockOut(planClockIn(items.slice(0, 1), [w], "a", "2027-03-03T15:00").items, [w], "a", "2027-03-03T16:10");
-    expect(windowClock(late.windows[0]!, late.items).line).toBe("Clocked in 15:00 · on time · out 16:10 · 10 min over");
+    expect(windowClock(late.windows[0]!, late.items).line).toBe("Clocked in 15:00 · on time · out 16:10 · 10 min over · 1 show-up");
     // Extending a window near its end still refuses a clash.
     const next = timed("n", "2027-03-03T16:20", "2027-03-03T17:00");
     expect(extendWindow([w, next], "w", 15).windows[0]!.end).toBe("2027-03-03T16:15");

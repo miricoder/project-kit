@@ -762,3 +762,25 @@ span.crumb.here { cursor: default; }
 .win-plan-clock { flex: none; min-width: 44px; min-height: 44px; padding: 0 8px; font-size: 1rem; }
 .win-clock { display: block; margin: 4px 0 0; color: var(--text); }
 .clock-on { color: var(--pace-green); font-weight: 700; }
+/* Slice 46: the 2-minute start. */
+.ring-card, .showed-up, .unlock { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); }
+.ring-card { align-items: center; text-align: center; }
+.ring-step { font-size: 19px; line-height: 1.3; }
+.ring-track { stroke: var(--line); stroke-width: 14; fill: none; }
+.ring-fill { stroke: var(--pace-green); stroke-width: 14; fill: none; stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+.ring-time { fill: var(--text); font-size: 44px; font-weight: 700; }
+.ring-sub { fill: var(--muted); font-size: 13px; }
+.ring-card .btn, .showed-up .btn, .unlock .btn { width: 100%; min-height: 48px; }
+.showed-up { background: var(--pace-green-bg); border-color: var(--pace-green); }
+.showed-title { font-size: 22px; }
+.week-dots { display: flex; gap: 6px; }
+.week-dots .wd { flex: 1; min-height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; background: var(--inset); color: var(--muted); }
+.week-dots .wd.on { background: var(--pace-green); color: #04140d; }
+.week-dots .wd.today { outline: 2px solid var(--text); }
+.unlock { border-color: var(--accent); }
+.ladder { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.ladder li { display: flex; justify-content: space-between; padding: 10px 12px; border-radius: 10px; background: var(--inset); color: var(--muted); }
+.ladder li.done { background: var(--pace-green-bg); color: var(--pace-green); }
+.ladder li.next { border: 2px solid var(--accent); color: var(--text); background: transparent; }
+.starter-line { font-size: 13px; }
+.never-miss { font-size: 13px; padding: 8px 10px; border-radius: 10px; background: var(--pace-yellow-bg); }

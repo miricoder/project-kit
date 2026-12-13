@@ -965,3 +965,29 @@ Feature: Focus windows, clock in and the Timeline story (slice 44)
     Given a window is running
     When I type a plan in the bar at the bottom
     Then it goes into that window, and when the window is already full NORTH says so and offers the next window
+
+Feature: The 2-minute start (slice 46)
+  Scenario: Set a 2-minute start before clocking in
+    Given a plan "Write the newsletter" with no 2-minute start
+    When I clock in to it for the first time
+    Then NORTH asks for its 2-minute start with three suggestions, keeps the one I pick or type for next time, and clocks me in; skipping it clocks me in as before and does not ask again
+
+  Scenario: Show up with the 2-minute ring
+    Given a plan with a 2-minute start
+    When I clock in to it
+    Then only the 2-minute start and a 2:00 ring are on screen, at 2:00 NORTH says I showed up and shows the week, and I can keep going with the clock still running; "I'm already going" skips the ring
+
+  Scenario: Stop at two minutes and it still counts
+    Given I showed up for a plan
+    When I stop there
+    Then I am clocked out, the plan stays open in its window, and the show-up counts on the window and the day
+
+  Scenario: Unlock the next level after five show-ups
+    Given a repeating plan at level 1 (2 minutes) with 5 show-ups in the last 7 days
+    When I look at it
+    Then NORTH offers level 2 (10 minutes) and I can step up or stay; the ring then runs 10 minutes, then 25, and the full plan has no ring, and the level carries to the plan's next repeat
+
+  Scenario: Never miss twice
+    Given a repeating plan I showed up for before but not yesterday
+    When I look at it today
+    Then NORTH says "Never miss twice" and offers just the 2-minute version

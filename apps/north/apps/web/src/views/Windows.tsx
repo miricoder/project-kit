@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Workspace } from "@north/test-fixtures";
 import {
   WINDOW_LENGTHS, blocksOf, daySlots, earned, isRest, layoutDay, membersOf, refreshLabels, startWindow, suggestLabel, trayFor, windowForSlot,
-  parseQuickAdd, plannedMinutes, extendWindow, clockTarget, markScheduled, planClockIn, planClockOut, windowClock, isClockedIn, wonOn, fmtMin, giveChoices, giveTo,
+  parseQuickAdd, plannedMinutes, extendWindow, clockTarget, markScheduled, planClockIn, planClockOut, planPause, windowClock, isClockedIn, wonOn, fmtMin,
+  needsStarter, setStarter, startRing, stopRing, showUp, ringMinutes, hasStarter, canUnlock, levelUp, stayAtLevel, missedYesterday, levelOf, showUpsOn, LEVEL_NAMES, giveChoices, giveTo,
   windowPace, windowBurn, lineStart, autoName, spanLastDay, type Level, type Period, daySummary, carryOver, sortPlans, PRIORITIES, STATUSES, autoTarget, moveTo, followUpLine, spawnRepeats, REPEATS,
   type MoveTarget,
   type DayBlock, type Slot, type StartOptions,
@@ -19,6 +20,8 @@ import { prettyDate } from "../time.ts";
 import { dismissProposal, fetchProposals } from "../cloud.ts";
 import { MoveSheet, PlanSheet, Reschedule, applyDecisions, northCard, prioColor } from "./PlanParts.tsx";
 import { story } from "../derive.ts";
+import { RingCard, ShowedUpCard, StarterSheet, UnlockCard } from "./Focus.tsx";
+import { notify } from "../reminders.ts";
 import { Burndown, Crumbs, GiveSheet, LevelView, PacePill, SpanSheet, transition, zone } from "./Focus.tsx";
 import type { Proposal } from "@north/domain";
 
@@ -43,13 +46,17 @@ function useNow(): string {
  * with success criteria and plans, alerts before it closes, a close-out that decides where every
  * unfinished plan goes, analysis against 85%, planning styles, a what-if, and Claude round trips.
  */
-export function WindowsView({ ws, today, notice, initialDate }: { ws: Workspace; today: string; notice?: { text: string; at: number } | null; initialDate?: string }) {
+export function WindowsView({ ws, today: todayProp, notice, initialDate }: { ws: Workspace; today: string; notice?: { text: string; at: number } | null; initialDate?: string }) {
   const { dispatch } = useStore();
   const now = useNow();
+  // Slice 46: open past midnight, today moves on with the clock.
+  const today = now.slice(0, 10) > todayProp ? now.slice(0, 10) : todayProp;
   const routine: Routine = ws.routines?.[0] ?? defaultRoutine();
   const windows = ws.windows ?? [];
   const items = ws.planItems ?? [];
   const [date, setDate] = useState(initialDate ?? today);
+  const lastToday = useRef(today);
+  useEffect(() => { if (lastToday.current !== today) { const prev = lastToday.current; lastToday.current = today; setDate((d) => (d === prev ? today : d)); } }, [today]);
   // Planning in Windows (slice 41): quick add, the plan sheet, rescheduling, and the daily prompt about unfinished plans.
   const [qa, setQa] = useState("");
   const [addTo, setAddTo] = useState<string | null>(null);
@@ -133,6 +140,7 @@ export function WindowsView({ ws, today, notice, initialDate }: { ws: Workspace;
   const rolled = items.filter((i) => i.log?.some((l) => l.outcome === "carried" && l.at.slice(0, 10) === date)).length;
   const money = earned(items, date, date);
   const won = wonOn(windows, items, date);
+  const shows = showUpsOn(items, date);
   const liveMembers = live ? membersOf(live, items) : [];
   const liveDone = liveMembers.filter((i) => statusOf(i) === "done").length;
   const liveLeft = live ? minutesBetween(now, live.end) : 0;
@@ -180,12 +188,30 @@ export function WindowsView({ ws, today, notice, initialDate }: { ws: Workspace;
   // Clock in and out (slice 44).
   const swipe = useRef<{ x: number; y: number } | null>(null);
   // Clock in and out of plans (slice 45): one plan runs at a time; clocking out marks it done.
-  const doPlanIn = (id: string) => {
-    const i = items.find((x) => x.id === id); if (!i) return;
-    const r = planClockIn(items, windows, id, now); save({ items: r.items, windows: r.windows });
+  // The 2-minute start (slice 46): asked once per plan, then the ring runs on clock in.
+  const [starterFor, setStarterFor] = useState<{ id: string; editing: boolean } | null>(null);
+  const [showed, setShowed] = useState<string | null>(null);
+  const ringFor = (i: PlanItem) => (missedYesterday(i, today) ? 2 : ringMinutes(i));
+  const doPlanIn = (id: string, base: PlanItem[] = items) => {
+    const i = base.find((x) => x.id === id); if (!i) return;
+    if (needsStarter(i)) { setStarterFor({ id, editing: false }); return; }
+    const r = planClockIn(base, windows, id, now);
+    save({ items: hasStarter(i) ? startRing(r.items, id, nowISO(), ringFor(i)) : r.items, windows: r.windows });
+    setShowed(null);
     const w = r.window;
     const head = r.stopped ? `Clocked out of ${r.stopped.text} (not done). ` : "";
     setMsg(`${head}Clocked in to ${i.text} at ${time(now)}${w ? `${r.lateMin > 0 ? `, ${fmtMin(r.lateMin)} late` : ", on time"}. ${fmtMin(r.leftMin)} left before you clock out at ${time(w.end)}` : ""}.`);
+  };
+  const ringEnd = (id: string) => {
+    const i = items.find((x) => x.id === id); if (!i?.habit?.ringAt) return;
+    save({ items: showUp(stopRing(items, id), id, today) }); setShowed(id);
+    try { navigator.vibrate?.(200); } catch { /* no vibration */ }
+    void notify("✓ You showed up", `${i.text}: ${i.habit.ringMin ?? 2} minutes done. Keep going or stop here.`, `showup-${id}`, "#/plan");
+  };
+  const doStopHere = (id: string) => {
+    const i = items.find((x) => x.id === id);
+    save({ items: planPause(items, id, now) }); setShowed(null);
+    setMsg(`Stopped ${i?.text ?? "the plan"} at ${time(now)}. It stays in the window, and today's show-up counts.`);
   };
   const doPlanOut = (id: string) => {
     const i = items.find((x) => x.id === id); if (!i) return;
@@ -277,16 +303,26 @@ export function WindowsView({ ws, today, notice, initialDate }: { ws: Workspace;
             {!isRest(live) && lc.line && <p className="small win-clock" data-testid="win-clock">{lc.line}</p>}
             {!isRest(live) && wrap && <div className="clock-row wrapup" data-testid="wrapup"><span className="small"><b>{left(Math.max(0, liveLeft))} left.</b> Wrap up or extend.</span>
               <span className="controls"><button type="button" className="btn" data-testid="extend-15" onClick={() => doExtend(live.id, 15)}>+15 min</button><button type="button" className="btn" onClick={() => doExtend(live.id, 30)}>+30 min</button></span></div>}
-            {!isRest(live) && cur && (
+            {!isRest(live) && (() => {
+              const showedItem = showed ? items.find((x) => x.id === showed) : undefined;
+              if (showedItem) return <ShowedUpCard item={showedItem} today={today} onKeep={() => { setShowed(null); setMsg(`Keep going: still clocked in to ${showedItem.text}.`); }} onStop={() => doStopHere(showedItem.id)} />;
+              const ringing = liveMembers.find((x) => isClockedIn(x) && x.habit?.ringAt);
+              if (ringing) return <RingCard key={ringing.habit!.ringAt} item={ringing} windowLabel={`${live.title} · ${time(live.start)}–${time(live.end)}`} onEnd={() => ringEnd(ringing.id)} onSkip={() => save({ items: stopRing(items, ringing.id) })} />;
+              const up = cur && !isClockedIn(cur) && canUnlock(cur, today) ? cur : undefined;
+              return up ? <UnlockCard item={up} onUp={() => { save({ items: levelUp(items, up.id, today) }); setMsg(`${up.text}: Level ${levelOf(up) + 1} · ${LEVEL_NAMES[levelOf(up)]} from now.`); }} onStay={() => save({ items: stayAtLevel(items, up.id, today) })} /> : null;
+            })()}
+            {!isRest(live) && cur && !showed && !liveMembers.some((x) => isClockedIn(x) && x.habit?.ringAt) && (
               <div className="win-focus" data-testid="win-focus">
-                <span className="small muted">Do now</span>
+                <span className="small muted">Do now{cur.repeat ? ` · ↻ Level ${levelOf(cur)} · ${LEVEL_NAMES[levelOf(cur) - 1]}` : ""}</span>
                 <strong>{cur.text}</strong>
+                {missedYesterday(cur, today) && <span className="never-miss" data-testid="never-miss"><b>Never miss twice.</b> Yesterday slipped. Just 2 minutes today{cur.habit?.starter ? `: ${cur.habit.starter}` : ""}.</span>}
+                {hasStarter(cur) && <span className="starter-line" data-testid="starter-line">2-minute start: <b>{cur.habit!.starter}</b> <button type="button" className="chip" onClick={() => setStarterFor({ id: cur.id, editing: true })} aria-label={`Edit the 2-minute start of ${cur.text}`}>edit</button></span>}
                 <span className="small muted">{cur.time ? `until ${cur.time}` : cur.durationMin ? formatMin(cur.durationMin) : ""}{after ? ` · then ${after.text}` : ""}</span>
                 {isClockedIn(cur) && <span className="small clock-on" data-testid="plan-clocked">● Clocked in {cur.clock!.in.slice(11, 16)} · {fmtMin(Math.max(0, minutesBetween(cur.clock!.in, now.slice(0, 16))))}</span>}
                 <span className="controls">
                   {isClockedIn(cur)
                     ? <button type="button" className="btn primary" data-testid="plan-clock-out" onClick={() => doPlanOut(cur.id)} aria-label={`Clock out of ${cur.text}: done`}>Clock out · done</button>
-                    : <button type="button" className="btn primary" data-testid="plan-clock-in" onClick={() => doPlanIn(cur.id)} aria-label={`Clock in to ${cur.text}`}>▶ Clock in</button>}
+                    : <button type="button" className="btn primary" data-testid="plan-clock-in" onClick={() => doPlanIn(cur.id)} aria-label={`Clock in to ${cur.text}`}>{hasStarter(cur) && ringFor(cur) > 0 ? `▶ Clock in · ${ringFor(cur)}-min start` : "▶ Clock in"}</button>}
                   {!isClockedIn(cur) && <button type="button" className="btn" onClick={() => toggle(cur.id)} aria-label={`Mark ${cur.text} done`}>Done</button>}
                   <button type="button" className="btn" onClick={() => setMoving(cur.id)} aria-label={`Move ${cur.text}`}>Move…</button>
                 </span>
@@ -305,7 +341,7 @@ export function WindowsView({ ws, today, notice, initialDate }: { ws: Workspace;
         </div>}
         <p className="win-story small" data-testid="win-story">
           <b data-testid="dash-done">{todayDone.filter((i) => statusOf(i) === "done").length}/{todayDone.length}</b> plans done in <b data-testid="dash-windows">{day.filter((w) => !isRest(w)).length}</b> window{day.filter((w) => !isRest(w)).length === 1 ? "" : "s"}
-          {" · "}<b data-testid="dash-earned">{hrs(money.earnedMin)}</b> of {hrs(money.plannedMin)} earned{won > 0 && <> · <b data-testid="dash-won">{fmtMin(won)}</b> won</>}{rolled ? <> · <b data-testid="dash-rolled">{rolled}</b> rolled over</> : <span hidden data-testid="dash-rolled">0</span>}
+          {" · "}<b data-testid="dash-earned">{hrs(money.earnedMin)}</b> of {hrs(money.plannedMin)} earned{won > 0 && <> · <b data-testid="dash-won">{fmtMin(won)}</b> won</>}{shows > 0 && <> · <b data-testid="dash-showups">{shows}</b> show-up{shows === 1 ? "" : "s"}</>}{rolled ? <> · <b data-testid="dash-rolled">{rolled}</b> rolled over</> : <span hidden data-testid="dash-rolled">0</span>}
         </p>
       </section>
 
@@ -487,6 +523,9 @@ export function WindowsView({ ws, today, notice, initialDate }: { ws: Workspace;
         onMove={(draft) => { save({ items: items.map((i) => (i.id === draft.id ? { ...draft, windowId: sheetItem.windowId } : i)) }); setSheet(null); setMoving(draft.id); }} />}
       {moving && items.some((i) => i.id === moving) && <MoveSheet item={items.find((i) => i.id === moving)!} today={today} now={now} windows={windows}
         onClose={() => setMoving(null)} onMove={(t) => doMove(moving, t)} />}
+      {starterFor && items.some((i) => i.id === starterFor.id) && <StarterSheet item={items.find((i) => i.id === starterFor.id)!} editing={starterFor.editing} onClose={() => setStarterFor(null)}
+        onSave={(t) => { const id = starterFor.id, base = setStarter(items, id, t); setStarterFor(null); if (starterFor.editing) { save({ items: base }); setMsg("2-minute start saved."); } else doPlanIn(id, base); }}
+        onSkip={() => { const id = starterFor.id; setStarterFor(null); doPlanIn(id, setStarter(items, id, "")); }} />}
       {giving && items.some((i) => i.id === giving) && <GiveSheet item={items.find((i) => i.id === giving)!} choices={giveChoices(routine, windows, giving, items, now)} routine={routine}
         onClose={() => setGiving(null)} onPick={(c, minutes) => {
           const r = giveTo(routine, windows, items, giving, c, now, uid(), nowISO(), minutes);

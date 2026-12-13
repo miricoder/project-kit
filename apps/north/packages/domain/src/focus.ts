@@ -11,6 +11,7 @@
 import { addDays, daysInMonth } from "./plaindate.ts";
 import { shiftStamp, type AlertTarget } from "./alerts.ts";
 import { statusOf, withStatus, type PlanItem } from "./plan.ts";
+import { showUp, showedUpOn } from "./habits.ts";
 import { assignToWindow, closeWindow, minutesBetween, type Routine, type SpanLevel, type TimeWindow } from "./windows.ts";
 import { daySlots, isRest, membersOf, plannedMinutes, refreshLabels } from "./daywindows.ts";
 
@@ -368,7 +369,7 @@ export function planClockIn(items: readonly PlanItem[], windows: readonly TimeWi
   let stopped: PlanItem | undefined;
   const its = items.map((i) => {
     if (i.id === id) return { ...i, clock: { in: n } };
-    if (isClockedIn(i)) { stopped = i; return { ...i, clock: { ...i.clock!, out: n } }; }
+    if (isClockedIn(i)) { stopped = i; return endSession(i, n); }
     return i;
   });
   const wid = items.find((i) => i.id === id)?.windowId;
@@ -376,10 +377,21 @@ export function planClockIn(items: readonly PlanItem[], windows: readonly TimeWi
   const ws = windows.map((w) => { if (w.id !== wid) return w; window = w.clockIn ? w : { ...w, clockIn: n }; return window; });
   return { items: its, windows: ws, window, stopped, lateMin: window ? Math.max(0, minutesBetween(window.start, n)) : 0, leftMin: window ? Math.max(0, minutesBetween(n, window.end)) : 0 };
 }
+/** End a plan's clock session at `n`: the ring stops, and 2 minutes or more is a show-up (slice 46). */
+function endSession(i: PlanItem, n: string): PlanItem {
+  const from = i.clock?.in ?? n;
+  let out: PlanItem = { ...i, clock: { in: from, out: n } };
+  if (out.habit?.ringAt) { const { ringAt: _r, ...h } = out.habit; out = { ...out, habit: h }; }
+  return minutesBetween(from, n) >= 2 ? showUp([out], out.id, n.slice(0, 10))[0]! : out;
+}
+/** Stop here (slice 46): clocked out without marking it done; the plan stays open in its window. */
+export function planPause(items: readonly PlanItem[], id: string, now: string): PlanItem[] {
+  return items.map((i) => (i.id === id && isClockedIn(i) ? endSession(i, now.slice(0, 16)) : i));
+}
 /** Clock out of a plan: it is done at that minute. The window is clocked out once nothing in it runs and every plan is done. */
 export function planClockOut(items: readonly PlanItem[], windows: readonly TimeWindow[], id: string, now: string): { items: PlanItem[]; windows: TimeWindow[] } {
   const n = now.slice(0, 16);
-  const its = items.map((i) => (i.id === id ? withStatus({ ...i, clock: { in: i.clock?.in ?? n, out: n } }, "done", n) : i));
+  const its = items.map((i) => (i.id === id ? withStatus(endSession(i, n), "done", n) : i));
   const wid = items.find((i) => i.id === id)?.windowId;
   const ws = windows.map((w) => {
     if (w.id !== wid) return w;
@@ -405,6 +417,8 @@ export function windowClock(w: TimeWindow, items: readonly PlanItem[]): WindowCl
   if (running) parts.push(`on ${running.text} since ${hm2(running.clock!.in)}`);
   if (outAt) parts.push(`out ${hm2(outAt)} · ${end > 0 ? `${fmtMin(end)} early` : end < 0 ? `${fmtMin(-end)} over` : "on time"}`);
   if (outAt && end > 0) parts.push(`${fmtMin(end)} won`);
+  const shows = mem.filter((i) => showedUpOn(i, w.date)).length;
+  if (shows) parts.push(`${shows} show-up${shows === 1 ? "" : "s"}`);
   return { inAt, outAt, lateMin: Math.max(0, late), earlyMin: Math.max(0, end), overMin: Math.max(0, -end), wonMin: outAt ? Math.max(0, end) : 0, running, line: parts.join(" · ") };
 }
 /** Minutes won on a day: clocked out of windows before their end. */
