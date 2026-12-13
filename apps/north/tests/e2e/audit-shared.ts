@@ -13,7 +13,7 @@ import { baseURL, launch, PASSPHRASE } from "./helpers.ts";
 const SKIP = /delete|clear|erase|lock north|wipe|reset|^drop$|remove|sign out|disconnect|forget|cancel|^close$|not now|decide later|leave/i;
 const TODAY = "2027-03-03";
 
-type Screen = { name: string; go: (p: Page) => Promise<void>; group?: string };
+type Screen = { name: string; go: (p: Page) => Promise<void>; group?: string; scope?: string };
 const nav = (label: string) => async (p: Page) => { await p.locator(".bottomnav").getByRole("link", { name: label }).click(); await p.waitForTimeout(150); };
 const planTab = (tab: "Windows" | "Timeline", sub?: string) => async (p: Page) => {
   await nav("Plan")(p);
@@ -31,8 +31,8 @@ const SCREENS: Screen[] = [
   { name: "Today", go: nav("Today") },
   { name: "Goals", go: nav("Goals") },
   { name: "Plan · Windows", go: planTab("Windows"), group: "Windows" },
-  { name: "Plan · Windows · Style", go: planTab("Windows", "Style & what-if"), group: "Windows" },
-  { name: "Plan · Windows · Claude", go: planTab("Windows", "Plan with Claude"), group: "Windows" },
+  { name: "Plan · Windows · Style", go: planTab("Windows", "Style & what-if"), group: "Windows", scope: "[role=tabpanel]" },
+  { name: "Plan · Windows · Claude", go: planTab("Windows", "Plan with Claude"), group: "Windows", scope: "[role=tabpanel]" },
   { name: "Plan · Timeline", go: planTab("Timeline") },
   { name: "Forecast", go: nav("Forecast") },
   { name: "Workspace", go: nav("Workspace") },
@@ -50,7 +50,8 @@ async function dismiss(p: Page) {
 async function label(b: Locator): Promise<string> {
   return ((await b.getAttribute("aria-label")) ?? (await b.innerText().catch(() => "")) ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
 }
-const buttons = (p: Page, inDialog: boolean) => (inDialog ? p.locator("dialog[open]").last() : p.locator("main")).locator("button:visible, a.btn:visible, [role=tab]:visible, summary:visible");
+// A sub-tab screen checks only its own panel: the rest of the screen is the "Plan · Windows" part's.
+const buttons = (p: Page, inDialog: boolean, scope?: string) => (inDialog ? p.locator("dialog[open]").last() : p.locator(scope ? `main ${scope}` : "main")).locator("button:visible, a.btn:visible, [role=tab]:visible, summary:visible");
 
 const checked: string[] = [];
 let zoomed = false;
@@ -123,25 +124,19 @@ export async function auditButtons(screens: string[]) {
     const seen = new Set<string>();
     // Untried buttons, found by name each time, so buttons that appear or move after a click are still tried.
     const nextUntried = async (scope: Locator, where: string): Promise<{ b: Locator; name: string } | null> => {
-      const all = await scope.all();
-      for (const b of all) {
-        const name = await label(b);
-        if (name && !seen.has(`${where} › ${name}`)) return { b, name };
-      }
-      return null;
+      // All labels in one round trip (same rule as label()): reading them one by one took most of the run.
+      const names = await scope.evaluateAll((els) => els.map((el) => ((el.getAttribute("aria-label") ?? (el as HTMLElement).innerText ?? "").replace(/\s+/g, " ").trim().slice(0, 60)).replace(/\b\d\d:\d\d\b/g, "HH:MM")));
+      // Times are masked: a label like "Window 5 · 15:30 to 16:30. Edit window" changes when its own sheet moves the end, and is still one button.
+      const i = names.findIndex((name) => name && !seen.has(`${where} › ${name}`));
+      return i < 0 ? null : { b: scope.nth(i), name: names[i]! };
     };
     // AUDIT_SCREENS=Workspace,Goals limits the run while investigating.
     const only = process.env.AUDIT_SCREENS?.split(",") ?? screens;
-    // The Windows group is split across files: a part without "Plan · Windows" leaves its buttons to that part.
-    if (!only.includes("Plan · Windows") && only.some((o) => o.startsWith("Plan · Windows"))) {
-      await dismiss(p); await planTab("Windows")(p);
-      for (const b of await buttons(p, false).all()) { const n = await label(b); if (n && !/^(Style & what-if|Plan with Claude)$/.test(n)) seen.add(`Windows › ${n}`); }
-    }
     for (const s of SCREENS.filter((x) => only.some((o) => x.name === o || (o.endsWith("*") && x.name.startsWith(o.slice(0, -1)))))) {
       for (let guard = 0; guard < 150; guard++) {
         await dismiss(p); await s.go(p);
         const key = s.group ?? s.name;
-        const hit = await nextUntried(buttons(p, false), key);
+        const hit = await nextUntried(buttons(p, false, s.scope), key);
         if (!hit) break;
         seen.add(`${key} › ${hit.name}`);
         const opened = await probe(p, hit.b, s.name, problems, errors);
@@ -151,7 +146,8 @@ export async function auditButtons(screens: string[]) {
         for (let g2 = 0; g2 < 60; g2++) {
           if (g2 > 0) {
             await dismiss(p); await s.go(p);
-            const again = buttons(p, false).filter({ hasText: hit.name }).or(p.locator("main").getByLabel(hit.name, { exact: true })).first();
+            const re = new RegExp(`^\\s*${hit.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/HH:MM/g, "\\d\\d:\\d\\d")}`);
+            const again = buttons(p, false, s.scope).filter({ hasText: re }).or(p.locator("main").getByLabel(re)).first();
             if (!(await again.count())) break;
             await again.click({ timeout: 3000 }).catch(() => undefined); await p.waitForTimeout(150);
             if (!(await p.locator("dialog[open]").count())) break;

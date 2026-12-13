@@ -478,9 +478,11 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate }: { ws:
         <button type="button" role="tab" className="chip" aria-selected={tab === "style"} aria-pressed={tab === "style"} onClick={() => setTab("style")}>Style &amp; what-if</button>
         <button type="button" role="tab" className="chip" aria-selected={tab === "claude"} aria-pressed={tab === "claude"} onClick={() => setTab("claude")}>Plan with Claude</button>
       </div>
+      <div role="tabpanel" aria-label={tab === "did" ? "How I did" : tab === "style" ? "Style & what-if" : "Plan with Claude"}>
       {tab === "did" && <Analysis ws={ws} today={today} note={giveNote} onGive={(itemId) => { setGiveNote(null); setGiving(itemId); }} onDrop={(itemId) => save({ items: items.map((i) => (i.id === itemId ? { ...i, dropped: true, windowId: undefined, log: [...(i.log ?? []), { at: nowISO(), windowId: i.windowId ?? "", outcome: "dropped" as const }] } : i)) })} />}
       {tab === "style" && <StyleWhatIf routine={routine} onStyle={(s) => save({ routine: { ...routine, style: s } })} />}
       {tab === "claude" && <ClaudeRoundTrip ws={ws} routine={routine} today={today} onApply={(plan) => { const r = applyPlan(windows, items, plan, routine.alerts, uid, nowISO()); save({ windows: r.windows, items: r.items }); setDate(r.days[0] ?? date); return r.days; }} />}
+      </div>
       </>}
 
       {openW && <WindowSheet w={openW} items={items} autoLabel={autoName(openW, windows)} isNew={!!open?.isNew} live={live?.id === openW.id} now={now}
