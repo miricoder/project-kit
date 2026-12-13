@@ -639,3 +639,6 @@ div.window-card { cursor: default; }
 /* Slice 43 audit: on a 320 px phone these single-column grids grew past the screen (the page then zooms out). */
 .qa, .money, .money-head, .lanes, .lane, .win-dash, .windows { grid-template-columns: minmax(0, 1fr); min-width: 0; }
 .qa-row > *, .money-top > *, .lane-head > * { min-width: 0; }
+/* Status chips wrap their text instead of pushing the page past the screen edge (slice 43 audit). */
+.status > * { max-width: 100%; min-width: 0; white-space: normal; text-align: left; overflow-wrap: anywhere; }
+.plan-focus { contain: inline-size; }
