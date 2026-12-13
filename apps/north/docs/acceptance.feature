@@ -883,3 +883,23 @@ Feature: Planning inside Windows (slice 41)
     Given a window running now with timed plans
     Then the top card shows the plan to focus on and the one after it, and Done moves to the next
 
+Feature: Move, follow up, repeat and snooze (slice 42)
+  Scenario: Move a plan to another day and time and follow up on it
+    Given a plan I started in a window that is waiting on a reply
+    When I move it to Monday at 10:00 as waiting on someone, with a reminder
+    Then it leaves today's window, shows "Waiting on … · follow up Mon 10:00" on Monday, keeps its length, has its reminder set, and goes into a window covering 10:00 if there is one
+
+  Scenario: A timed plan waits for the window that covers its time
+    Given a plan for today with its own start time and no window
+    When an earlier window starts
+    Then the plan stays out of it and goes into the window that covers its start time
+
+  Scenario: Repeat a plan and snooze a reminder
+    Given a plan that repeats every weekday and a reminder that is due
+    When I mark the plan done and snooze the reminder for an hour
+    Then the next weekday's plan appears by itself and the reminder comes back an hour later
+
+  Scenario: Move a window and its plans to another day
+    Given a window with plans
+    When I change its day in the window sheet
+    Then the window and its plans move to that day

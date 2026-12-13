@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Workspace } from "@north/test-fixtures";
-import { localStamp, rollOver, autoPlace, refreshLabels, defaultRoutine } from "@north/domain";
+import { localStamp, rollOver, autoPlace, refreshLabels, defaultRoutine, spawnRepeats } from "@north/domain";
 import { WindowsView } from "./Windows.tsx";
 import { Timeline } from "./Timeline.tsx";
 import { useStore } from "../store.tsx";
@@ -17,13 +17,15 @@ function usePlanClock(ws: Workspace): { text: string; at: number } | null {
   useEffect(() => { const t = setInterval(() => setTick((x) => x + 1), 20_000); return () => clearInterval(t); }, []);
   useEffect(() => {
     const now = localStamp(new Date());
-    const r = rollOver(ws.windows ?? [], ws.planItems ?? [], now);
+    // Repeating plans done anywhere (Timeline, Today) get their next one (slice 42).
+    const s = spawnRepeats(ws.planItems ?? [], () => crypto.randomUUID(), new Date().toISOString());
+    const r = rollOver(ws.windows ?? [], s.items, now);
     const a = autoPlace(ws.routines?.[0] ?? defaultRoutine(), r.windows, r.items, now, crypto.randomUUID(), new Date().toISOString());
-    if (!r.moved && !a.placed) return;
+    if (!r.moved && !a.placed && !s.added) return;
     dispatch({ type: "patch", patch: { windows: refreshLabels(a.windows, a.items), planItems: a.items } });
     const parts = [r.moved && `${r.moved} unfinished plan${r.moved === 1 ? "" : "s"} rolled over.`,
       a.placed && a.window && `${a.placed} plan${a.placed === 1 ? "" : "s"} placed in ${a.window.start.slice(11)}–${a.window.end.slice(11)}.`].filter(Boolean);
-    setNotice({ text: parts.join(" "), at: Date.now() });
+    if (parts.length) setNotice({ text: parts.join(" "), at: Date.now() });
   }, [tick]); // eslint-disable-line react-hooks/exhaustive-deps
   return notice;
 }

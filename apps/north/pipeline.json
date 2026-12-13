@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "north",
   "created_at": "2026-11-29T17:18:26+00:00",
-  "updated_at": "2026-12-12T13:14:22+00:00",
+  "updated_at": "2026-12-13T11:02:16+00:00",
   "mode": "yolo",
   "budget": {
     "max_usd": 25.0,
@@ -53,7 +53,7 @@
     "build": {
       "status": "complete",
       "artifacts": [],
-      "completed_at": "2026-12-12T13:14:22+00:00"
+      "completed_at": "2026-12-13T11:02:16+00:00"
     },
     "devops": {
       "status": "blocked",
@@ -371,6 +371,12 @@
       "name": "Planning inside Windows; the Notebook folded in (owner request)",
       "started_at": "2026-12-12T13:12:49+00:00",
       "completed_at": "2026-12-12T13:14:22+00:00"
+    },
+    "42": {
+      "status": "complete",
+      "name": "Move, follow up, repeat and snooze (owner feedback)",
+      "started_at": "2026-12-13T11:00:46+00:00",
+      "completed_at": "2026-12-13T11:02:16+00:00"
     }
   },
   "ship": {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { dueReminders, upcomingReminders, localStamp, withStatus, carryOver } from "@north/domain";
+import { dueReminders, upcomingReminders, localStamp, withStatus, carryOver, snooze, addDays, followUpLine } from "@north/domain";
 import type { Workspace } from "@north/test-fixtures";
 import { useStore } from "../store.tsx";
 import { notificationsSupported } from "../reminders.ts";
@@ -15,6 +15,9 @@ export function PlanReminders({ ws, today, openPlan }: { ws: Workspace; today: s
   const soon = upcomingReminders(items, new Date().toISOString(), 24);
   const markDone = (id: string) => dispatch({ type: "patch", patch: { planItems: items.map((i) => (i.id === id ? withStatus(i, "done") : i)) } });
   const when = (s: string) => s.replace("T", " ");
+  // Snooze (slice 42): an hour from now, or tomorrow at 09:00.
+  const later = (id: string, until: string) => dispatch({ type: "patch", patch: { planItems: snooze(items, id, until) } });
+  const inHour = () => localStamp(new Date(Date.now() + 3_600_000));
   const carry = carryOver(items, today);
 
   return (
@@ -32,7 +35,12 @@ export function PlanReminders({ ws, today, openPlan }: { ws: Workspace; today: s
       <ul className="plan-rem">
         {due.map((i) => (
           <li key={i.id} data-testid="plan-reminder-due"><span className="badge committed">Due {when(i.remindAt!)}</span> <strong>{i.text}</strong>
-            <button className="btn" type="button" onClick={() => markDone(i.id)} aria-label={`Mark ${i.text} done`}>Done</button></li>))}
+            {followUpLine(i) && <span className="small muted"> · {followUpLine(i)}</span>}
+            <span className="controls">
+              <button className="btn" type="button" onClick={() => markDone(i.id)} aria-label={`Mark ${i.text} done`}>Done</button>
+              <button className="btn ghost" type="button" onClick={() => later(i.id, inHour())} aria-label={`Snooze ${i.text} for an hour`}>1 h</button>
+              <button className="btn ghost" type="button" onClick={() => later(i.id, `${addDays(today, 1)}T09:00`)} aria-label={`Snooze ${i.text} until tomorrow 09:00`}>Tomorrow</button>
+            </span></li>))}
         {soon.map((i) => (
           <li key={i.id}><span className="badge estimate">{when(i.remindAt!)}</span> {i.text}</li>))}
       </ul>

@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import type { Workspace } from "@north/test-fixtures";
 import {
-  addDays, mondayOf, shortcutURL, reminderText, planTarget, nudges, PRIORITIES, STATUSES, statusOf, withStatus, movePlans, snapshot,
-  type PlanItem, type PlanStatus, type Priority, type NorthRef, type TimeWindow,
+  addDays, mondayOf, shortcutURL, reminderText, planTarget, nudges, PRIORITIES, STATUSES, REPEATS, statusOf, withStatus, movePlans, snapshot,
+  type MoveTarget, type PlanItem, type PlanStatus, type Priority, type NorthRef, type Repeat, type TimeWindow,
 } from "@north/domain";
 import { AlertPicker, shareCalendar } from "../components/Alerts.tsx";
 import { Modal } from "../components/ui.tsx";
@@ -49,9 +49,9 @@ export function northCard(ws: Workspace, ref: NorthRef, today: string, schengenL
   return { title: a.name, sub: `${usd0(bal)} now`, accent: "#87d4ff" };
 }
 
-export function PlanSheet({ item, isNew, windows, north, categories, today, onClose, onSave, onDelete }: {
+export function PlanSheet({ item, isNew, windows, north, categories, today, onClose, onSave, onDelete, onMove }: {
   item: PlanItem; isNew: boolean; today: string; windows: TimeWindow[]; north?: { title: string; sub: string }; categories: string[];
-  onClose: () => void; onSave: (next: PlanItem) => void; onDelete: () => void;
+  onClose: () => void; onSave: (next: PlanItem) => void; onDelete: () => void; onMove?: (draft: PlanItem) => void;
 }) {
   const [text, setText] = useState(item.text);
   const [kind, setKind] = useState(item.kind);
@@ -60,6 +60,9 @@ export function PlanSheet({ item, isNew, windows, north, categories, today, onCl
   const [status, setStatus] = useState<PlanStatus>(statusOf(item));
   const [priority, setPriority] = useState<Priority>(item.priority ?? "medium");
   const [time, setTime] = useState(item.time ?? "");
+  const [start, setStart] = useState(item.start ?? "");
+  const [repeat, setRepeat] = useState<Repeat | "">(item.repeat ?? "");
+  const [followUp, setFollowUp] = useState(item.followUp ?? "");
   const [duration, setDuration] = useState(item.durationMin ? String(item.durationMin) : "");
   const [category, setCategory] = useState(item.category ?? "");
   const [notes, setNotes] = useState(item.notes ?? "");
@@ -69,7 +72,8 @@ export function PlanSheet({ item, isNew, windows, north, categories, today, onCl
   const winOk = dayWindows.some((w) => w.id === windowId);
   const [msg, setMsg] = useState<string | null>(null);
   const draft: PlanItem = { ...item, text: text.trim() || (north?.title ?? ""), kind, due: due || undefined, remindAt: remindAt || undefined, status, done: status === "done",
-    priority, time: time || undefined, durationMin: Number(duration) > 0 ? Math.round(Number(duration)) : undefined,
+    priority, time: time || undefined, start: start || undefined, repeat: repeat || undefined, followUp: status === "waiting" ? followUp.trim() || undefined : undefined,
+    ...(repeat !== (item.repeat ?? "") ? { repeatNext: undefined } : {}), durationMin: Number(duration) > 0 ? Math.round(Number(duration)) : undefined,
     category: category.trim() || undefined, notes: notes.trim() || undefined, alerts, windowId: winOk ? windowId : undefined };
   const empty = !draft.text;
   const close = () => { if (isNew && empty) onDelete(); else onClose(); };
@@ -114,13 +118,16 @@ export function PlanSheet({ item, isNew, windows, north, categories, today, onCl
               <button type="button" className="chip" onClick={() => setDue(addDays(mondayOf(today), 7))}>Next Monday</button>
             </div>
           </div>
-          <label className="field">Deadline time<input type="time" value={time} onChange={(e) => setTime(e.target.value)} /></label>
+          <label className="field">Starts<input type="time" value={start} onChange={(e) => setStart(e.target.value)} /></label>
+          <label className="field">Finish or deadline<input type="time" value={time} onChange={(e) => setTime(e.target.value)} /></label>
           <label className="field">Remind me at<input type="datetime-local" value={remindAt} onChange={(e) => setRemindAt(e.target.value)} /></label>
           <label className="field">Duration (minutes)<input type="number" min={0} step={5} inputMode="numeric" value={duration} onChange={(e) => setDuration(e.target.value)} placeholder="e.g. 30" /></label>
           {due && <label className="field">Window<select data-testid="plan-window" value={winOk ? windowId : ""} onChange={(e) => setWindowId(e.target.value)}>
             <option value="">{due === today ? "Auto: the next window when it starts" : "Auto: a window on the day"}</option>
             {dayWindows.map((w) => <option key={w.id} value={w.id}>{w.start.slice(11)}–{w.end.slice(11)} · {w.title}</option>)}
           </select></label>}
+          <label className="field">Repeat<select value={repeat} data-testid="plan-repeat" onChange={(e) => setRepeat(e.target.value as Repeat | "")}>
+            <option value="">Does not repeat</option>{REPEATS.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}</select></label>
           <label className="field">Category<input value={category} list="plan-categories" onChange={(e) => setCategory(e.target.value)} placeholder="e.g. Money, Travel, Health" maxLength={30} /></label>
         </div>
         <AlertPicker value={alerts} onChange={setAlerts} target={target} label={draft.due ? (draft.time ? "Remind me before the deadline" : "Remind me before the day (09:00)") : "Remind me"} testid="plan-alerts" />
@@ -130,8 +137,10 @@ export function PlanSheet({ item, isNew, windows, north, categories, today, onCl
           {STATUSES.map((x) => (
             <label key={x.id} className="check"><input type="radio" name="status" checked={status === x.id} onChange={() => setStatus(x.id)} /> {x.label}</label>))}
         </fieldset>
+        {status === "waiting" && <label className="field">Waiting on<input value={followUp} maxLength={120} onChange={(e) => setFollowUp(e.target.value)} placeholder="e.g. reply from BCF" /></label>}
         <div className="controls">
           <button className="btn primary" type="submit" disabled={empty}>Save</button>
+          {onMove && !isNew && <button className="btn" type="button" disabled={empty} data-testid="plan-move" onClick={() => onMove(draft)}>Move or follow up…</button>}
           <button className="btn" type="button" disabled={empty} onClick={() => void toReminders()} data-testid="plan-to-reminders">Add to Reminders</button>
           <button className="btn" type="button" disabled={empty || !ics} onClick={() => void toCalendar()} data-testid="plan-to-calendar"
             title={ics ? undefined : "Give it a day or a reminder time first"}>{`Add to Calendar${target?.alerts.length || target?.extraAt ? ` · ${nudges(target).length} alert${nudges(target).length === 1 ? "" : "s"}` : ""}`}</button>
@@ -218,3 +227,52 @@ export function Reschedule({ open, title, items, today, carry, onClose, onApply 
   );
 }
 
+
+const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const dayLabel = (d: string) => new Date(`${d}T12:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+/**
+ * Move or follow up (slice 42): any day (later today, tomorrow, a weekday, next week, a date or Later), an
+ * optional time, "waiting on someone" with what it waits on, and a reminder at the new time.
+ */
+export function MoveSheet({ item, today, now, windows, onClose, onMove }: {
+  item: PlanItem; today: string; now: string; windows: TimeWindow[]; onClose: () => void; onMove: (t: MoveTarget) => void;
+}) {
+  const soon = (() => { const m = +now.slice(11, 13) * 60 + +now.slice(14, 16) + 60; const r = Math.ceil(m / 30) * 30; return r < 22 * 60 ? `${String(Math.floor(r / 60)).padStart(2, "0")}:${String(r % 60).padStart(2, "0")}` : null; })();
+  const [date, setDate] = useState<string | null>(addDays(today, 1));
+  const [start, setStart] = useState(item.start ?? "");
+  const [waiting, setWaiting] = useState(statusOf(item) === "waiting");
+  const [followUp, setFollowUp] = useState(item.followUp ?? "");
+  const [remind, setRemind] = useState(true);
+  const days = Array.from({ length: 6 }, (_, k) => addDays(today, k + 2));
+  const nextWeek = addDays(mondayOf(today), 7);
+  const at = date && start ? `${date}T${start}` : null;
+  const into = at ? windows.find((w) => !w.closed && !w.rest && w.category !== "sleep" && w.date === date && w.start <= at && at < w.end) : undefined;
+  const pick = (d: string | null, t?: string) => { setDate(d); if (t !== undefined) setStart(t); };
+  const chip = (label: string, d: string | null, t?: string, testid?: string) => (
+    <button type="button" className="chip" aria-pressed={date === d && (t === undefined || start === t)} data-testid={testid} onClick={() => pick(d, t)}>{label}</button>);
+  return (
+    <Modal open onClose={onClose} title={`Move “${item.text}”`}>
+      <div className="grid" style={{ gap: 12 }} data-testid="move-sheet">
+        <div className="controls move-days" role="group" aria-label="Day">
+          {soon && chip(`Later today ${soon}`, today, soon)}
+          {chip("Tomorrow", addDays(today, 1))}
+          {days.map((d) => chip(`${WD[new Date(`${d}T12:00`).getDay()]} ${+d.slice(8)}`, d))}
+          {!days.includes(nextWeek) && chip("Next week", nextWeek)}
+          {chip("Later · no date", null)}
+        </div>
+        <div className="grid g2" style={{ gap: 10 }}>
+          <label className="field">Day<input type="date" aria-label="Day" value={date ?? ""} onChange={(e) => setDate(e.target.value || null)} /></label>
+          <label className="field">Time (optional)<input type="time" aria-label="Time" value={start} disabled={!date} onChange={(e) => setStart(e.target.value)} /></label>
+        </div>
+        <label className="check"><input type="checkbox" checked={waiting} onChange={(e) => setWaiting(e.target.checked)} data-testid="move-waiting" /> Waiting on someone · follow up then</label>
+        {waiting && <label className="field">Waiting on<input value={followUp} maxLength={120} onChange={(e) => setFollowUp(e.target.value)} placeholder="e.g. reply to my follow-up email" /></label>}
+        <label className="check"><input type="checkbox" checked={remind && !!date} disabled={!date} onChange={(e) => setRemind(e.target.checked)} data-testid="move-remind" /> Remind me {date ? `${dayLabel(date)} at ${start || "09:00"}` : "(give it a day)"}</label>
+        <p className="small muted" data-testid="move-preview">{date ? `Moves to ${dayLabel(date)}${start ? ` at ${start}` : ", any time"}${into ? ` · into ${into.title} (${into.start.slice(11)}–${into.end.slice(11)})` : ""}.` : "Moves to Later, with no day."}</p>
+        <div className="controls">
+          <button type="button" className="btn primary" data-testid="move-go" onClick={() => onMove({ date, ...(start && date ? { start } : {}), waiting, followUp, remind: remind && !!date })}>Move</button>
+          <button type="button" className="btn ghost" onClick={onClose}>Cancel</button>
+        </div>
+      </div>
+    </Modal>
+  );
+}

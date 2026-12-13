@@ -1,7 +1,7 @@
 {
   "title": "NORTH technical design",
   "asOf": "2026-12-11",
-  "build": "slices 1–41",
+  "build": "slices 1–42",
   "statuses": {
     "live": {
       "label": "Live",
@@ -848,6 +848,11 @@
           "app",
           "vault",
           "Saved on the same plan record Notebook and Timeline use"
+        ],
+        [
+          "app",
+          "vault",
+          "Move or follow up: any day and time, waiting on someone, a reminder; repeats and snooze"
         ]
       ],
       "inputs": [
@@ -865,7 +870,8 @@
         32,
         39,
         40,
-        41
+        41,
+        42
       ],
       "adr": [
         "0019"
@@ -875,7 +881,8 @@
         "tests/domain/quickadd.test.ts",
         "tests/domain/windows.test.ts",
         "tests/e2e/plan.e2e.test.ts",
-        "tests/e2e/windows.e2e.test.ts"
+        "tests/e2e/windows.e2e.test.ts",
+        "tests/domain/followup.test.ts"
       ]
     },
     {

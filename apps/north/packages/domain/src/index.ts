@@ -22,3 +22,4 @@ export * from "./cloud.ts";
 export * from "./timeline.ts";
 export const ENGINE_VERSION = "0.8.0";
 export * from "./quickadd.ts";
+export * from "./followup.ts";

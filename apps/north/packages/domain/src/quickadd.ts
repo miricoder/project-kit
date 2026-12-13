@@ -8,8 +8,8 @@
  *
  * Pure: the caller passes today's date. Unrecognised words stay in the text.
  */
-import { addDays } from "./plaindate.ts";
-import type { Priority } from "./plan.ts";
+import { addDays, daysInMonth } from "./plaindate.ts";
+import { mondayOf, type Priority, type Repeat } from "./plan.ts";
 
 export interface QuickPlan {
   text: string;
@@ -20,11 +20,35 @@ export interface QuickPlan {
   durationMin?: number;
   priority?: Priority;
   category?: string;
+  /** "every day", "every weekday", "every week", "every month", "every mon" (slice 42). */
+  repeat?: Repeat;
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 const LONG = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+
+/** "dec", "december", "sept" → 1..12, or 0. */
+function month(t: string): number {
+  if (t.length < 3) return 0;
+  const i = MONTHS.findIndex((m) => m.startsWith(t.replace(/\.$/, "")) || (t === "sept" && m === "september"));
+  return i + 1;
+}
+/** A day number "20", "20th", "1st," → 1..31, or 0. */
+function dayNum(t: string): number {
+  const m = /^(\d{1,2})(?:st|nd|rd|th)?,?$/.exec(t);
+  return m && +m[1]! >= 1 && +m[1]! <= 31 ? +m[1]! : 0;
+}
+/** A date in the given month and day: this year, or next year once it has passed. Null when the day does not exist. */
+function dateOf(today: string, mo: number, d: number, y?: number): string | null {
+  const ty = +today.slice(0, 4);
+  let year = y ?? ty;
+  if (d > daysInMonth(year, mo)) return null;
+  let iso = `${year}-${pad(mo)}-${pad(d)}`;
+  if (y === undefined && iso < today) { year++; if (d > daysInMonth(year, mo)) return null; iso = `${year}-${pad(mo)}-${pad(d)}`; }
+  return iso;
+}
 
 /** "7", "7am", "7:30", "19:30", "7.30pm" → "HH:MM", or null. `ampm` inherits a meridiem from a range end ("7-8am"). */
 function clock(s: string, ampm?: string): string | null {
@@ -64,6 +88,23 @@ export function parseQuickAdd(input: string, today: string): QuickPlan {
     // Single time: planned start.
     const c = clock(t);
     if (c && !out.start) { out.start = c; continue; }
+    // Explicit dates (slice 42): 2027-01-05, 12/20, 12/20/2027, dec 20, 20 dec, december 20th.
+    if (/^\d{4}-\d{2}-\d{2}$/.test(t)) { const [y, mo, d] = t.split("-").map(Number); const iso = mo! >= 1 && mo! <= 12 ? dateOf(today, mo!, d!, y) : null; if (iso) { out.due = iso; continue; } }
+    const sl = /^(\d{1,2})\/(\d{1,2})(?:\/(\d{2}|\d{4}))?$/.exec(t);
+    if (sl && +sl[1]! >= 1 && +sl[1]! <= 12) { const iso = dateOf(today, +sl[1]!, +sl[2]!, sl[3] ? (sl[3].length === 2 ? 2000 + +sl[3] : +sl[3]) : undefined); if (iso) { out.due = iso; continue; } }
+    const mo = month(t);
+    if (mo && toks[k + 1] && dayNum(toks[k + 1]!.toLowerCase())) { const iso = dateOf(today, mo, dayNum(toks[k + 1]!.toLowerCase())); if (iso) { out.due = iso; k++; continue; } }
+    if (dayNum(t) && toks[k + 1] && month(toks[k + 1]!.toLowerCase())) { const iso = dateOf(today, month(toks[k + 1]!.toLowerCase()), dayNum(t)); if (iso) { out.due = iso; k++; continue; } }
+    // Repeats: every day / weekday / week / month / mon.
+    if (t === "every" && toks[k + 1]) {
+      const nx = toks[k + 1]!.toLowerCase(), wd = DAYS.indexOf(nx.slice(0, 3));
+      const rep: Repeat | null = nx === "day" ? "daily" : nx === "weekday" || nx === "weekdays" ? "weekdays" : nx === "week" ? "weekly" : nx === "month" ? "monthly"
+        : wd >= 0 && (nx.length === 3 || LONG[wd]!.startsWith(nx)) ? "weekly" : null;
+      if (rep) { out.repeat = rep; if (wd >= 0 && rep === "weekly" && nx !== "week") out.due = addDays(today, (wd - weekday + 7) % 7); k++; continue; }
+    }
+    // "next week" (Monday of next week) and "next monday".
+    if (t === "next" && toks[k + 1]?.toLowerCase() === "week") { out.due = addDays(mondayOf(today), 7); k++; continue; }
+    if (t === "next" && toks[k + 1]) { const nx = toks[k + 1]!.toLowerCase(), wd = DAYS.indexOf(nx.slice(0, 3)); if (wd >= 0 && (nx.length === 3 || LONG[wd]!.startsWith(nx))) { out.due = addDays(today, ((wd - weekday + 7) % 7) || 7); k++; continue; } }
     // Days.
     if (t === "today" || t === "tod") { out.due = today; continue; }
     if (t === "tomorrow" || t === "tmr" || t === "tmrw") { out.due = addDays(today, 1); continue; }

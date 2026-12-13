@@ -45,7 +45,7 @@ const openPlanSheet = async (page: Page, text: string) => {
   const inWin = page.getByTestId("win-plan").filter({ hasText: text });
   if (await inWin.count()) { await inWin.locator(".win-plan-main").click(); return; }
   await page.getByTestId("tray-item").filter({ hasText: text }).click();
-  await page.getByTestId("place-sheet").getByRole("button", { name: /Details, reminders and day/ }).click();
+  await page.getByTestId("place-sheet").getByRole("button", { name: /Details, reminders/ }).click();
 };
 
 describe("Planning in Windows", () => {
@@ -225,6 +225,99 @@ describe("Planning in Windows", () => {
     await lock(page);
     await page.waitForTimeout(500);
     await expect(page.getByTestId("plan-carry").count()).resolves.toBe(0);
+    expect(pageErrors(page)).toEqual([]);
+    await close();
+  });
+  // Slice 42 (owner feedback 2026-12-13): a plan in a window could only change its times, not its day.
+  it("Scenario: Move a plan to another day and time and follow up on it", async () => {
+    const { page, close } = await planOnPhone();
+    await page.getByTestId("start-window").click();
+    await page.getByTestId("start-title").fill("Admin");
+    await page.getByTestId("start-go").click();
+    await quick(page, "Reactivate membership 09:15 30m", "Send invoice 09:30");
+    await expect(inWindows(page)).resolves.toEqual(["Reactivate membership", "Send invoice"]);
+    // From the plan row: Monday at 10:00, waiting on a reply, with a reminder.
+    await page.getByRole("button", { name: "Move Reactivate membership" }).first().click();
+    const mv = page.getByTestId("move-sheet");
+    await mv.getByRole("button", { name: "Mon 8" }).click();
+    await mv.getByLabel("Time").fill("10:00");
+    await mv.getByTestId("move-waiting").check();
+    await mv.getByLabel("Waiting on", { exact: true }).fill("reply to my follow-up email");
+    await expect(mv.getByTestId("move-remind").isChecked()).resolves.toBe(true);
+    await expect(mv.getByTestId("move-preview").innerText()).resolves.toBe("Moves to Mon, Mar 8 at 10:00.");
+    await mv.getByTestId("move-go").click();
+    await expect(page.getByTestId("windows-msg").innerText()).resolves.toBe("Moved to Mon, Mar 8 at 10:00 · waiting · reminder set.");
+    await expect(inWindows(page)).resolves.toEqual(["Send invoice"]);
+    // From inside the window sheet: another plan to tomorrow, any time.
+    await page.getByTestId("window-row").first().getByRole("button", { name: /Edit window/ }).click();
+    await page.getByTestId("window-sheet").getByRole("button", { name: "Move Send invoice" }).click();
+    await page.getByTestId("move-sheet").getByRole("button", { name: "Tomorrow" }).click();
+    await page.getByTestId("move-go").click();
+    await expect(page.getByTestId("windows-msg").innerText()).resolves.toBe("Moved to Thu, Mar 4 at 09:30 · reminder set.");   // it keeps its time
+    await expect(inWindows(page)).resolves.toEqual([]);
+    await page.getByRole("button", { name: "Next day" }).click();
+    await expect(tray(page)).resolves.toEqual(["Send invoice"]);
+    // On Monday it waits, says what for and when to follow up, and its reminder is set.
+    for (let k = 0; k < 4; k++) await page.getByRole("button", { name: "Next day" }).click();
+    await expect(page.getByTestId("windows-date").innerText()).resolves.toMatch(/Mon Mar 8/);
+    await expect(page.getByTestId("tray-item").filter({ hasText: "Reactivate membership" }).innerText()).resolves.toMatch(/Waiting on reply to my follow-up email · follow up Mon, Mar 8 10:00/);
+    await openPlanSheet(page, "Reactivate membership");
+    await expect(page.getByRole("radio", { name: "Waiting" }).isChecked()).resolves.toBe(true);
+    await expect(page.getByLabel("Starts").inputValue()).resolves.toBe("10:00");
+    await expect(page.getByLabel("Finish or deadline").inputValue()).resolves.toBe("10:30");
+    await expect(page.getByLabel("Remind me at").inputValue()).resolves.toBe("2027-03-08T10:00");
+    // The plan sheet and Timeline offer the same move.
+    await page.getByTestId("plan-move").click();
+    await page.getByTestId("move-sheet").getByRole("button", { name: "Later · no date" }).click();
+    await expect(page.getByTestId("move-preview").innerText()).resolves.toBe("Moves to Later, with no day.");
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await page.getByRole("group", { name: "Plan mode" }).getByRole("button", { name: "Timeline" }).click();
+    await expect(page.getByTestId("tl-view").count()).resolves.toBe(1);
+    expect(pageErrors(page)).toEqual([]);
+    await close();
+  });
+
+  it("Scenario: Move a window and its plans to another day", async () => {
+    const { page, close } = await planOnPhone();
+    await page.getByRole("button", { name: "Set a window 09:30 to 11:30" }).click();
+    await page.getByTestId("window-title").fill("Taxes");
+    await page.getByTestId("window-sheet").getByLabel("New plan").fill("Gather forms");
+    await page.getByTestId("window-sheet").getByRole("button", { name: "Add plan" }).click();
+    await page.getByTestId("window-day").fill("2027-03-06");
+    await page.getByTestId("window-sheet").getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByTestId("windows-msg").innerText()).resolves.toBe("Taxes moved to Sat, Mar 6 with its plans.");
+    await expect(page.getByTestId("windows-date").innerText()).resolves.toMatch(/Sat Mar 6/);
+    await expect(page.getByTestId("window-row").filter({ hasText: "Taxes" }).innerText()).resolves.toMatch(/09:30–11:30[\s\S]*Gather forms/);
+    await page.locator(".windows-day").getByRole("button", { name: "Today", exact: true }).click();
+    await expect(page.getByTestId("window-row").filter({ hasText: "Taxes" }).count()).resolves.toBe(0);
+    expect(pageErrors(page)).toEqual([]);
+    await close();
+  });
+
+  it("Scenario: Repeat a plan and snooze a reminder", async () => {
+    const { page, close } = await planOnPhone();
+    await page.getByLabel("New plan").fill("Standup every weekday");
+    await expect(page.getByTestId("qa-preview").innerText()).resolves.toMatch(/↻ Every weekday/);
+    await page.getByRole("form", { name: "Add a plan" }).getByRole("button", { name: "Add", exact: true }).click();
+    await quick(page, "Follow up landlord dec 20 10:00");
+    await expect(page.getByTestId("windows-msg").innerText()).resolves.toBe("Added to Dec 20, 2027.");
+    // Done today: tomorrow's comes by itself.
+    await openPlanSheet(page, "Standup");
+    await expect(page.getByTestId("plan-repeat").inputValue()).resolves.toBe("weekdays");
+    await page.getByRole("radio", { name: "Done" }).check();
+    await page.getByRole("button", { name: "Save" }).click();
+    await page.getByRole("button", { name: "Next day" }).click();
+    await expect(page.getByTestId("tray-item").filter({ hasText: "Standup" }).innerText()).resolves.toMatch(/↻ every weekday/);
+    await page.locator(".windows-day").getByRole("button", { name: "Today", exact: true }).click();
+    // Snooze a due reminder from Today.
+    await quick(page, "Call the bank");
+    await openPlanSheet(page, "Call the bank");
+    await page.getByLabel("Remind me at").fill(`${TODAY}T09:05`);
+    await page.getByRole("button", { name: "Save" }).click();
+    await page.locator(".bottomnav").getByRole("link", { name: "Today" }).click();
+    await page.getByTestId("plan-reminder-due").getByRole("button", { name: "Snooze Call the bank for an hour" }).click();
+    await expect(page.getByTestId("plan-reminder-due").count()).resolves.toBe(0);
+    await expect(page.getByTestId("plan-reminders").innerText()).resolves.toMatch(/2027-03-03 10:10\s*Call the bank/);
     expect(pageErrors(page)).toEqual([]);
     await close();
   });

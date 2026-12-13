@@ -2,11 +2,12 @@ import { useEffect, useMemo, useRef, useState, type ReactNode, type FocusEvent a
 import type { Workspace } from "@north/test-fixtures";
 import {
   SCALES, timelineBuckets, timelineLabel, shiftAnchor, mondayOf, PRIORITIES, STATUSES, statusOf, withStatus,
-  alertLabel, formatMinutes, daySummary, moneySeries, addDays, autoPlace, autoTarget, unplaced, membersOf, isRest, windowsOn, defaultRoutine, localStamp, MONEY_SCALES, type MoneyScale, type TimelineScale, type PlanItem, type PlanStatus,
+  alertLabel, formatMinutes, daySummary, moneySeries, addDays, autoPlace, autoTarget, unplaced, membersOf, isRest, windowsOn, defaultRoutine, localStamp, moveTo, followUpLine, refreshLabels, MONEY_SCALES, type MoneyScale, type TimelineScale, type PlanItem, type PlanStatus,
 } from "@north/domain";
 import { useStore } from "../store.tsx";
 import { Modal } from "../components/ui.tsx";
 import { prettyDate } from "../time.ts";
+import { MoveSheet } from "./PlanParts.tsx";
 
 /**
  * Plan timeline (slice 38): every plan on one board, seen by day, week, month or year.
@@ -32,6 +33,7 @@ export function Timeline({ ws, today, onOpenDay, onOpenWindows, notice }: { ws: 
   const [anchor, setAnchor] = useState(today);
   const [peek, setPeek] = useState<{ id: string; x: number; y: number } | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const [moving, setMoving] = useState<string | null>(null);
   const items = useMemo(() => ws.planItems ?? [], [ws.planItems]);
   const { buckets, undated } = useMemo(() => timelineBuckets(items, scale, anchor), [items, scale, anchor]);
   const byId = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
@@ -154,9 +156,14 @@ export function Timeline({ ws, today, onOpenDay, onOpenWindows, notice }: { ws: 
               {STATUSES.map((s) => <button key={s.id} type="button" className="btn" aria-pressed={statusOf(openItem) === s.id} onClick={() => setStatus(openItem.id, s.id)}>{s.glyph} {s.label}</button>)}
             </div>
             {!openItem.due && <label className="field">Plan it for a day<input type="date" data-testid="tl-plan-day" onChange={(e) => { const d = e.target.value; if (/^\d{4}-\d{2}-\d{2}$/.test(d)) dispatch({ type: "patch", patch: { planItems: items.map((i) => (i.id === openItem.id ? { ...i, due: d } : i)) } }); }} /></label>}
-            {openItem.due && <button type="button" className="btn" onClick={() => { setOpen(null); onOpenDay(openItem.due!); }}>Edit in Windows</button>}
+            <div className="controls">
+              <button type="button" className="btn primary" data-testid="tl-move" onClick={() => { setOpen(null); setMoving(openItem.id); }}>Move or follow up…</button>
+              {openItem.due && <button type="button" className="btn" onClick={() => { setOpen(null); onOpenDay(openItem.due!); }}>Edit in Windows</button>}
+            </div>
           </div>)}
       </Modal>
+      {moving && byId.get(moving) && <MoveSheet item={byId.get(moving)!} today={today} now={localStamp(new Date())} windows={ws.windows ?? []} onClose={() => setMoving(null)}
+        onMove={(t) => { const r = moveTo(ws.windows ?? [], items, moving, t, localStamp(new Date())); dispatch({ type: "patch", patch: { windows: refreshLabels(r.windows, r.items), planItems: r.items } }); setMoving(null); }} />}
     </div>
   );
 }

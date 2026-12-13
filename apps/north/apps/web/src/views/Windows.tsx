@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import type { Workspace } from "@north/test-fixtures";
 import {
   WINDOW_LENGTHS, blocksOf, daySlots, earned, isRest, layoutDay, membersOf, refreshLabels, startWindow, suggestLabel, trayFor, windowForSlot,
-  parseQuickAdd, plannedMinutes, daySummary, carryOver, sortPlans, PRIORITIES, STATUSES, autoTarget,
+  parseQuickAdd, plannedMinutes, daySummary, carryOver, sortPlans, PRIORITIES, STATUSES, autoTarget, moveTo, followUpLine, spawnRepeats, REPEATS,
+  type MoveTarget,
   type DayBlock, type Slot, type StartOptions,
   CATEGORIES, STYLES, MIN_SLEEP_H, addDays, applyPlan, assignToWindow, briefFor, budgetOf, buildDay, categoryOf, closeWindow, compare, credit,
   currentWindow, defaultRoutine, impliedOutcome, localStamp, minutesBetween, parsePlan, stamps, stats, statusOf, unclosed, windowMinutes,
@@ -15,7 +16,7 @@ import { Icon, Modal } from "../components/ui.tsx";
 import { AlertPicker, shareCalendar } from "../components/Alerts.tsx";
 import { prettyDate } from "../time.ts";
 import { dismissProposal, fetchProposals } from "../cloud.ts";
-import { PlanSheet, Reschedule, applyDecisions, northCard, prioColor } from "./PlanParts.tsx";
+import { MoveSheet, PlanSheet, Reschedule, applyDecisions, northCard, prioColor } from "./PlanParts.tsx";
 import { story } from "../derive.ts";
 import type { Proposal } from "@north/domain";
 
@@ -76,7 +77,10 @@ export function WindowsView({ ws, today, notice, initialDate }: { ws: Workspace;
   const [settings, setSettings] = useState(false);
   const [placing, setPlacing] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<string | null>(null);
+  const [moving, setMoving] = useState<string | null>(null);
   const save = (patch: { windows?: TimeWindow[]; items?: PlanItem[]; routine?: Routine }) => {
+    // A repeating plan marked done gets its next one straight away (slice 42).
+    if (patch.items) patch = { ...patch, items: spawnRepeats(patch.items, uid, nowISO()).items };
     const nextItems = patch.items ?? items;
     const nextWindows = patch.windows || patch.items ? refreshLabels(patch.windows ?? windows, nextItems) : undefined;
     dispatch({ type: "patch", patch: { ...(nextWindows ? { windows: nextWindows } : {}), ...(patch.items ? { planItems: patch.items } : {}), ...(patch.routine ? { routines: [patch.routine] } : {}) } });
@@ -112,7 +116,7 @@ export function WindowsView({ ws, today, notice, initialDate }: { ws: Workspace;
     const due = parsed.due === null ? undefined : parsed.due ?? (addWin?.date ?? date);
     const it: PlanItem = { id: uid(), kind: "task", text: parsed.text, ...(due ? { due } : {}), ...(parsed.start ? { start: parsed.start } : {}), ...(parsed.time ? { time: parsed.time } : {}),
       ...(parsed.durationMin ? { durationMin: parsed.durationMin } : {}), ...(parsed.priority ? { priority: parsed.priority } : {}), ...(parsed.category ? { category: parsed.category } : {}),
-      status: "committed", createdAt: nowISO() };
+      ...(parsed.repeat ? { repeat: parsed.repeat } : {}), status: "committed", createdAt: nowISO() };
     // Into the chosen window; else the window that covers its start time on that day; else it waits (today: auto-placed).
     const at = due && parsed.start ? `${due}T${parsed.start}` : null;
     const into = addWin && addWin.date === due ? addWin
@@ -123,6 +127,13 @@ export function WindowsView({ ws, today, notice, initialDate }: { ws: Workspace;
     setMsg(into ? `Added to ${into.title} (${time(into.start)}–${time(into.end)}).` : !due ? `Added to Later: give it a day in Timeline when you are ready.`
       : due !== date ? `Added to ${prettyDate(due, true)}.` : nextAuto && due === today && routine.autoPlace !== false ? `Added. It goes into a window at ${time(nextAuto.at <= now ? now : nextAuto.at)} unless you place it.` : "Added.");
   };
+  const doMove = (id: string, t: MoveTarget) => {
+    const r = moveTo(windows, items, id, t, now);
+    save(r); setMoving(null);
+    const when = t.date ? `${new Date(`${t.date}T12:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}${t.start ? ` at ${t.start}` : ""}` : "Later";
+    setMsg(`Moved to ${when}${r.window ? ` · in ${r.window.title}` : ""}${t.waiting ? " · waiting" : ""}${t.remind && t.date ? " · reminder set" : ""}.`);
+  };
+  const badge = (i: PlanItem) => followUpLine(i) ?? (i.repeat ? `↻ ${REPEATS.find((r) => r.id === i.repeat)!.label.toLowerCase()}` : "");
   const schengenLeft = (() => { try { return story(ws, today).schengenRemaining; } catch { return 90; } })();
   const sheetItem = sheet ? items.find((i) => i.id === sheet.id) : undefined;
   const reschedItems = resched === "carry" ? carry : resched === "day" ? sortPlans(dayPlans) : [];
@@ -164,7 +175,10 @@ export function WindowsView({ ws, today, notice, initialDate }: { ws: Workspace;
                 <span className="small muted">Focus on</span>
                 <strong>{cur.text}</strong>
                 <span className="small muted">{cur.time ? `until ${cur.time}` : cur.durationMin ? formatMin(cur.durationMin) : ""}{after ? ` · then ${after.text}` : ""}</span>
-                <button type="button" className="btn primary" onClick={() => toggle(cur.id)} aria-label={`Mark ${cur.text} done`}>Done</button>
+                <span className="controls">
+                  <button type="button" className="btn primary" onClick={() => toggle(cur.id)} aria-label={`Mark ${cur.text} done`}>Done</button>
+                  <button type="button" className="btn" onClick={() => setMoving(cur.id)} aria-label={`Move ${cur.text}`}>Move…</button>
+                </span>
               </div>)}
             {!isRest(live) && !cur && <span className="small muted">{liveMembers.length ? "Everything in this window is done." : "Nothing in this window yet: type a plan below."}</span>}
           </div>); })() : (
@@ -201,8 +215,9 @@ export function WindowsView({ ws, today, notice, initialDate }: { ws: Workspace;
             {parsed?.durationMin && <span className="qa-chip">{formatMin(parsed.durationMin)}</span>}
             {parsed?.priority && <span className="qa-chip" style={{ borderColor: prioColor(parsed.priority) }}>{PRIORITIES.find((x) => x.id === parsed.priority)!.label}</span>}
             {parsed?.category && <span className="qa-chip">#{parsed.category}</span>}
+            {parsed?.repeat && <span className="qa-chip">↻ {REPEATS.find((r) => r.id === parsed.repeat)!.label}</span>}
           </div>)}
-        <p className="small muted qa-help">Type naturally: a time (10:30 or 9-11am), a length (30m, 1h), !high or !low, #category, tomorrow, a weekday, or later.</p>
+        <p className="small muted qa-help">Type naturally: a time (10:30 or 9-11am), a length (30m, 1h), !high or !low, #category, tomorrow, a weekday, next week, a date (dec 20, 12/20), every day / weekday / week / month, or later.</p>
       </form>
       <div className="controls qa-summary">
         <span className="muted" data-testid="plan-day-summary-full">{summary.text}</span>
@@ -266,8 +281,9 @@ export function WindowsView({ ws, today, notice, initialDate }: { ws: Workspace;
                           <button type="button" className="win-plan-main" onClick={() => setSheet({ id: i.id })}>
                             <span className="dot" style={{ background: prioColor(i.priority) }} aria-hidden="true" />
                             <span className="grow">{i.text}</span>
-                            <span className="small muted">{i.start ? `${i.start}${i.time ? `–${i.time}` : ""}` : i.time ? `by ${i.time}` : ""}{(i.carried ?? 0) > 0 ? ` · rolled ${i.carried}×` : ""}</span>
+                            <span className="small muted">{i.start ? `${i.start}${i.time ? `–${i.time}` : ""}` : i.time ? `by ${i.time}` : ""}{(i.carried ?? 0) > 0 ? ` · rolled ${i.carried}×` : ""}{badge(i) ? ` · ${badge(i)}` : ""}</span>
                           </button>
+                          {!w.closed && statusOf(i) !== "done" && <button type="button" className="btn ghost win-plan-move" onClick={() => setMoving(i.id)} aria-label={`Move ${i.text}`} title="Move to another day or time">⇢</button>}
                         </li>))}
                     </ul>}
                     {!w.closed && <div className="win-foot">
@@ -292,7 +308,7 @@ export function WindowsView({ ws, today, notice, initialDate }: { ws: Workspace;
                   onDragStart={(ev) => { ev.dataTransfer.setData("text/plain", i.id); ev.dataTransfer.effectAllowed = "move"; }}
                   onClick={() => setPlacing(i.id)}>
                   <span className="grip" aria-hidden="true">⋮⋮</span><span className="grow">{i.text}</span>
-                  <span className="small muted">{i.due && i.due < date ? `from ${prettyDate(i.due)}` : !i.due ? "no date" : i.time ? `by ${i.time}` : ""}{(i.carried ?? 0) > 0 ? ` · rolled ${i.carried}×` : ""}</span>
+                  <span className="small muted">{i.due && i.due < date ? `from ${prettyDate(i.due)}` : !i.due ? "no date" : i.time ? `by ${i.time}` : ""}{(i.carried ?? 0) > 0 ? ` · rolled ${i.carried}×` : ""}{badge(i) ? ` · ${badge(i)}` : ""}</span>
                 </button>
               </li>))}
           </ul>)}
@@ -322,7 +338,9 @@ export function WindowsView({ ws, today, notice, initialDate }: { ws: Workspace;
 
       {openW && <WindowSheet w={openW} items={items} isNew={!!open?.isNew} live={live?.id === openW.id} now={now}
         onClose={() => setOpen(null)}
-        onSave={(next, nextItems) => { save({ windows: windows.map((w) => (w.id === next.id ? next : w)), items: nextItems }); }}
+        onSave={(next, nextItems) => { save({ windows: windows.map((w) => (w.id === next.id ? next : w)), items: nextItems }); if (next.date !== openW.date) { setMsg(`${next.title} moved to ${new Date(`${next.date}T12:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })} with its plans.`); setDate(next.date); } }}
+        onMove={(id) => { setOpen(null); setMoving(id); }}
+        onDetails={(id) => { setOpen(null); setSheet({ id }); }}
         onDelete={() => { save({ windows: windows.filter((w) => w.id !== openW.id), items: items.map((i) => (i.windowId === openW.id ? { ...i, windowId: undefined } : i)) }); setOpen(null); }}
         onCloseOut={() => { setOpen(null); setClosing(openW.id); }} />}
       {closeW && <CloseOut w={closeW} items={items} onCancel={() => setClosing(null)} onSave={(input) => {
@@ -340,7 +358,8 @@ export function WindowsView({ ws, today, notice, initialDate }: { ws: Workspace;
       {placing && <PlaceSheet item={items.find((i) => i.id === placing)!} windows={day.filter((w) => !isRest(w) && !w.closed && w.end > now)} slots={slots.filter((sl) => !sl.rest && sl.end > now && !day.some((w) => w.start < sl.end && sl.start < w.end))}
         onClose={() => setPlacing(null)} onWindow={(wid) => place(placing, wid)} onSlot={(sl) => { fillSlot(sl, placing); setPlacing(null); setMsg("Window set from the slot."); }}
         onNow={() => { const w = startWindow(routine, now, {}, uid(), nowISO()); save(assignToWindow([...windows, w], items, placing, w.id)); setPlacing(null); setMsg(`Window started: ${time(w.start)}–${time(w.end)}.`); }}
-        onEdit={() => { setSheet({ id: placing }); setPlacing(null); }} />}
+        onEdit={() => { setSheet({ id: placing }); setPlacing(null); }}
+        onMove={() => { setMoving(placing); setPlacing(null); }} />}
       {sheetItem && <PlanSheet key={sheetItem.id} item={sheetItem} isNew={!!sheet?.isNew} today={today} windows={windows}
         categories={[...new Set(items.map((i) => i.category).filter((c): c is string => !!c))]}
         north={sheetItem.ref ? northCard(ws, sheetItem.ref, today, schengenLeft) : undefined}
@@ -353,7 +372,10 @@ export function WindowsView({ ws, today, notice, initialDate }: { ws: Workspace;
           }
           save(r); setSheet(null);
         }}
-        onDelete={() => { save({ windows: windows.map((w) => ({ ...w, itemIds: w.itemIds.filter((x) => x !== sheetItem.id) })), items: items.filter((i) => i.id !== sheetItem.id) }); setSheet(null); }} />}
+        onDelete={() => { save({ windows: windows.map((w) => ({ ...w, itemIds: w.itemIds.filter((x) => x !== sheetItem.id) })), items: items.filter((i) => i.id !== sheetItem.id) }); setSheet(null); }}
+        onMove={(draft) => { save({ items: items.map((i) => (i.id === draft.id ? { ...draft, windowId: sheetItem.windowId } : i)) }); setSheet(null); setMoving(draft.id); }} />}
+      {moving && items.some((i) => i.id === moving) && <MoveSheet item={items.find((i) => i.id === moving)!} today={today} now={now} windows={windows}
+        onClose={() => setMoving(null)} onMove={(t) => doMove(moving, t)} />}
       <Reschedule open={!!resched && reschedItems.length > 0} items={reschedItems} today={today} carry={resched === "carry"}
         title={resched === "carry" ? "Unfinished plans" : `Reschedule ${prettyDate(date, true)}`}
         onClose={() => setResched(null)}
@@ -365,10 +387,12 @@ export function WindowsView({ ws, today, notice, initialDate }: { ws: Workspace;
 }
 
 // ---------------------------------------------------------------- one window: edit and live
-function WindowSheet({ w, items, isNew, live, now, onClose, onSave, onDelete, onCloseOut }: {
+function WindowSheet({ w, items, isNew, live, now, onClose, onSave, onDelete, onCloseOut, onMove, onDetails }: {
   w: TimeWindow; items: PlanItem[]; isNew: boolean; live: boolean; now: string;
   onClose: () => void; onSave: (w: TimeWindow, items: PlanItem[]) => void; onDelete: () => void; onCloseOut: () => void;
+  onMove: (itemId: string) => void; onDetails: (itemId: string) => void;
 }) {
+  const [day, setDay] = useState(w.date);
   const [title, setTitle] = useState(w.labelAuto ? "" : w.title);
   const [start, setStart] = useState(time(w.start)), [end, setEnd] = useState(time(w.end));
   const [category, setCategory] = useState<WindowCategory>(w.category);
@@ -384,10 +408,10 @@ function WindowSheet({ w, items, isNew, live, now, onClose, onSave, onDelete, on
   const mine = localItems.filter((i) => itemIds.includes(i.id));
   const suggestion = suggestLabel({ rest: restW, category, start: w.start }, mine);
   const removed = w.itemIds.filter((id) => !itemIds.includes(id) && items.find((i) => i.id === id)?.windowId === w.id);
-  const draft: TimeWindow = { ...w, title: title.trim() || suggestion, labelAuto: !title.trim(), ...stamps(w.date, start, end), category: restW && category !== "sleep" ? "sleep" : !restW && category === "sleep" ? "growth" : category, rest: restW, criteria, alerts, itemIds: [...w.itemIds.filter((id) => !removed.includes(id)), ...itemIds.filter((id) => !w.itemIds.includes(id))] };
+  const draft: TimeWindow = { ...w, title: title.trim() || suggestion, labelAuto: !title.trim(), date: day, ...stamps(day, start, end), category: restW && category !== "sleep" ? "sleep" : !restW && category === "sleep" ? "growth" : category, rest: restW, criteria, alerts, itemIds: [...w.itemIds.filter((id) => !removed.includes(id)), ...itemIds.filter((id) => !w.itemIds.includes(id))] };
   const open = trayFor(localItems, [], w.date).filter((i) => !itemIds.includes(i.id) && (!i.windowId || i.windowId === w.id));
   const setTimes = (id: string, patch: Partial<PlanItem>) => setLocalItems(localItems.map((x) => (x.id === id ? { ...x, ...patch } : x)));
-  const commit = () => onSave(draft, localItems.map((i) => (itemIds.includes(i.id) ? { ...i, windowId: w.id, due: w.date } : i.windowId === w.id ? { ...i, windowId: undefined } : i)));
+  const commit = () => onSave(draft, localItems.map((i) => (itemIds.includes(i.id) ? { ...i, windowId: w.id, due: day } : i.windowId === w.id ? { ...i, windowId: undefined } : i)));
   const started = w.start <= now;
   const target = windowTarget(draft);
   return (
@@ -395,7 +419,8 @@ function WindowSheet({ w, items, isNew, live, now, onClose, onSave, onDelete, on
       <div className="grid" style={{ gap: 12 }} data-testid="window-sheet">
         {live && <p className="window-countdown" data-testid="window-countdown"><strong>{left(Math.max(0, minutesBetween(now, draft.end)))}</strong> left · closes {end}</p>}
         <label className="field">Label<input data-autofocus value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} placeholder={`Leave blank: “${suggestion}”`} data-testid="window-title" /></label>
-        <div className="grid g2" style={{ gap: 10 }}>
+        <div className="grid g3" style={{ gap: 10 }}>
+          <label className="field">Day<input type="date" value={day} data-testid="window-day" onChange={(e) => e.target.value && setDay(e.target.value)} disabled={!!w.closed} /></label>
           <label className="field">Starts<input type="time" value={start} onChange={(e) => setStart(e.target.value)} /></label>
           <label className="field">Ends<input type="time" value={end} onChange={(e) => setEnd(e.target.value)} /></label>
         </div>
@@ -426,12 +451,14 @@ function WindowSheet({ w, items, isNew, live, now, onClose, onSave, onDelete, on
         <fieldset className="window-criteria"><legend className="small muted">Plans in this window</legend>
           {mine.map((i) => (
             <div key={i.id} className="criterion">
-              <label className="check grow"><input type="checkbox" checked={statusOf(i) === "done"} onChange={(e) => setLocalItems(localItems.map((x) => (x.id === i.id ? withStatus(x, e.target.checked ? "done" : "committed") : x)))} /> {i.text}{(i.carried ?? 0) > 0 ? <span className="small warn-text"> · rolled {i.carried}×</span> : null}</label>
+              <label className="check grow"><input type="checkbox" checked={statusOf(i) === "done"} onChange={(e) => setLocalItems(localItems.map((x) => (x.id === i.id ? withStatus(x, e.target.checked ? "done" : "committed") : x)))} /> {i.text}{(i.carried ?? 0) > 0 ? <span className="small warn-text"> · rolled {i.carried}×</span> : null}{followUpLine(i) ? <span className="small muted"> · {followUpLine(i)}</span> : null}</label>
               <span className="item-times">
                 <input type="time" aria-label={`${i.text} planned start`} value={i.start ?? ""} onChange={(e) => setTimes(i.id, { start: e.target.value || undefined })} />
                 <span aria-hidden="true">–</span>
                 <input type="time" aria-label={`${i.text} planned finish`} value={i.time ?? ""} onChange={(e) => setTimes(i.id, { time: e.target.value || undefined })} />
               </span>
+              <button type="button" className="btn" aria-label={`Move ${i.text}`} title="Another day or time, follow up" onClick={() => { commit(); onMove(i.id); }}>Move…</button>
+              <button type="button" className="btn ghost" aria-label={`Details of ${i.text}`} title="Details, reminders, repeat" onClick={() => { commit(); onDetails(i.id); }}>⋯</button>
               <button type="button" className="btn ghost" aria-label={`Take ${i.text} out of this window`} onClick={() => setItemIds(itemIds.filter((x) => x !== i.id))}>×</button>
             </div>))}
           {mine.length > 0 && <p className="small muted">Unfinished at its planned finish (or when the window ends), a plan rolls over to the next window.</p>}
@@ -750,14 +777,15 @@ function StartSheet({ routine, rest, now, tray, onClose, onStart }: { routine: R
 }
 
 /** Tap a plan in the tray (phones): choose a window, an empty slot, or start one now. */
-function PlaceSheet({ item, windows, slots, onClose, onWindow, onSlot, onNow, onEdit }: { item: PlanItem; windows: TimeWindow[]; slots: Slot[]; onClose: () => void; onWindow: (id: string) => void; onSlot: (s: Slot) => void; onNow: () => void; onEdit: () => void }) {
+function PlaceSheet({ item, windows, slots, onClose, onWindow, onSlot, onNow, onEdit, onMove }: { item: PlanItem; windows: TimeWindow[]; slots: Slot[]; onClose: () => void; onWindow: (id: string) => void; onSlot: (s: Slot) => void; onNow: () => void; onEdit: () => void; onMove: () => void }) {
   return (
     <Modal open onClose={onClose} title={`Put “${item.text}” in…`}>
       <div className="grid" style={{ gap: 8 }} data-testid="place-sheet">
         {windows.map((w) => <button key={w.id} type="button" className="btn" data-testid="place-window" onClick={() => onWindow(w.id)}>{time(w.start)}–{time(w.end)} · {w.title}</button>)}
         {slots.slice(0, 6).map((s) => <button key={s.start} type="button" className="btn ghost" data-testid="place-slot" onClick={() => onSlot(s)}>Empty {time(s.start)}–{time(s.end)} · {s.blockName}</button>)}
         <button type="button" className="btn primary" onClick={onNow}>Start a window now with it</button>
-        <button type="button" className="btn ghost" onClick={onEdit}>Details, reminders and day…</button>
+        <button type="button" className="btn" onClick={onMove}>Another day or time · follow up…</button>
+        <button type="button" className="btn ghost" onClick={onEdit}>Details, reminders and repeat…</button>
       </div>
     </Modal>
   );

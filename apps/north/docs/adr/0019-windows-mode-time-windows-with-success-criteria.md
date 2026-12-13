@@ -62,3 +62,9 @@ Windows is now where a day is planned. A quick-add line parses a plan from one s
 leaving it unplaced for auto-placement. Plans show inside their windows with a planned-vs-length meter;
 the running window shows the plan to focus on. The plan sheet and rescheduling moved here from the Notebook.
 
+## Amendment 4, 2026-12-13 (slice 42)
+Plans gain a Waiting status (with `followUp`, what it waits on) and `repeat`. A pure `moveTo` moves a plan
+to any day and optional time: it leaves its window, keeps its planned length, can be marked waiting with a
+reminder at the new time, and joins the window covering the new time. `spawnRepeats` adds the next
+occurrence of a done repeating plan once (`repeatNext`), run on save and by the plan clock. Auto-placement
+no longer takes a plan whose own start lies after the target window's end, so a timed plan keeps its time.

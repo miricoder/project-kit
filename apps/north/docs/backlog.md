@@ -290,3 +290,10 @@
 - **Touches:** packages/domain (quickadd.ts), apps/web (views/Plan, views/Windows, views/PlanParts, views/Timeline)
 - **Decision:** ADR-0014 amendment 5; ADR-0019 amendment 3
 
+## Slice 42: Move, follow up, repeat and snooze (owner feedback)
+- **Delivers:** one Move sheet for any plan, from the plan row (⇢), the focus card, the window sheet, the tray, the plan sheet and Timeline: later today, tomorrow, the next six days by name, next week, a date or Later; an optional time (its planned length is kept); "Waiting on someone" with what it waits on (new status Waiting ⧗, shown as "Waiting on … · follow up Mon, Mar 8 10:00"); a reminder at the new time; it goes into the window that covers that time. The window sheet gains a Day field (moves the window and its plans) and Move / details buttons per plan. The plan sheet gains Starts, Finish or deadline, Repeat (every day, weekday, week, month) and Waiting on. Repeating plans add their next one when done. Today's due reminders gain Snooze 1 h and Tomorrow 09:00. Quick add reads dates (dec 20, 20 dec, 12/20, 2027-05-04), next week, next tue and every day / weekday / week / month / fri. A plan with its own start time is no longer swept into an earlier window (and its time cleared) by auto-placement
+- **Why:** a plan in a window could only change its times, not its day; following up later needed several screens and lost the label
+- **Analysis (limits found and fixed):** window plan rows had times only; no waiting / follow-up state; no planned start in the plan sheet; no way to move a window to another day; no repeats; no snooze; quick add knew weekdays only; auto-placement moved timed future plans early and rollover then wiped their times; Timeline could not move a dated plan
+- **Scenarios:** Move a plan to another day and time and follow up on it; A timed plan waits for the window that covers its time; Repeat a plan and snooze a reminder; Move a window and its plans to another day
+- **Touches:** packages/domain (followup.ts, plan.ts, quickadd.ts, daywindows.ts), apps/web (views/Windows, views/PlanParts, views/Timeline, views/Plan, components/PlanReminders)
+- **Decision:** ADR-0019 amendment 4

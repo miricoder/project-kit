@@ -48,14 +48,22 @@ export interface PlanItem {
   windowId?: string;
   carried?: number;
   dropped?: boolean;
-  log?: Array<{ at: string; windowId: string; outcome: "done" | "carried" | "dropped"; to?: "next" | "later" | "tomorrow" | "drop" }>;
+  log?: Array<{ at: string; windowId: string; outcome: "done" | "carried" | "dropped" | "moved"; to?: "next" | "later" | "tomorrow" | "drop" | string }>;
+  /** Slice 42: who or what the plan is waiting on (status "waiting"), shown beside its follow-up time. */
+  followUp?: string;
+  /** Slice 42: repeats; when it is done the next one is added by itself. */
+  repeat?: Repeat;
+  /** Slice 42: the id of the next repeat once it was added, so it is added only once. */
+  repeatNext?: string;
   createdAt: string;
 }
 
-export type PlanStatus = "committed" | "in_progress" | "done" | "tbd";
+export type PlanStatus = "committed" | "in_progress" | "waiting" | "done" | "tbd";
+export type Repeat = "daily" | "weekdays" | "weekly" | "monthly";
 export const STATUSES: Array<{ id: PlanStatus; label: string; color: string; glyph: string }> = [
   { id: "committed", label: "Committed", color: "#1b3a5c", glyph: "●" },
   { id: "in_progress", label: "In progress", color: "#2f80ed", glyph: "◐" },
+  { id: "waiting", label: "Waiting", color: "#9b6bd1", glyph: "⧗" },
   { id: "tbd", label: "TBD", color: "#8a7b62", glyph: "?" },
   { id: "done", label: "Done", color: "#4a9d7c", glyph: "✓" },
 ];

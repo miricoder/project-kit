@@ -236,10 +236,11 @@ export function autoTarget(r: Routine, windows: readonly TimeWindow[], now: stri
 export function autoPlace(r: Routine, windows: readonly TimeWindow[], items: readonly PlanItem[], now: string, newId: string, createdAt: string, opts: { now?: boolean } = {}):
   { windows: TimeWindow[]; items: PlanItem[]; placed: number; window?: TimeWindow } {
   const n = now.slice(0, 16);
-  const pending = unplaced(items, windows, n.slice(0, 10));
+  const t = autoTarget(r, windows, n);
+  // A plan with its own start time waits for the window that covers it (slice 42), unless placed now by hand.
+  const pending = unplaced(items, windows, n.slice(0, 10)).filter((p) => opts.now || !p.start || !t || `${n.slice(0, 10)}T${p.start}` < t.end);
   const none = { windows: [...windows], items: [...items], placed: 0 };
   if (!pending.length || (!opts.now && r.autoPlace === false)) return none;
-  const t = autoTarget(r, windows, n);
   if (!opts.now && (!t || t.at > n)) return none;
   let ws = [...windows];
   let target = t?.window;
