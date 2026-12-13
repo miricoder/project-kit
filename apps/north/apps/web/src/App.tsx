@@ -66,7 +66,7 @@ export function App() {
   }, []);
   useEffect(() => { document.title = `${TITLES[route]} · NORTH`; }, [route]);
 
-  const goto = useCallback((r: Route) => { go(r); setTimeout(() => document.getElementById("main")?.focus(), 0); }, [go]);
+  const goto = useCallback((r: Route) => { go(r); setTimeout(() => document.getElementById("main")?.focus({ preventScroll: true }), 0); }, [go]);
   const pinned = ws?.modules.filter((m) => m.pinned) ?? [];
   const nav = (where: "side" | "bottom") => (
     <nav aria-label="Primary" className={where === "bottom" ? "bottomnav" : undefined}>
