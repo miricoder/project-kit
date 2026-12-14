@@ -24,8 +24,8 @@ export function relationText(r: Relation): { icon: string; text: string; cls: st
   return { icon: "↔", text: `${m(r.minutes)} after ${name}`, cls: "rel-near" };
 }
 /** Labels on a window row; a Combine chip when the clash can be combined. */
-export function OverlapLabels({ w, windows, onCombine }: { w: TimeWindow; windows: readonly TimeWindow[]; onCombine: (other: TimeWindow) => void }) {
-  const rel = windowRelations(w, windows);
+export function OverlapLabels({ w, windows, now, onCombine }: { w: TimeWindow; windows: readonly TimeWindow[]; now?: string; onCombine: (other: TimeWindow) => void }) {
+  const rel = windowRelations(w, windows, now);
   if (!rel.length) return null;
   const pair = rel.find((r) => r.kind !== "near" && canCombine(w, r.other));
   return (

@@ -913,7 +913,7 @@ Feature: Whole-app audit (slice 43)
   Scenario: Closing an ended window keeps plans that rolled into the next one
     Given a plan rolled from an ended window into the next one
     When I close out the ended window
-    Then the plan stays in the window it rolled into and the ended window's score still counts it as not done there
+    Then the plan stays in the window it rolled into and the ended window no longer counts or scores it (slice 53)
 
   Scenario: Every button on every screen does something visible
     Given the synthetic demo with plans, a running window, a stuck plan, an ended window and plans from yesterday
@@ -1087,3 +1087,19 @@ Feature: Time as currency (slice 52)
     Given the day's last window has ended
     When I look at Plan → Windows
     Then an end-of-day summary replaces the wallet: done of planned, earned, spent, carried to tomorrow, on-time days in a row and the week, what rolls on, and Plan tomorrow opens tomorrow
+
+Feature: A window shows only the plans it holds (slice 53)
+  Scenario: A plan that moved to another window is no longer shown in the window it left
+    Given a plan in a window that overlaps a second window
+    When the first window ends and the plan rolls on, or I move the plan to the second window
+    Then only the second window lists, counts and scores the plan, the first shows 0/0 done, the day counts the plan once, and neither window says it overlaps the other
+
+  Scenario: A closed window keeps the plans done in it and those it sent back to the day
+    Given a window with a plan done, a plan sent back to the day's list and a plan sent to the next window
+    When I close it out
+    Then the closed window lists the done plan and the one sent back to the day, and the next window holds the one sent to it
+
+  Scenario: A window that is closed or over shows no overlap
+    Given two windows whose times overlap
+    When one of them is closed or has ended
+    Then neither shows an overlap label, and windows planned ahead still do

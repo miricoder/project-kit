@@ -41,11 +41,13 @@ export type RelationKind = "overlap" | "inside" | "holds" | "near";
 export interface Relation { kind: RelationKind; other: TimeWindow; minutes: number }
 
 /** How a window sits against the others: overlapping (minutes shared), inside or holding another, or close after one. */
-export function windowRelations(w: TimeWindow, windows: readonly TimeWindow[]): Relation[] {
-  if (!timed(w)) return [];
+export function windowRelations(w: TimeWindow, windows: readonly TimeWindow[], now?: string): Relation[] {
+  // A window that is closed, or over by `now`, has nothing left to clash with (slice 53).
+  const over = (x: TimeWindow) => !!x.closed || (!!now && x.end <= now.slice(0, 16));
+  if (!timed(w) || over(w)) return [];
   const out: Relation[] = [];
   for (const o of windows) {
-    if (o.id === w.id || !timed(o)) continue;
+    if (o.id === w.id || !timed(o) || over(o)) continue;
     const shared = minutesBetween(later(w.start, o.start), sooner(w.end, o.end));
     if (shared > 0) {
       const same = o.start === w.start && o.end === w.end;

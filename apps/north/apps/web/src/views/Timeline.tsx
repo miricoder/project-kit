@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode, type FocusEvent a
 import type { Workspace } from "@north/test-fixtures";
 import {
   SCALES, timelineBuckets, timelineLabel, shiftAnchor, mondayOf, PRIORITIES, STATUSES, statusOf, withStatus,
-  alertLabel, formatMinutes, daySummary, moneySeries, addDays, autoPlace, autoTarget, unplaced, membersOf, isRest, windowsOn, defaultRoutine, localStamp, moveTo, followUpLine, refreshLabels, MONEY_SCALES, type MoneyScale, type TimelineScale, type PlanItem, type PlanStatus,
+  alertLabel, formatMinutes, daySummary, moneySeries, addDays, autoPlace, autoTarget, unplaced, membersOf, heldBy, isRest, windowsOn, defaultRoutine, localStamp, moveTo, followUpLine, refreshLabels, MONEY_SCALES, type MoneyScale, type TimelineScale, type PlanItem, type PlanStatus,
 } from "@north/domain";
 import { useStore } from "../store.tsx";
 import { Modal } from "../components/ui.tsx";
@@ -293,7 +293,7 @@ function Lanes({ ws, today, onOpenDay, onOpenWindows, onOpen }: { ws: Workspace;
         ) : (
           <div className="lane-wins">
             {todays.map((w) => {
-              const m = w.closed ? items.filter((i) => w.itemIds.includes(i.id)) : membersOf(w, items);
+              const m = w.closed ? heldBy(w, items) : membersOf(w, items);
               const done = m.filter((i) => statusOf(i) === "done").length;
               const live = w.start <= now && now < w.end && !w.closed;
               return (

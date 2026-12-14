@@ -103,6 +103,6 @@ describe("slice 43: close-out leaves plans that rolled on", () => {
     const c = closeWindow(r.windows, r.items, "w1", { criteria: {}, carry: { p: "later" } }, "2027-03-03T10:06");
     expect(c.items[0]).toMatchObject({ windowId: "w2", carried: 1 });
     expect(c.windows.find((w) => w.id === "w2")!.itemIds).toEqual(["p"]);
-    expect(c.windows.find((w) => w.id === "w1")!.closed!.score).toBe(0);   // the promise in w1 was not met
+    expect(c.windows.find((w) => w.id === "w1")!.closed!.score).toBeNull();   // the plan is w2's now: w1 does not score it (slice 53)
   });
 });

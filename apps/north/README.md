@@ -116,6 +116,7 @@ Decisions and open questions for this feature are in `docs/proposal.md` (Risks) 
 | 50 | A plan ticked done (checkbox, Timeline, sheet) is clocked out at that minute and never shows as running |
 | 51 | Overlapping windows are named and labelled (never blocked) and can be combined into one, plans and all, with Undo; overlapping time counts once |
 | 52 | Time as currency: a time wallet (bank, planned, done, left, slack), offers to finish a window early for a reward you choose, rewards on the calendar, the time bank, and an end-of-day summary |
+| 53 | A window shows only the plans it holds: a plan that moved on is no longer listed, counted or scored in the window it left, and closed or ended windows show no overlap |
 
 **Technical design:** [`docs/design/README.md`](docs/design/README.md) shows every process end to end (systems, inputs, outputs, result, status, setup) and how Project Kit built NORTH; [`docs/design/explorer.html`](docs/design/explorer.html) is the interactive map of the same model.
 | 23 | Empty workspace offers import first |

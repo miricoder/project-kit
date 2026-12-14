@@ -368,3 +368,10 @@
 - **Scenarios:** See what's planned, done and left in minutes; Earn free time by finishing a window early; Finish late and earn what you freed; Keep earned time in the bank and use it later; End the day with a summary
 - **Touches:** packages/domain (currency.ts: ledger, acceptOffer, declineOffer, settleOffers, spendBank, dayBank, carryInto, streakBefore, dayOver; windows.ts: reward windows kept out of scores and close-outs), apps/web (views/Currency, views/Windows, views/Plan, styles.css), tests
 - **Decision:** ADR-0019 amendment 13
+
+## Slice 53: A window shows only the plans it holds
+- **Delivers:** A plan that rolls on, is moved or is put in another window belongs to that window only. The window it left no longer lists it, counts it in "done", scores it, asks to close it out or counts it twice in the day's total. A closed window keeps the plans done in it and those it sent back to the day's list. A window that is closed or over no longer shows "Overlaps" with the window the plan went to.
+- **Why:** owner bug report 2026-12-14: a plan taken out of one window and added to another still showed as part of the first and as overlapping with the second
+- **Scenarios:** A plan that moved to another window is no longer shown in the window it left; A closed window keeps the plans done in it and those it sent back to the day; A window that is closed or over shows no overlap
+- **Touches:** packages/domain (windows.ts: heldBy, windowScore, stats; currency.ts: windowRelations ignores closed and ended windows), apps/web (views/Windows, views/Timeline, views/Currency), tests
+- **Decision:** ADR-0019 amendment 14

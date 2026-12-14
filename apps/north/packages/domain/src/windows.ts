@@ -216,10 +216,17 @@ export function credit(c: Criterion): number {
  * A window's score, 0–1: its criteria's average credit, else the share of its plans done; null for a
  * window with neither (nothing was promised, so nothing is scored).
  */
-export function windowScore(w: Pick<TimeWindow, "criteria" | "itemIds">, items: readonly PlanItem[]): number | null {
+export function windowScore(w: Pick<TimeWindow, "criteria" | "itemIds"> & { id?: string }, items: readonly PlanItem[]): number | null {
   if (w.criteria.length) return w.criteria.reduce((s, c) => s + credit(c), 0) / w.criteria.length;
-  return weightedDone(items.filter((i) => w.itemIds.includes(i.id) && !i.dropped));
+  return weightedDone((w.id ? heldBy({ id: w.id, itemIds: w.itemIds }, items) : items.filter((i) => w.itemIds.includes(i.id))).filter((i) => !i.dropped));
 }
+/**
+ * The plans a window answers for (slice 53): in it now, done in it, or taken out of it to no other
+ * window. A plan that rolled or moved on to another window is that window's, not this one's, even
+ * though this window's history (itemIds) still lists it.
+ */
+export const heldBy = (w: Pick<TimeWindow, "id" | "itemIds">, items: readonly PlanItem[]): PlanItem[] =>
+  items.filter((i) => i.windowId === w.id || (w.itemIds.includes(i.id) && (!i.windowId || !!i.log?.some((l) => l.windowId === w.id && l.outcome === "done"))));
 /** Share of plans done, weighted by priority (slice 47): high 3, medium 2, low 1. */
 export function weightedDone(plans: readonly PlanItem[]): number | null {
   const all = plans.reduce((a, i) => a + priorityWeight(i.priority), 0);
@@ -264,7 +271,7 @@ export function closeWindow(windows: readonly TimeWindow[], items: readonly Plan
     if (to === "tomorrow") return { ...i, carried, windowId: undefined, due: addDays(w.date, 1), log: [...log, entry] };
     return { ...i, carried, windowId: undefined, due: w.date, log: [...log, { ...entry, to: to === "next" ? "later" as const : to }] };
   });
-  const score = windowScore({ criteria, itemIds: w.itemIds }, nextItems);
+  const score = windowScore({ id: w.id, criteria, itemIds: w.itemIds }, nextItems);
   const nextWindows = windows.map((x) => {
     if (x.id === w.id) return { ...x, criteria, closed: { at: now, focus: input.focus, note: input.note?.trim() || undefined, score } };
     if (next && x.id === next.id && moveToNext.length) return { ...x, itemIds: [...x.itemIds, ...moveToNext.filter((id) => !x.itemIds.includes(id))] };
@@ -311,7 +318,7 @@ export function stats(windows: readonly TimeWindow[], items: readonly PlanItem[]
   for (const w of ws.filter((x) => x.closed || x.end <= cut)) {
     if (w.criteria.length && w.closed) { planned += w.criteria.length; met += w.criteria.reduce((s, c) => s + credit(c), 0); }
     else if (w.itemIds.length) {
-      const mine = items.filter((i) => w.itemIds.includes(i.id) && !i.dropped);
+      const mine = heldBy(w, items).filter((i) => !i.dropped);
       const done = (i: PlanItem) => i.log?.some((l) => l.windowId === w.id && l.outcome === "done") || (statusOf(i) === "done" && (!i.doneAt || i.doneAt <= cut));
       const wt = (i: PlanItem) => priorityWeight(i.priority);
       planned += mine.reduce((a, i) => a + wt(i), 0); met += mine.filter(done).reduce((a, i) => a + wt(i), 0);

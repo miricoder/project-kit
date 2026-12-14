@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type TextareaHTMLAttributes } from "react";
 import type { Workspace } from "@north/test-fixtures";
 import {
-  WINDOW_LENGTHS, blocksOf, daySlots, earned, isRest, layoutDay, membersOf, refreshLabels, startWindow, suggestLabel, trayFor, windowForSlot,
+  WINDOW_LENGTHS, blocksOf, daySlots, earned, isRest, layoutDay, membersOf, heldBy, refreshLabels, startWindow, suggestLabel, trayFor, windowForSlot,
   parseQuickAdd, PLAN_MAX, windowOrder, reorderPlans, cyclePriority, weightedDone, plannedMinutes, extendWindow, clockTarget, markScheduled, planClockIn, planClockOut, planPause, windowClock, isClockedIn, runningNow, wonOn, fmtMin,
   needsStarter, setStarter, startRing, stopRing, showUp, ringMinutes, hasStarter, canUnlock, levelUp, stayAtLevel, missedYesterday, levelOf, showUpsOn, LEVEL_NAMES, giveChoices, giveTo,
   windowPace, windowBurn, lineStart, autoName, spanLastDay, type Level, type Period, daySummary, carryOver, sortPlans, PRIORITIES, STATUSES, autoTarget, moveTo, followUpLine, spawnRepeats, REPEATS,
@@ -99,7 +99,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate }: { ws:
   const visible = windows.filter((w) => !w.level && !(w.source === "routine" && !w.must && w.category === "growth" && !w.closed && w.itemIds.length === 0 && w.criteria.length === 0 && !membersOf(w, items).length));
   const day = windowsOn(visible, date);
   const live = currentWindow(visible.filter((w) => !isRest(w)), now) ?? currentWindow(visible, now);
-  const ended = unclosed(visible, now).filter((w) => w.date >= addDays(today, -2) && !isRest(w) && (w.itemIds.length > 0 || w.criteria.length > 0));
+  const ended = unclosed(visible, now).filter((w) => w.date >= addDays(today, -2) && !isRest(w) && (heldBy(w, items).length > 0 || w.criteria.length > 0));
   const [startOpen, setStartOpen] = useState<null | { rest: boolean }>(null);
   const [settings, setSettings] = useState(false);
   const [placing, setPlacing] = useState<string | null>(null);
@@ -154,7 +154,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate }: { ws:
     if (!itemId) setOpen({ id: w.id, isNew: true });
     return w;
   };
-  const todayDone = day.filter((w) => !isRest(w)).flatMap((w) => items.filter((i) => i.windowId === w.id || w.itemIds.includes(i.id)));
+  const todayDone = [...new Set(day.filter((w) => !isRest(w)).flatMap((w) => heldBy(w, items)))];
   const rolled = items.filter((i) => i.log?.some((l) => l.outcome === "carried" && l.at.slice(0, 10) === date)).length;
   const money = earned(items, date, date);
   const won = wonOn(windows, items, date);
@@ -475,7 +475,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate }: { ws:
               </li>);
           }
           const w = e.w, isLive = live?.id === w.id, mins = minutesBetween(now, w.end);
-          const mem = w.closed ? items.filter((i) => w.itemIds.includes(i.id)) : membersOf(w, items);
+          const mem = w.closed ? heldBy(w, items) : membersOf(w, items);
           const done = mem.filter((i) => statusOf(i) === "done").length;
           const s = w.closed ? w.closed.score : windowScore(w, items);
           // Design A: the window you are in shows its plans; the others are one line each until opened.
@@ -487,7 +487,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate }: { ws:
               onDragOver={(ev) => { if (!isRest(w) && !w.closed) { ev.preventDefault(); setDragOver(w.id); } }} onDragLeave={() => setDragOver(null)}
               onDrop={(ev) => { ev.preventDefault(); setDragOver(null); const id = ev.dataTransfer.getData("text/plain"); if (id) place(id, w.id); }}>
               <span className="window-time">{time(w.start)}</span>
-              <div className={`window-card${w.reward ? " reward" : ""}${!w.reward && windowRelations(w, windows).some((r) => r.kind === "overlap") ? " overlap" : !w.reward && windowRelations(w, windows).some((r) => r.kind === "inside" || r.kind === "holds") ? " inside" : ""}`} style={{ borderLeftColor: w.reward ? "var(--success)" : isRest(w) ? "var(--muted)" : categoryOf(w.category).color }}>
+              <div className={`window-card${w.reward ? " reward" : ""}${!w.reward && windowRelations(w, windows, now).some((r) => r.kind === "overlap") ? " overlap" : !w.reward && windowRelations(w, windows, now).some((r) => r.kind === "inside" || r.kind === "holds") ? " inside" : ""}`} style={{ borderLeftColor: w.reward ? "var(--success)" : isRest(w) ? "var(--muted)" : categoryOf(w.category).color }}>
                 <button type="button" className="window-head" onClick={() => setOpen({ id: w.id })} aria-label={`${w.title}, ${time(w.start)} to ${time(w.end)}${isLive ? ", now" : ""}. Edit window`}>
                   {isLive && <span className="badge window-now">NOW · {left(Math.max(0, mins))} left</span>}
                   <span className="window-title">{w.title}</span>
@@ -498,7 +498,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate }: { ws:
                   {w.closed && <span className={`window-score ${s !== null && s >= 0.85 ? "pos" : ""}`}>{s === null ? "Closed" : pct(s)}</span>}
                 </button>
                 {w.reward ? <span className={`rel-chip rel-reward${w.reward.status === "earned" ? " earned" : ""}`} data-testid="reward-label">{rewardLabel(w, windows)}</span>
-                  : <OverlapLabels w={w} windows={windows} onCombine={(o) => setCombine({ a: w.id, b: o.id })} />}
+                  : <OverlapLabels w={w} windows={windows} now={now} onCombine={(o) => setCombine({ a: w.id, b: o.id })} />}
                 {!isRest(w) && (() => {
                   const load = mem.reduce((n, i) => n + plannedMinutes(i), 0), cap = windowMinutes(w);
                   return (<>
@@ -688,7 +688,7 @@ function WindowSheet({ w, windows, onCombine, items, autoLabel, isNew, live, now
   const [localItems, setLocalItems] = useState(items);
   const [confirm, setConfirm] = useState(false);
   // Plans in the window now (they may have rolled on); a closed window shows what it held.
-  const [itemIds, setItemIds] = useState(() => (w.closed ? w.itemIds : membersOf(w, items).map((i) => i.id)));
+  const [itemIds, setItemIds] = useState(() => (w.closed ? heldBy(w, items) : membersOf(w, items)).map((i) => i.id));
   const mine = localItems.filter((i) => itemIds.includes(i.id));
   const suggestion = restW ? suggestLabel({ rest: restW, category, start: w.start }, mine) : autoLabel;
   const removed = w.itemIds.filter((id) => !itemIds.includes(id) && items.find((i) => i.id === id)?.windowId === w.id);
@@ -792,9 +792,9 @@ function CloseOut({ w, items, onCancel, onSave }: { w: TimeWindow; items: PlanIt
   const [note, setNote] = useState("");
   // Only plans still in this window: ones that rolled on are decided where they are now.
   const unfinished = items.filter((i) => w.itemIds.includes(i.id) && statusOf(i) !== "done" && (!i.windowId || i.windowId === w.id) && !i.dropped);
-  const done = items.filter((i) => w.itemIds.includes(i.id) && statusOf(i) === "done");
+  const done = heldBy(w, items).filter((i) => statusOf(i) === "done");
   const [carry, setCarry] = useState<Record<string, CarryTo>>(() => Object.fromEntries(unfinished.map((i) => [i.id, "next" as CarryTo])));
-  const preview = windowScore({ criteria: w.criteria.map((c) => ({ ...c, outcome: outcomes[c.id] })), itemIds: w.itemIds }, items);
+  const preview = windowScore({ ...w, criteria: w.criteria.map((c) => ({ ...c, outcome: outcomes[c.id] })) }, items);
   return (
     <Modal open onClose={onCancel} title={`Close out: ${w.title}`}>
       <div className="grid" style={{ gap: 12 }} data-testid="closeout">

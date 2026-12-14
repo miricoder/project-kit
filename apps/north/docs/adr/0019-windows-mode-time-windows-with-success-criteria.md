@@ -150,3 +150,13 @@ days in a row, +0.25 when every high-priority plan due so far is done; at most 1
 are done; it is paid on what was actually freed, and a missed window earns nothing and takes nothing.
 Rewards are never scored or asked to close out. Minutes kept in the time bank can be used later;
 up to two hours carry into the next day. Being late never subtracts: it only does not earn.
+
+## Amendment 14 (2026-12-14): a window answers only for the plans it holds
+
+A window's itemIds stays its history, but what a window shows, counts and scores is the plans it
+holds: those in it now, those done in it, and those it sent back to the day's list. A plan that rolled
+on or was moved to another window belongs to that window alone, so it is never counted twice and the
+window it left neither lists nor scores it (this replaces slice 43's "the ended window still counts it
+as not done"; the plan is still counted where it went). Overlaps are a planning warning, so a window
+that is closed or has ended is left out of overlap labels.
+
