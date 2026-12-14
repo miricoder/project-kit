@@ -91,6 +91,18 @@ async function fromNotification(phone: boolean) {
   await expect.poll(() => page.getByTestId("windows-date").textContent()).toMatch(/Thu Mar 4/);
   await qu.getByTestId("qu-close").click();
 
+  // Tapped while NORTH is open in the background: the service worker's message alone opens it.
+  await go(page, "today");
+  await page.evaluate((r) => navigator.serviceWorker.dispatchEvent(new MessageEvent("message", { data: { type: "north-open", route: r } })), `#/plan?open=window:${wid}`);
+  await qu.waitFor();
+  expect(await qu.getByTestId("qu-when").textContent()).toBe("Wed Mar 3 · 15:10–16:10");
+  await qu.getByTestId("qu-close").click();
+  // A message with anything else is ignored.
+  await go(page, "today");
+  await page.evaluate(() => navigator.serviceWorker.dispatchEvent(new MessageEvent("message", { data: { type: "north-open", route: "javascript:alert(1)" } })));
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => location.hash)).toBe("#/today");
+
   // Once the window has ended, its reminder opens the close-out straight away.
   await page.getByRole("button", { name: "Previous day" }).click().catch(() => undefined);
   await tick(page, 62);

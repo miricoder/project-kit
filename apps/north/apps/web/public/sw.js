@@ -48,7 +48,8 @@ self.addEventListener("notificationclick", (e) => {
   const r = e.notification.data && e.notification.data.route;
   const route = typeof r === "string" && /^#\/[a-z]+(\?open=(window|plan):[\w-]{1,64})?$/.test(r) ? r : "#/today";
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
-    for (const c of list) if ("focus" in c) { c.navigate?.(new URL("./" + route, self.registration.scope).href); return c.focus(); }
+    // NORTH already open: tell it where to go (slice 57; navigate() is not on every iPhone), then bring it forward.
+    for (const c of list) if ("focus" in c) { c.postMessage({ type: "north-open", route }); c.navigate?.(new URL("./" + route, self.registration.scope).href); return c.focus(); }
     return self.clients.openWindow(new URL("./" + route, self.registration.scope).href);
   }));
 });
