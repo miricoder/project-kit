@@ -373,6 +373,13 @@ export function planClockIn(items: readonly PlanItem[], windows: readonly TimeWi
   const ws = windows.map((w) => { if (w.id !== wid) return w; window = w.clockIn ? w : { ...w, clockIn: n }; return window; });
   return { items: its, windows: ws, window, lateMin: window ? Math.max(0, minutesBetween(window.start, n)) : 0, leftMin: window ? Math.max(0, minutesBetween(n, window.end)) : 0 };
 }
+/** Every plan clocked in now, across all windows (slice 49): earliest clock-in first, then earliest window, with its window. */
+export function runningNow(items: readonly PlanItem[], windows: readonly TimeWindow[]): { item: PlanItem; window?: TimeWindow }[] {
+  const byId = new Map(windows.map((w) => [w.id, w]));
+  const ws = (i: PlanItem) => (i.windowId ? byId.get(i.windowId)?.start : undefined) ?? "9999";
+  return items.filter((i) => !i.dropped && isClockedIn(i)).sort((a, b) => a.clock!.in.localeCompare(b.clock!.in) || ws(a).localeCompare(ws(b)) || a.id.localeCompare(b.id))
+    .map((i) => ({ item: i, window: i.windowId ? byId.get(i.windowId) : undefined }));
+}
 /** End a plan's clock session at `n`: the ring stops, and 2 minutes or more is a show-up (slice 46). */
 function endSession(i: PlanItem, n: string): PlanItem {
   const from = i.clock?.in ?? n;

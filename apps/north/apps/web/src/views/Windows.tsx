@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type TextareaHTMLAttributes } fro
 import type { Workspace } from "@north/test-fixtures";
 import {
   WINDOW_LENGTHS, blocksOf, daySlots, earned, isRest, layoutDay, membersOf, refreshLabels, startWindow, suggestLabel, trayFor, windowForSlot,
-  parseQuickAdd, PLAN_MAX, windowOrder, reorderPlans, cyclePriority, weightedDone, plannedMinutes, extendWindow, clockTarget, markScheduled, planClockIn, planClockOut, planPause, windowClock, isClockedIn, wonOn, fmtMin,
+  parseQuickAdd, PLAN_MAX, windowOrder, reorderPlans, cyclePriority, weightedDone, plannedMinutes, extendWindow, clockTarget, markScheduled, planClockIn, planClockOut, planPause, windowClock, isClockedIn, runningNow, wonOn, fmtMin,
   needsStarter, setStarter, startRing, stopRing, showUp, ringMinutes, hasStarter, canUnlock, levelUp, stayAtLevel, missedYesterday, levelOf, showUpsOn, LEVEL_NAMES, giveChoices, giveTo,
   windowPace, windowBurn, lineStart, autoName, spanLastDay, type Level, type Period, daySummary, carryOver, sortPlans, PRIORITIES, STATUSES, autoTarget, moveTo, followUpLine, spawnRepeats, REPEATS,
   type MoveTarget,
@@ -198,7 +198,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate }: { ws:
   };
   // Clock in and out (slice 44).
   const swipe = useRef<{ x: number; y: number } | null>(null);
-  // Clock in and out of plans (slice 45): one plan runs at a time; clocking out marks it done.
+  // Clock in and out of plans (slice 45): any number of plans run at once, in any window today (slices 48–49); clocking out marks it done.
   // The 2-minute start (slice 46): asked once per plan, then the ring runs on clock in.
   const [starterFor, setStarterFor] = useState<{ id: string; editing: boolean } | null>(null);
   const [showed, setShowed] = useState<string | null>(null);
@@ -211,7 +211,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate }: { ws:
     const w = r.window;
     const others = items.filter((x) => x.id !== id && isClockedIn(x)).length;
     const head = others ? `${others} other plan${others === 1 ? "" : "s"} still running. ` : "";
-    setMsg(`${head}Clocked in to ${short(i.text)} at ${time(now)}${w ? `${r.lateMin > 0 ? `, ${fmtMin(r.lateMin)} late` : ", on time"}. ${fmtMin(r.leftMin)} left before you clock out at ${time(w.end)}` : ""}.`);
+    setMsg(`${head}Clocked in to ${short(i.text)} at ${time(now)}${!w ? "" : now.slice(0, 16) < w.start ? `, ${fmtMin(minutesBetween(now.slice(0, 16), w.start))} before ${short(w.title, 30)} starts. It ends at ${time(w.end)}` : `${r.lateMin > 0 ? `, ${fmtMin(r.lateMin)} late` : ", on time"}. ${fmtMin(r.leftMin)} left before you clock out at ${time(w.end)}`}.`);
   };
   const ringEnd = (id: string) => {
     const i = items.find((x) => x.id === id); if (!i?.habit?.ringAt) return;
@@ -350,6 +350,33 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate }: { ws:
             <strong className="win-hero-title">{date === today ? "No window running" : prettyDate(date, true)}</strong>
             <span className="small muted">{soon ? `${soon.title} starts at ${time(soon.start)}.` : date === today ? `Start a window from ${time(now)} (${zone()} time), or tap an empty slot below to set one for later. You clock in to each plan inside it.` : "Tap an empty slot below to set a window for that day."}</span>
           </div>); })()}
+        {(() => {
+          // Running now (slice 49): every plan you are clocked in to, in every window, each with its own clock out.
+          const run = date === today ? runningNow(items, windows) : [];
+          if (!run.some((r) => r.window?.id !== liveTarget?.id || !liveTarget)) return null;
+          const ringing = run.find((r) => r.window?.id !== liveTarget?.id && r.item.habit?.ringAt);
+          return (
+            <div className="win-running" data-testid="running-now" aria-label="Running now">
+              <strong className="small">Running now · {run.length} plan{run.length === 1 ? "" : "s"}</strong>
+              {(() => { const sh = showed && !liveTarget ? run.find((r) => r.item.id === showed) : undefined;
+                return sh ? <ShowedUpCard item={sh.item} today={today} onKeep={() => { setShowed(null); setMsg(`Keep going: still clocked in to ${short(sh.item.text)}.`); }} onStop={() => doStopHere(sh.item.id)} /> : null; })()}
+              {ringing && <RingCard key={ringing.item.habit!.ringAt} item={ringing.item} windowLabel={ringing.window ? `${ringing.window.title} · ${time(ringing.window.start)}–${time(ringing.window.end)}` : "No window"}
+                onEnd={() => ringEnd(ringing.item.id)} onSkip={() => save({ items: stopRing(items, ringing.item.id) })} />}
+              <ul className="win-running-list">
+                {run.map(({ item: i, window: w }) => (
+                  <li key={i.id} data-testid="running-item" data-plan-id={i.id}>
+                    <button type="button" className="win-plan-main" onClick={() => setSheet({ id: i.id })}>
+                      <span className="pbody"><span className="ptext">{i.text}</span>
+                      <span className="small muted pmeta">{w ? short(w.title, 40) : "No window"} · since {i.clock!.in.slice(11, 16)} · {fmtMin(Math.max(0, minutesBetween(i.clock!.in, now.slice(0, 16))))}</span></span>
+                    </button>
+                    <span className="win-plan-acts">
+                      <button type="button" className="btn ghost" data-testid="running-stop" onClick={() => doStopHere(i.id)} aria-label={`Stop ${i.text} for now`} title="Stop here, not done">Stop</button>
+                      <button type="button" className="btn primary win-plan-clock" data-testid="running-out" onClick={() => doPlanOut(i.id)} aria-label={`Clock out of ${i.text}: done`} title="Clock out: done">■</button>
+                    </span>
+                  </li>))}
+              </ul>
+            </div>);
+        })()}
         {date === today && <div className="controls">
           <button type="button" className="btn primary" data-testid="start-window" onClick={() => setStartOpen({ rest: false })}>Start a window</button>
           <button type="button" className="btn" data-testid="start-rest" onClick={() => setStartOpen({ rest: true })}>Rest until…</button>
@@ -402,7 +429,8 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate }: { ws:
           const done = mem.filter((i) => statusOf(i) === "done").length;
           const s = w.closed ? w.closed.score : windowScore(w, items);
           // Design A: the window you are in shows its plans; the others are one line each until opened.
-          const showPlans = isLive || expanded.has(w.id) || (!liveTarget && !w.closed);
+          // A window with a plan running is always open, so you can clock out where you clocked in (slice 49).
+          const showPlans = isLive || expanded.has(w.id) || (!liveTarget && !w.closed) || mem.some(isClockedIn);
           const wp = !isRest(w) && mem.length ? windowPace(w, items, now) : null;
           return (
             <li key={w.id} className={`window-row${isLive ? " live" : ""}${w.closed ? " closed" : ""}${isRest(w) ? " rest" : ""}${dragOver === w.id ? " over" : ""}`} data-testid="window-row" data-title={w.title}
@@ -454,7 +482,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate }: { ws:
                         </li>))}
                     </ul>}
                     {!w.closed && <div className="win-foot">
-                      {!isLive && mem.length > 0 && <button type="button" className="chip" aria-expanded={showPlans} onClick={() => setExpanded((x) => { const n = new Set(x); if (showPlans) n.delete(w.id); else n.add(w.id); return n; })}>{showPlans ? "Hide plans" : `Show ${mem.length} plan${mem.length === 1 ? "" : "s"}`}</button>}
+                      {!isLive && mem.length > 0 && !mem.some(isClockedIn) && <button type="button" className="chip" aria-expanded={showPlans} onClick={() => setExpanded((x) => { const n = new Set(x); if (showPlans) n.delete(w.id); else n.add(w.id); return n; })}>{showPlans ? "Hide plans" : `Show ${mem.length} plan${mem.length === 1 ? "" : "s"}`}</button>}
                       <span className={`small win-load${load > cap ? " over" : ""}`} data-testid="win-load">{load ? `${formatMin(load)} of ${formatMin(cap)} planned${load > cap ? " · over" : ""}` : "Nothing planned yet"}</span>
                       <button type="button" className="chip" onClick={() => { setAddTo(w.id); setAddFor(null); focusComposer(); }} aria-label={`Add a plan to ${w.title}`}>+ Plan</button>
                     </div>}

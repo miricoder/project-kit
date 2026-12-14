@@ -340,3 +340,10 @@
 - **Scenarios:** Clock in to several plans at once; Long words never widen the page; A new version reaches the Home Screen app
 - **Touches:** packages/domain (focus.ts), apps/web (views/Windows, install.tsx, styles.css), tests
 - **Decision:** ADR-0019 amendment 10
+
+## Slice 49: Plans running in several windows at once
+- **Delivers:** Plans can be clocked in across any windows today at the same time, including a window that has not started yet. A "Running now" list on the Windows dashboard shows every running plan with its window, since when and for how long, with Stop and ■ clock out on each. A window with a running plan stays open so its ▶/■ is always in reach. Roll over never moves a plan you are still clocked in to, even after its window ends. Each window keeps its own clock line (late or early, "on X since …")
+- **Why:** owner feedback 2026-12-14 ("if user is able to clock in for multiple plans within a single window, why can't the user clock in for multiple plans in multiple windows?")
+- **Scenarios:** Clock in to plans in several windows at once
+- **Touches:** packages/domain (focus.ts runningNow, daywindows.ts rollOver), apps/web (views/Windows, styles.css), tests
+- **Decision:** ADR-0019 amendment 11

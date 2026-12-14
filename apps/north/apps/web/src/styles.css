@@ -824,3 +824,10 @@ p, [role="status"], .win-clock, .window-title, .callout, dialog h2, legend { ove
 .lane-chip, .qa-chip, .chip { max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .qa-chip.text.ptext { white-space: normal; }
 .starter-field .chip { white-space: normal; text-align: left; }
+
+/* Running now (slice 49): every clocked-in plan across windows */
+.win-running { display: grid; gap: 6px; min-width: 0; max-width: 100%; padding: 8px 10px; border: 1px solid var(--accent, #4f7cff); border-radius: 12px; }
+.win-running-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.win-running-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; min-width: 0; }
+.win-running-list .win-plan-main { min-width: 0; text-align: left; background: none; border: 0; padding: 0; color: inherit; font: inherit; }
+.win-running-list .win-plan-acts { display: flex; gap: 6px; }

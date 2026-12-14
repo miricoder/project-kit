@@ -1033,3 +1033,9 @@ Feature: Several plans at once, long words and updates (slice 48)
     Given NORTH is open on the phone and a newer version goes live
     When NORTH comes back on screen (or within 10 minutes)
     Then NORTH says a new version is ready with a Reload to update button
+
+Feature: Plans running in several windows at once (slice 49)
+  Scenario: Clock in to plans in several windows at once
+    Given a window running now with a plan, and a window later today with a plan
+    When I clock in to the plan in each window
+    Then both run at the same time, "Running now" lists both with their windows and a clock out each, each window keeps its own clock line, the first window's plan stays in it and keeps running after that window ends, and clocking out of one leaves the other running

@@ -121,3 +121,11 @@ clocking in to a plan leaves the others running, and each plan is clocked out on
 window's clock-in is still its first plan clock-in, and its clock-out the last once nothing runs
 and every plan is done, so late, early and minutes won are unchanged. The window line says
 "on N plans" when more than one runs. This replaces "one plan runs at a time" in amendment 7.
+
+## Amendment 11 (2026-12-14): several windows at once
+Amendment 10 lets several plans run in one window; the same holds across windows. A plan in any
+window today can be clocked in while plans in other windows run, including a window that has not
+started (its clock line then says how early). The dashboard's "Running now" list shows every running
+plan, wherever it is, with its own Stop and clock out, and a window with a running plan stays
+expanded. Roll over skips plans that are clocked in: a running plan stays in its window past the
+window's end until it is clocked out, so its minutes count where they were started.

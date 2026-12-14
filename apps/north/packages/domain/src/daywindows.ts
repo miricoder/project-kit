@@ -124,6 +124,7 @@ export function dueStamp(i: PlanItem, w: Pick<TimeWindow, "date" | "end" | "leve
  * Roll over: every unfinished plan whose planned finish (or window end) has passed moves to the
  * window running now or the next one ahead (rest windows excluded), or back to the day's list when
  * there is none. Its planned times are cleared, the carry count goes up and the move is logged.
+ * Plans still clocked in never move.
  */
 export function rollOver(windows: readonly TimeWindow[], items: readonly PlanItem[], now: string): { windows: TimeWindow[]; items: PlanItem[]; moved: number } {
   const n = now.slice(0, 16);
@@ -133,7 +134,8 @@ export function rollOver(windows: readonly TimeWindow[], items: readonly PlanIte
   const add = new Map<string, string[]>();
   const nextItems = items.map((i) => {
     const w = i.windowId ? byId.get(i.windowId) : undefined;
-    if (!w || i.dropped || statusOf(i) === "done" || dueStamp(i, w) > n) return i;
+    // A plan you are clocked in to stays where it is until you clock out, whatever the window's end (slice 49).
+    if (!w || i.dropped || statusOf(i) === "done" || dueStamp(i, w) > n || (i.clock && !i.clock.out)) return i;
     // A plan held by a week, month or year window goes back to the day's list when that span ends.
     const to = w.level ? undefined : ahead.find((x) => x.id !== w.id && x.start >= w.start);
     moved++;
