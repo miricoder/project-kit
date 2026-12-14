@@ -95,7 +95,7 @@ export interface Nudge {
 const GLYPH: Record<AlertTarget["kind"], string> = { plan: "◆", goal: "⚑", decide: "?", window: "⏱", start: "▶" };
 
 function relative(t: AlertTarget, min: number): string {
-  if (t.kind === "window") return min === 0 ? "closing now" : `closes in ${span(min)}`;
+  if (t.kind === "window") return min === 0 ? "ended" : `closes in ${span(min)}`;
   // Clock in (slice 44): before the start, at it, and nudges after it when not clocked in.
   if (t.kind === "start") return min > 0 ? `starts in ${span(min)}` : min === 0 ? "starts now" : `started ${span(-min)} ago · not clocked in`;
   if (min === 0) return t.kind === "goal" ? "starts today" : t.kind === "decide" ? "decide today" : t.allDay ? "today" : "now";
@@ -104,7 +104,7 @@ function relative(t: AlertTarget, min: number): string {
 
 function motivation(t: AlertTarget, min: number | null): string {
   if (t.kind === "start") return min !== null && min < 0 ? "Clock in now, shift the window or skip it: one tap in NORTH." : "Get set: clock in when you start and the pace line starts with you.";
-  if (t.kind === "window") return min === 0 ? "Time to close out: mark what you met and decide what carries." : min !== null && min <= 5 ? "Last minutes. Finish the one thing that moves the score." : "Check your criteria: what will you get done before it closes?";
+  if (t.kind === "window") return min === 0 ? "Tap to close it out: mark what you met and decide where the rest goes." : min !== null && min <= 5 ? "Last minutes. Finish the one thing that moves the score." : "Check your criteria: what will you get done before it closes?";
   if (t.kind === "decide") return min === 0 ? "Decision day. Going or not going — one tap in NORTH." : "A decision is coming up. Check the cost and choose before prices move.";
   if (t.kind === "goal") {
     if (t.undecided) return "Still undecided. Decide while there is time to plan it well.";
@@ -134,7 +134,8 @@ export function planTarget(i: PlanItem): AlertTarget | null {
   if (statusOf(i) === "done") return null;
   const name = i.text.trim() || "Plan";
   const detail = [i.priority ? `${i.priority[0]!.toUpperCase()}${i.priority.slice(1)} priority` : "", i.category ?? "", i.due && i.time ? `due ${i.time}` : ""].filter(Boolean).join(" · ") || "NORTH plan";
-  const base = { key: `plan:${i.id}`, kind: "plan" as const, name, detail, route: "#/plan" };
+  // Slice 57: tapping it opens this plan's quick update.
+  const base = { key: `plan:${i.id}`, kind: "plan" as const, name, detail, route: `#/plan?open=plan:${i.id.replace(/[^\w-]/g, "").slice(0, 64)}` };
   if (i.due) {
     const allDay = !i.time;
     return { ...base, deadline: `${i.due}T${i.time ?? "09:00"}`, allDay, alerts: cleanAlerts(i.alerts ?? (i.remindAt ? [] : DEFAULT_PLAN_ALERTS)), extraAt: i.remindAt };

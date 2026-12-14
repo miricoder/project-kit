@@ -12,7 +12,7 @@ import { addDays, daysInMonth } from "./plaindate.ts";
 import { shiftStamp, type AlertTarget } from "./alerts.ts";
 import { statusOf, withStatus, type PlanItem } from "./plan.ts";
 import { showUp, showedUpOn } from "./habits.ts";
-import { assignToWindow, closeWindow, minutesBetween, type Routine, type SpanLevel, type TimeWindow } from "./windows.ts";
+import { assignToWindow, closeWindow, minutesBetween, openRoute, windowWhen, type Routine, type SpanLevel, type TimeWindow } from "./windows.ts";
 import { daySlots, isRest, membersOf, plannedMinutes, refreshLabels } from "./daywindows.ts";
 
 const hm = (s: string) => s.slice(11, 16);
@@ -236,7 +236,7 @@ export function skipWindow(windows: readonly TimeWindow[], items: readonly PlanI
 /** Reminders to clock in: 10 minutes before, then 5 and 15 minutes after the start while not clocked in. */
 export function clockTarget(w: TimeWindow, on = true): AlertTarget | null {
   if (!on || !w.scheduled || w.clockIn || w.closed || isRest(w) || w.level) return null;
-  return { key: `clock:${w.id}`, kind: "start", name: w.title, detail: `${hm(w.start)}–${hm(w.end)} · clock in`, deadline: w.start, allDay: false, alerts: [10, -5, -15], route: "#/plan" };
+  return { key: `clock:${w.id}`, kind: "start", name: w.title, detail: `${windowWhen(w)} · clock in`, deadline: w.start, allDay: false, alerts: [10, -5, -15], route: openRoute("window", w.id) };
 }
 /** Windows saved with a start in the future are set for later, so they are clocked in. */
 export function markScheduled(before: readonly TimeWindow[], after: readonly TimeWindow[], now: string): TimeWindow[] {

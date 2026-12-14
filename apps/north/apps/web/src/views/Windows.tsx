@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type TextareaHTMLAttributes } fro
 import type { Workspace } from "@north/test-fixtures";
 import {
   WINDOW_LENGTHS, blocksOf, daySlots, earned, isRest, layoutDay, membersOf, heldBy, refreshLabels, startWindow, suggestLabel, trayFor, windowForSlot,
-  parseQuickAdd, PLAN_MAX, windowOrder, reorderPlans, cyclePriority, weightedDone, windowLoad, clockTime, extendWindow, clockTarget, markScheduled, planClockIn, planClockOut, planPause, windowClock, isClockedIn, runningNow, wonOn, fmtMin,
+  parseQuickAdd, PLAN_MAX, windowOrder, reorderPlans, cyclePriority, weightedDone, windowLoad, clockTime, windowWhen, extendWindow, clockTarget, markScheduled, planClockIn, planClockOut, planPause, windowClock, isClockedIn, runningNow, wonOn, fmtMin,
   needsStarter, setStarter, startRing, stopRing, showUp, ringMinutes, hasStarter, canUnlock, levelUp, stayAtLevel, missedYesterday, levelOf, showUpsOn, LEVEL_NAMES, giveChoices, giveTo,
   windowPace, windowBurn, lineStart, autoName, spanLastDay, type Level, type Period, daySummary, carryOver, sortPlans, PRIORITIES, STATUSES, autoTarget, moveTo, followUpLine, spawnRepeats, REPEATS,
   type MoveTarget,
@@ -22,6 +22,8 @@ import { MoveSheet, PlanSheet, Reschedule, applyDecisions, northCard, prioColor 
 import { story } from "../derive.ts";
 import { RingCard, ShowedUpCard, StarterField, StarterSheet, UnlockCard } from "./Focus.tsx";
 import { notify } from "../reminders.ts";
+import { QuickUpdate } from "./QuickUpdate.tsx";
+import type { OpenTarget } from "../route.ts";
 import { CombineSheet, DayEnd, OverlapLabels, OverlapNote, RewardSheet, SpendSheet, Wallet, rewardLabel, rewardTarget } from "./Currency.tsx";
 import { acceptOffer, aheadBy, canCombine, combineWindows, dayOver, declineOffer, keepApart, ledger, spendBank, windowRelations } from "@north/domain";
 import { Burndown, Crumbs, GiveSheet, LevelView, PacePill, SpanSheet, transition, zone } from "./Focus.tsx";
@@ -57,7 +59,7 @@ function useNow(): string {
  * with success criteria and plans, alerts before it closes, a close-out that decides where every
  * unfinished plan goes, analysis against 85%, planning styles, a what-if, and Claude round trips.
  */
-export function WindowsView({ ws, today: todayProp, notice, initialDate }: { ws: Workspace; today: string; notice?: { text: string; at: number } | null; initialDate?: string }) {
+export function WindowsView({ ws, today: todayProp, notice, initialDate, open: openTarget, onOpened }: { ws: Workspace; today: string; notice?: { text: string; at: number } | null; initialDate?: string; open?: OpenTarget | null; onOpened?: () => void }) {
   const { dispatch } = useStore();
   const now = useNow();
   // Slice 46: open past midnight, today moves on with the clock.
@@ -111,6 +113,12 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate }: { ws:
   const [giveNote, setGiveNote] = useState<string | null>(null);
   const [span, setSpan] = useState<{ id?: string; period?: Period } | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  // Slice 57–58: what a tapped notification opens: an ended window's close-out, else the quick update.
+  const [quick, setQuick] = useState<{ windowId?: string; planId?: string } | null>(null);
+  const showWindow = (w: TimeWindow) => {
+    setDate(w.date); setExpanded((x) => new Set(x).add(w.id));
+    setTimeout(() => document.querySelector(`[data-window-id="${w.id}"]`)?.scrollIntoView({ block: "center" }), 60);
+  };
   const [addFor, setAddFor] = useState<{ due: string; label: string } | null>(null);
   const [fit, setFit] = useState<{ itemId: string; text: string } | null>(null);
   useEffect(() => {
@@ -136,6 +144,18 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate }: { ws:
     const nextWindows = patch.windows || patch.items ? refreshLabels(markScheduled(windows, patch.windows ?? windows, localStamp(new Date())), nextItems) : undefined;
     dispatch({ type: "patch", patch: { ...(nextWindows ? { windows: nextWindows } : {}), ...(patch.items ? { planItems: patch.items } : {}), ...(patch.routine ? { routines: [patch.routine] } : {}) } });
   };
+  useEffect(() => {
+    if (!openTarget) return;
+    onOpened?.();
+    const w = openTarget.kind === "window" ? windows.find((x) => x.id === openTarget.id) : undefined;
+    const p = openTarget.kind === "plan" ? items.find((x) => x.id === openTarget.id) : undefined;
+    if (!w && !p) { setMsg("That reminder's window or plan is no longer in NORTH."); return; }
+    const home = w ?? windows.find((x) => x.id === p!.windowId);
+    if (home) showWindow(home); else if (p!.due) setDate(p!.due);
+    if (w && !w.closed && w.end <= localStamp(new Date()) && (heldBy(w, items).length > 0 || w.criteria.length > 0)) { setClosing(w.id); return; }
+    if (w?.closed) { setMsg(`${w.title} (${windowWhen(w)}) is already closed.`); return; }
+    setQuick(w ? { windowId: w.id } : { planId: p!.id });
+  }, [openTarget?.at]); // eslint-disable-line react-hooks/exhaustive-deps
   // Roll-over and auto-placement run in Plan (usePlanClock) for every mode; their notices show here.
   useEffect(() => { if (notice) setMsg(notice.text); }, [notice]);
   const slots = daySlots(routine, date);
@@ -451,8 +471,11 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate }: { ws:
       {ended.length > 0 && (
         <section className="card callout warn" data-testid="windows-ended">
           <strong>{ended.length} window{ended.length === 1 ? "" : "s"} ended without a close-out</strong>
-          <p className="small">{ended[0]!.title} · {prettyDate(ended[0]!.date)} {time(ended[0]!.start)}–{time(ended[0]!.end)}</p>
-          <button type="button" className="btn primary" onClick={() => setClosing(ended[0]!.id)}>Close out {ended[0]!.title}</button>
+          <p className="small" data-testid="ended-when">{ended[0]!.title} · {windowWhen(ended[0]!)}</p>
+          <div className="controls">
+            <button type="button" className="btn primary" onClick={() => setClosing(ended[0]!.id)}>Close out {ended[0]!.title}</button>
+            <button type="button" className="btn" data-testid="ended-show" onClick={() => showWindow(ended[0]!)}>Show window</button>
+          </div>
         </section>)}
 
       <div className="win-main">
@@ -483,7 +506,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate }: { ws:
           const showPlans = isLive || expanded.has(w.id) || (!liveTarget && !w.closed) || mem.some(isClockedIn);
           const wp = !isRest(w) && mem.length ? windowPace(w, items, now) : null;
           return (
-            <li key={w.id} className={`window-row${isLive ? " live" : ""}${w.closed ? " closed" : ""}${isRest(w) ? " rest" : ""}${dragOver === w.id ? " over" : ""}`} data-testid="window-row" data-title={w.title}
+            <li key={w.id} data-window-id={w.id} className={`window-row${isLive ? " live" : ""}${w.closed ? " closed" : ""}${isRest(w) ? " rest" : ""}${dragOver === w.id ? " over" : ""}`} data-testid="window-row" data-title={w.title}
               onDragOver={(ev) => { if (!isRest(w) && !w.closed) { ev.preventDefault(); setDragOver(w.id); } }} onDragLeave={() => setDragOver(null)}
               onDrop={(ev) => { ev.preventDefault(); setDragOver(null); const id = ev.dataTransfer.getData("text/plain"); if (id) place(id, w.id); }}>
               <span className="window-time">{time(w.start)}</span>
@@ -566,7 +589,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate }: { ws:
 
       <div className="controls" style={{ marginTop: 8 }}>
         {day.length > 0 && <button type="button" className="btn ghost" data-testid="windows-to-calendar" onClick={async () => {
-          const t = [...day.map(windowTarget), ...day.map((w) => clockTarget(w, routine.clockRemind !== false))].filter((x): x is AlertTarget => !!x);
+          const t = [...day.map((w) => windowTarget(w, items)), ...day.map((w) => clockTarget(w, routine.clockRemind !== false))].filter((x): x is AlertTarget => !!x);
           setMsg(await shareCalendar(t, `north-windows-${date}`));
         }}>Alerts to Calendar</button>}
       </div>
@@ -604,6 +627,12 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate }: { ws:
         onDetails={(id) => { setOpen(null); setSheet({ id }); }}
         onDelete={() => { save({ windows: windows.filter((w) => w.id !== openW.id), items: items.map((i) => (i.windowId === openW.id ? { ...i, windowId: undefined } : i)) }); setOpen(null); }}
         onCloseOut={() => { setOpen(null); setClosing(openW.id); }} />}
+      {quick && (() => { const qw = quick.windowId ? windows.find((x) => x.id === quick.windowId) : undefined; return (
+        <QuickUpdate window={qw} planId={quick.planId} windows={windows} items={items} now={localStamp(new Date())}
+          onApply={(patch, m) => { save(patch); setMsg(m); }}
+          onCloseOut={qw ? () => { setQuick(null); setClosing(qw.id); } : undefined}
+          onShow={() => { const h = qw ?? windows.find((x) => x.id === items.find((i) => i.id === quick.planId)?.windowId); setQuick(null); if (h) showWindow(h); }}
+          onClose={() => setQuick(null)} />); })()}
       {closeW && <CloseOut w={closeW} items={items} onCancel={() => setClosing(null)} onSave={(input) => {
         const r = closeWindow(windows, items, closeW.id, input, nowISO().slice(0, 16));
         save(r); setClosing(null);
@@ -698,7 +727,7 @@ function WindowSheet({ w, windows, onCombine, items, autoLabel, isNew, live, now
   const setTimes = (id: string, patch: Partial<PlanItem>) => setLocalItems(localItems.map((x) => (x.id === id ? { ...x, ...patch } : x)));
   const commit = () => onSave(draft, localItems.map((i) => (itemIds.includes(i.id) ? { ...i, windowId: w.id, due: day } : i.windowId === w.id ? { ...i, windowId: undefined } : i)));
   const started = w.start <= now;
-  const target = windowTarget(draft);
+  const target = windowTarget(draft, localItems);
   return (
     <Modal open onClose={() => { commit(); onClose(); }} title={live ? `Now: ${draft.title}` : isNew ? "New window" : draft.title}>
       <div className="grid" style={{ gap: 12 }} data-testid="window-sheet">

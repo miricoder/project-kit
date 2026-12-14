@@ -396,3 +396,17 @@
 - **Scenarios:** A plan done ahead of time is marked, and is never outside its window
 - **Touches:** packages/domain (currency.ts: aheadBy, bankedOn; daywindows.ts: windowLoad), apps/web (views/Windows, styles.css), tests
 - **Decision:** ADR-0019 amendment 16
+
+## Slice 57: A notification says which window and opens it
+- **Delivers:** A window's notifications say its day and times and its plans now ("Mon Dec 14 · 15:03–19:03 · 1 plan left · 1 done"); at its end it says "ended". Tapping a window, clock-in or plan notification opens Plan → Windows on that window's day: an ended window opens its close-out, otherwise the quick update (slice 58). The "ended without a close-out" card says the window's day and times and can show the window. The address carries only a random id, cleared once read; NORTH's server and service worker accept only that form.
+- **Why:** owner bug report 2026-12-14: a notification about a window that ended did not say which window or take the owner to it
+- **Scenarios:** A window's notification names it and opens it
+- **Touches:** packages/domain (windows.ts: windowTarget, windowWhen, openRoute; alerts.ts; focus.ts: clockTarget; cloud.ts), apps/web (route.ts, reminders.ts, views/Plan, views/Windows, public/sw.js), api/_lib/core.js, tests
+- **Decision:** ADR-0019 amendment 17
+
+## Slice 58: Update a plan from its notification
+- **Delivers:** The quick update a notification opens: each plan with Done, In progress (finished by 15 min, 30 min, 1 h, 2 h or a time) and Postpone (in 1 hour, the next window, tonight 20:00, tomorrow 09:00, or a day and time). An ended window also offers its close-out; "Show window" goes to it. This is option A of the notification research: iPhone web apps cannot show buttons on a notification.
+- **Why:** owner request 2026-12-14 (notification actions research, option A)
+- **Scenarios:** Mark a plan done, in progress with a finish time, or postpone it
+- **Touches:** packages/domain (followup.ts: inProgressBy, postponeChoices), apps/web (views/QuickUpdate, views/Windows, styles.css), tests
+- **Decision:** ADR-0019 amendment 17

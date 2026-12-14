@@ -115,3 +115,42 @@ export function followUpLine(i: Pick<PlanItem, "status" | "done" | "remindAt" | 
   const when = at ? `${new Date(`${at.slice(0, 10)}T12:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}${at.length > 11 ? ` ${at.slice(11, 16)}` : ""}` : "";
   return [i.followUp ? `Waiting on ${i.followUp}` : "Waiting", when && `follow up ${when}`].filter(Boolean).join(" · ");
 }
+
+// ---------------------------------------------------------------- quick update (slice 58)
+const stampAdd = (stamp: string, min: number) => {
+  const d = new Date(`${stamp.slice(0, 16)}:00Z`); d.setUTCMinutes(d.getUTCMinutes() + min);
+  return d.toISOString().slice(0, 16);
+};
+/**
+ * In progress, finished by a time: `eta` is minutes from now or a clock time "HH:MM" later today.
+ * The plan's finish becomes that time (on that day); a planned start at or after it is cleared.
+ * Returns null for a clock time that is not after now.
+ */
+export function inProgressBy(items: readonly PlanItem[], id: string, eta: number | string, now: string): { items: PlanItem[]; by: string } | null {
+  const n = now.slice(0, 16), it = items.find((i) => i.id === id);
+  if (!it) return null;
+  const by = typeof eta === "number" ? stampAdd(n, Math.max(1, Math.round(eta))) : `${n.slice(0, 10)}T${eta}`;
+  if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(by) || by <= n) return null;
+  const time = by.slice(11, 16), due = by.slice(0, 10);
+  const { start, ...rest } = withStatus(it, "in_progress");
+  const next: PlanItem = { ...rest, due, time, ...(start && due === n.slice(0, 10) && toMin(start) < toMin(time) ? { start } : {}) };
+  return { items: items.map((i) => (i.id === id ? next : i)), by };
+}
+
+export interface PostponeChoice { id: "hour" | "next" | "tonight" | "tomorrow"; label: string; to: MoveTarget }
+/**
+ * Where "Postpone" can send a plan from now: an hour from now (to the next 5 minutes), the next window
+ * that has not started, tonight at 20:00 (before 19:30), and tomorrow at 09:00.
+ */
+export function postponeChoices(windows: readonly TimeWindow[], now: string): PostponeChoice[] {
+  const n = now.slice(0, 16), today = n.slice(0, 10);
+  const out: PostponeChoice[] = [];
+  const h = stampAdd(n, 60), m = toMin(h.slice(11, 16)), up = Math.ceil(m / 5) * 5;
+  const hour = up >= 24 * 60 ? stampAdd(`${h.slice(0, 10)}T23:55`, 5) : `${h.slice(0, 10)}T${fromMin(up)}`;
+  out.push({ id: "hour", label: `In 1 hour · ${hour.slice(11, 16)}`, to: { date: hour.slice(0, 10), start: hour.slice(11, 16) } });
+  const next = windows.filter((w) => !w.closed && !w.rest && !w.level && !w.reward && w.category !== "sleep" && w.start > n).sort((a, b) => a.start.localeCompare(b.start))[0];
+  if (next) out.push({ id: "next", label: `Next window · ${next.title.length > 24 ? `${next.title.slice(0, 23)}…` : next.title} ${next.start.slice(11, 16)}`, to: { date: next.date, start: next.start.slice(11, 16) } });
+  if (n.slice(11, 16) < "19:30") out.push({ id: "tonight", label: "Tonight · 20:00", to: { date: today, start: "20:00" } });
+  out.push({ id: "tomorrow", label: "Tomorrow · 09:00", to: { date: addDays(today, 1), start: "09:00" } });
+  return out;
+}

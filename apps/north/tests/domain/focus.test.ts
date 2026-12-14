@@ -108,7 +108,7 @@ describe("Focus windows (slice 44)", () => {
     // Clocking in to a plan in it clocks the window in: no more start reminders.
     const inn = { ...planClockIn([plan("p", "Plan", { windowId: "w" })], [w], "p", "2027-03-03T08:00").windows[0]!, alerts: [15] };
     expect(clockTarget(inn)).toBeNull();
-    expect(nudges(windowTarget(inn)!).map((n) => n.title)).toEqual(["⏱ Window 1 · 08:00 · closes in 15 minutes", "⏱ Window 1 · 08:00 · closing now"]);
+    expect(nudges(windowTarget(inn)!).map((n) => n.title)).toEqual(["⏱ Window 1 · 08:00 · closes in 15 minutes", "⏱ Window 1 · 08:00 · ended"]);   // slice 57: "ended", not "closing now"
   });
 
   it("Scenario: The window shows when I clocked in and out and the time won", () => {

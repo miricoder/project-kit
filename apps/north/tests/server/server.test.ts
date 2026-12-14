@@ -111,7 +111,8 @@ describe("Push notifications from NORTH's server (slice 33)", () => {
     // Saving the same reminders again schedules nothing twice; moving one cancels the old delivery.
     await w.call("/n/push/nudges", { json: { nudges: [{ id: "window:w1:15", at, title: "⏱ Deep work · closes in 15 min", body: "x", route: "#/plan" }] } });
     expect(w.published).toHaveLength(1);
-    await w.call("/n/push/nudges", { json: { nudges: [{ id: "window:w1:15.2", at: at + 600_000, title: "⏱ Deep work · closes in 15 min", body: "x", route: "#/plan" }] } });
+    // Slice 57: the route says which window to open; anything else falls back to Today.
+    await w.call("/n/push/nudges", { json: { nudges: [{ id: "window:w1:15.2", at: at + 600_000, title: "⏱ Deep work · closes in 15 min", body: "x", route: "#/plan?open=window:w1" }] } });
     expect(w.cancelled).toEqual(["msg_1"]);
     expect(w.published).toHaveLength(2);
 
@@ -125,7 +126,7 @@ describe("Push notifications from NORTH's server (slice 33)", () => {
     expect(w.pushes).toHaveLength(1);
     expect(w.pushes[0]!.headers["content-encoding"]).toBe("aes128gcm");
     expect(w.pushes[0]!.headers.authorization).toMatch(/^vapid t=/);
-    expect(w.decrypt(w.pushes[0]!.body)).toEqual({ title: "⏱ Deep work · closes in 15 min", body: "x", tag: "window:w1:15.2", route: "#/plan" });
+    expect(w.decrypt(w.pushes[0]!.body)).toEqual({ title: "⏱ Deep work · closes in 15 min", body: "x", tag: "window:w1:15.2", route: "#/plan?open=window:w1" });
 
     // The six-hourly tick does not send it again, and a phone that unsubscribed is forgotten.
     const tick = JSON.stringify({ tick: true });

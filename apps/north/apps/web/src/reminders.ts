@@ -18,7 +18,7 @@ export function useReminderAlerts(ws: Workspace | null) {
     if (!since.current) since.current = localStamp(new Date());
     const check = () => {
       const now = localStamp(new Date());
-      const extra = [...(windows ?? []).map(windowTarget), ...(windows ?? []).map((w) => clockTarget(w, ws?.routines?.[0]?.clockRemind !== false))].filter((t): t is AlertTarget => !!t);
+      const extra = [...(windows ?? []).map((w) => windowTarget(w, items ?? [])), ...(windows ?? []).map((w) => clockTarget(w, ws?.routines?.[0]?.clockRemind !== false))].filter((t): t is AlertTarget => !!t);
       for (const n of nudgesDue(items ?? [], goals ?? [], since.current!, now, extra)) {
         if (sent.current.has(n.key)) continue;
         sent.current.add(n.key);
@@ -40,6 +40,8 @@ export async function notify(title: string, body: string, tag?: string, route?: 
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
     if (reg) { await reg.showNotification(title, { body, icon: "icon-192.png", badge: "icon-192.png", tag: tag ?? body.slice(0, 60), data: { route: route ?? "#/" } }); return; }
-    new Notification(title, { body });
+    // No service worker: tapping it still opens where it belongs (slice 57).
+    const n = new Notification(title, { body });
+    if (route) n.onclick = () => { try { window.focus(); location.hash = route; } catch { /* ignore */ } n.close(); };
   } catch { /* the reminder is still on Today */ }
 }

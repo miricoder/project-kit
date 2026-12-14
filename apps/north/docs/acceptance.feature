@@ -1121,3 +1121,15 @@ Feature: Done ahead of time, never outside (slice 56)
     Given a window started after one of its plans' planned start
     When I clock that plan for 9 of its 39 minutes and it is done, and tick another plan done 20 minutes before its finish
     Then neither is warned about as outside the window, the first shows "✓ 30 min faster", the second "✓ 20 min early", and the time bank banks the same minutes
+
+Feature: A notification says which window and opens it (slice 57)
+  Scenario: A window's notification names it and opens it
+    Given a window with plans and close alerts
+    When its notification arrives and I tap it from any screen
+    Then it says the window's day, times and plans left and done, says "ended" at its end, and opens that window's day with its quick update, or its close-out once it has ended; the address keeps only "#/plan" afterwards
+
+Feature: Update a plan from its notification (slice 58)
+  Scenario: Mark a plan done, in progress with a finish time, or postpone it
+    Given the quick update a notification opened
+    When I tap Done on one plan, In progress · 30 min on another and Postpone · Tomorrow 09:00 on a third
+    Then the first is done, the second is in progress with a finish 30 minutes from now, and the third moves to tomorrow at 09:00 and leaves the window

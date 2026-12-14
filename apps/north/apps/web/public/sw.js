@@ -39,14 +39,14 @@ self.addEventListener("fetch", (e) => {
 self.addEventListener("push", (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data ? e.data.text() : "" }; }
-  const route = typeof d.route === "string" && /^#\/[a-z]+$/.test(d.route) ? d.route : "#/today";
+  const route = typeof d.route === "string" && /^#\/[a-z]+(\?open=(window|plan):[\w-]{1,64})?$/.test(d.route) ? d.route : "#/today";
   e.waitUntil(self.registration.showNotification(String(d.title || "NORTH"), { body: String(d.body || ""), tag: d.tag ? String(d.tag) : undefined, icon: "icon-192.png", badge: "icon-192.png", data: { route } }));
 });
 // Tapping a reminder opens NORTH where it belongs (goals or plan); older ones open Today.
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
   const r = e.notification.data && e.notification.data.route;
-  const route = typeof r === "string" && /^#\/[a-z]+$/.test(r) ? r : "#/today";
+  const route = typeof r === "string" && /^#\/[a-z]+(\?open=(window|plan):[\w-]{1,64})?$/.test(r) ? r : "#/today";
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
     for (const c of list) if ("focus" in c) { c.navigate?.(new URL("./" + route, self.registration.scope).href); return c.focus(); }
     return self.clients.openWindow(new URL("./" + route, self.registration.scope).href);

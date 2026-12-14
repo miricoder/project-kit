@@ -4,6 +4,7 @@ import { localStamp, rollOver, autoPlace, refreshLabels, defaultRoutine, spawnRe
 import { WindowsView } from "./Windows.tsx";
 import { Timeline } from "./Timeline.tsx";
 import { useStore } from "../store.tsx";
+import { clearOpen, readOpen, type OpenTarget } from "../route.ts";
 
 /**
  * The plan clock (slices 39–40), on in both Plan tabs: every 20 s a plan unfinished at its planned finish rolls
@@ -53,13 +54,22 @@ export function Plan({ ws, today }: { ws: Workspace; today: string }) {
   const [mode, setMode] = useState<PlanMode>(() => { try { return localStorage.getItem("north.plan.mode") === "timeline" ? "timeline" : "windows"; } catch { return "windows"; } });
   const [openDay, setOpenDay] = useState<string | undefined>();
   const pick = (m: PlanMode) => { setMode(m); setOpenDay(undefined); try { localStorage.setItem("north.plan.mode", m); } catch { /* per-device convenience */ } };
+  // Slice 57: a tapped notification opens Windows on its window's (or plan's) day, with that window or plan open.
+  const [target, setTarget] = useState<OpenTarget | null>(readOpen);
+  useEffect(() => { const f = () => { const t = readOpen(); if (t) setTarget(t); }; addEventListener("hashchange", f); return () => removeEventListener("hashchange", f); }, []);
+  useEffect(() => {
+    if (!target) return;
+    clearOpen();
+    // Windows opens the target's day itself, so it is not rebuilt half-way through.
+    setMode("windows");
+  }, [target]);
   return (
     <>
       <div className="plan-mode" role="group" aria-label="Plan mode">
         {MODES.map(([m, label]) => <button key={m} type="button" aria-pressed={mode === m} onClick={() => pick(m)}>{label}</button>)}
       </div>
       {mode === "windows"
-        ? <WindowsView key={openDay ?? "today"} ws={ws} today={today} notice={notice} initialDate={openDay} />
+        ? <WindowsView key={openDay ?? "today"} ws={ws} today={today} notice={notice} initialDate={openDay} open={target} onOpened={() => setTarget(null)} />
         : <Timeline ws={ws} today={today} notice={notice} onOpenDay={(d) => { pick("windows"); setOpenDay(d); }} onOpenWindows={() => pick("windows")} />}
     </>
   );

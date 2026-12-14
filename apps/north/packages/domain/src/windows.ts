@@ -371,13 +371,31 @@ export function compare(now: DayBudget, next: DayBudget): { gained: number; perW
 }
 
 // ---------------------------------------------------------------- alerts
-/** A window's close alerts as reminder targets (slice 30 engine): "⏱ Deep work · closes in 15 min". */
-export function windowTarget(w: TimeWindow): AlertTarget | null {
+/** Where a notification opens (slice 57): the Plan page on one window or one plan. Ids are random, never content. */
+export const openRoute = (kind: "window" | "plan", id: string) => `#/plan?open=${kind}:${id.replace(/[^\w-]/g, "").slice(0, 64)}`;
+const WEEK = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "Mon Dec 14 · 15:03–19:03": which window, whatever its title. */
+export function windowWhen(w: Pick<TimeWindow, "date" | "start" | "end">): string {
+  const d = new Date(`${w.date}T12:00:00Z`);
+  return `${WEEK[d.getUTCDay()]} ${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()} · ${w.start.slice(11, 16)}–${w.end.slice(11, 16)}`;
+}
+const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+/**
+ * A window's close alerts as reminder targets (slice 30 engine): "⏱ Deep work · closes in 15 min".
+ * Slice 57: the second line says which window (day and times) and its plans now (left and done),
+ * and tapping it opens that window.
+ */
+export function windowTarget(w: TimeWindow, items: readonly PlanItem[] = []): AlertTarget | null {
   if (w.closed || w.category === "sleep" || w.level || (!w.alerts.length && !w.clockIn)) return null;
   // Clocked in (slice 44): also a reminder to clock out when it ends.
   const alerts = w.clockIn && !w.alerts.includes(0) ? [...w.alerts, 0] : [...w.alerts];
-  return { key: `window:${w.id}`, kind: "window", name: w.title, detail: w.criteria.length ? `${w.criteria.length} success criteria` : w.itemIds.length ? `${w.itemIds.length} plans` : categoryOf(w.category).label,
-    deadline: w.end, allDay: false, alerts, route: "#/plan" };
+  const mine = heldBy(w, items).filter((i) => !i.dropped);
+  const done = mine.filter((i) => statusOf(i) === "done").length, left = mine.length - done;
+  const what = w.criteria.length ? plural(w.criteria.length, "success criterion").replace("criterions", "criteria")
+    : mine.length ? [left ? `${plural(left, "plan")} left` : "", done ? `${done} done` : ""].filter(Boolean).join(" · ") : categoryOf(w.category).label;
+  return { key: `window:${w.id}`, kind: "window", name: w.title, detail: `${windowWhen(w)} · ${what}`,
+    deadline: w.end, allDay: false, alerts, route: openRoute("window", w.id) };
 }
 
 // ---------------------------------------------------------------- Claude: brief out, plan in

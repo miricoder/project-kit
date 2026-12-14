@@ -175,3 +175,12 @@ the time bank banks (amendment 13 counted early only). Only a plan still to do c
 window: running past its end, or starting before a window that has not started. The clock keeps only
 the last session of a paused plan, so "faster" uses that session.
 
+## Amendment 17 (2026-12-14): notifications open what they are about
+
+Window, clock-in and plan notifications carry a route "#/plan?open=window:<id>" or "plan:<id>" (random
+ids, never content), accepted by the service worker and NORTH's server and removed from the address once
+read. The window's line names its day, times and plans now (held plans only, slice 53). Tapping one
+opens its window's day: an ended window's close-out, else a quick update with Done, In progress (a
+finish time) and Postpone per plan. iPhone web apps do not show notification buttons, so the update is
+one tap away rather than on the notification itself.
+

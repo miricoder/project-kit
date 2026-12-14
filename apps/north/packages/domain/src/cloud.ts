@@ -16,7 +16,7 @@ export interface PushNudge { id: string; at: string; title: string; body: string
 export function pushNudges(items: readonly PlanItem[], goals: readonly Goal[], windows: readonly TimeWindow[], now: string, days = 30): PushNudge[] {
   const until = shiftStamp(now.slice(0, 16), days * 1440);
   // Close alerts, and clock-in reminders for windows set for later (slice 44).
-  const extra = [...windows.map(windowTarget), ...windows.map((w) => clockTarget(w))].filter((t): t is AlertTarget => !!t);
+  const extra = [...windows.map((w) => windowTarget(w, items)), ...windows.map((w) => clockTarget(w))].filter((t): t is AlertTarget => !!t);
   return upcomingNudges(items, goals, now, extra).filter((n) => n.at <= until).map((n) => ({
     id: `${n.key}.${n.at.replace(/\D/g, "")}`.replace(/[^\w:.-]/g, "_").slice(0, 160),
     at: n.at,

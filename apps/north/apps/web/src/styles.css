@@ -872,3 +872,20 @@ p, [role="status"], .win-clock, .window-title, .callout, dialog h2, legend { ove
 .week-dot.today { outline: 2px solid var(--text); }
 /* Slice 56: a plan done ahead of time. */
 .plan-early { display: block; color: var(--success-text, var(--success)); font-weight: 600; margin-top: 2px; }
+/* Slice 58: quick update, opened from a notification. */
+.qu-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.qu-plan { border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: grid; gap: 10px; background: var(--inset); }
+.qu-head { display: grid; gap: 2px; min-width: 0; }
+.qu-head b { overflow-wrap: anywhere; }
+.qu-strike { text-decoration: line-through; color: var(--muted); }
+.qu-acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.qu-acts .btn { min-height: 44px; padding-inline: 4px; white-space: nowrap; font-size: 14px; overflow: hidden; text-overflow: ellipsis; }
+.qu-btn-done { background: color-mix(in srgb, var(--success) 22%, var(--panel)); }
+.qu-btn-prog[aria-expanded="true"], .qu-btn-prog:hover { background: color-mix(in srgb, var(--accent) 22%, var(--panel)); }
+.qu-btn-post[aria-expanded="true"], .qu-btn-post:hover { background: color-mix(in srgb, var(--warn) 22%, var(--panel)); }
+.qu-panel { display: grid; gap: 8px; }
+.qu-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.qu-row .field { flex: 1 1 150px; min-width: 0; }
+.qu-row .field input { width: 100%; min-width: 0; box-sizing: border-box; }
+.qu-done { color: var(--success-text); font-weight: 600; }
+.qu-msg { color: var(--success-text); }

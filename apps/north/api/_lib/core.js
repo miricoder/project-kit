@@ -119,7 +119,7 @@ function cleanNudge(n) {
   if (!n || typeof n !== "object") return null;
   const at = Number(n.at);
   if (!Number.isFinite(at) || typeof n.id !== "string" || !/^[\w:.\-]{1,160}$/.test(n.id)) return null;
-  const route = typeof n.route === "string" && /^#\/[a-z]+$/.test(n.route) ? n.route : "#/today";
+  const route = typeof n.route === "string" && /^#\/[a-z]+(\?open=(window|plan):[\w-]{1,64})?$/.test(n.route) ? n.route : "#/today";
   return { id: n.id, at, title: str(n.title, 140), body: str(n.body, 400), route };
 }
 
