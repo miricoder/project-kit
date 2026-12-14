@@ -389,3 +389,10 @@
 - **Scenarios:** Clocked in the day before a window says which day
 - **Touches:** packages/domain (focus.ts: clockTime, windowClock), apps/web (views/Windows), tests
 - **Decision:** ADR-0019 amendment 15 (display only)
+
+## Slice 56: Done ahead of time, never "outside"
+- **Delivers:** A done plan is never warned about as outside its window, and a plan still to do is pointed out only when it runs past the window's end, or starts before a window that has not started yet. A plan done ahead of time shows a green badge on its row: "✓ 19 min early" (done before its planned finish) or "✓ 30 min faster" (clocked for less than its planned length), whichever is larger, at most its length. The time bank banks the same minutes.
+- **Why:** owner bug report 2026-12-14: a plan planned 15:00–15:39, clocked 15:38–15:47 and done, in a window started later, was shown in red as "runs outside the window"; plans concluded ahead of time should stand out instead (owner chose: early or faster; a badge on the plan's row)
+- **Scenarios:** A plan done ahead of time is marked, and is never outside its window
+- **Touches:** packages/domain (currency.ts: aheadBy, bankedOn; daywindows.ts: windowLoad), apps/web (views/Windows, styles.css), tests
+- **Decision:** ADR-0019 amendment 16

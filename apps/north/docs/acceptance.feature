@@ -1115,3 +1115,9 @@ Feature: The clock line says the day (slice 55)
     Given I clocked in to a plan on Wednesday at 15:10 and its window is on Thursday
     When I look at Thursday's window
     Then its line says "Clocked in Wed 15:10 · 24 h early" and the plan's row says "in Wed 15:10", while times on the window's own day stay short
+
+Feature: Done ahead of time, never outside (slice 56)
+  Scenario: A plan done ahead of time is marked, and is never outside its window
+    Given a window started after one of its plans' planned start
+    When I clock that plan for 9 of its 39 minutes and it is done, and tick another plan done 20 minutes before its finish
+    Then neither is warned about as outside the window, the first shows "✓ 30 min faster", the second "✓ 20 min early", and the time bank banks the same minutes

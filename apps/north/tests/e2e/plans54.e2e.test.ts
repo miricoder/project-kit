@@ -40,6 +40,7 @@ const startHour = async (page: Page) => {
 };
 
 const SHOTS = process.env.NORTH_SHOTS;
+const tick = async (page: Page, min: number) => { await page.clock.runFor(min * 60_000); await page.waitForTimeout(250); };
 
 async function sharedTime(phone: boolean) {
   const { page, close } = await onDevice(phone);
@@ -100,6 +101,42 @@ async function clockDay(phone: boolean) {
   expect(errors).toEqual([]);
   await close();
 }
+
+async function aheadOfTime(phone: boolean) {
+  const { page, close } = await onDevice(phone);
+  const errors = (page as unknown as { errors: string[] }).errors;
+  await startHour(page);                                         // 15:10–16:10
+  await addPlan(page, "CMTS 15:10-15:49");
+  await addPlan(page, "Draft 15:50-16:10");
+  // At 15:16 the window's start moves to 15:15: CMTS was planned before the window started, as in yours.
+  await tick(page, 6);
+  await top(page);
+  await page.getByTestId("window-row").filter({ hasText: "15:10–16:10" }).getByRole("button", { name: /Edit window/ }).click();
+  await page.getByRole("dialog").getByLabel("Starts", { exact: true }).fill("15:15");
+  await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
+  const row = page.getByTestId("window-row").filter({ hasText: "15:15–16:10" });
+  const load = row.getByTestId("win-load");
+  // A window already running is not "outside" for minutes already past.
+  await expect.poll(() => load.textContent()).toBe("59 min of 55 min planned · over");
+  // Clock CMTS 15:16–15:25 (9 min of 39) and it is done: faster, and no outside warning.
+  await (await mid(row.getByTestId("win-plan").filter({ hasText: "CMTS" }).getByTestId("row-clock-in"))).click();
+  await tick(page, 9);
+  await (await mid(row.getByTestId("win-plan").filter({ hasText: "CMTS" }).getByTestId("row-clock-out"))).click();
+  await expect.poll(() => row.getByTestId("win-plan").filter({ hasText: "CMTS" }).getByTestId("plan-early").textContent()).toBe("✓ 30 min faster");
+  expect(await load.textContent()).not.toContain("outside");
+  // Tick Draft done at 15:30, 40 min before its 16:10 finish: early.
+  await tick(page, 5);
+  await (await mid(row.getByRole("checkbox", { name: "Draft done" }))).click();
+  await expect.poll(() => row.getByTestId("win-plan").filter({ hasText: "Draft" }).getByTestId("plan-early").textContent()).toBe("✓ 20 min early");
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/s56-${phone ? "phone" : "desktop"}-early.png`, fullPage: true });
+  expect(errors).toEqual([]);
+  await close();
+}
+
+describe("slice 56: done ahead of time, never outside", () => {
+  it("Scenario: A plan done ahead of time is marked, and is never outside its window (phone)", async () => { await aheadOfTime(true); });
+  it("Scenario: A plan done ahead of time is marked, and is never outside its window (desktop)", async () => { await aheadOfTime(false); });
+});
 
 describe("slice 55: the clock line says the day when it is another day", () => {
   it("Scenario: Clocked in the day before a window says which day (phone)", async () => { await clockDay(true); });

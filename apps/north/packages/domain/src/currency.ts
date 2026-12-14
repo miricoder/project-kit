@@ -145,15 +145,26 @@ export function streakBefore(items: readonly PlanItem[], date: string): number {
   return n;
 }
 
-/** Minutes banked on a day: plans done before their due time, up to their length (windows with an offer are paid by the offer). */
+/**
+ * How far ahead of time a done plan finished (slice 56): `early` — minutes before its planned finish;
+ * `faster` — minutes under its planned length, by its clock; `minutes` — the larger, at most its length.
+ */
+export function aheadBy(i: PlanItem, w: Pick<TimeWindow, "date" | "end" | "level">): { early: number; faster: number; minutes: number; kind: "early" | "faster" | null } {
+  const at = doneStamp(i);
+  if (statusOf(i) !== "done" || !at) return { early: 0, faster: 0, minutes: 0, kind: null };
+  const early = Math.max(0, minutesBetween(at, dueStamp(i, w)));
+  const worked = i.clock?.in && i.clock.out ? minutesBetween(i.clock.in, i.clock.out) : null;
+  const faster = worked !== null && worked >= 0 ? Math.max(0, plannedMinutes(i) - worked) : 0;
+  const minutes = Math.min(plannedMinutes(i), Math.max(early, faster));
+  return { early, faster, minutes, kind: minutes <= 0 ? null : early >= faster ? "early" : "faster" };
+}
+/** Minutes banked on a day: plans done ahead of time (before their planned finish, or in less time than planned), up to their length (windows with an offer are paid by the offer). */
 export function bankedOn(windows: readonly TimeWindow[], items: readonly PlanItem[], date: string): number {
   const byId = new Map(windows.map((w) => [w.id, w]));
   return items.reduce((n, i) => {
     const w = i.windowId ? byId.get(i.windowId) : undefined;
-    const at = doneStamp(i);
-    if (!w || !at || !doneOn(i, date) || !timed(w) || isRest(w) || offerTaken(w.offer)) return n;
-    const early = minutesBetween(at, dueStamp(i, w));
-    return early > 0 ? n + Math.min(early, plannedMinutes(i)) : n;
+    if (!w || !doneStamp(i) || !doneOn(i, date) || !timed(w) || isRest(w) || offerTaken(w.offer)) return n;
+    return n + aheadBy(i, w).minutes;
   }, 0);
 }
 /** Minutes of extras on a day: plans added after the day's first window started and done that day. */

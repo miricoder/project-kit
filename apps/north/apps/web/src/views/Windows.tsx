@@ -23,7 +23,7 @@ import { story } from "../derive.ts";
 import { RingCard, ShowedUpCard, StarterField, StarterSheet, UnlockCard } from "./Focus.tsx";
 import { notify } from "../reminders.ts";
 import { CombineSheet, DayEnd, OverlapLabels, OverlapNote, RewardSheet, SpendSheet, Wallet, rewardLabel, rewardTarget } from "./Currency.tsx";
-import { acceptOffer, canCombine, combineWindows, dayOver, declineOffer, keepApart, ledger, spendBank, windowRelations } from "@north/domain";
+import { acceptOffer, aheadBy, canCombine, combineWindows, dayOver, declineOffer, keepApart, ledger, spendBank, windowRelations } from "@north/domain";
 import { Burndown, Crumbs, GiveSheet, LevelView, PacePill, SpanSheet, transition, zone } from "./Focus.tsx";
 import type { Proposal } from "@north/domain";
 
@@ -500,7 +500,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate }: { ws:
                 {w.reward ? <span className={`rel-chip rel-reward${w.reward.status === "earned" ? " earned" : ""}`} data-testid="reward-label">{rewardLabel(w, windows)}</span>
                   : <OverlapLabels w={w} windows={windows} now={now} onCombine={(o) => setCombine({ a: w.id, b: o.id })} />}
                 {!isRest(w) && (() => {
-                  const wl = windowLoad(w, mem), load = wl.minutes, cap = windowMinutes(w), over = load > cap || wl.outside.length > 0;
+                  const wl = windowLoad(w, mem, now), load = wl.minutes, cap = windowMinutes(w), over = load > cap || wl.outside.length > 0;
                   return (<>
                     {mem.length > 0 && showPlans && <ul className="win-plans" aria-label={`Plans in ${w.title}`}>
                       {windowOrder(mem).map((i, k, list) => (
@@ -523,7 +523,8 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate }: { ws:
                             <span className="small muted pmeta">{[
                               i.clock ? (() => { const o = i.clock.out ?? (isClockedIn(i) ? undefined : i.doneAt); return `${isClockedIn(i) ? "● in " : "clocked "}${clockTime(i.clock.in, w.date)}${o ? `–${clockTime(o, w.date)} · ${fmtMin(Math.max(0, minutesBetween(i.clock.in, o)))}` : ""}`; })() : "",
                               i.start ? `${i.start}${i.time ? `–${i.time}` : ""}` : i.time ? `by ${i.time}` : "",
-                              (i.carried ?? 0) > 0 ? `rolled ${i.carried}×` : "", badge(i)].filter(Boolean).join(" · ")}</span></span>
+                              (i.carried ?? 0) > 0 ? `rolled ${i.carried}×` : "", badge(i)].filter(Boolean).join(" · ")}</span>
+                            {(() => { const a = aheadBy(i, w); return a.kind ? <span className="small plan-early" data-testid="plan-early">✓ {fmtMin(a.minutes)} {a.kind}</span> : null; })()}</span>
                           </button>
                           <span className="win-plan-acts">
                           {!w.closed && statusOf(i) !== "done" && date === today && (isClockedIn(i)

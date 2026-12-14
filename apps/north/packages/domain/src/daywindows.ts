@@ -167,10 +167,11 @@ export function plannedMinutes(i: PlanItem): number {
 /**
  * Minutes a window's plans need (slice 54). Plans with a start time count their time on the clock
  * once, so plans that share time (08:30–09:30 and 09:20–12:30) are not counted twice; plans with no
- * start time add their length. `outside` lists timed plans that start before or end after the window.
- * Week, month and year windows add lengths (their plans fall on different days).
+ * start time add their length. `outside` lists plans still to do that end after the window, or that
+ * start before it while it has not started yet (`now`): a done plan, or minutes already past, are no
+ * warning (slice 56). Week, month and year windows add lengths (their plans fall on different days).
  */
-export function windowLoad(w: Pick<TimeWindow, "start" | "end" | "level">, plans: readonly PlanItem[]): { minutes: number; outside: PlanItem[] } {
+export function windowLoad(w: Pick<TimeWindow, "start" | "end" | "level">, plans: readonly PlanItem[], now?: string): { minutes: number; outside: PlanItem[] } {
   if (w.level) return { minutes: plans.reduce((n, i) => n + plannedMinutes(i), 0), outside: [] };
   const ws = toMin(w.start.slice(11, 16)), we = ws + minutesBetween(w.start, w.end);
   const spans: Array<[number, number]> = [], outside: PlanItem[] = [];
@@ -183,7 +184,7 @@ export function windowLoad(w: Pick<TimeWindow, "start" | "end" | "level">, plans
     if (t >= 0 && we > 24 * 60) while (t <= s) t += 24 * 60; // …and a plan that ends after midnight
     const e = t > s ? t : s + plannedMinutes(i);
     spans.push([s, e]);
-    if (s < ws || e > we) outside.push(i);
+    if (statusOf(i) !== "done" && (e > we || (s < ws && (!now || now.slice(0, 16) < w.start)))) outside.push(i);
   }
   spans.sort((a, b) => a[0] - b[0]);
   let timed = 0, reach = -Infinity;

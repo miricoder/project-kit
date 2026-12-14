@@ -167,3 +167,11 @@ cover once, so plans that share time are not added twice, and plans with no time
 A timed plan outside the window's time is named. Day totals of work (plan lengths) are unchanged. In
 the plan sheet a length equal to start–finish follows the times when they change.
 
+## Amendment 16 (2026-12-14): ahead of time
+
+A done plan is ahead of time by the larger of: minutes before its planned finish (early), and minutes
+under its planned length by its clock (faster), at most its length. That is what its row shows and what
+the time bank banks (amendment 13 counted early only). Only a plan still to do can be "outside" its
+window: running past its end, or starting before a window that has not started. The clock keeps only
+the last session of a paused plan, so "faster" uses that session.
+

@@ -37,3 +37,27 @@ describe("slice 55: the clock line says the day when it is another day", () => {
     expect(windowClock({ ...win, date: "2026-12-14", start: "2026-12-14T15:30", end: "2026-12-14T19:30" }, [bcf]).line).toBe("Clocked in 15:47 · 17 min late");
   });
 });
+
+describe("slice 56: done ahead of time, never outside", () => {
+  it("Scenario: A plan done ahead of time is marked, and is never outside its window", async () => {
+    const { aheadBy, bankedOn } = await import("@north/domain");
+    // A 4-hour window started at 15:30; CMTS planned 15:00–15:39, clocked 15:38–15:47 and done.
+    const win = { id: "W", date: "2026-12-14", start: "2026-12-14T15:30", end: "2026-12-14T19:30", title: "Work", category: "growth", must: false, criteria: [], itemIds: ["c"], alerts: [], source: "owner", createdAt: at } as TimeWindow;
+    const cmts = plan({ id: "c", text: "CMTS", windowId: "W", start: "15:00", time: "15:39", done: true, status: "done", doneAt: "2026-12-14T15:47", clock: { in: "2026-12-14T15:38", out: "2026-12-14T15:47" } });
+    expect(windowLoad(win, [cmts], "2026-12-14T16:00").outside).toEqual([]);                 // done: no warning
+    expect(aheadBy(cmts, win)).toMatchObject({ early: 0, faster: 30, minutes: 30, kind: "faster" }); // 9 min of 39
+    // Still to do and starting before a window that is already running: no warning either.
+    const open = plan({ id: "o", text: "Open", windowId: "W", start: "15:00", time: "15:39" });
+    expect(windowLoad(win, [open], "2026-12-14T16:00").outside).toEqual([]);
+    // Before the window starts it is pointed out; running past the end always is.
+    expect(windowLoad(win, [open], "2026-12-14T14:00").outside.map((i) => i.text)).toEqual(["Open"]);
+    expect(windowLoad(win, [{ ...open, time: "19:45" }], "2026-12-14T16:00").outside.map((i) => i.text)).toEqual(["Open"]);
+    // Done before its planned finish: early, and the bank gets the same minutes.
+    const draft = plan({ id: "d", text: "Draft", windowId: "W", start: "16:00", time: "17:00", done: true, status: "done", doneAt: "2026-12-14T16:40" });
+    expect(aheadBy(draft, win)).toMatchObject({ early: 20, kind: "early", minutes: 20 });
+    expect(bankedOn([win], [cmts, draft], "2026-12-14")).toBe(50);
+    // Not done, or done late and slow: nothing.
+    expect(aheadBy(open, win).kind).toBeNull();
+    expect(aheadBy({ ...draft, doneAt: "2026-12-14T17:10" }, win).kind).toBeNull();
+  });
+});

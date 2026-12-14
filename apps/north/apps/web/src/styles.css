@@ -870,3 +870,5 @@ p, [role="status"], .win-clock, .window-title, .callout, dialog h2, legend { ove
 .week-dot { flex: 1; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center; background: var(--panel-2); color: var(--muted); font-size: 12px; font-weight: 600; }
 .week-dot.on { background: var(--pace-green); color: var(--on-accent); }
 .week-dot.today { outline: 2px solid var(--text); }
+/* Slice 56: a plan done ahead of time. */
+.plan-early { display: block; color: var(--success-text, var(--success)); font-weight: 600; margin-top: 2px; }
