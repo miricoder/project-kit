@@ -62,3 +62,21 @@ describe("Plans: length, order, priority and how I did (slice 47)", () => {
     expect(cyclePriority([plan("x", "No priority")], "x")[0]!.priority).toBe("low");   // none counts as medium
   });
 });
+
+describe("Several plans at once (slice 48)", () => {
+  it("Scenario: Clock in to several plans at once", async () => {
+    const { planClockIn, planClockOut, isClockedIn, windowClock } = await import("@north/domain");
+    const w = { id: "w", date: WED, start: `${WED}T15:00`, end: `${WED}T16:00`, title: "Window 1 · 15:00", category: "growth", criteria: [], itemIds: ["a", "b", "c"] } as unknown as import("@north/domain").TimeWindow;
+    const items = ["a", "b", "c"].map((x) => plan(x, `Plan ${x}`, { windowId: "w", due: WED }));
+    let r = planClockIn(items, [w], "a", `${WED}T15:05`);
+    r = planClockIn(r.items, r.windows, "b", `${WED}T15:10`);
+    r = planClockIn(r.items, r.windows, "c", `${WED}T15:12`);
+    expect(r.items.filter(isClockedIn).map((i) => i.id)).toEqual(["a", "b", "c"]);
+    // Clocking in again to a running plan keeps its first time.
+    expect(planClockIn(r.items, r.windows, "a", `${WED}T15:20`).items[0]!.clock).toEqual({ in: `${WED}T15:05` });
+    expect(windowClock(r.windows[0]!, r.items).line).toMatch(/^Clocked in 15:05 · 5 min late · on 3 plans$/);
+    const o = planClockOut(r.items, r.windows, "b", `${WED}T15:40`);
+    expect(o.items.filter(isClockedIn).map((i) => i.id)).toEqual(["a", "c"]);
+    expect(o.items[1]).toMatchObject({ status: "done", clock: { in: `${WED}T15:10`, out: `${WED}T15:40` } });
+  });
+});

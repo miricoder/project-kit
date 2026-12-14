@@ -815,3 +815,12 @@ span.crumb.here { cursor: default; }
 @media (min-width: 560px) {
   .win-plan { grid-template-columns: auto 36px minmax(0, 1fr) auto; grid-template-areas: "grip check main acts" "grip dot main acts"; }
 }
+/* Long words with no spaces (plan names like "2minsRuledesign_plan-…") break instead of widening the page (owner screenshot 2026-12-14). */
+p, [role="status"], .win-clock, .window-title, .callout, dialog h2, legend { overflow-wrap: anywhere; }
+.win-hero { grid-template-columns: minmax(0, 1fr); }
+.win-hero > *, .win-focus > *, .window-card > * { min-width: 0; max-width: 100%; }
+.small, .win-focus, .win-focus * { overflow-wrap: anywhere; }
+/* A chip with a plan's name stays inside the screen: long names end in "…" (the full name is one tap away). */
+.lane-chip, .qa-chip, .chip { max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qa-chip.text.ptext { white-space: normal; }
+.starter-field .chip { white-space: normal; text-align: left; }

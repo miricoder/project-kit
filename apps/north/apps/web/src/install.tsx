@@ -68,6 +68,22 @@ export function UpdateBanner() {
     navigator.serviceWorker.addEventListener("controllerchange", on);
     return () => navigator.serviceWorker.removeEventListener("controllerchange", on);
   }, []);
+  // A Home Screen app brought back to the front keeps running its old version: check the live build
+  // when NORTH is back on screen and every 10 minutes, and ask the browser to fetch the new one.
+  useEffect(() => {
+    if (!import.meta.env.PROD) return;
+    const check = async () => {
+      if (document.visibilityState !== "visible") return;
+      try {
+        const v = await (await fetch("./version.json", { cache: "no-store" })).json() as { build?: string };
+        if (v.build && v.build !== __NORTH_BUILD__) { setReady(true); void navigator.serviceWorker?.getRegistration().then((r) => r?.update()); }
+      } catch { /* offline: try again later */ }
+    };
+    void check();
+    const t = setInterval(() => void check(), 10 * 60_000);
+    document.addEventListener("visibilitychange", check);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", check); };
+  }, []);
   if (!ready) return null;
   return (
     <div className="card callout ok" role="status" style={{ display: "flex", gap: 12, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>

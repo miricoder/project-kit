@@ -209,14 +209,15 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate }: { ws:
     save({ items: hasStarter(i) ? startRing(r.items, id, nowISO(), ringFor(i)) : r.items, windows: r.windows });
     setShowed(null);
     const w = r.window;
-    const head = r.stopped ? `Clocked out of ${r.stopped.text} (not done). ` : "";
-    setMsg(`${head}Clocked in to ${i.text} at ${time(now)}${w ? `${r.lateMin > 0 ? `, ${fmtMin(r.lateMin)} late` : ", on time"}. ${fmtMin(r.leftMin)} left before you clock out at ${time(w.end)}` : ""}.`);
+    const others = items.filter((x) => x.id !== id && isClockedIn(x)).length;
+    const head = others ? `${others} other plan${others === 1 ? "" : "s"} still running. ` : "";
+    setMsg(`${head}Clocked in to ${short(i.text)} at ${time(now)}${w ? `${r.lateMin > 0 ? `, ${fmtMin(r.lateMin)} late` : ", on time"}. ${fmtMin(r.leftMin)} left before you clock out at ${time(w.end)}` : ""}.`);
   };
   const ringEnd = (id: string) => {
     const i = items.find((x) => x.id === id); if (!i?.habit?.ringAt) return;
     save({ items: showUp(stopRing(items, id), id, today) }); setShowed(id);
     try { navigator.vibrate?.(200); } catch { /* no vibration */ }
-    void notify("✓ You showed up", `${i.text}: ${i.habit.ringMin ?? 2} minutes done. Keep going or stop here.`, `showup-${id}`, "#/plan");
+    void notify("✓ You showed up", `${short(i.text)}: ${i.habit.ringMin ?? 2} minutes done. Keep going or stop here.`, `showup-${id}`, "#/plan");
   };
   const doStopHere = (id: string) => {
     const i = items.find((x) => x.id === id);
@@ -228,7 +229,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate }: { ws:
     const r = planClockOut(items, windows, id, now); save(r);
     const w = r.windows.find((x) => x.id === i.windowId);
     const c = w ? windowClock(w, r.items) : null;
-    setMsg(`${i.text} done at ${time(now)}.${c?.outAt ? ` ${w!.title}: ${c.line}.` : ""}`);
+    setMsg(`${short(i.text)} done at ${time(now)}.${c?.outAt ? ` ${w!.title}: ${c.line}.` : ""}`);
   };
   const doExtend = (id: string, m: number) => {
     const r = extendWindow(windows, id, m);
@@ -322,7 +323,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate }: { ws:
               const ringing = liveMembers.find((x) => isClockedIn(x) && x.habit?.ringAt);
               if (ringing) return <RingCard key={ringing.habit!.ringAt} item={ringing} windowLabel={`${live.title} · ${time(live.start)}–${time(live.end)}`} onEnd={() => ringEnd(ringing.id)} onSkip={() => save({ items: stopRing(items, ringing.id) })} />;
               const up = cur && !isClockedIn(cur) && canUnlock(cur, today) ? cur : undefined;
-              return up ? <UnlockCard item={up} onUp={() => { save({ items: levelUp(items, up.id, today) }); setMsg(`${up.text}: Level ${levelOf(up) + 1} · ${LEVEL_NAMES[levelOf(up)]} from now.`); }} onStay={() => save({ items: stayAtLevel(items, up.id, today) })} /> : null;
+              return up ? <UnlockCard item={up} onUp={() => { save({ items: levelUp(items, up.id, today) }); setMsg(`${short(up.text)}: Level ${levelOf(up) + 1} · ${LEVEL_NAMES[levelOf(up)]} from now.`); }} onStay={() => save({ items: stayAtLevel(items, up.id, today) })} /> : null;
             })()}
             {!isRest(live) && cur && !showed && !liveMembers.some((x) => isClockedIn(x) && x.habit?.ringAt) && (
               <div className="win-focus" data-testid="win-focus">
@@ -331,7 +332,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate }: { ws:
                 {missedYesterday(cur, today) && <span className="never-miss" data-testid="never-miss"><b>Never miss twice.</b> Yesterday slipped. Just 2 minutes today{cur.habit?.starter ? `: ${cur.habit.starter}` : ""}.</span>}
                 {hasStarter(cur) && <span className="starter-line" data-testid="starter-line">2-minute start: <b>{cur.habit!.starter}</b> <button type="button" className="chip" onClick={() => setStarterFor({ id: cur.id, editing: true })} aria-label={`Edit the 2-minute start of ${cur.text}`}>edit</button></span>}
                 {!hasStarter(cur) && !isClockedIn(cur) && <button type="button" className="chip starter-add" data-testid="starter-add" onClick={() => setStarterFor({ id: cur.id, editing: true })}>+ 2-min start</button>}
-                <span className="small muted">{cur.time ? `until ${cur.time}` : cur.durationMin ? formatMin(cur.durationMin) : ""}{after ? ` · then ${after.text}` : ""}</span>
+                <span className="small muted">{cur.time ? `until ${cur.time}` : cur.durationMin ? formatMin(cur.durationMin) : ""}{after ? ` · then ${short(after.text, 40)}` : ""}</span>
                 {isClockedIn(cur) && <span className="small clock-on" data-testid="plan-clocked">● Clocked in {cur.clock!.in.slice(11, 16)} · {fmtMin(Math.max(0, minutesBetween(cur.clock!.in, now.slice(0, 16))))}</span>}
                 <span className="controls">
                   {isClockedIn(cur)
@@ -439,7 +440,10 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate }: { ws:
                             <span className="dot" style={{ background: prioColor(i.priority) }} aria-hidden="true" /></button>
                           <button type="button" className="win-plan-main" onClick={() => setSheet({ id: i.id })}>
                             <span className="pbody"><span className="ptext">{i.text}</span>
-                            <span className="small muted pmeta">{i.clock ? `${isClockedIn(i) ? "● in " : "clocked "}${i.clock.in.slice(11, 16)}${i.clock.out ? `–${i.clock.out.slice(11, 16)} · ${fmtMin(Math.max(0, minutesBetween(i.clock.in, i.clock.out)))}` : ""} · ` : ""}{i.start ? `${i.start}${i.time ? `–${i.time}` : ""}` : i.time ? `by ${i.time}` : ""}{(i.carried ?? 0) > 0 ? ` · rolled ${i.carried}×` : ""}{badge(i) ? ` · ${badge(i)}` : ""}</span></span>
+                            <span className="small muted pmeta">{[
+                              i.clock ? `${isClockedIn(i) ? "● in " : "clocked "}${i.clock.in.slice(11, 16)}${i.clock.out ? `–${i.clock.out.slice(11, 16)} · ${fmtMin(Math.max(0, minutesBetween(i.clock.in, i.clock.out)))}` : ""}` : "",
+                              i.start ? `${i.start}${i.time ? `–${i.time}` : ""}` : i.time ? `by ${i.time}` : "",
+                              (i.carried ?? 0) > 0 ? `rolled ${i.carried}×` : "", badge(i)].filter(Boolean).join(" · ")}</span></span>
                           </button>
                           <span className="win-plan-acts">
                           {!w.closed && statusOf(i) !== "done" && date === today && (isClockedIn(i)

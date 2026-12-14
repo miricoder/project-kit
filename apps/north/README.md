@@ -111,6 +111,7 @@ Decisions and open questions for this feature are in `docs/proposal.md` (Risks) 
 | 45 | Clock in and out of each plan (not the window): late/on time, left before clock-out, out early or over, minutes won; start a window at the current minute |
 | 46 | The 2-minute start (Atomic Habits): first step asked once, a 2:00 ring on clock in, show-ups, Keep going / Stop here, levels 2 → 10 → 25 min → full after 5 show-ups in 7 days, never miss twice; Windows follows today past midnight |
 | 47 | Plans: up to 2,000 characters with line breaks and readable rows, 2-minute start set when a plan is added, drag to order plans in a window, tap the dot for priority, priority-weighted completion, How I did on Today counting only what has happened, docs/data-flow.md |
+| 48 | Several plans clocked in at once; long words never widen the page on a phone; NORTH checks for a new version when it comes back on screen and offers Reload to update |
 
 **Technical design:** [`docs/design/README.md`](docs/design/README.md) shows every process end to end (systems, inputs, outputs, result, status, setup) and how Project Kit built NORTH; [`docs/design/explorer.html`](docs/design/explorer.html) is the interactive map of the same model.
 | 23 | Empty workspace offers import first |

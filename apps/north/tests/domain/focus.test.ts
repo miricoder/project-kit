@@ -86,11 +86,14 @@ describe("Focus windows (slice 44)", () => {
     const o1 = planClockOut(i1.items, i1.windows, "a", "2027-03-03T15:25");
     expect(o1.items[0]).toMatchObject({ status: "done", doneAt: "2027-03-03T15:25", clock: { in: "2027-03-03T15:10", out: "2027-03-03T15:25" } });
     expect(o1.windows[0]!.clockOut).toBeUndefined();
-    // Clocking in to another plan clocks out of the running one without marking it done.
+    // Several plans can run at once: clocking in to another leaves the first running (owner 2026-12-14).
     const both = planClockIn(planClockIn(items, [w], "a", "2027-03-03T15:10").items, [w], "b", "2027-03-03T15:20");
-    expect(both.stopped?.id).toBe("a");
-    expect(both.items[0]).toMatchObject({ status: "committed", clock: { out: "2027-03-03T15:20" } });
-    expect(isClockedIn(both.items[1]!)).toBe(true);
+    expect(both.items.filter(isClockedIn).map((i) => i.id)).toEqual(["a", "b"]);
+    expect(both.items[0]).toMatchObject({ status: "committed", clock: { in: "2027-03-03T15:10" } });
+    expect(windowClock(both.windows[0]!, both.items).line).toMatch(/on 2 plans/);
+    // Clocking out of one leaves the other running.
+    const one = planClockOut(both.items, both.windows, "a", "2027-03-03T15:30");
+    expect(one.items.filter(isClockedIn).map((i) => i.id)).toEqual(["b"]);
   });
 
   it("Scenario: Get reminded to clock in and to clock out", () => {

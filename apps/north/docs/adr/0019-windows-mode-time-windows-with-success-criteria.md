@@ -114,3 +114,10 @@ Owner request after studying the Two-Minute Rule (Atomic Habits, ch. 13) and "ne
 5. **The 2-minute start is set when a plan is added** (amends amendment 8): the add box, the window
    sheet and the plan's details offer it with three ideas. Clocking in never asks; a plan with
    one starts the ring.
+
+## Amendment 10 (2026-12-14): several plans at once
+The owner never asked for one plan at a time. Any number of plans can be clocked in together:
+clocking in to a plan leaves the others running, and each plan is clocked out on its own. The
+window's clock-in is still its first plan clock-in, and its clock-out the last once nothing runs
+and every plan is done, so late, early and minutes won are unchanged. The window line says
+"on N plans" when more than one runs. This replaces "one plan runs at a time" in amendment 7.

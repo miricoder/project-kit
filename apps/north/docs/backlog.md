@@ -333,3 +333,10 @@
 - **Scenarios:** Write a plan of 1,200 characters; A long plan stays readable in its row; How I did counts only what has happened; Order plans in a window by dragging; Change a plan's priority with one tap and completion weighs it
 - **Touches:** packages/domain (quickadd.ts, plan.ts, windows.ts), apps/web (views/Windows, views/Focus, views/PlanParts, styles.css), docs/data-flow.md, tests
 - **Decision:** ADR-0019 amendment 9
+
+## Slice 48: Several plans at once, long words and updates
+- **Delivers:** Any number of plans can be clocked in at the same time; each is clocked out on its own and the window line says "on N plans". Long words with no spaces wrap inside plan rows, the window card and the Do now card, and chips end in "…", so the page never gets wider than the phone. NORTH checks for a newer version when it comes back on screen and every 10 minutes, and shows Reload to update (a Home Screen app kept running its old version)
+- **Why:** owner report 2026-12-14 (screenshot: text one letter a line in a window; "why are you only allowing a single task to be clocked in at a time")
+- **Scenarios:** Clock in to several plans at once; Long words never widen the page; A new version reaches the Home Screen app
+- **Touches:** packages/domain (focus.ts), apps/web (views/Windows, install.tsx, styles.css), tests
+- **Decision:** ADR-0019 amendment 10

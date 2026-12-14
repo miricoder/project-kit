@@ -66,13 +66,25 @@ describe("Plans: length, order and priority (slice 47)", () => {
     await addPlan(page, `${LONG} later`);
     await startHour(page);
     await addPlan(page, LONG);
-    for (const row of [page.getByTestId("tray-item").first(), page.getByTestId("win-plan").first()]) {
+    // A long name with no spaces, clocked in, among several plans (owner screenshot 2026-12-14).
+    const WORD = "2minsRuledesign_plan-improvements_for_the_windows_tab_and_the_clock_in_flow";
+    for (const t of [WORD, "Email the printer", "Call the bank", "Pay rent"]) await addPlan(page, t);
+    await (await mid(page.getByTestId("win-plan").getByRole("button", { name: `Clock in to ${WORD}` }))).click();
+    const word = page.getByTestId("win-plan").filter({ hasText: "2minsRule" });
+    await expect(word.getByTestId("row-clock-out").count()).resolves.toBe(1);
+    await expect(word.locator(".pmeta").innerText()).resolves.toMatch(/^● in 15:10$/);
+    for (const row of [page.getByTestId("tray-item").first(), page.getByTestId("win-plan").first(), word]) {
       await mid(row);
       const [rowBox, textBox] = [await row.boundingBox(), await row.locator(".ptext").boundingBox()];
       expect(textBox!.width / rowBox!.width).toBeGreaterThan(0.5);
       // Three lines at most in the list.
       expect(textBox!.height).toBeLessThan(90);
     }
+    // Nothing may run off the phone's right edge; the element named is where it starts (wider than its parent).
+    const wide = await page.evaluate(() => [...document.querySelectorAll("body *")].filter((e) => { const p = e.parentElement; if (!p) return false;
+      const r = e.getBoundingClientRect(), pr = p.getBoundingClientRect(); return r.right > 391 && (pr.right <= 391 || r.right > pr.right + 1); })
+      .map((e) => `${e.tagName.toLowerCase()}.${String((e as HTMLElement).className)} w=${Math.round(e.getBoundingClientRect().width)} "${(e as HTMLElement).innerText?.slice(0, 40) ?? ""}"`).slice(0, 6));
+    expect(wide).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     expect(pageErrors(page)).toEqual([]);
     await close();

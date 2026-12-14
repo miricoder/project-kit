@@ -359,23 +359,19 @@ export const zoneName = (tz: string) => (tz.split("/").pop() ?? tz).replace(/_/g
 export const isClockedIn = (i: PlanItem) => !!i.clock && !i.clock.out;
 /** The plan running in a window, if one is clocked in. */
 export const runningPlan = (w: Pick<TimeWindow, "id">, items: readonly PlanItem[]) => membersOf(w, items).find(isClockedIn);
-export interface PlanClockResult { items: PlanItem[]; windows: TimeWindow[]; window?: TimeWindow; stopped?: PlanItem; lateMin: number; leftMin: number }
+export interface PlanClockResult { items: PlanItem[]; windows: TimeWindow[]; window?: TimeWindow; lateMin: number; leftMin: number }
 /**
  * Clock in to a plan: one plan runs at a time, so the one running (anywhere) is clocked out
  * without being marked done. The window's clock-in is its first plan clock-in.
  */
 export function planClockIn(items: readonly PlanItem[], windows: readonly TimeWindow[], id: string, now: string): PlanClockResult {
   const n = now.slice(0, 16);
-  let stopped: PlanItem | undefined;
-  const its = items.map((i) => {
-    if (i.id === id) return { ...i, clock: { in: n } };
-    if (isClockedIn(i)) { stopped = i; return endSession(i, n); }
-    return i;
-  });
+  // Several plans can run at once (owner 2026-12-14): clocking in to one leaves the others running.
+  const its = items.map((i) => (i.id === id && !isClockedIn(i) ? { ...i, clock: { in: n } } : i));
   const wid = items.find((i) => i.id === id)?.windowId;
   let window: TimeWindow | undefined;
   const ws = windows.map((w) => { if (w.id !== wid) return w; window = w.clockIn ? w : { ...w, clockIn: n }; return window; });
-  return { items: its, windows: ws, window, stopped, lateMin: window ? Math.max(0, minutesBetween(window.start, n)) : 0, leftMin: window ? Math.max(0, minutesBetween(n, window.end)) : 0 };
+  return { items: its, windows: ws, window, lateMin: window ? Math.max(0, minutesBetween(window.start, n)) : 0, leftMin: window ? Math.max(0, minutesBetween(n, window.end)) : 0 };
 }
 /** End a plan's clock session at `n`: the ring stops, and 2 minutes or more is a show-up (slice 46). */
 function endSession(i: PlanItem, n: string): PlanItem {
@@ -407,14 +403,16 @@ export function windowClock(w: TimeWindow, items: readonly PlanItem[]): WindowCl
   const mem = w.closed ? items.filter((i) => w.itemIds.includes(i.id)) : membersOf(w, items);
   const ins = mem.map((i) => i.clock?.in).filter((x): x is string => !!x).sort();
   const inAt = ins[0] ?? w.clockIn;
-  const running = mem.find(isClockedIn);
+  const runs = mem.filter(isClockedIn), running = runs[0];
+  const cut = (t: string) => (t.length > 40 ? `${t.slice(0, 39).trimEnd()}…` : t);
   const outAt = w.clockOut ?? (!running && mem.length && mem.every((i) => statusOf(i) === "done") ? mem.map((i) => i.clock?.out ?? i.doneAt).filter((x): x is string => !!x).sort().pop() : undefined);
   const late = inAt ? minutesBetween(w.start, inAt) : 0;
   const end = outAt ? minutesBetween(outAt, w.end) : 0;
   const hm2 = (s: string) => s.slice(11, 16);
   const parts: string[] = [];
   if (inAt) parts.push(`Clocked in ${hm2(inAt)} · ${late > 0 ? `${fmtMin(late)} late` : late < 0 ? `${fmtMin(-late)} early` : "on time"}`);
-  if (running) parts.push(`on ${running.text} since ${hm2(running.clock!.in)}`);
+  if (runs.length === 1) parts.push(`on ${cut(running!.text)} since ${hm2(running!.clock!.in)}`);
+  else if (runs.length > 1) parts.push(`on ${runs.length} plans`);
   if (outAt) parts.push(`out ${hm2(outAt)} · ${end > 0 ? `${fmtMin(end)} early` : end < 0 ? `${fmtMin(-end)} over` : "on time"}`);
   if (outAt && end > 0) parts.push(`${fmtMin(end)} won`);
   const shows = mem.filter((i) => showedUpOn(i, w.date)).length;

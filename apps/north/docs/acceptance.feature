@@ -944,7 +944,7 @@ Feature: Focus windows, clock in and the Timeline story (slice 44)
   Scenario: Clock in and out of a plan in a window
     Given a 1 hour window 15:00–16:00 with two plans in it
     When I clock in to a plan at 15:10 and clock out of it when it is done, then clock in to the other
-    Then NORTH tells me I clocked in 10 minutes late with 50 minutes left before I clock out, clocking out marks the plan done at that minute, and clocking in to a plan clocks out of the one running without marking it done
+    Then NORTH tells me I clocked in 10 minutes late with 50 minutes left before I clock out, clocking out marks the plan done at that minute, and clocking in to another plan leaves the first one running (slice 48: several plans can run at once)
 
   Scenario: Get reminded to clock in and to clock out
     Given a window set for later with plans in it
@@ -1017,3 +1017,19 @@ Feature: Plans: length, order, priority and how I did (slice 47)
     Given a window with a high plan done and a low plan open
     When I look at its percentage and then tap the low plan's dot
     Then the window shows 75% (high counts 3, medium 2, low 1), the dot changes to high, NORTH says so, and the window shows 50%
+
+Feature: Several plans at once, long words and updates (slice 48)
+  Scenario: Clock in to several plans at once
+    Given three plans in a window
+    When I clock in to each of them
+    Then all three run at the same time, the window line says "on 3 plans", clocking in again to a running plan keeps its first time, and clocking out of one leaves the others running
+
+  Scenario: Long words never widen the page
+    Given plans whose names are long words with no spaces, waiting, in a window, clocked in and next up
+    When I look at Plan → Windows and Plan → Timeline on a phone
+    Then every line wraps or ends in "…" inside the screen and the page never gets wider than the phone
+
+  Scenario: A new version reaches the Home Screen app
+    Given NORTH is open on the phone and a newer version goes live
+    When NORTH comes back on screen (or within 10 minutes)
+    Then NORTH says a new version is ready with a Reload to update button
