@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Workspace } from "@north/test-fixtures";
-import { localStamp, rollOver, autoPlace, refreshLabels, defaultRoutine, spawnRepeats } from "@north/domain";
+import { localStamp, rollOver, autoPlace, refreshLabels, defaultRoutine, spawnRepeats, settleOffers, fmtMin } from "@north/domain";
 import { WindowsView } from "./Windows.tsx";
 import { Timeline } from "./Timeline.tsx";
 import { useStore } from "../store.tsx";
@@ -27,6 +27,17 @@ function usePlanClock(ws: Workspace): { text: string; at: number } | null {
       a.placed && a.window && `${a.placed} plan${a.placed === 1 ? "" : "s"} placed in ${a.window.start.slice(11)}–${a.window.end.slice(11)}.`].filter(Boolean);
     if (parts.length) setNotice({ text: parts.join(" "), at: Date.now() });
   }, [tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Slice 52: offers pay out as soon as the window's plans are done (or end unearned when it ends).
+  useEffect(() => {
+    const s = settleOffers(ws.windows ?? [], ws.planItems ?? [], localStamp(new Date()));
+    if (!s.events.length) return;
+    dispatch({ type: "patch", patch: { windows: s.windows } });
+    const e = s.events.find((x) => x.kind !== "moved");
+    if (!e) return;
+    setNotice({ at: Date.now(), text: e.kind === "earned"
+      ? (e.minutes > 0 ? `✓ ${fmtMin(e.minutes)} earned in ${e.window.title}.${e.reward ? ` ${e.reward.title} ${e.reward.start.slice(11, 16)}–${e.reward.end.slice(11, 16)} is unlocked.` : " It's in your time bank."}` : `${e.window.title} done, right at its end: nothing to earn this time, nothing lost.`)
+      : `${e.window.title} ended before its plans were done: no reward this time, and nothing is taken away.` });
+  }, [tick, ws.windows, ws.planItems]); // eslint-disable-line react-hooks/exhaustive-deps
   return notice;
 }
 

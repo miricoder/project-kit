@@ -134,3 +134,19 @@ window's end until it is clocked out, so its minutes count where they were start
 Done and clocked in cannot both be true. Marking a plan done by any route ends an open clock
 session at that minute (and its ring); a plan whose status is done is never treated as clocked in,
 which also corrects plans saved before this fix with their clock left open.
+
+## Amendment 13 (2026-12-14): overlapping windows and time as currency
+Windows may overlap; NORTH never blocks it. It names the relation (overlap with minutes, inside or
+holding, or under 15 minutes after) in words and colour, offers to combine two open, non-rest windows
+into the earlier one (plans moved in order with everything they carry; undoable), and counts window
+time as the union so an overlap cannot invent free time.
+
+Time as currency uses one ledger per day: planned, due by now, done, behind, left, and slack in the
+window and the day; banked (plans done before their due time, up to their length) and extras (plans
+added after the day began and done). An offer is made once per window when slack is at least 10
+minutes: finish by now + work left and earn the minutes freed × a rate (1, +0.25 for three on-time
+days in a row, +0.25 when every high-priority plan due so far is done; at most 1.5×), capped at
+60 minutes. Accepted, the reward is a rest window marked as a reward, locked until the window's plans
+are done; it is paid on what was actually freed, and a missed window earns nothing and takes nothing.
+Rewards are never scored or asked to close out. Minutes kept in the time bank can be used later;
+up to two hours carry into the next day. Being late never subtracts: it only does not earn.

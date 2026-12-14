@@ -1045,3 +1045,45 @@ Feature: A plan ticked done is never running (slice 50)
     Given two plans clocked in in a window
     When I tick one done with its checkbox instead of clocking out
     Then its clock stops at that minute, its row shows the clocked time, it leaves Running now and the window line, the other keeps running, and a plan done earlier with its clock left open is not running either
+
+Feature: Overlapping windows (slice 51)
+  Scenario: Overlapping windows are labelled, never blocked
+    Given a window from 15:10 to 16:10
+    When I start another from 15:40, and one at 16:45 just after the second ends
+    Then the start sheet names the overlap ("Overlaps Window 1 by 30 min", "You can still save", "Start at 16:10 instead") and still starts it, both rows say "Overlaps … · 30 min" in amber with words, and the window at 16:45 says "5 min after Window 2" in blue as close, not a clash
+
+  Scenario: Combine two overlapping windows
+    Given two overlapping windows, one with a plan I am clocked in to
+    When I tap Combine? and then Combine
+    Then one window runs from the earliest start to the latest end with every plan in order, the running plan still running, a "Combined" note with Undo that puts both back, and "Keep both" keeps the label with no more Combine suggestion
+
+  Scenario: Overlapping time counts once
+    Given windows from 15:00 to 17:00 and 16:30 to 18:00
+    When NORTH works out window time and day slack
+    Then the shared half hour counts once (3 h, not 3 h 30) and combining them leaves every number unchanged
+
+Feature: Time as currency (slice 52)
+  Scenario: See what's planned, done and left in minutes
+    Given a day with plans in windows
+    When I look at the time wallet
+    Then it shows the time bank and planned, done (and behind), left today and day slack, and tapping a number explains how each is worked out, with the window's time left, work left and slack
+
+  Scenario: Earn free time by finishing a window early
+    Given the window I am in has 10 minutes or more of slack
+    When I accept "Finish this window's plans by 15:30 and earn 40 min", choose Walk outside, and finish at 15:20
+    Then the walk sits in the day locked until the window's plans are done, then unlocks from 15:20 with the minutes freed × the rate (at most 60), and the window's early minutes are not banked twice
+
+  Scenario: Finish late and earn what you freed
+    Given I accepted an offer with a 15:30 target
+    When I finish at 15:55 instead (or a plan is added, or the window ends first)
+    Then I earn the minutes I actually freed, a plan added moves the target by its length, and a missed window earns nothing and takes nothing away
+
+  Scenario: Keep earned time in the bank and use it later
+    Given I accepted an offer and chose to keep the reward in my time bank
+    When I finish and later choose Use my time for 20 minutes at 18:00
+    Then the bank goes up by what I earned, a "From your time bank" reward sits at 18:00–18:20, and up to 2 hours carries to tomorrow
+
+  Scenario: End the day with a summary
+    Given the day's last window has ended
+    When I look at Plan → Windows
+    Then an end-of-day summary replaces the wallet: done of planned, earned, spent, carried to tomorrow, on-time days in a row and the week, what rolls on, and Plan tomorrow opens tomorrow

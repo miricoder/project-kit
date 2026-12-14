@@ -22,6 +22,8 @@ import { MoveSheet, PlanSheet, Reschedule, applyDecisions, northCard, prioColor 
 import { story } from "../derive.ts";
 import { RingCard, ShowedUpCard, StarterField, StarterSheet, UnlockCard } from "./Focus.tsx";
 import { notify } from "../reminders.ts";
+import { CombineSheet, DayEnd, OverlapLabels, OverlapNote, RewardSheet, SpendSheet, Wallet, rewardLabel, rewardTarget } from "./Currency.tsx";
+import { acceptOffer, canCombine, combineWindows, dayOver, declineOffer, keepApart, ledger, spendBank, windowRelations } from "@north/domain";
 import { Burndown, Crumbs, GiveSheet, LevelView, PacePill, SpanSheet, transition, zone } from "./Focus.tsx";
 import type { Proposal } from "@north/domain";
 
@@ -88,6 +90,11 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate }: { ws:
   const [editRoutine, setEditRoutine] = useState(false);
   const [tab, setTab] = useState<"did" | "style" | "claude">("did");
   const [msg, setMsg] = useState<string | null>(null);
+  // Slices 51–52: combine preview, its undo, and the reward / spend sheets.
+  const [combine, setCombine] = useState<{ a: string; b: string } | null>(null);
+  const [undo, setUndo] = useState<{ text: string; windows: TimeWindow[]; items: PlanItem[] } | null>(null);
+  const [rewardFor, setRewardFor] = useState<string | null>(null);
+  const [spending, setSpending] = useState(false);
   // Windows v2 (slice 39): empty windows NORTH once generated from the routine are no longer shown.
   const visible = windows.filter((w) => !w.level && !(w.source === "routine" && !w.must && w.category === "growth" && !w.closed && w.itemIds.length === 0 && w.criteria.length === 0 && !membersOf(w, items).length));
   const day = windowsOn(visible, date);
@@ -231,6 +238,41 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate }: { ws:
     const c = w ? windowClock(w, r.items) : null;
     setMsg(`${short(i.text)} done at ${time(now)}.${c?.outAt ? ` ${w!.title}: ${c.line}.` : ""}`);
   };
+  // Slice 51: combine two overlapping windows into the earlier one (undo puts both back).
+  const doCombine = (a: string, b: string) => {
+    const r = combineWindows(windows, items, a, b);
+    setUndo({ text: `Combined. ${r.moved} plan${r.moved === 1 ? "" : "s"} moved into ${short(r.kept.title, 40)}.`, windows, items });
+    save({ windows: r.windows, items: r.items }); setCombine(null);
+  };
+  // Slice 52: the day's time ledger, the offer, rewards and the time bank.
+  const dayIsOver = dayOver(windows, date, now) && date <= today;
+  const book = ledger(windows, items, date, date < today ? `${date}T23:59` : now);
+  const doAccept = (wid: string, choice: Parameters<typeof acceptOffer>[4], toCal: boolean) => {
+    const r = acceptOffer(windows, items, wid, now, choice, uid(), nowISO());
+    save({ windows: r.windows }); setRewardFor(null);
+    setMsg(r.reward ? `You're in: finish by ${time(r.offer.target)} to unlock ${short(r.reward.title, 40)} (${fmtMin(r.offer.minutes)}).` : `You're in: finish by ${time(r.offer.target)} and ${fmtMin(r.offer.minutes)} go into your time bank.`);
+    if (toCal && r.reward) void shareCalendar([rewardTarget(r.reward)], `north-reward-${r.reward.title}`).then((m) => m && setMsg(m));
+  };
+  const doSpend = (minutes: number, activity: string, start: string) => {
+    const r = spendBank(windows, items, date, now, minutes, activity, start, uid(), nowISO());
+    save({ windows: r.windows }); setSpending(false);
+    setMsg(`${short(r.reward.title, 40)} · ${time(r.reward.start)}–${time(r.reward.end)} from your time bank. Enjoy.`);
+  };
+  const nudged = useRef(new Set<string>());
+  useEffect(() => {
+    if (date !== today) return;
+    // One nudge 15 minutes before an offer's target; one end-of-day summary.
+    for (const w of windows) {
+      const o = w.offer;
+      if (o?.status !== "accepted" || nudged.current.has(w.id)) continue;
+      const to = minutesBetween(now, o.target);
+      if (to > 0 && to <= 15) { nudged.current.add(w.id); void notify(`${to} min to your reward`, `Finish ${short(w.title, 40)} by ${time(o.target)} for the full ${fmtMin(o.minutes)}.`, `offer-${w.id}`, "#/plan"); }
+    }
+    if (dayIsOver) {
+      let seen = false; try { seen = localStorage.getItem("north.dayend") === today; localStorage.setItem("north.dayend", today); } catch { /* notify once per session */ }
+      if (!seen && !nudged.current.has("dayend")) { nudged.current.add("dayend"); void notify("Your day in NORTH", `${fmtMin(book.done)} of ${fmtMin(book.scheduled)} done · ${fmtMin(book.banked + book.extras + book.rewards)} earned.`, `dayend-${today}`, "#/plan"); }
+    }
+  }, [now, date, today, dayIsOver]); // eslint-disable-line react-hooks/exhaustive-deps
   const doExtend = (id: string, m: number) => {
     const r = extendWindow(windows, id, m);
     if (r.clash) { setMsg(`Can't add ${m} min: ${r.clash.title} starts at ${time(r.clash.start)}.`); return; }
@@ -377,6 +419,10 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate }: { ws:
               </ul>
             </div>);
         })()}
+        {dayIsOver
+          ? <DayEnd l={book} items={items} date={date} today={today} unfinished={items.filter((i) => !i.dropped && i.kind !== "north" && statusOf(i) !== "done" && (i.due === date || day.some((w) => !isRest(w) && !w.level && i.windowId === w.id)))} onTomorrow={() => setDate(addDays(today, 1))} />
+          : date === today && <Wallet l={book} windows={windows} now={now} onOffer={() => book.offer && setRewardFor(book.offer.windowId)}
+            onDecline={() => { if (book.offer) { save({ windows: declineOffer(windows, book.offer.windowId, now) }); setMsg("No offer in this window, then. There's always the next one."); } }} onSpend={() => setSpending(true)} />}
         {date === today && <div className="controls">
           <button type="button" className="btn primary" data-testid="start-window" onClick={() => setStartOpen({ rest: false })}>Start a window</button>
           <button type="button" className="btn" data-testid="start-rest" onClick={() => setStartOpen({ rest: true })}>Rest until…</button>
@@ -386,6 +432,10 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate }: { ws:
           {" · "}<b data-testid="dash-earned">{hrs(money.earnedMin)}</b> of {hrs(money.plannedMin)} earned{won > 0 && <> · <b data-testid="dash-won">{fmtMin(won)}</b> won</>}{shows > 0 && <> · <b data-testid="dash-showups">{shows}</b> show-up{shows === 1 ? "" : "s"}</>}{rolled ? <> · <b data-testid="dash-rolled">{rolled}</b> rolled over</> : <span hidden data-testid="dash-rolled">0</span>}
         </p>
       </section>
+      {undo && <div className="callout combine-undo" role="status" data-testid="combine-undo">
+        <span>{undo.text}</span>
+        <button type="button" className="btn" data-testid="combine-undo-btn" onClick={() => { save({ windows: undo.windows, items: undo.items }); setUndo(null); setMsg("Both windows are back as they were."); }}>Undo</button>
+      </div>}
 
       {composer}
       <div className="controls qa-summary">
@@ -437,7 +487,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate }: { ws:
               onDragOver={(ev) => { if (!isRest(w) && !w.closed) { ev.preventDefault(); setDragOver(w.id); } }} onDragLeave={() => setDragOver(null)}
               onDrop={(ev) => { ev.preventDefault(); setDragOver(null); const id = ev.dataTransfer.getData("text/plain"); if (id) place(id, w.id); }}>
               <span className="window-time">{time(w.start)}</span>
-              <div className="window-card" style={{ borderLeftColor: isRest(w) ? "var(--muted)" : categoryOf(w.category).color }}>
+              <div className={`window-card${w.reward ? " reward" : ""}${!w.reward && windowRelations(w, windows).some((r) => r.kind === "overlap") ? " overlap" : !w.reward && windowRelations(w, windows).some((r) => r.kind === "inside" || r.kind === "holds") ? " inside" : ""}`} style={{ borderLeftColor: w.reward ? "var(--success)" : isRest(w) ? "var(--muted)" : categoryOf(w.category).color }}>
                 <button type="button" className="window-head" onClick={() => setOpen({ id: w.id })} aria-label={`${w.title}, ${time(w.start)} to ${time(w.end)}${isLive ? ", now" : ""}. Edit window`}>
                   {isLive && <span className="badge window-now">NOW · {left(Math.max(0, mins))} left</span>}
                   <span className="window-title">{w.title}</span>
@@ -447,6 +497,8 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate }: { ws:
                   {!isRest(w) && !isLive && (() => { const c = windowClock(w, items); return c.line ? <span className="small win-clock" data-testid="win-clock-row">{c.line}</span> : null; })()}
                   {w.closed && <span className={`window-score ${s !== null && s >= 0.85 ? "pos" : ""}`}>{s === null ? "Closed" : pct(s)}</span>}
                 </button>
+                {w.reward ? <span className={`rel-chip rel-reward${w.reward.status === "earned" ? " earned" : ""}`} data-testid="reward-label">{rewardLabel(w, windows)}</span>
+                  : <OverlapLabels w={w} windows={windows} onCombine={(o) => setCombine({ a: w.id, b: o.id })} />}
                 {!isRest(w) && (() => {
                   const load = mem.reduce((n, i) => n + plannedMinutes(i), 0), cap = windowMinutes(w);
                   return (<>
@@ -544,7 +596,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate }: { ws:
       </div>
       </>}
 
-      {openW && <WindowSheet w={openW} items={items} autoLabel={autoName(openW, windows)} isNew={!!open?.isNew} live={live?.id === openW.id} now={now}
+      {openW && <WindowSheet w={openW} windows={windows} onCombine={(o) => setCombine({ a: openW.id, b: o })} items={items} autoLabel={autoName(openW, windows)} isNew={!!open?.isNew} live={live?.id === openW.id} now={now}
         onClose={() => setOpen(null)}
         onSave={(next, nextItems) => { save({ windows: windows.map((w) => (w.id === next.id ? next : w)), items: nextItems }); if (next.date !== openW.date) { setMsg(`${next.title} moved to ${new Date(`${next.date}T12:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })} with its plans.`); setDate(next.date); } }}
         onMove={(id) => { setOpen(null); setMoving(id); }}
@@ -557,7 +609,13 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate }: { ws:
         const sc = r.windows.find((w) => w.id === closeW.id)!.closed!.score;
         setMsg(`${closeW.title} closed${sc === null ? "" : ` · ${pct(sc)}`}.`);
       }} />}
-      {startOpen && <StartSheet count={windows.filter((w) => w.date === today && !isRest(w) && !w.level && w.source !== "routine").length} routine={routine} rest={startOpen.rest} now={now} tray={tray} onClose={() => setStartOpen(null)} onStart={(o, ids) => {
+      {combine && (() => { const a = windows.find((w) => w.id === combine.a), b = windows.find((w) => w.id === combine.b);
+        return a && b ? <CombineSheet a={a} b={b} items={items} now={now} onClose={() => setCombine(null)} onCombine={() => doCombine(a.id, b.id)}
+          onKeep={() => { save({ windows: keepApart(windows, a.id, b.id) }); setCombine(null); setMsg(`Kept apart. ${short(a.title, 30)} and ${short(b.title, 30)} stay labelled, with no more Combine suggestion.`); }} /> : null; })()}
+      {rewardFor && book.offer && book.offer.windowId === rewardFor && <RewardSheet minutes={book.offer.minutes} target={book.offer.target} windowTitle={windows.find((w) => w.id === rewardFor)?.title ?? ""}
+        onClose={() => setRewardFor(null)} onAccept={(c, cal) => doAccept(rewardFor, c, cal)} />}
+      {spending && <SpendSheet bank={book.bank} now={now} onClose={() => setSpending(false)} onSpend={doSpend} />}
+      {startOpen && <StartSheet windows={windows} items={items} count={windows.filter((w) => w.date === today && !isRest(w) && !w.level && w.source !== "routine").length} routine={routine} rest={startOpen.rest} now={now} tray={tray} onClose={() => setStartOpen(null)} onStart={(o, ids) => {
         const w = startWindow(routine, now, o, uid(), nowISO());
         let r = { windows: [...windows, w], items };
         for (const id of ids) r = assignToWindow(r.windows, r.items, id, w.id);
@@ -612,8 +670,8 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate }: { ws:
 }
 
 // ---------------------------------------------------------------- one window: edit and live
-function WindowSheet({ w, items, autoLabel, isNew, live, now, onClose, onSave, onDelete, onCloseOut, onMove, onDetails }: {
-  w: TimeWindow; items: PlanItem[]; autoLabel: string; isNew: boolean; live: boolean; now: string;
+function WindowSheet({ w, windows, onCombine, items, autoLabel, isNew, live, now, onClose, onSave, onDelete, onCloseOut, onMove, onDetails }: {
+  w: TimeWindow; windows: TimeWindow[]; onCombine: (otherId: string) => void; items: PlanItem[]; autoLabel: string; isNew: boolean; live: boolean; now: string;
   onClose: () => void; onSave: (w: TimeWindow, items: PlanItem[]) => void; onDelete: () => void; onCloseOut: () => void;
   onMove: (itemId: string) => void; onDetails: (itemId: string) => void;
 }) {
@@ -650,6 +708,11 @@ function WindowSheet({ w, items, autoLabel, isNew, live, now, onClose, onSave, o
           <label className="field">Starts<input type="time" value={start} onChange={(e) => setStart(e.target.value)} /></label>
           <label className="field">Ends<input type="time" value={end} onChange={(e) => setEnd(e.target.value)} /></label>
         </div>
+        {!w.reward && (() => {
+          // Slice 51: overlaps are named as you type the times; saving is never blocked.
+          const other = windowRelations(draft, windows.filter((x) => x.id !== w.id)).find((r) => r.kind !== "near" && canCombine(draft, r.other))?.other;
+          return <OverlapNote draft={draft} windows={windows} items={localItems} actions={other && !w.closed && <button type="button" className="btn" data-testid="sheet-combine" onClick={() => { commit(); onClose(); onCombine(other.id); }}>Combine with {other.title.length > 30 ? `${other.title.slice(0, 29)}…` : other.title}</button>} />;
+        })()}
         <div className="grid g2" style={{ gap: 10 }}>
           {!restW && <label className="field">Kind<select value={category} onChange={(e) => setCategory(e.target.value as WindowCategory)}>{CATEGORIES.filter((c) => c.id !== "sleep").map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select></label>}
           <label className="check" style={{ alignSelf: "end" }}><input type="checkbox" checked={restW} onChange={(e) => setRestW(e.target.checked)} data-testid="window-rest" /> Rest · inactive, not scored</label>
@@ -967,7 +1030,7 @@ function RoutineSheet({ routine, onClose, onSave }: { routine: Routine; onClose:
 const lenLabel = (m: number) => (m >= 60 ? `${m % 60 ? (m / 60).toFixed(1) : m / 60} h` : `${m} min`);
 
 /** Start a window now: active with a length, or rest until a time; label optional; plans from the tray. */
-function StartSheet({ count, routine, rest, now, tray, onClose, onStart }: { count: number; routine: Routine; rest: boolean; now: string; tray: PlanItem[]; onClose: () => void; onStart: (o: StartOptions, itemIds: string[]) => void }) {
+function StartSheet({ windows, items, count, routine, rest, now, tray, onClose, onStart }: { windows: TimeWindow[]; items: PlanItem[]; count: number; routine: Routine; rest: boolean; now: string; tray: PlanItem[]; onClose: () => void; onStart: (o: StartOptions, itemIds: string[]) => void }) {
   const block = blocksOf(routine).find((b) => !b.rest && b.start <= now.slice(11, 16) && now.slice(11, 16) < (b.end > b.start ? b.end : "24:00"));
   const [isRestW, setRest] = useState(rest);
   const [minutes, setMinutes] = useState(block?.windowMin ?? routine.windowMin);
@@ -996,6 +1059,14 @@ function StartSheet({ count, routine, rest, now, tray, onClose, onStart }: { cou
           </div>
           <label className="field">Or minutes<input inputMode="numeric" value={custom} onChange={(e) => setCustom(e.target.value.replace(/\D/g, "").slice(0, 3))} placeholder={block ? `${block.name}: ${lenLabel(block.windowMin)}` : "e.g. 75"} /></label>
         </>)}
+        {(() => {
+          // Slice 51: the window you are about to start, checked against the day's windows.
+          const day = now.slice(0, 10);
+          const draft = { id: "draft", date: day, ...stamps(day, startT, endPreview), title: suggestion, category: isRestW ? "sleep" : "growth", must: false, criteria: [], itemIds: [], alerts: [], createdAt: "", rest: isRestW } as TimeWindow;
+          const clash = windowRelations(draft, windows).find((r) => r.kind !== "near");
+          return <OverlapNote draft={draft} windows={windows} items={items} actions={clash && !isRestW && clash.other.end.slice(0, 10) === day && clash.other.end.slice(11, 16) > startT
+            && <button type="button" className="btn" data-testid="start-after" onClick={() => setStartT(clash.other.end.slice(11, 16))}>Start at {clash.other.end.slice(11, 16)} instead</button>} />;
+        })()}
         <p className="small" data-testid="start-preview"><strong>{startT}–{endPreview}</strong> · {startT === now.slice(11, 16) ? "from now" : `from ${startT}`}, {zone()} time{block && !isRestW ? ` · ${block.name} block` : ""}</p>
         <label className="field">Label (optional)<input value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} placeholder={`Skip it and NORTH calls it “${suggestion}”`} data-testid="start-title" /></label>
         {!isRestW && tray.length > 0 && <fieldset className="window-criteria"><legend className="small muted">Plans for this window</legend>

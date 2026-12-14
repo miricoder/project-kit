@@ -59,7 +59,22 @@ export interface TimeWindow {
   /** Slice 44: when the owner clocked in and out, and the times first planned before a clock-in moved them. */
   clockIn?: string; clockOut?: string;
   planned?: { start: string; end: string };
+  /** Slice 52: the time-currency offer made in this window, and how it ended. */
+  offer?: WindowOffer;
+  /** Slice 52: a reward window (rest time you earned): no plans, no score, never in overlap checks. */
+  reward?: { forId?: string; status: "locked" | "earned"; fromBank?: number };
+  /** Slice 51: overlapping windows the owner chose to keep apart (no more Combine suggestion for the pair). */
+  keepApart?: string[];
   createdAt: string;
+}
+/** Slice 52: finish the window's plans by `target` and earn minutes of free time. */
+export interface WindowOffer {
+  at: string; target: string; rate: number; minutes: number;
+  status: "accepted" | "declined" | "earned" | "missed";
+  activity?: string; mode?: "asap" | "at" | "bank"; rewardId?: string;
+  doneAt?: string; earned?: number;
+  /** The plans the offer was made for; a plan added later moves the target. */
+  planIds?: string[];
 }
 export type SpanLevel = "day" | "week" | "month" | "year" | "span";
 /** A window over whole days (slice 44): kept out of a day's timed windows, roll-over, auto-placement and scores by hour. */
@@ -186,7 +201,7 @@ export const windowsOn = (ws: readonly TimeWindow[], date: string) => ws.filter(
 export const currentWindow = (ws: readonly TimeWindow[], now: string) => ws.find((w) => !w.closed && !w.level && w.start <= now.slice(0, 16) && now.slice(0, 16) < w.end) ?? null;
 export const nextWindow = (ws: readonly TimeWindow[], after: string) => [...ws].filter((w) => !w.closed && !w.level && w.start >= after.slice(0, 16)).sort((a, b) => a.start.localeCompare(b.start))[0] ?? null;
 /** Windows whose time is over but which were never closed: offered for close-out. */
-export const unclosed = (ws: readonly TimeWindow[], now: string) => ws.filter((w) => !w.closed && !w.level && w.end <= now.slice(0, 16) && w.category !== "sleep").sort((a, b) => a.start.localeCompare(b.start));
+export const unclosed = (ws: readonly TimeWindow[], now: string) => ws.filter((w) => !w.closed && !w.level && !w.reward && w.end <= now.slice(0, 16) && w.category !== "sleep").sort((a, b) => a.start.localeCompare(b.start));
 
 // ---------------------------------------------------------------- scoring
 /** One criterion's credit: met 1, partly its count ÷ target (else ½), missed 0. */
@@ -289,7 +304,8 @@ export interface Stats {
  */
 export function stats(windows: readonly TimeWindow[], items: readonly PlanItem[], from: string, to: string, now?: string): Stats {
   const cut = (now ?? `${to}T23:59`).slice(0, 16);
-  const ws = windows.filter((w) => w.date >= from && w.date <= to && !w.level && w.start <= cut);
+  // Reward windows (slice 52) are earned free time: never scored.
+  const ws = windows.filter((w) => w.date >= from && w.date <= to && !w.level && !w.reward && w.start <= cut);
   let met = 0, planned = 0;
   const closed = ws.filter((w) => w.closed);
   for (const w of ws.filter((x) => x.closed || x.end <= cut)) {

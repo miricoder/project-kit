@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "north",
   "created_at": "2026-11-29T17:18:26+00:00",
-  "updated_at": "2026-12-14T11:29:59+00:00",
+  "updated_at": "2026-12-14T12:26:50+00:00",
   "mode": "yolo",
   "budget": {
     "max_usd": 25.0,
@@ -53,7 +53,7 @@
     "build": {
       "status": "complete",
       "artifacts": [],
-      "completed_at": "2026-12-14T11:29:59+00:00"
+      "completed_at": "2026-12-14T12:26:50+00:00"
     },
     "devops": {
       "status": "blocked",
@@ -425,6 +425,18 @@
       "name": "A plan ticked done is never running",
       "started_at": "2026-12-14T11:26:01+00:00",
       "completed_at": "2026-12-14T11:29:59+00:00"
+    },
+    "51": {
+      "status": "complete",
+      "name": "Overlapping windows: warn, label, combine",
+      "started_at": "2026-12-14T12:17:34+00:00",
+      "completed_at": "2026-12-14T12:22:10+00:00"
+    },
+    "52": {
+      "status": "complete",
+      "name": "Time as currency: the time wallet, offers, rewards and the end of the day",
+      "started_at": "2026-12-14T12:22:14+00:00",
+      "completed_at": "2026-12-14T12:26:50+00:00"
     }
   },
   "ship": {

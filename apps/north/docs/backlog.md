@@ -354,3 +354,17 @@
 - **Scenarios:** Ticking a running plan done clocks it out
 - **Touches:** packages/domain (plan.ts withStatus, focus.ts isClockedIn), apps/web (views/Windows, Timeline, PlanParts, PlanReminders), tests
 - **Decision:** ADR-0019 amendment 12
+
+## Slice 51: Overlapping windows: warn, label, combine
+- **Delivers:** Windows that overlap, sit inside another, or start under 15 min after one are named while you type the times (Start a window and the window sheet) and labelled on each row, always with words and a colour: amber "⚠ Overlaps X · 30 min", orange "◧ Inside X / Holds X", blue "↔ 5 min after X". Saving is never blocked. "Combine?" opens a preview (the one window, every plan in order, the numbers) and combines into the earlier window: from the earliest start to the latest end, plans moved in order with their priority, 2-minute start and clock, criteria and alerts joined, earliest clock-in kept; Undo puts both back. "Keep both" keeps the label and drops the suggestion. Window time is counted once where windows overlap
+- **Why:** owner request 2026-12-14 (designs O1 on the Windows design canvas)
+- **Scenarios:** Overlapping windows are labelled, never blocked; Combine two overlapping windows; Overlapping time counts once
+- **Touches:** packages/domain (currency.ts: windowRelations, canCombine, combineWindows, keepApart, unionMinutes; windows.ts types), apps/web (views/Currency, views/Windows, styles.css), tests
+- **Decision:** ADR-0019 amendment 13
+
+## Slice 52: Time as currency: the time wallet, offers, rewards and the end of the day
+- **Delivers:** A time wallet on the Windows dashboard (design A): the time bank and four numbers (planned, done and behind, left today, day slack), each explained on tap. In the window you are in, with 10 min or more of slack, one offer: "Finish this window's plans by 16:20 and earn 50 min" (time freed × rate; rate 1 + 0.25 for 3 on-time days in a row + 0.25 when every high-priority plan due so far is done, most 1.5×; at most 60 min a window). Say yes and choose what you'll do with it, when (as soon as I finish, a time today, or keep it in the bank) and optionally add it to the phone's calendar; the reward sits in the day, locked, and unlocks when the window's plans are done. Finish late and you earn what you freed; miss it and nothing is taken away. One nudge 15 min before the target. "Use my time" spends minutes from the bank. When the day's last window ends, an end-of-day summary leads with what went right: done, earned, spent, carried to tomorrow (up to 2 h), on-time days in a row and the week, and Plan tomorrow
+- **Why:** owner request 2026-12-14 (designs T0–T2 on the Windows design canvas; design A chosen)
+- **Scenarios:** See what's planned, done and left in minutes; Earn free time by finishing a window early; Finish late and earn what you freed; Keep earned time in the bank and use it later; End the day with a summary
+- **Touches:** packages/domain (currency.ts: ledger, acceptOffer, declineOffer, settleOffers, spendBank, dayBank, carryInto, streakBefore, dayOver; windows.ts: reward windows kept out of scores and close-outs), apps/web (views/Currency, views/Windows, views/Plan, styles.css), tests
+- **Decision:** ADR-0019 amendment 13

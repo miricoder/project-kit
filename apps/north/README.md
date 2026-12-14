@@ -114,6 +114,8 @@ Decisions and open questions for this feature are in `docs/proposal.md` (Risks) 
 | 48 | Several plans clocked in at once; long words never widen the page on a phone; NORTH checks for a new version when it comes back on screen and offers Reload to update |
 | 49 | Plans clocked in across several windows at once; a Running now list with clock out for each; running plans never roll over |
 | 50 | A plan ticked done (checkbox, Timeline, sheet) is clocked out at that minute and never shows as running |
+| 51 | Overlapping windows are named and labelled (never blocked) and can be combined into one, plans and all, with Undo; overlapping time counts once |
+| 52 | Time as currency: a time wallet (bank, planned, done, left, slack), offers to finish a window early for a reward you choose, rewards on the calendar, the time bank, and an end-of-day summary |
 
 **Technical design:** [`docs/design/README.md`](docs/design/README.md) shows every process end to end (systems, inputs, outputs, result, status, setup) and how Project Kit built NORTH; [`docs/design/explorer.html`](docs/design/explorer.html) is the interactive map of the same model.
 | 23 | Empty workspace offers import first |

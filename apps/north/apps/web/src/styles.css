@@ -831,3 +831,42 @@ p, [role="status"], .win-clock, .window-title, .callout, dialog h2, legend { ove
 .win-running-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; min-width: 0; }
 .win-running-list .win-plan-main { min-width: 0; text-align: left; background: none; border: 0; padding: 0; color: inherit; font: inherit; }
 .win-running-list .win-plan-acts { display: flex; gap: 6px; }
+
+/* Overlapping windows (slice 51): always a word as well as a colour */
+.rel-labels { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 8px; min-width: 0; }
+.rel-chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 4px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
+.rel-overlap.rel-chip { background: var(--pace-yellow-bg); color: var(--warn-text); }
+.rel-inside.rel-chip { background: var(--pace-red-bg); color: var(--pace-red); }
+.rel-near.rel-chip { background: color-mix(in srgb, var(--info) 18%, transparent); color: var(--accent-text); }
+.rel-reward.rel-chip { margin: 0 12px 8px; background: var(--pace-green-bg); color: var(--success-text); }
+.rel-combine { min-height: 32px; }
+.window-card.overlap { box-shadow: inset 0 0 0 2px var(--warn); }
+.window-card.inside { box-shadow: inset 0 0 0 2px var(--pace-red); border-style: dashed; }
+.window-card.reward { border-style: dashed; }
+.rel-callout { display: grid; gap: 6px; padding: 10px 12px; border-radius: 12px; }
+.rel-callout.rel-overlap { background: var(--pace-yellow-bg); border-left-color: var(--warn); }
+.rel-callout.rel-inside { background: var(--pace-red-bg); border-left-color: var(--pace-red); }
+.rel-callout .btn { justify-self: start; }
+.rel-near-note { color: var(--accent-text); }
+.combine-from, .combine-plans { margin: 0; padding-left: 20px; display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.combine-undo { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-left-color: var(--success); }
+
+/* Time wallet and end of day (slice 52) */
+.wallet, .day-end { display: grid; gap: 10px; min-width: 0; padding: 12px; border-radius: 14px; background: var(--inset); border: 1px solid var(--line); }
+.wallet-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.wallet-bank { font-size: 24px; color: var(--success-text); }
+.wallet-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+@media (min-width: 560px) { .wallet-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.wallet-tile { display: grid; gap: 2px; text-align: left; padding: 8px 10px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); color: var(--muted); font: inherit; font-size: 12px; min-width: 0; }
+.wallet-tile b { font-size: 16px; color: var(--text); }
+.wallet-tile b.pos { color: var(--success-text); }
+.wallet-tile b.warn-text { color: var(--warn-text); }
+.wallet-why p { margin: 0 0 6px; }
+.wallet-offer { display: grid; gap: 6px; padding: 12px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--success); }
+.wallet-race, .wallet-earned { margin: 0; font-size: 14px; }
+.wallet-earned { color: var(--success-text); }
+.day-end-head { font-size: 19px; }
+.week-dots { display: flex; gap: 6px; }
+.week-dot { flex: 1; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center; background: var(--panel-2); color: var(--muted); font-size: 12px; font-weight: 600; }
+.week-dot.on { background: var(--pace-green); color: var(--on-accent); }
+.week-dot.today { outline: 2px solid var(--text); }
