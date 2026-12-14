@@ -1039,3 +1039,9 @@ Feature: Plans running in several windows at once (slice 49)
     Given a window running now with a plan, and a window later today with a plan
     When I clock in to the plan in each window
     Then both run at the same time, "Running now" lists both with their windows and a clock out each, each window keeps its own clock line, the first window's plan stays in it and keeps running after that window ends, and clocking out of one leaves the other running
+
+Feature: A plan ticked done is never running (slice 50)
+  Scenario: Ticking a running plan done clocks it out
+    Given two plans clocked in in a window
+    When I tick one done with its checkbox instead of clocking out
+    Then its clock stops at that minute, its row shows the clocked time, it leaves Running now and the window line, the other keeps running, and a plan done earlier with its clock left open is not running either

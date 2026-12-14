@@ -356,7 +356,8 @@ export function periodStory(level: "week" | "month", date: string, items: readon
 export const zoneName = (tz: string) => (tz.split("/").pop() ?? tz).replace(/_/g, " ");
 
 // ---------------------------------------------------------------- clock in per plan (slice 45)
-export const isClockedIn = (i: PlanItem) => !!i.clock && !i.clock.out;
+/** Clocked in: a clock session is open and the plan is not done (a plan ticked done is never running). */
+export const isClockedIn = (i: PlanItem) => !!i.clock && !i.clock.out && statusOf(i) !== "done";
 /** The plan running in a window, if one is clocked in. */
 export const runningPlan = (w: Pick<TimeWindow, "id">, items: readonly PlanItem[]) => membersOf(w, items).find(isClockedIn);
 export interface PlanClockResult { items: PlanItem[]; windows: TimeWindow[]; window?: TimeWindow; lateMin: number; leftMin: number }

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { Workspace } from "@north/test-fixtures";
 import {
   PLAN_MAX,
-  addDays, mondayOf, shortcutURL, reminderText, planTarget, nudges, PRIORITIES, STATUSES, REPEATS, statusOf, withStatus, movePlans, snapshot,
+  addDays, mondayOf, shortcutURL, reminderText, planTarget, nudges, PRIORITIES, STATUSES, REPEATS, statusOf, withStatus, localStamp, movePlans, snapshot,
   type MoveTarget, type PlanItem, type PlanStatus, type Priority, type NorthRef, type Repeat, type TimeWindow,
 } from "@north/domain";
 import { AlertPicker, shareCalendar } from "../components/Alerts.tsx";
@@ -24,7 +24,7 @@ export function applyDecisions(items: PlanItem[], decisions: Array<[string, Deci
   for (const [id, d] of decisions) {
     const it = next.find((i) => i.id === id); if (!it) continue;
     if (d.kind === "move") { if (d.date !== it.due) next = movePlans(next, [id], d.date); }
-    else if (d.kind === "done") next = next.map((i) => (i.id === id ? withStatus(i, "done") : i));
+    else if (d.kind === "done") next = next.map((i) => (i.id === id ? withStatus(i, "done", localStamp(new Date())) : i));
     else if (it.due && it.due < today && statusOf(it) !== "done") next = next.map((i) => (i.id === id ? { ...i, stayed: true } : i));
   }
   return next;

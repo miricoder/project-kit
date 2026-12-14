@@ -469,7 +469,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate }: { ws:
                           <button type="button" className="win-plan-main" onClick={() => setSheet({ id: i.id })}>
                             <span className="pbody"><span className="ptext">{i.text}</span>
                             <span className="small muted pmeta">{[
-                              i.clock ? `${isClockedIn(i) ? "● in " : "clocked "}${i.clock.in.slice(11, 16)}${i.clock.out ? `–${i.clock.out.slice(11, 16)} · ${fmtMin(Math.max(0, minutesBetween(i.clock.in, i.clock.out)))}` : ""}` : "",
+                              i.clock ? (() => { const o = i.clock.out ?? (isClockedIn(i) ? undefined : i.doneAt); return `${isClockedIn(i) ? "● in " : "clocked "}${i.clock.in.slice(11, 16)}${o ? `–${o.slice(11, 16)} · ${fmtMin(Math.max(0, minutesBetween(i.clock.in, o)))}` : ""}`; })() : "",
                               i.start ? `${i.start}${i.time ? `–${i.time}` : ""}` : i.time ? `by ${i.time}` : "",
                               (i.carried ?? 0) > 0 ? `rolled ${i.carried}×` : "", badge(i)].filter(Boolean).join(" · ")}</span></span>
                           </button>
@@ -677,7 +677,7 @@ function WindowSheet({ w, items, autoLabel, isNew, live, now, onClose, onSave, o
         <fieldset className="window-criteria"><legend className="small muted">Plans in this window</legend>
           {mine.map((i) => (
             <div key={i.id} className="criterion">
-              <label className="check grow"><input type="checkbox" checked={statusOf(i) === "done"} onChange={(e) => setLocalItems(localItems.map((x) => (x.id === i.id ? withStatus(x, e.target.checked ? "done" : "committed") : x)))} /> {i.text}{(i.carried ?? 0) > 0 ? <span className="small warn-text"> · rolled {i.carried}×</span> : null}{followUpLine(i) ? <span className="small muted"> · {followUpLine(i)}</span> : null}</label>
+              <label className="check grow"><input type="checkbox" checked={statusOf(i) === "done"} onChange={(e) => setLocalItems(localItems.map((x) => (x.id === i.id ? withStatus(x, e.target.checked ? "done" : "committed", localStamp(new Date())) : x)))} /> {i.text}{(i.carried ?? 0) > 0 ? <span className="small warn-text"> · rolled {i.carried}×</span> : null}{followUpLine(i) ? <span className="small muted"> · {followUpLine(i)}</span> : null}</label>
               <span className="item-times">
                 <input type="time" aria-label={`${i.text} planned start`} value={i.start ?? ""} onChange={(e) => setTimes(i.id, { start: e.target.value || undefined })} />
                 <span aria-hidden="true">–</span>

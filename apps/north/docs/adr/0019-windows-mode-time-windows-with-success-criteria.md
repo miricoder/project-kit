@@ -129,3 +129,8 @@ started (its clock line then says how early). The dashboard's "Running now" list
 plan, wherever it is, with its own Stop and clock out, and a window with a running plan stays
 expanded. Roll over skips plans that are clocked in: a running plan stays in its window past the
 window's end until it is clocked out, so its minutes count where they were started.
+
+## Amendment 12 (2026-12-14): done is never running
+Done and clocked in cannot both be true. Marking a plan done by any route ends an open clock
+session at that minute (and its ring); a plan whose status is done is never treated as clocked in,
+which also corrects plans saved before this fix with their clock left open.

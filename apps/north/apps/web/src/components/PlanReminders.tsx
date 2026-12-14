@@ -13,7 +13,7 @@ export function PlanReminders({ ws, today, openPlan }: { ws: Workspace; today: s
   const items = ws.planItems ?? [];
   const due = dueReminders(items, stamp);
   const soon = upcomingReminders(items, new Date().toISOString(), 24);
-  const markDone = (id: string) => dispatch({ type: "patch", patch: { planItems: items.map((i) => (i.id === id ? withStatus(i, "done") : i)) } });
+  const markDone = (id: string) => dispatch({ type: "patch", patch: { planItems: items.map((i) => (i.id === id ? withStatus(i, "done", localStamp(new Date())) : i)) } });
   const when = (s: string) => s.replace("T", " ");
   // Snooze (slice 42): an hour from now, or tomorrow at 09:00.
   const later = (id: string, until: string) => dispatch({ type: "patch", patch: { planItems: snooze(items, id, until) } });

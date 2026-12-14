@@ -45,7 +45,7 @@ export function Timeline({ ws, today, onOpenDay, onOpenWindows, notice }: { ws: 
 
   const setScale = (s: TimelineScale) => { setScaleState(s); try { localStorage.setItem(SCALE_KEY, JSON.stringify({ scale: s })); } catch { /* fine */ } };
   const zoom = (s: TimelineScale, d: string) => { setScale(s); setAnchor(d); };
-  const setStatus = (id: string, s: PlanStatus) => dispatch({ type: "patch", patch: { planItems: items.map((i) => (i.id === id ? withStatus(i, s) : i)) } });
+  const setStatus = (id: string, s: PlanStatus) => dispatch({ type: "patch", patch: { planItems: items.map((i) => (i.id === id ? withStatus(i, s, localStamp(new Date())) : i)) } });
 
   const hoverOn = (id: string) => (e: RMouseEvent<HTMLElement> | RFocusEvent<HTMLElement>) => {
     if (e.type === "mouseenter" && !canHover()) return;

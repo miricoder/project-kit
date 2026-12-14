@@ -113,6 +113,7 @@ Decisions and open questions for this feature are in `docs/proposal.md` (Risks) 
 | 47 | Plans: up to 2,000 characters with line breaks and readable rows, 2-minute start set when a plan is added, drag to order plans in a window, tap the dot for priority, priority-weighted completion, How I did on Today counting only what has happened, docs/data-flow.md |
 | 48 | Several plans clocked in at once; long words never widen the page on a phone; NORTH checks for a new version when it comes back on screen and offers Reload to update |
 | 49 | Plans clocked in across several windows at once; a Running now list with clock out for each; running plans never roll over |
+| 50 | A plan ticked done (checkbox, Timeline, sheet) is clocked out at that minute and never shows as running |
 
 **Technical design:** [`docs/design/README.md`](docs/design/README.md) shows every process end to end (systems, inputs, outputs, result, status, setup) and how Project Kit built NORTH; [`docs/design/explorer.html`](docs/design/explorer.html) is the interactive map of the same model.
 | 23 | Empty workspace offers import first |

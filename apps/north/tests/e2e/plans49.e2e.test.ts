@@ -100,4 +100,26 @@ describe("Plans running in several windows (slice 49)", () => {
     expect(pageErrors(page)).toEqual([]);
     await close();
   });
+
+  it("Scenario: Ticking a running plan done clocks it out", async () => {
+    const { page, close } = await onPhone();
+    await startHour(page);
+    for (const t of ["Window plan texts", "How I did math"]) await addPlan(page, t);
+    for (const t of ["Window plan texts", "How I did math"]) await (await mid(page.getByTestId("win-plan").getByRole("button", { name: `Clock in to ${t}`, exact: true }))).click();
+    await page.clock.runFor(5 * 60_000);
+    // Tick one done with its checkbox, not the clock out button.
+    await (await mid(page.getByRole("checkbox", { name: "Window plan texts done" }))).check();
+    const row = page.getByTestId("win-plan").filter({ hasText: "Window plan texts" });
+    await expect(row.locator(".pmeta").innerText()).resolves.toMatch(/^clocked 15:10–15:15 · 5 min/);
+    await expect(row.getByTestId("row-clock-out").count()).resolves.toBe(0);
+    await top(page);
+    await expect(page.getByTestId("win-clock").innerText()).resolves.toMatch(/on How I did math since 15:10/);
+    // Running now (here: only in the live window, so the list is hidden) never shows a done plan.
+    await expect(page.getByTestId("running-item").filter({ hasText: "Window plan texts" }).count()).resolves.toBe(0);
+    // Untick and tick again: still not running.
+    await (await mid(page.getByRole("checkbox", { name: "Window plan texts done" }))).uncheck();
+    await expect(row.getByTestId("row-clock-in").count()).resolves.toBe(1);
+    expect(pageErrors(page)).toEqual([]);
+    await close();
+  });
 });

@@ -31,3 +31,21 @@ describe("Several windows at once (slice 49)", () => {
     expect(runningNow(o.items, o.windows).map((x) => x.item.id)).toEqual(["c"]);
   });
 });
+
+describe("Done is never running (slice 50)", () => {
+  it("Scenario: Ticking a running plan done clocks it out", async () => {
+    const { withStatus } = await import("@north/domain");
+    const ws = [win("w1", "13:48", "17:48", ["a", "b"])];
+    let r = planClockIn([plan("a", "Window plan", { windowId: "w1", due: WED }), plan("b", "How I did math", { windowId: "w1", due: WED })], ws, "a", `${WED}T13:47`);
+    r = planClockIn(r.items, r.windows, "b", `${WED}T13:47`);
+    // Ticked done from the checkbox, Timeline or the plan sheet: the clock stops at that minute.
+    const ticked = r.items.map((i) => (i.id === "a" ? withStatus(i, "done", `${WED}T14:10`) : i));
+    expect(ticked[0]).toMatchObject({ status: "done", clock: { in: `${WED}T13:47`, out: `${WED}T14:10` } });
+    expect(runningNow(ticked, r.windows).map((x) => x.item.id)).toEqual(["b"]);
+    expect(windowClock(r.windows[0]!, ticked).line).toMatch(/on How I did math since 13:47$/);
+    // A plan done earlier with its clock left open (older data) is not running either.
+    const old = { ...plan("c", "Old", { windowId: "w1", status: "done", done: true, doneAt: `${WED}T14:00` }), clock: { in: `${WED}T10:02` } };
+    expect(isClockedIn(old)).toBe(false);
+    expect(runningNow([old], r.windows)).toEqual([]);
+  });
+});

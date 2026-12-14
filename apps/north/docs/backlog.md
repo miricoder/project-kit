@@ -347,3 +347,10 @@
 - **Scenarios:** Clock in to plans in several windows at once
 - **Touches:** packages/domain (focus.ts runningNow, daywindows.ts rollOver), apps/web (views/Windows, styles.css), tests
 - **Decision:** ADR-0019 amendment 11
+
+## Slice 50: A plan ticked done is never running
+- **Delivers:** Marking a plan done any way (checkbox, Timeline, plan sheet, reminder) clocks it out at that minute and stops its 2-minute ring. A done plan never shows in Running now, never counts in "on N plans", and its row shows "clocked 13:47–14:10 · 23 min". Plans already ticked done with an open clock are read the same way
+- **Why:** owner report 2026-12-14 (screenshot: three ticked plans still listed in Running now and "on 4 plans")
+- **Scenarios:** Ticking a running plan done clocks it out
+- **Touches:** packages/domain (plan.ts withStatus, focus.ts isClockedIn), apps/web (views/Windows, Timeline, PlanParts, PlanReminders), tests
+- **Decision:** ADR-0019 amendment 12

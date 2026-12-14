@@ -84,7 +84,15 @@ export function statusOf(i: Pick<PlanItem, "done" | "status">): PlanStatus {
 export function withStatus<T extends PlanItem>(i: T, s: PlanStatus, at?: string): T {
   // Slice 44: the time it was done feeds the burndown line; undoing clears it.
   if (s !== "done") { const { doneAt: _d, ...rest } = i; return { ...rest, status: s, done: false } as T; }
-  return { ...i, status: s, done: true, ...(at ? { doneAt: at.slice(0, 16) } : {}) };
+  // Done ends any clock session still open at that minute (slice 49 fix): a done plan is never "running".
+  const n = at?.slice(0, 16);
+  let out: T = { ...i, status: s, done: true, ...(n ? { doneAt: n } : {}) };
+  if (out.clock && !out.clock.out) {
+    const end = n ?? out.doneAt;
+    if (end) out = { ...out, clock: { in: out.clock.in, out: end < out.clock.in ? out.clock.in : end } };
+  }
+  if (out.habit?.ringAt) { const { ringAt: _r, ...h } = out.habit; out = { ...out, habit: h }; }
+  return out;
 }
 
 /**
