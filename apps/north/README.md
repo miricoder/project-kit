@@ -118,6 +118,7 @@ Decisions and open questions for this feature are in `docs/proposal.md` (Risks) 
 | 52 | Time as currency: a time wallet (bank, planned, done, left, slack), offers to finish a window early for a reward you choose, rewards on the calendar, the time bank, and an end-of-day summary |
 | 53 | A window shows only the plans it holds: a plan that moved on is no longer listed, counted or scored in the window it left, and closed or ended windows show no overlap |
 | 54 | Plans that share time are counted once: a window is "over" only when its plans' clock time exceeds it, a plan outside the window is named, and a plan's length follows its times |
+| 55 | The clock line says the day: clock times on another day than the window's show the weekday ("Clocked in Mon 15:47") |
 
 **Technical design:** [`docs/design/README.md`](docs/design/README.md) shows every process end to end (systems, inputs, outputs, result, status, setup) and how Project Kit built NORTH; [`docs/design/explorer.html`](docs/design/explorer.html) is the interactive map of the same model.
 | 23 | Empty workspace offers import first |

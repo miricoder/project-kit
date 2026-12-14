@@ -407,6 +407,10 @@ export function planClockOut(items: readonly PlanItem[], windows: readonly TimeW
 }
 export interface WindowClock { inAt?: string; outAt?: string; lateMin: number; earlyMin: number; overMin: number; wonMin: number; running?: PlanItem; line: string }
 /** When a window was clocked in (late, early or on time) and out (early or over), and the minutes won. */
+const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+/** A clock time, with its weekday when it is on another day than `date` (slice 55): "15:47" or "Mon 15:47". */
+export const clockTime = (stamp: string, date: string) => (stamp.slice(0, 10) === date ? stamp.slice(11, 16)
+  : `${WEEKDAY[new Date(`${stamp.slice(0, 10)}T12:00:00Z`).getUTCDay()]} ${stamp.slice(11, 16)}`);
 export function windowClock(w: TimeWindow, items: readonly PlanItem[]): WindowClock {
   const mem = w.closed ? items.filter((i) => w.itemIds.includes(i.id)) : membersOf(w, items);
   const ins = mem.map((i) => i.clock?.in).filter((x): x is string => !!x).sort();
@@ -416,7 +420,7 @@ export function windowClock(w: TimeWindow, items: readonly PlanItem[]): WindowCl
   const outAt = w.clockOut ?? (!running && mem.length && mem.every((i) => statusOf(i) === "done") ? mem.map((i) => i.clock?.out ?? i.doneAt).filter((x): x is string => !!x).sort().pop() : undefined);
   const late = inAt ? minutesBetween(w.start, inAt) : 0;
   const end = outAt ? minutesBetween(outAt, w.end) : 0;
-  const hm2 = (s: string) => s.slice(11, 16);
+  const hm2 = (s: string) => clockTime(s, w.date);
   const parts: string[] = [];
   if (inAt) parts.push(`Clocked in ${hm2(inAt)} · ${late > 0 ? `${fmtMin(late)} late` : late < 0 ? `${fmtMin(-late)} early` : "on time"}`);
   if (runs.length === 1) parts.push(`on ${cut(running!.text)} since ${hm2(running!.clock!.in)}`);

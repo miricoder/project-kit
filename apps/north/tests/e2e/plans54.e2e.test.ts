@@ -78,6 +78,34 @@ async function sharedTime(phone: boolean) {
   await two.close();
 }
 
+async function clockDay(phone: boolean) {
+  const { page, close } = await onDevice(phone);
+  const errors = (page as unknown as { errors: string[] }).errors;
+  await startHour(page);                                        // Wed 3 Mar, 15:10–16:10
+  await addPlan(page, "BCF");
+  await (await mid(page.getByTestId("row-clock-in").first())).click();
+  await page.waitForTimeout(200);
+  // Move the window to Thursday: it was clocked in on Wednesday.
+  await top(page);
+  await page.getByTestId("window-row").filter({ hasText: "15:10–16:10" }).getByRole("button", { name: /Edit window/ }).click();
+  await page.getByTestId("window-day").fill("2027-03-04");
+  await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
+  // The view follows the window to Thursday.
+  await expect.poll(() => page.getByTestId("windows-date").textContent()).toMatch(/Thu Mar 4/);
+  const line = page.getByTestId("window-row").filter({ hasText: "15:10–16:10" }).getByTestId("win-clock-row");
+  await expect.poll(() => line.textContent()).toMatch(/^Clocked in Wed 15:10 · 24 h early · on BCF since Wed 15:10/);
+  // The plan's own row says the day too.
+  expect(await page.getByTestId("win-plan").filter({ hasText: "BCF" }).textContent()).toContain("in Wed 15:10");
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/s55-${phone ? "phone" : "desktop"}-day.png`, fullPage: true });
+  expect(errors).toEqual([]);
+  await close();
+}
+
+describe("slice 55: the clock line says the day when it is another day", () => {
+  it("Scenario: Clocked in the day before a window says which day (phone)", async () => { await clockDay(true); });
+  it("Scenario: Clocked in the day before a window says which day (desktop)", async () => { await clockDay(false); });
+});
+
 describe("slice 54: plans that share time are counted once", () => {
   it("Scenario: Plans whose times overlap inside the window are not over (phone)", async () => { await sharedTime(true); });
   it("Scenario: Plans whose times overlap inside the window are not over (desktop)", async () => { await sharedTime(false); });

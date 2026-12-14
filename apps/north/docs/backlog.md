@@ -382,3 +382,10 @@
 - **Scenarios:** Plans whose times overlap inside the window are not over
 - **Touches:** packages/domain (daywindows.ts: windowLoad), apps/web (views/Windows, views/PlanParts), tests
 - **Decision:** ADR-0019 amendment 15
+
+## Slice 55: The clock line says the day
+- **Delivers:** A window's clock line and its plans' rows show the weekday with any clock time on another day than the window's: "Clocked in Mon 15:47 · 16 h 43 min early", "● in Mon 15:47". Times on the window's own day stay short.
+- **Why:** owner request 2026-12-14, after "Clocked in 15:47 · 16 h 43 min early" on a window for the next morning
+- **Scenarios:** Clocked in the day before a window says which day
+- **Touches:** packages/domain (focus.ts: clockTime, windowClock), apps/web (views/Windows), tests
+- **Decision:** ADR-0019 amendment 15 (display only)

@@ -1109,3 +1109,9 @@ Feature: Plans that share time are counted once (slice 54)
     Given a 4-hour window with plans at 08:30–09:30 and 09:20–12:30
     When I look at the window
     Then it says 4 h of 4 h planned and not over, a plan that runs past the window is named as outside it, and pulling a plan's finish back inside the window updates its length and clears the warning
+
+Feature: The clock line says the day (slice 55)
+  Scenario: Clocked in the day before a window says which day
+    Given I clocked in to a plan on Wednesday at 15:10 and its window is on Thursday
+    When I look at Thursday's window
+    Then its line says "Clocked in Wed 15:10 · 24 h early" and the plan's row says "in Wed 15:10", while times on the window's own day stay short

@@ -24,3 +24,16 @@ describe("slice 54: plans that share time are counted once", () => {
     expect(windowLoad({ start: "2026-12-15T22:00", end: "2026-12-16T01:00" }, [plan({ start: "23:30", time: "00:30" }), plan({ text: "x", start: "00:15", time: "00:45" })])).toEqual({ minutes: 75, outside: [] });
   });
 });
+
+describe("slice 55: the clock line says the day when it is another day", () => {
+  it("Scenario: Clocked in the day before a window says which day", async () => {
+    const { windowClock } = await import("@north/domain");
+    const win = { id: "P", date: "2026-12-15", start: "2026-12-15T08:30", end: "2026-12-15T12:30", title: "Personal", category: "growth", must: false, criteria: [], itemIds: ["b"], alerts: [], source: "owner", createdAt: at } as TimeWindow;
+    const bcf = plan({ id: "b", text: "BCF", windowId: "P", status: "waiting", clock: { in: "2026-12-14T15:47", out: "2026-12-14T18:12" } });
+    expect(windowClock(win, [bcf]).line).toBe("Clocked in Mon 15:47 · 16 h 43 min early");
+    const { clockTime } = await import("@north/domain");
+    expect([clockTime("2026-12-14T15:47", "2026-12-15"), clockTime("2026-12-15T09:00", "2026-12-15")]).toEqual(["Mon 15:47", "09:00"]);
+    // The same day keeps the short form.
+    expect(windowClock({ ...win, date: "2026-12-14", start: "2026-12-14T15:30", end: "2026-12-14T19:30" }, [bcf]).line).toBe("Clocked in 15:47 · 17 min late");
+  });
+});
