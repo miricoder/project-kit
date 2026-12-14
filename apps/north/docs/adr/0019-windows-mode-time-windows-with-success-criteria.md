@@ -100,3 +100,17 @@ Owner testing feedback replaced the window-level clock-in of amendment 6. A plan
 
 Owner request after studying the Two-Minute Rule (Atomic Habits, ch. 13) and "never miss twice" (ch. 16). `PlanItem.habit` holds the 2-minute start, the level (repeating plans only: 2, 10, 25 min, then the full plan), the level's start day, show-up days and the ring's start time (full ISO, since a 2-minute ring needs seconds). A show-up is any clock session of 2 minutes or more, once a day per plan. Unlocking needs 5 show-ups in the last 7 days at the current level and is always the owner's choice. The habit is copied to the next repeat (without a running ring). Defaults chosen while the owner's answers were open: 5 in 7, levels 2/10/25/full, vibrate and notify at the end of the ring, no habit stacking.
 
+
+## Amendment 9 (2026-12-14): order, priority weight, honest "How I did", long plans
+1. **Order inside a window** is the owner's: dragging sets `PlanItem.rank`. Without one, plans go by
+   priority, then start time (`windowOrder`). Do now takes the first open plan in that order.
+2. **Priority weighs completion:** high 3, medium (or none) 2, low 1 (`priorityWeight`,
+   `weightedDone`), in a window's % and in How I did. A tap on the dot cycles high → medium → low.
+3. **How I did** opens on Today and shows its dates. It counts only windows that have started by
+   now. An ended window is scored from its plans when it has no close-out, so clocking plans in and
+   out is enough (amendment 7 made close-outs rare, so scores came from older windows).
+4. **Plans can be long:** `PLAN_MAX` = 2,000 characters; quick add keeps line breaks; lists show
+   three lines and the details sheet shows all.
+5. **The 2-minute start is set when a plan is added** (amends amendment 8): the add box, the window
+   sheet and the plan's details offer it with three ideas. Clocking in never asks; a plan with
+   one starts the ring.

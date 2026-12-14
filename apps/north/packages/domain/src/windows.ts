@@ -11,7 +11,7 @@
  */
 import { addDays } from "./plaindate.ts";
 import type { AlertTarget } from "./alerts.ts";
-import { statusOf, type PlanItem } from "./plan.ts";
+import { priorityWeight, statusOf, type PlanItem } from "./plan.ts";
 
 export type WindowCategory = "sleep" | "work" | "training" | "chores" | "meals" | "self" | "growth" | "other";
 export const CATEGORIES: ReadonlyArray<{ id: WindowCategory; label: string; color: string }> = [
@@ -203,8 +203,12 @@ export function credit(c: Criterion): number {
  */
 export function windowScore(w: Pick<TimeWindow, "criteria" | "itemIds">, items: readonly PlanItem[]): number | null {
   if (w.criteria.length) return w.criteria.reduce((s, c) => s + credit(c), 0) / w.criteria.length;
-  const mine = items.filter((i) => w.itemIds.includes(i.id));
-  return mine.length ? mine.filter((i) => statusOf(i) === "done").length / mine.length : null;
+  return weightedDone(items.filter((i) => w.itemIds.includes(i.id) && !i.dropped));
+}
+/** Share of plans done, weighted by priority (slice 47): high 3, medium 2, low 1. */
+export function weightedDone(plans: readonly PlanItem[]): number | null {
+  const all = plans.reduce((a, i) => a + priorityWeight(i.priority), 0);
+  return all ? plans.filter((i) => statusOf(i) === "done").reduce((a, i) => a + priorityWeight(i.priority), 0) / all : null;
 }
 /** Outcome a live count implies, used to pre-fill the close-out. */
 export const impliedOutcome = (c: Criterion): Outcome => (c.target ? ((c.count ?? 0) >= c.target ? "met" : (c.count ?? 0) > 0 ? "partly" : "missed") : c.outcome ?? "missed");
@@ -277,13 +281,25 @@ export interface Stats {
   focus: number | null;
 }
 
-export function stats(windows: readonly TimeWindow[], items: readonly PlanItem[], from: string, to: string): Stats {
-  const ws = windows.filter((w) => w.date >= from && w.date <= to && !w.level);
+/**
+ * How I did, from `from` to `to` (local dates), as of `now` (default: the end of `to`).
+ * Only windows that have started count (slice 47: upcoming windows made the day look unfinished).
+ * A window scores once it is closed or has ended: close-out criteria if it has them, else its plans
+ * (done in it or by now), so clocking plans in and out is enough; a close-out is not needed.
+ */
+export function stats(windows: readonly TimeWindow[], items: readonly PlanItem[], from: string, to: string, now?: string): Stats {
+  const cut = (now ?? `${to}T23:59`).slice(0, 16);
+  const ws = windows.filter((w) => w.date >= from && w.date <= to && !w.level && w.start <= cut);
   let met = 0, planned = 0;
   const closed = ws.filter((w) => w.closed);
-  for (const w of closed) {
-    if (w.criteria.length) { planned += w.criteria.length; met += w.criteria.reduce((s, c) => s + credit(c), 0); }
-    else if (w.itemIds.length) { const mine = items.filter((i) => w.itemIds.includes(i.id)); planned += mine.length; met += mine.filter((i) => statusOf(i) === "done" || i.log?.some((l) => l.windowId === w.id && l.outcome === "done")).length; }
+  for (const w of ws.filter((x) => x.closed || x.end <= cut)) {
+    if (w.criteria.length && w.closed) { planned += w.criteria.length; met += w.criteria.reduce((s, c) => s + credit(c), 0); }
+    else if (w.itemIds.length) {
+      const mine = items.filter((i) => w.itemIds.includes(i.id) && !i.dropped);
+      const done = (i: PlanItem) => i.log?.some((l) => l.windowId === w.id && l.outcome === "done") || (statusOf(i) === "done" && (!i.doneAt || i.doneAt <= cut));
+      const wt = (i: PlanItem) => priorityWeight(i.priority);
+      planned += mine.reduce((a, i) => a + wt(i), 0); met += mine.filter(done).reduce((a, i) => a + wt(i), 0);
+    }
   }
   const byCategory = CATEGORIES.map((c) => ({ ...c, plannedMin: 0, doneMin: 0 }));
   for (const w of ws) {

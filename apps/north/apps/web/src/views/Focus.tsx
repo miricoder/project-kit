@@ -246,7 +246,7 @@ export function SpanSheet({ w, period, items, now, onSave, onDelete, onAddPlan, 
           {mine.length > 0 && <ul className="win-plans">{mine.map((i) => (
             <li key={i.id} className={`win-plan${statusOf(i) === "done" ? " done" : ""}`}>
               <input type="checkbox" checked={statusOf(i) === "done"} onChange={() => onToggle(i.id)} aria-label={`${i.text} done`} />
-              <span className="grow">{i.text}</span><span className="small muted">{i.windowId && i.windowId !== w.id ? "scheduled" : i.due ? `by ${i.due.slice(5)}` : ""}</span>
+              <span className="pbody"><span className="ptext">{i.text}</span><span className="small muted pmeta">{i.windowId && i.windowId !== w.id ? "scheduled" : i.due ? `by ${i.due.slice(5)}` : ""}</span></span>
             </li>))}</ul>}
         </>}
         <div className="controls">
@@ -315,6 +315,17 @@ export function StoryView({ ws, today, onOpenDay, onOpenWindows }: { ws: Workspa
 function localNow() { const d = new Date(); const p = (n: number) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; }
 
 // ---------------------------------------------------------------- the 2-minute start (slice 46)
+/** The 2-minute start, set when the plan is added (slice 47): a short field and three ideas from the plan's words. */
+export function StarterField({ text, value, onChange, id = "starter" }: { text: string; value: string; onChange: (v: string) => void; id?: string }) {
+  const ideas = useMemo(() => (text.trim() ? suggestStarters(text) : []), [text]);
+  return (
+    <div className="starter-field" data-testid={`${id}-field`}>
+      <label className="field">2-minute start <span className="small muted">(optional: the first tiny step)</span>
+        <input value={value} maxLength={120} onChange={(e) => onChange(e.target.value)} data-testid={`${id}-input`} placeholder={ideas[0] ?? "e.g. Open the document"} /></label>
+      {ideas.length > 0 && <div className="controls">{ideas.map((x) => <button key={x} type="button" className="chip" data-testid={`${id}-idea`} aria-pressed={value === x} onClick={() => onChange(value === x ? "" : x)}>{x}</button>)}</div>}
+    </div>
+  );
+}
 /** Asked the first time you clock in to a plan (or when you edit it): its smallest first step. */
 export function StarterSheet({ item, editing, onSave, onSkip, onClose }: { item: PlanItem; editing: boolean; onSave: (s: string) => void; onSkip: () => void; onClose: () => void }) {
   const ideas = useMemo(() => suggestStarters(item.text), [item.text]);
@@ -352,7 +363,7 @@ export function RingCard({ item, windowLabel, onEnd, onSkip }: { item: PlanItem;
         <text x="110" y="118" textAnchor="middle" className="ring-time" data-testid="ring-left">{mm}</text>
         <text x="110" y="146" textAnchor="middle" className="ring-sub">left of {fmtMin(total / 60)}</text>
       </svg>
-      <span className="small muted">{item.text} · {windowLabel}</span>
+      <span className="small muted ptext">{item.text} · {windowLabel}</span>
       <button type="button" className="btn" data-testid="ring-skip" onClick={onSkip}>I'm already going · skip the ring</button>
     </div>
   );
@@ -363,7 +374,7 @@ export function ShowedUpCard({ item, today, onKeep, onStop }: { item: PlanItem; 
   return (
     <div className="showed-up" data-testid="showed-up">
       <strong className="showed-title">✓ You showed up</strong>
-      <span>{item.text}{n > 1 ? ` · day ${n} in a row` : ""}</span>
+      <span className="ptext">{item.text}{n > 1 ? ` · day ${n} in a row` : ""}</span>
       <div className="week-dots" aria-label={`Last 7 days: ${days.filter((d) => d.on).length} shown up`}>
         {days.map((d) => <span key={d.date} className={`wd${d.on ? " on" : ""}${d.date === today ? " today" : ""}`}>{"SMTWTFS"[new Date(`${d.date}T12:00`).getDay()]}</span>)}
       </div>
@@ -379,7 +390,7 @@ export function UnlockCard({ item, onUp, onStay }: { item: PlanItem; onUp: () =>
   return (
     <div className="unlock" data-testid="unlock-card">
       <span className="small" style={{ color: "var(--accent)" }}>Unlocked · {UNLOCK_SHOWUPS} show-ups this week</span>
-      <strong>{item.text} · Level {lvl + 1}</strong>
+      <strong className="ptext">{item.text} · Level {lvl + 1}</strong>
       <ol className="ladder">{LEVEL_NAMES.map((n, k) => <li key={n} className={k + 1 < lvl + 1 ? "done" : k + 1 === lvl + 1 ? "next" : "locked"}><b>Level {k + 1} · {n}</b><span>{k + 1 <= lvl ? "✓ done" : k + 1 === lvl + 1 ? "next" : "🔒"}</span></li>)}</ol>
       <button type="button" className="btn primary" data-testid="level-up" onClick={onUp}>Step up to {LEVEL_NAMES[lvl]}</button>
       <button type="button" className="btn" data-testid="level-stay" onClick={onStay}>Stay at {LEVEL_NAMES[lvl - 1]} for now</button>

@@ -39,8 +39,8 @@ const quick = async (page: Page, ...lines: string[]) => {
   const f = page.getByRole("form", { name: "Add a plan" });
   for (const t of lines) { await f.getByLabel("New plan").fill(t); await f.getByRole("button", { name: "Add", exact: true }).click(); }
 };
-const tray = (page: Page) => page.getByTestId("tray-item").locator(".grow").allInnerTexts();
-const inWindows = (page: Page) => page.getByTestId("win-plan").locator(".grow").allInnerTexts();
+const tray = (page: Page) => page.getByTestId("tray-item").locator(".ptext").allInnerTexts();
+const inWindows = (page: Page) => page.getByTestId("win-plan").locator(".ptext").allInnerTexts();
 const openPlanSheet = async (page: Page, text: string) => {
   const inWin = page.getByTestId("win-plan").filter({ hasText: text });
   if (await inWin.count()) { await inWin.locator(".win-plan-main").click(); return; }

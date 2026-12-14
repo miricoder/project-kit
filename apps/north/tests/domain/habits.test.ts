@@ -10,7 +10,7 @@ const plan = (id: string, text: string, extra: Partial<PlanItem> = {}): PlanItem
 const w = { ...windowAt(defaultRoutine(), "2027-03-03", "08:00", 60, "w", AT) };
 
 describe("The 2-minute start (slice 46)", () => {
-  it("Scenario: Set a 2-minute start before clocking in", () => {
+  it("Scenario: Set a 2-minute start when I add a plan", () => {
     const p = plan("a", "Write the newsletter", { windowId: "w" });
     expect(needsStarter(p)).toBe(true);
     expect(suggestStarters("Write the newsletter")).toEqual(["Open the newsletter and write one sentence", "Write one sentence", "List 3 points"]);

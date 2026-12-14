@@ -62,13 +62,18 @@ function clock(s: string, ampm?: string): string | null {
   return `${pad(h)}:${pad(min)}`;
 }
 
+/** A plan can be long: at least 1,200 characters (owner request 2026-12-13). */
+export const PLAN_MAX = 2000;
+
 export function parseQuickAdd(input: string, today: string): QuickPlan {
   const out: QuickPlan = { text: "" };
   const words: string[] = [];
-  const toks = input.trim().split(/\s+/).filter(Boolean);
+  // Line breaks are kept (a plan can be a long note); other whitespace collapses to one space.
+  const toks = input.trim().replace(/\r\n?/g, "\n").replace(/[^\S\n]+/g, " ").split(/ |(\n)/).filter(Boolean);
   const weekday = new Date(`${today}T12:00`).getDay();
   for (let k = 0; k < toks.length; k++) {
     const raw = toks[k]!, t = raw.toLowerCase();
+    if (raw === "\n") { words.push(raw); continue; }
     // Priority: !high !med !low, or ! / !! for high.
     const pr = /^!(high|h|medium|med|m|low|l|!?)$/.exec(t);
     if (pr) { const v = pr[1]!; out.priority = v.startsWith("l") ? "low" : v.startsWith("m") ? "medium" : "high"; continue; }
@@ -113,7 +118,7 @@ export function parseQuickAdd(input: string, today: string): QuickPlan {
     if (di >= 0 && (t.length === 3 || LONG[di]!.startsWith(t))) { out.due = addDays(today, ((di - weekday + 7) % 7) || 7); continue; }
     words.push(raw);
   }
-  out.text = words.join(" ");
+  out.text = words.join(" ").replace(/ ?\n ?/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
   if (out.start && out.durationMin && !out.time) {
     const m = +out.start.slice(0, 2) * 60 + +out.start.slice(3) + out.durationMin;
     if (m < 24 * 60) out.time = `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;

@@ -1,0 +1,100 @@
+# NORTH end to end: how your data is stored, used and synced
+
+This is the whole path of a piece of data in NORTH: typing it, storing it, showing it, and getting
+it to your other devices. Details are in the ADRs linked at each step.
+
+```mermaid
+flowchart LR
+  subgraph Phone["Your phone (same on the laptop)"]
+    UI["Screens<br/>apps/web/src/views"] -- "change" --> Store["Store<br/>apps/web/src/store.tsx"]
+    Store -- "every change" --> Vault[("Encrypted vault<br/>IndexedDB 'north-vault'<br/>AES-256-GCM per record")]
+    Store -- "pure functions" --> Domain["Rules and math<br/>packages/domain"]
+    Domain --> UI
+    Store -- "2.5 s after a change,<br/>on open, every 30 s" --> Sync["Device sync<br/>apps/web/src/devicesync.ts"]
+  end
+  Sync -- "one encrypted copy<br/>(ciphertext only)" --> Server["NORTH server<br/>Vercel function api/north.js"]
+  Server --> Redis[("Upstash Redis<br/>north:sync:blob + rev")]
+  Store -- "next 30 days of reminders<br/>(no amounts, no places)" --> Server
+  Store -- "plan snapshot<br/>(never finances)" --> Server
+  Server -- "Web Push at the right minute" --> Phone
+  Server -- "MCP connector:<br/>read + propose only" --> Claude["Claude"]
+```
+
+## 1. Typing something in
+
+Every screen (Plan, Goals, Forecast…) changes one in-memory workspace through the store's
+`dispatch({ type: "patch", patch })`. Nothing is written straight to disk by a screen.
+
+## 2. Stored on the device, encrypted (ADR-0009)
+
+- **Where:** your browser's IndexedDB on that device, in a database the app calls the *vault*
+  (`packages/storage/src/vault.ts`).
+- **How:** the workspace is split into records (one per plan, window, transaction…). Each record is
+  encrypted on its own with AES-256-GCM. The key comes from your passphrase through PBKDF2-SHA-256,
+  600,000 rounds. The key lives only in memory while NORTH is unlocked and is never written down.
+- **When:** after every change, only the records that changed are rewritten.
+- **Lock:** locking drops the key from memory. Without the passphrase the vault can't be read,
+  and there is no recovery copy of the passphrase.
+- **Not in the vault:** the light/dark theme and the sync bookkeeping (hashes of what was last
+  synced) are kept in the browser's localStorage. Neither holds your data.
+
+## 3. Used to work things out (packages/domain)
+
+All the maths (forecast, windows, clock in and out, pace, the 2-minute start, "How I did",
+priorities) is pure TypeScript in `packages/domain`. It takes the workspace and today's date and
+returns numbers and lists, and never stores or sends anything. `apps/web/src/derive.ts` joins those
+results up for the screens. That's why every rule has a unit test in `tests/domain`.
+
+## 4. Synced between your devices (ADR-0021)
+
+1. **Sealed on the device:** the workspace (minus per-device settings) is gzipped and encrypted
+   with AES-256-GCM, using a key derived from your NORTH key (PBKDF2, 210,000 rounds)
+   (`packages/storage/src/devicesync.ts`).
+2. **One copy on the server:** the Vercel function stores that ciphertext and a revision number in
+   Upstash Redis. Upstash only ever sees ciphertext.
+3. **Merging:** each device remembers a fingerprint of every record from its last sync. When it
+   pulls, every record is merged three ways:
+   - a change on only one side wins;
+   - a change on both sides keeps this device's version;
+   - deletions follow, but an edit beats a deletion.
+4. **No silent overwrite:** an upload names the revision it started from. If another device
+   uploaded in between, the server refuses it, and the device merges first, then uploads.
+5. **When:**
+   - when NORTH opens;
+   - when you come back to it;
+   - every 30 s while it is on screen;
+   - 2.5 s after a change.
+6. **Adding a device (amendment, slice 35):** a signed-in device makes a one-time code, valid
+   for 10 minutes. The new device opens the link, gets the NORTH key, and takes the synced copy.
+
+The NORTH key is also in Vercel's settings. This design protects your data from the storage
+provider, not from someone who controls your Vercel account.
+
+## 5. What else reaches the server, and what never does
+
+| Sent | What exactly | Why | ADR |
+|---|---|---|---|
+| Reminders | the next 30 days of reminder times and titles; goal costs and places removed | so the phone is woken by Web Push when NORTH is closed | 0018, 0020 |
+| Plan snapshot | routine, windows ±14 days, scores, open and stuck plans; **never finances** | so Claude can read your plan and propose changes, which wait for your approval | 0019, 0020 |
+| Device sync copy | the whole workspace, **encrypted on the device** | to keep phone and laptop the same | 0021 |
+| Never | your passphrase, the vault key, any unencrypted financial data | | |
+
+## 6. Backup, restore and wipe
+
+- **Backup:** Workspace → Backup makes an archive encrypted with a passphrase you choose
+  (`packages/storage/src/archive.ts`). It is a file you keep; NORTH doesn't upload it.
+- **Restore:** reads that file back after checking it.
+- **Wipe:** deletes the vault on that device and its sync link. The server copy stays for your
+  other devices.
+
+## 7. Where to look in the code
+
+| Step | Code |
+|---|---|
+| Screens | `apps/web/src/views/*.tsx` |
+| Store and saving | `apps/web/src/store.tsx` |
+| Vault and encryption | `packages/storage/src/vault.ts`, `crypto.ts` |
+| Device sync | `apps/web/src/devicesync.ts`, `packages/storage/src/devicesync.ts` |
+| Rules and maths | `packages/domain/src/*.ts` |
+| Server | `api/north.js` |
+| Tests | `tests/domain` (rules), `tests/e2e` (whole app in a browser, synthetic data only) |

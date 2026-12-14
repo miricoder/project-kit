@@ -967,10 +967,10 @@ Feature: Focus windows, clock in and the Timeline story (slice 44)
     Then it goes into that window, and when the window is already full NORTH says so and offers the next window
 
 Feature: The 2-minute start (slice 46)
-  Scenario: Set a 2-minute start before clocking in
-    Given a plan "Write the newsletter" with no 2-minute start
-    When I clock in to it for the first time
-    Then NORTH asks for its 2-minute start with three suggestions, keeps the one I pick or type for next time, and clocks me in; skipping it clocks me in as before and does not ask again
+  Scenario: Set a 2-minute start when I add a plan
+    Given I type the plan "Write the newsletter"
+    When I tap "+ 2-min start" and pick one of the three suggestions or type my own, then add the plan
+    Then the plan keeps that 2-minute start, and clocking in goes straight to the ring without asking anything; a plan without one just clocks in, and one can be added later from the plan's details or the Do now card (slice 47 amendment: it was asked at the first clock in)
 
   Scenario: Show up with the 2-minute ring
     Given a plan with a 2-minute start
@@ -991,3 +991,29 @@ Feature: The 2-minute start (slice 46)
     Given a repeating plan I showed up for before but not yesterday
     When I look at it today
     Then NORTH says "Never miss twice" and offers just the 2-minute version
+
+Feature: Plans: length, order, priority and how I did (slice 47)
+  Scenario: Write a plan of 1,200 characters
+    Given the add box or a window's "New plan" box
+    When I type or paste a plan of 1,200 characters or more, with line breaks
+    Then the box grows as I type, the whole text is saved (up to 2,000 characters), line breaks are kept, and tags like !high still work
+
+  Scenario: A long plan stays readable in its row
+    Given a long plan with a long follow-up note, in a window and with no window yet
+    When I look at it on a phone
+    Then its text keeps most of the row's width and shows three lines, the details sit underneath, and ▶ and ⇢ drop under the text when there is no room
+
+  Scenario: How I did counts only what has happened
+    Given windows earlier today, later today and yesterday
+    When I open How I did
+    Then it opens on Today and says so with the date, counts only windows that have started, scores a window once it has ended from its plans (a close-out is not needed), and 7 days shows its date range
+
+  Scenario: Order plans in a window by dragging
+    Given three plans in the window I am in
+    When I drag one by its ⋮⋮ handle above another
+    Then the window keeps my order, Do now follows it, and without an order of my own plans go by priority, then start time
+
+  Scenario: Change a plan's priority with one tap and completion weighs it
+    Given a window with a high plan done and a low plan open
+    When I look at its percentage and then tap the low plan's dot
+    Then the window shows 75% (high counts 3, medium 2, low 1), the dot changes to high, NORTH says so, and the window shows 50%

@@ -44,12 +44,8 @@ const laterWindow = async (page: Page, slot: string) => {
   await page.getByTestId("window-sheet").waitFor();
   await page.keyboard.press("Escape");
 };
-/** Clock in; the first time NORTH asks for the 2-minute start (slice 46): skip it here. */
-const clockInSkip = async (page: Page, button: Locator) => {
-  await button.click();
-  const sheet = page.getByTestId("starter-sheet");
-  await sheet.waitFor({ timeout: 3000 }).then(() => sheet.getByTestId("starter-skip").click(), () => undefined);
-};
+/** Clock in: no question first (slice 47: the 2-minute start is set when a plan is added). */
+const clockInSkip = async (page: Page, button: Locator) => { void page; await button.click(); };
 const top = (page: Page) => page.evaluate(() => window.scrollTo(0, 0));
 
 describe("Focus windows, clock in and the Timeline story", () => {

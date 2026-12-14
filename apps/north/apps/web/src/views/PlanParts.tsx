@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import type { Workspace } from "@north/test-fixtures";
 import {
+  PLAN_MAX,
   addDays, mondayOf, shortcutURL, reminderText, planTarget, nudges, PRIORITIES, STATUSES, REPEATS, statusOf, withStatus, movePlans, snapshot,
   type MoveTarget, type PlanItem, type PlanStatus, type Priority, type NorthRef, type Repeat, type TimeWindow,
 } from "@north/domain";
 import { AlertPicker, shareCalendar } from "../components/Alerts.tsx";
+import { StarterField } from "./Focus.tsx";
 import { Modal } from "../components/ui.tsx";
 import { usd0 } from "../fmt.ts";
 import { prettyDate } from "../time.ts";
@@ -54,6 +56,7 @@ export function PlanSheet({ item, isNew, windows, north, categories, today, onCl
   onClose: () => void; onSave: (next: PlanItem) => void; onDelete: () => void; onMove?: (draft: PlanItem) => void;
 }) {
   const [text, setText] = useState(item.text);
+  const [starter, setStarterText] = useState(item.habit?.starter ?? "");
   const [kind, setKind] = useState(item.kind);
   const [due, setDue] = useState(item.due ?? "");
   const [remindAt, setRemindAt] = useState(item.remindAt ?? "");
@@ -73,7 +76,7 @@ export function PlanSheet({ item, isNew, windows, north, categories, today, onCl
     .sort((a, b) => Number(!!a.level) - Number(!!b.level) || a.start.localeCompare(b.start)) : [];
   const winOk = dayWindows.some((w) => w.id === windowId);
   const [msg, setMsg] = useState<string | null>(null);
-  const draft: PlanItem = { ...item, text: text.trim() || (north?.title ?? ""), kind, due: due || undefined, remindAt: remindAt || undefined, status, done: status === "done",
+  const draft: PlanItem = { ...item, ...(starter.trim() || item.habit ? { habit: { ...item.habit, starter: starter.trim() || undefined } } : {}), text: text.trim() || (north?.title ?? ""), kind, due: due || undefined, remindAt: remindAt || undefined, status, done: status === "done",
     priority, time: time || undefined, start: start || undefined, repeat: repeat || undefined, followUp: status === "waiting" ? followUp.trim() || undefined : undefined,
     ...(repeat !== (item.repeat ?? "") ? { repeatNext: undefined } : {}), durationMin: Number(duration) > 0 ? Math.round(Number(duration)) : undefined,
     category: category.trim() || undefined, notes: notes.trim() || undefined, alerts, windowId: winOk ? windowId : undefined };
@@ -101,7 +104,8 @@ export function PlanSheet({ item, isNew, windows, north, categories, today, onCl
     <Modal open onClose={close} title={north ? north.title : isNew ? "New plan" : "Plan"}>
       <form className="grid" style={{ gap: 12 }} onSubmit={(e) => { e.preventDefault(); if (!empty) onSave(draft); }}>
         {north ? <p className="muted">{north.sub} · live from your workspace</p>
-          : <label className="field">Text<textarea data-autofocus rows={2} value={text} onChange={(e) => setText(e.target.value)} placeholder="Write anything" /></label>}
+          : <label className="field">Text<textarea data-autofocus rows={4} maxLength={PLAN_MAX} value={text} onChange={(e) => setText(e.target.value)} placeholder="Write anything" /></label>}
+        {!north && kind === "task" && <StarterField id="sheet-starter" text={text} value={starter} onChange={setStarterText} />}
         {!north && <div className="controls" role="radiogroup" aria-label="Card type">
           <label className="check"><input type="radio" name="kind" checked={kind === "note"} onChange={() => setKind("note")} /> Sticky note</label>
           <label className="check"><input type="radio" name="kind" checked={kind === "task"} onChange={() => setKind("task")} /> Task with checkbox</label>

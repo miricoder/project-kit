@@ -30,6 +30,8 @@ export interface PlanItem {
   ref?: NorthRef;
   /** Planner details (owner feedback 2026-12-06): typed plans with their own priority and deadline. */
   priority?: Priority;
+  /** Your order inside a window (slice 47): set by dragging; lower first. */
+  rank?: number;
   /** Deadline time on the item's day, "HH:MM"; in a window it is the planned finish. */
   time?: string;
   /** Planned start on the item's day, "HH:MM" (Windows v2, slice 39). */
@@ -125,6 +127,9 @@ export const PRIORITIES: Array<{ id: Priority; label: string; color: string }> =
   { id: "low", label: "Low", color: "#4a9d7c" },
 ];
 const RANK: Record<Priority, number> = { high: 0, medium: 1, low: 2 };
+/** Completion weight (slice 47): a high plan counts 3, medium (or none) 2, low 1. */
+export const PRIORITY_WEIGHT: Record<Priority, number> = { high: 3, medium: 2, low: 1 };
+export const priorityWeight = (p?: Priority): number => PRIORITY_WEIGHT[p ?? "medium"];
 
 /** Planner order: open before done, then priority (high first), then deadline time, then creation. */
 export function sortPlans<T extends Pick<PlanItem, "done" | "status" | "priority" | "time" | "createdAt">>(list: readonly T[]): T[] {
@@ -132,6 +137,27 @@ export function sortPlans<T extends Pick<PlanItem, "done" | "status" | "priority
     || RANK[a.priority ?? "medium"] - RANK[b.priority ?? "medium"]
     || (a.time ?? "99:99").localeCompare(b.time ?? "99:99")
     || a.createdAt.localeCompare(b.createdAt));
+}
+
+/** Order inside a window (slice 47): open first, then your dragged order, then priority, then start time, then creation. */
+export function windowOrder<T extends Pick<PlanItem, "done" | "status" | "priority" | "start" | "createdAt" | "rank">>(list: readonly T[]): T[] {
+  return [...list].sort((a, b) => Number(statusOf(a) === "done") - Number(statusOf(b) === "done")
+    || (a.rank ?? 1e9) - (b.rank ?? 1e9)
+    || RANK[a.priority ?? "medium"] - RANK[b.priority ?? "medium"]
+    || (a.start ?? "99:99").localeCompare(b.start ?? "99:99")
+    || a.createdAt.localeCompare(b.createdAt));
+}
+/** Put `id` before `beforeId` (or last when null) in the order `ids`; every plan in `ids` gets its rank. */
+export function reorderPlans(items: readonly PlanItem[], ids: readonly string[], id: string, beforeId: string | null): PlanItem[] {
+  const rest = ids.filter((x) => x !== id);
+  const at = beforeId === null ? rest.length : Math.max(0, rest.indexOf(beforeId));
+  const order = [...rest.slice(0, at), id, ...rest.slice(at)];
+  return items.map((i) => (order.includes(i.id) ? { ...i, rank: order.indexOf(i.id) } : i));
+}
+/** Tap the dot: high → medium → low → high. */
+export function cyclePriority(items: readonly PlanItem[], id: string): PlanItem[] {
+  const next: Record<Priority, Priority> = { high: "medium", medium: "low", low: "high" };
+  return items.map((i) => (i.id === id ? { ...i, priority: next[i.priority ?? "medium"] } : i));
 }
 
 /** One line about a day: how many plans, how many open and high priority, and planned time. */

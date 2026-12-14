@@ -32,9 +32,15 @@ async function onPhone() {
   return { page, close: () => ctx.close() };
 }
 const top = (page: Page) => page.evaluate(() => window.scrollTo(0, 0));
-const addPlan = async (page: Page, text: string) => {
+/** Add a plan; `starter`: true takes the first idea, a string picks that idea. */
+const addPlan = async (page: Page, text: string, starter?: true | string) => {
   const f = page.getByRole("form", { name: "Add a plan" });
   await (await mid(f.getByLabel("New plan"))).fill(text);
+  if (starter) {
+    await f.getByTestId("qa-starter-add").click();
+    const ideas = f.getByTestId("qa-starter-idea");
+    await (starter === true ? ideas.first() : ideas.getByText(starter, { exact: true })).click();
+  }
   await f.getByRole("button", { name: "Add", exact: true }).click();
 };
 /** Start a 1 h window now, taking the plan from the tray when it is there. */
@@ -58,32 +64,38 @@ const showUpAndFinish = async (page: Page) => {
 };
 
 describe("The 2-minute start", () => {
-  it("Scenario: Set a 2-minute start before clocking in", async () => {
+  it("Scenario: Set a 2-minute start when I add a plan", async () => {
     const { page, close } = await onPhone();
     await startWith(page);
-    await addPlan(page, "Write the newsletter");
+    const f = page.getByRole("form", { name: "Add a plan" });
+    await (await mid(f.getByLabel("New plan"))).fill("Write the newsletter");
+    await f.getByTestId("qa-starter-add").click();
+    await expect(f.getByTestId("qa-starter-idea").count()).resolves.toBe(3);
+    await f.getByTestId("qa-starter-idea").getByText("Write one sentence", { exact: true }).click();
+    await expect(f.getByTestId("qa-starter-input").inputValue()).resolves.toBe("Write one sentence");
+    await f.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(f.getByTestId("qa-starter-field").count()).resolves.toBe(0);
     await addPlan(page, "Book the dentist");
     await top(page);
+    await expect(focus(page).getByTestId("starter-line").innerText()).resolves.toMatch(/2-minute start: Write one sentence/);
+    // Clock in goes straight to the ring: nothing to answer first.
     await focus(page).getByTestId("plan-clock-in").click();
-    const sheet = page.getByTestId("starter-sheet");
-    await expect(sheet.getByRole("button", { name: "Write one sentence", exact: true }).count()).resolves.toBe(1);
-    await expect(sheet.locator(".chip").count()).resolves.toBe(3);
-    await sheet.getByRole("button", { name: "Write one sentence", exact: true }).click();
-    await expect(sheet.getByTestId("starter-input").inputValue()).resolves.toBe("Write one sentence");
-    await sheet.getByTestId("starter-save").click();
-    // Clocked in, with the ring on the first step.
+    await expect(page.getByTestId("starter-sheet").count()).resolves.toBe(0);
     await expect(page.getByTestId("ring-card").innerText()).resolves.toMatch(/Just start[\s\S]*Write one sentence[\s\S]*2:00/);
     await page.getByTestId("ring-skip").click();
-    await expect(focus(page).getByTestId("starter-line").innerText()).resolves.toMatch(/2-minute start: Write one sentence/);
-    // Skipping it for another plan clocks in as before and does not ask again.
-    await (await mid(page.getByTestId("win-plan").getByRole("button", { name: "Clock in to Book the dentist" }))).click();
-    await page.getByTestId("starter-sheet").getByTestId("starter-skip").click();
-    await expect(page.getByTestId("windows-msg").innerText()).resolves.toMatch(/Clocked in to Book the dentist/);
-    await expect(page.getByTestId("ring-card").count()).resolves.toBe(0);
-    await (await mid(page.getByTestId("win-plan").getByRole("button", { name: "Clock in to Write the newsletter" }))).click();
-    await page.getByTestId("ring-card").getByTestId("ring-skip").click();
+    // A plan without one just clocks in.
     await (await mid(page.getByTestId("win-plan").getByRole("button", { name: "Clock in to Book the dentist" }))).click();
     await expect(page.getByTestId("starter-sheet").count()).resolves.toBe(0);
+    await expect(page.getByTestId("windows-msg").innerText()).resolves.toMatch(/Clocked in to Book the dentist/);
+    await expect(page.getByTestId("ring-card").count()).resolves.toBe(0);
+    // One can still be added later from the plan's details.
+    await (await mid(page.getByTestId("win-plan").filter({ hasText: "Book the dentist" }).locator(".win-plan-main"))).click();
+    const sheet = page.getByRole("dialog");
+    await sheet.getByTestId("sheet-starter-input").fill("Find the number");
+    await sheet.locator('button[type="submit"]').click();
+    await (await mid(page.getByTestId("win-plan").filter({ hasText: "Book the dentist" }).locator(".win-plan-main"))).click();
+    await expect(page.getByRole("dialog").getByTestId("sheet-starter-input").inputValue()).resolves.toBe("Find the number");
+    await page.keyboard.press("Escape");
     expect(pageErrors(page)).toEqual([]);
     await close();
   });
@@ -91,10 +103,9 @@ describe("The 2-minute start", () => {
   it("Scenario: Show up with the 2-minute ring", async () => {
     const { page, close } = await onPhone();
     await startWith(page);
-    await addPlan(page, "Write the newsletter");
+    await addPlan(page, "Write the newsletter", true);
     await top(page);
     await focus(page).getByTestId("plan-clock-in").click();
-    await page.getByTestId("starter-sheet").getByTestId("starter-save").click();
     const ring = page.getByTestId("ring-card");
     // Only the first step and the ring on screen.
     await expect(page.getByTestId("win-focus").count()).resolves.toBe(0);
@@ -118,10 +129,9 @@ describe("The 2-minute start", () => {
   it("Scenario: Stop at two minutes and it still counts", async () => {
     const { page, close } = await onPhone();
     await startWith(page);
-    await addPlan(page, "Write the newsletter");
+    await addPlan(page, "Write the newsletter", true);
     await top(page);
     await focus(page).getByTestId("plan-clock-in").click();
-    await page.getByTestId("starter-sheet").getByTestId("starter-save").click();
     await page.clock.runFor(125_000);
     await page.getByTestId("showed-up").getByTestId("stop-here").click();
     await expect(page.getByTestId("windows-msg").innerText()).resolves.toMatch(/stays in the window, and today's show-up counts/);
@@ -136,11 +146,10 @@ describe("The 2-minute start", () => {
   it("Scenario: Unlock the next level after five show-ups", async () => {
     const { page, close } = await onPhone();
     await startWith(page);
-    await addPlan(page, "Write the newsletter every day");
+    await addPlan(page, "Write the newsletter every day", true);
     await top(page);
     await expect(focus(page).innerText()).resolves.toMatch(/Level 1 · 2 min/);
     await focus(page).getByTestId("plan-clock-in").click();
-    await page.getByTestId("starter-sheet").getByTestId("starter-save").click();
     await page.clock.runFor(125_000);
     await page.getByTestId("showed-up").getByTestId("keep-going").click();
     await focus(page).getByTestId("plan-clock-out").click();
@@ -170,10 +179,9 @@ describe("The 2-minute start", () => {
   it("Scenario: Never miss twice", async () => {
     const { page, close } = await onPhone();
     await startWith(page);
-    await addPlan(page, "Write the newsletter every day");
+    await addPlan(page, "Write the newsletter every day", true);
     await top(page);
     await focus(page).getByTestId("plan-clock-in").click();
-    await page.getByTestId("starter-sheet").getByTestId("starter-save").click();
     await page.clock.runFor(125_000);
     await page.getByTestId("showed-up").getByTestId("keep-going").click();
     await focus(page).getByTestId("plan-clock-out").click();
