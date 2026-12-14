@@ -1103,3 +1103,9 @@ Feature: A window shows only the plans it holds (slice 53)
     Given two windows whose times overlap
     When one of them is closed or has ended
     Then neither shows an overlap label, and windows planned ahead still do
+
+Feature: Plans that share time are counted once (slice 54)
+  Scenario: Plans whose times overlap inside the window are not over
+    Given a 4-hour window with plans at 08:30–09:30 and 09:20–12:30
+    When I look at the window
+    Then it says 4 h of 4 h planned and not over, a plan that runs past the window is named as outside it, and pulling a plan's finish back inside the window updates its length and clears the warning

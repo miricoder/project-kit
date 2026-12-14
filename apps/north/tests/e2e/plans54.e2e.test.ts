@@ -1,0 +1,84 @@
+import { afterAll, describe, expect, it } from "vitest";
+import type { Locator, Page } from "playwright";
+import { baseURL, closeBrowser, launch, PASSPHRASE } from "./helpers.ts";
+
+afterAll(closeBrowser);
+
+const mid = async (l: Locator) => { await l.evaluate((e) => e.scrollIntoView({ block: "center" })); return l; };
+
+/** Phone- or desktop-sized demo workspace on Plan → Windows at Wednesday 3 March 2027, 15:10. */
+async function onDevice(phone: boolean) {
+  const ctx = await (await launch()).newContext(phone ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, colorScheme: "dark" } : { viewport: { width: 1280, height: 800 }, colorScheme: "dark" });
+  ctx.setDefaultTimeout(20_000);
+  const page = await ctx.newPage();
+  const errors: string[] = []; page.on("pageerror", (e) => errors.push(String(e))); (page as unknown as { errors: string[] }).errors = errors;
+  await page.clock.install({ time: new Date("2027-03-03T15:10:00") });
+  await page.goto(baseURL() + "/");
+  await page.getByLabel("Local passphrase", { exact: true }).fill(PASSPHRASE);
+  await page.getByLabel("Repeat passphrase").fill(PASSPHRASE);
+  await page.getByRole("button", { name: /explore with synthetic demo data/i }).click();
+  await page.getByTestId("hero-story").waitFor({ timeout: 30_000 });
+  await (phone ? page.locator(".bottomnav").getByRole("link", { name: "Plan" }) : page.getByRole("link", { name: "Plan", exact: true }).first()).click();
+  await page.getByRole("group", { name: "Plan mode" }).getByRole("button", { name: "Windows" }).click();
+  await page.getByTestId("view-windows").waitFor();
+  if (await page.getByRole("dialog").count()) await page.keyboard.press("Escape");
+  return { page, close: () => ctx.close() };
+}
+const top = (page: Page) => page.evaluate(() => window.scrollTo(0, 0));
+const addPlan = async (page: Page, text: string) => {
+  const f = page.getByRole("form", { name: "Add a plan" });
+  await (await mid(f.getByLabel("New plan"))).fill(text);
+  await f.getByRole("button", { name: "Add", exact: true }).click();
+};
+const startHour = async (page: Page) => {
+  await top(page);
+  await page.getByTestId("start-window").click();
+  const st = page.getByTestId("start-sheet");
+  await st.getByRole("button", { name: "1 h", exact: true }).click();
+  await st.getByTestId("start-go").click();
+  await top(page);
+};
+
+const SHOTS = process.env.NORTH_SHOTS;
+
+async function sharedTime(phone: boolean) {
+  const { page, close } = await onDevice(phone);
+  const errors = (page as unknown as { errors: string[] }).errors;
+  await startHour(page);                                      // 15:10–16:10
+  await addPlan(page, "WOD 15:10-15:40");
+  await addPlan(page, "BCF 15:30-16:10");                     // shares 10 min with WOD
+  const load = page.getByTestId("window-row").filter({ hasText: "15:10–16:10" }).getByTestId("win-load");
+  // 30 + 40 min, but 10 of them are the same minutes: 1 h of the window's 1 h, not over.
+  await expect.poll(() => load.textContent()).toBe("1 h of 1 h planned");
+  expect(await load.getAttribute("class")).not.toContain("over");
+  expect(await page.getByText(/is full:/).count()).toBe(0);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/s54-${phone ? "phone" : "desktop"}-fits.png`, fullPage: true });
+  // A plan that runs past the window's end makes it over: 15:10–16:30 is 1 h 20 min.
+  await addPlan(page, "Stretch 16:00-16:30");
+  await expect.poll(() => load.textContent()).toBe("1 h 20 min of 1 h planned · over");
+  expect(await load.getAttribute("class")).toContain("over");
+  expect(errors).toEqual([]);
+  await close();
+  // A plan that fits in time but runs past the end is named, without "over".
+  const two = await onDevice(phone);
+  await startHour(two.page);
+  await addPlan(two.page, "Stretch 16:00-16:30");
+  await expect.poll(() => two.page.getByTestId("window-row").filter({ hasText: "15:10–16:10" }).getByTestId("win-load").textContent())
+    .toBe("30 min of 1 h planned · Stretch runs outside the window");
+  if (SHOTS) await two.page.screenshot({ path: `${SHOTS}/s54-${phone ? "phone" : "desktop"}-outside.png`, fullPage: true });
+  // Pull its finish back inside the window, as you did with BCF: the length follows the times and the warning goes.
+  await (await mid(two.page.getByTestId("win-plan").filter({ hasText: "Stretch" }).locator(".win-plan-main"))).click();
+  await two.page.getByRole("dialog").getByLabel("Starts", { exact: true }).fill("15:50");
+  await two.page.getByRole("dialog").getByLabel("Finish or deadline").fill("16:10");
+  expect(await two.page.getByRole("dialog").getByLabel("Duration (minutes)").inputValue()).toBe("20");
+  await two.page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
+  await expect.poll(() => two.page.getByTestId("window-row").filter({ hasText: "15:10–16:10" }).getByTestId("win-load").textContent()).toBe("20 min of 1 h planned");
+  expect(await two.page.getByTestId("plan-day-summary-full").textContent()).toContain("20 min");
+  expect((two.page as unknown as { errors: string[] }).errors).toEqual([]);
+  await two.close();
+}
+
+describe("slice 54: plans that share time are counted once", () => {
+  it("Scenario: Plans whose times overlap inside the window are not over (phone)", async () => { await sharedTime(true); });
+  it("Scenario: Plans whose times overlap inside the window are not over (desktop)", async () => { await sharedTime(false); });
+});

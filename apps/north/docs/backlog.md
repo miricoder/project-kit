@@ -375,3 +375,10 @@
 - **Scenarios:** A plan that moved to another window is no longer shown in the window it left; A closed window keeps the plans done in it and those it sent back to the day; A window that is closed or over shows no overlap
 - **Touches:** packages/domain (windows.ts: heldBy, windowScore, stats; currency.ts: windowRelations ignores closed and ended windows), apps/web (views/Windows, views/Timeline, views/Currency), tests
 - **Decision:** ADR-0019 amendment 14
+
+## Slice 54: Plans that share time are counted once
+- **Delivers:** A window's "planned" line counts clock time once: plans whose times overlap (08:30–09:30 and 09:20–12:30) share it, so a window whose plans all sit inside it is never "over". Plans with no time still add their length. A plan that starts before or ends after its window is named ("BCF runs outside the window"). The "window is full" check when adding a plan uses the same count. In a plan's sheet, a length that matched its start and finish follows them when either time changes; a length typed by hand stays.
+- **Why:** owner bug report 2026-12-14: a window said "4 h 10 min of 4 h planned · over" although every plan in it was inside its time, after a plan's finish was pulled back from 14:30 to 12:30
+- **Scenarios:** Plans whose times overlap inside the window are not over
+- **Touches:** packages/domain (daywindows.ts: windowLoad), apps/web (views/Windows, views/PlanParts), tests
+- **Decision:** ADR-0019 amendment 15

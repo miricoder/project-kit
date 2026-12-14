@@ -160,3 +160,10 @@ window it left neither lists nor scores it (this replaces slice 43's "the ended 
 as not done"; the plan is still counted where it went). Overlaps are a planning warning, so a window
 that is closed or has ended is left out of overlap labels.
 
+## Amendment 15 (2026-12-14): a window's load is clock time
+
+Whether a window's plans fit is measured on the clock: plans with a start time count the minutes they
+cover once, so plans that share time are not added twice, and plans with no time add their length.
+A timed plan outside the window's time is named. Day totals of work (plan lengths) are unchanged. In
+the plan sheet a length equal to start–finish follows the times when they change.
+

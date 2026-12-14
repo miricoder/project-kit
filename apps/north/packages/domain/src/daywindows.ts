@@ -164,6 +164,32 @@ export function plannedMinutes(i: PlanItem): number {
   if (i.start && i.time) { const d = toMin(i.time) - toMin(i.start); if (d > 0) return d; }
   return 30;
 }
+/**
+ * Minutes a window's plans need (slice 54). Plans with a start time count their time on the clock
+ * once, so plans that share time (08:30–09:30 and 09:20–12:30) are not counted twice; plans with no
+ * start time add their length. `outside` lists timed plans that start before or end after the window.
+ * Week, month and year windows add lengths (their plans fall on different days).
+ */
+export function windowLoad(w: Pick<TimeWindow, "start" | "end" | "level">, plans: readonly PlanItem[]): { minutes: number; outside: PlanItem[] } {
+  if (w.level) return { minutes: plans.reduce((n, i) => n + plannedMinutes(i), 0), outside: [] };
+  const ws = toMin(w.start.slice(11, 16)), we = ws + minutesBetween(w.start, w.end);
+  const spans: Array<[number, number]> = [], outside: PlanItem[] = [];
+  let loose = 0;
+  for (const i of plans) {
+    if (!i.start) { loose += plannedMinutes(i); continue; }
+    let s = toMin(i.start);
+    if (s < ws - 12 * 60) s += 24 * 60;                      // a window that runs past midnight
+    let t = i.time ? toMin(i.time) : -1;
+    if (t >= 0 && we > 24 * 60) while (t <= s) t += 24 * 60; // …and a plan that ends after midnight
+    const e = t > s ? t : s + plannedMinutes(i);
+    spans.push([s, e]);
+    if (s < ws || e > we) outside.push(i);
+  }
+  spans.sort((a, b) => a[0] - b[0]);
+  let timed = 0, reach = -Infinity;
+  for (const [s, e] of spans) { if (e > reach) { timed += e - Math.max(s, reach); reach = e; } }
+  return { minutes: timed + loose, outside };
+}
 export interface Earned { plannedMin: number; earnedMin: number; ratio: number | null; done: number; total: number }
 /** Time planned and time earned (minutes of plans done) for plans due in [from, to]. */
 export function earned(items: readonly PlanItem[], from: string, to: string): Earned {

@@ -11,6 +11,13 @@ import { Modal } from "../components/ui.tsx";
 import { usd0 } from "../fmt.ts";
 import { prettyDate } from "../time.ts";
 
+/** A length that matched the old start–finish keeps matching when either time changes (slice 54); a length typed by hand stays. */
+const spanOf = (s: string, t: string) => (s && t ? +t.slice(0, 2) * 60 + +t.slice(3, 5) - (+s.slice(0, 2) * 60 + +s.slice(3, 5)) : 0);
+function followSpan(duration: string, s0: string, t0: string, s1: string, t1: string): string {
+  const was = spanOf(s0, t0), now = spanOf(s1, t1);
+  return was > 0 && Number(duration) === was && now > 0 ? String(now) : duration;
+}
+
 /**
  * Plan parts shared by Windows and Timeline (slice 41, after the Notebook was folded into Windows):
  * the plan sheet (priority, day, window, deadline, reminders, notes, status, Reminders and Calendar),
@@ -124,8 +131,8 @@ export function PlanSheet({ item, isNew, windows, north, categories, today, onCl
               <button type="button" className="chip" onClick={() => setDue(addDays(mondayOf(today), 7))}>Next Monday</button>
             </div>
           </div>
-          <label className="field">Starts<input type="time" value={start} onChange={(e) => setStart(e.target.value)} /></label>
-          <label className="field">Finish or deadline<input type="time" value={time} onChange={(e) => setTime(e.target.value)} /></label>
+          <label className="field">Starts<input type="time" value={start} onChange={(e) => { setDuration(followSpan(duration, start, time, e.target.value, time)); setStart(e.target.value); }} /></label>
+          <label className="field">Finish or deadline<input type="time" value={time} onChange={(e) => { setDuration(followSpan(duration, start, time, start, e.target.value)); setTime(e.target.value); }} /></label>
           <label className="field">Remind me at<input type="datetime-local" value={remindAt} onChange={(e) => setRemindAt(e.target.value)} /></label>
           <label className="field">Duration (minutes)<input type="number" min={0} step={5} inputMode="numeric" value={duration} onChange={(e) => setDuration(e.target.value)} placeholder="e.g. 30" /></label>
           {due && <label className="field">Window<select data-testid="plan-window" value={winOk ? windowId : ""} onChange={(e) => setWindowId(e.target.value)}>

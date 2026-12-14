@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type TextareaHTMLAttributes } fro
 import type { Workspace } from "@north/test-fixtures";
 import {
   WINDOW_LENGTHS, blocksOf, daySlots, earned, isRest, layoutDay, membersOf, heldBy, refreshLabels, startWindow, suggestLabel, trayFor, windowForSlot,
-  parseQuickAdd, PLAN_MAX, windowOrder, reorderPlans, cyclePriority, weightedDone, plannedMinutes, extendWindow, clockTarget, markScheduled, planClockIn, planClockOut, planPause, windowClock, isClockedIn, runningNow, wonOn, fmtMin,
+  parseQuickAdd, PLAN_MAX, windowOrder, reorderPlans, cyclePriority, weightedDone, windowLoad, extendWindow, clockTarget, markScheduled, planClockIn, planClockOut, planPause, windowClock, isClockedIn, runningNow, wonOn, fmtMin,
   needsStarter, setStarter, startRing, stopRing, showUp, ringMinutes, hasStarter, canUnlock, levelUp, stayAtLevel, missedYesterday, levelOf, showUpsOn, LEVEL_NAMES, giveChoices, giveTo,
   windowPace, windowBurn, lineStart, autoName, spanLastDay, type Level, type Period, daySummary, carryOver, sortPlans, PRIORITIES, STATUSES, autoTarget, moveTo, followUpLine, spawnRepeats, REPEATS,
   type MoveTarget,
@@ -189,7 +189,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate }: { ws:
     setQa(""); setQaStarter(""); setQaStarterOn(false);
     // Too much for the time left: say so and offer the next window.
     if (into && !into.level) {
-      const load = membersOf(into, placed.items).filter((i) => statusOf(i) !== "done").reduce((n, i) => n + plannedMinutes(i), 0);
+      const load = windowLoad(into, membersOf(into, placed.items).filter((i) => statusOf(i) !== "done")).minutes;
       const cap = Math.max(0, minutesBetween(into.start > now ? into.start : now, into.end));
       if (load > cap) { setFit({ itemId: it.id, text: `${into.title} is full: ${formatMin(load)} planned in ${formatMin(cap)} left.` }); setMsg(null); return; }
     }
@@ -500,7 +500,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate }: { ws:
                 {w.reward ? <span className={`rel-chip rel-reward${w.reward.status === "earned" ? " earned" : ""}`} data-testid="reward-label">{rewardLabel(w, windows)}</span>
                   : <OverlapLabels w={w} windows={windows} now={now} onCombine={(o) => setCombine({ a: w.id, b: o.id })} />}
                 {!isRest(w) && (() => {
-                  const load = mem.reduce((n, i) => n + plannedMinutes(i), 0), cap = windowMinutes(w);
+                  const wl = windowLoad(w, mem), load = wl.minutes, cap = windowMinutes(w), over = load > cap || wl.outside.length > 0;
                   return (<>
                     {mem.length > 0 && showPlans && <ul className="win-plans" aria-label={`Plans in ${w.title}`}>
                       {windowOrder(mem).map((i, k, list) => (
@@ -535,7 +535,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate }: { ws:
                     </ul>}
                     {!w.closed && <div className="win-foot">
                       {!isLive && mem.length > 0 && !mem.some(isClockedIn) && <button type="button" className="chip" aria-expanded={showPlans} onClick={() => setExpanded((x) => { const n = new Set(x); if (showPlans) n.delete(w.id); else n.add(w.id); return n; })}>{showPlans ? "Hide plans" : `Show ${mem.length} plan${mem.length === 1 ? "" : "s"}`}</button>}
-                      <span className={`small win-load${load > cap ? " over" : ""}`} data-testid="win-load">{load ? `${formatMin(load)} of ${formatMin(cap)} planned${load > cap ? " · over" : ""}` : "Nothing planned yet"}</span>
+                      <span className={`small win-load${over ? " over" : ""}`} data-testid="win-load">{load ? `${formatMin(load)} of ${formatMin(cap)} planned${load > cap ? " · over" : wl.outside.length ? ` · ${wl.outside.length === 1 ? `${wl.outside[0]!.text.length > 24 ? `${wl.outside[0]!.text.slice(0, 23)}…` : wl.outside[0]!.text} runs` : `${wl.outside.length} plans run`} outside the window` : ""}` : "Nothing planned yet"}</span>
                       <button type="button" className="chip" onClick={() => { setAddTo(w.id); setAddFor(null); focusComposer(); }} aria-label={`Add a plan to ${w.title}`}>+ Plan</button>
                     </div>}
                   </>);
