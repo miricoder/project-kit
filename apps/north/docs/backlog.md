@@ -431,3 +431,10 @@
 - **Scenarios:** Closed windows move below the day and their plans can be hidden; Plans fit in the window sheet; Overlapping windows both done are a multitasking win
 - **Touches:** packages/domain (currency.ts multitaskWins, multitaskWith), apps/web (views/Windows, styles.css), tests
 - **Decision:** ADR-0019 amendment 20
+
+## Slice 62: Plan ahead
+- **Delivers:** A "Plan ahead" button under the day in Windows opens a full-height sheet: the next seven days in one tap (Tomorrow, then weekdays; a dot marks days already planned), and Pick a date with Next week, Next month, In 3 months, Next year or any date. The chosen day shows only its windows (with their plans) and free time; a free slot or a window opens the window sheet NORTH already has, and a box adds a plan to that day (a time typed puts it in that day's window). "Coming up" lists only days ahead that have windows or plans, nearest first ("In 3 months · Sat, Jun 12 · 1 plan"); tapping one opens it. Ordinary windows and plans: nothing new is stored.
+- **Why:** owner request 2026-12-15 (plan windows and plans for tomorrow, Friday, or weeks, months and years ahead; modern and uncluttered; mock-up approved)
+- **Scenarios:** Plan a window and plans for a day ahead; Jump weeks, months or a year ahead and see what is coming up
+- **Touches:** packages/domain (ahead.ts), apps/web (views/PlanAhead, views/Windows, components/ui, styles.css), tests
+- **Decision:** ADR-0019 amendment 21

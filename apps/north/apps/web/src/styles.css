@@ -919,3 +919,55 @@ p, [role="status"], .win-clock, .window-title, .callout, dialog h2, legend { ove
 .closed-list .window-row .window-card { opacity: 0.92; }
 .rel-chip.rel-multi { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--text); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); font-weight: 600; }
 .multi-win { display: inline-block; margin-top: 4px; color: var(--success-text, var(--success)); font-weight: 600; }
+
+/* Slice 62: Plan ahead. A full-height sheet: days in one tap, the chosen day's windows and free time, then what's coming up. */
+.ahead-open { width: 100%; justify-content: center; }
+dialog.ahead-dialog { width: min(640px, calc(100vw - 16px)); min-height: min(720px, calc(100dvh - 24px)); }
+.ahead { display: grid; gap: 14px; min-width: 0; }
+.ahead-days { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 4px; scroll-snap-type: x proximity; scrollbar-width: none; }
+.ahead-days::-webkit-scrollbar { display: none; }
+.ahead-chip { flex: none; scroll-snap-align: start; display: grid; justify-items: center; align-content: center; min-width: 60px; min-height: 56px; padding: 6px 10px; border-radius: 14px; border: 1px solid var(--line); background: var(--inset); color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; position: relative; }
+.ahead-chip b { font-size: 18px; color: var(--text); line-height: 1.2; }
+.ahead-chip b.pick-b { font-size: 13px; }
+.ahead-chip.on { background: var(--accent); border-color: transparent; color: var(--on-accent); }
+.ahead-chip.on b { color: var(--on-accent); }
+.ahead-chip.dot::after { content: ""; position: absolute; bottom: 5px; width: 5px; height: 5px; border-radius: 50%; background: var(--success, #3ddc97); }
+.ahead-chip.on.dot::after { background: var(--on-accent); }
+.ahead-picker { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--inset); }
+.ahead-jumps { display: flex; flex-wrap: wrap; gap: 8px; }
+.ahead-row { display: flex; gap: 8px; align-items: center; min-width: 0; }
+.ahead-row input { flex: 1; min-height: 44px; }
+.ahead-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.ahead-head h3 { margin: 0; font-size: 17px; }
+.ahead-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ahead-list > li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 8px; align-items: start; }
+.ahead-t { color: var(--muted); font-size: 12px; padding-top: 12px; font-variant-numeric: tabular-nums; }
+.ahead-win { width: 100%; text-align: left; font: inherit; color: var(--text); cursor: pointer; border-radius: 14px; padding: 10px 12px; }
+.ahead-empty { margin: 0; padding: 14px; border: 1px dashed var(--line); border-radius: 14px; text-align: center; }
+.ahead-free-wrap { display: grid; gap: 8px; }
+.ahead-free-wrap h3 { margin: 0; }
+.ahead-free-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.ahead-free span { font-size: 12px; }
+.ahead-free { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-height: 44px; padding: 8px; border-radius: 12px; border: 1px dashed var(--line); background: transparent; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; font-variant-numeric: tabular-nums; }
+.ahead-free b { color: var(--text); font-size: 15px; }
+.ahead-free:hover, .ahead-win:hover { border-color: var(--accent); }
+.ahead-win { display: grid; gap: 6px; border: 1px solid var(--line); border-left: 4px solid #a98bff; background: var(--panel-2); }
+.ahead-win.rest { border-left-color: var(--line); opacity: 0.8; }
+.ahead-win-h { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.ahead-win-h b { overflow-wrap: anywhere; }
+.ahead-plans { list-style: none; margin: 0; padding: 0; display: grid; }
+.ahead-plans li { padding: 6px 0 6px 22px; border-top: 1px solid var(--line); position: relative; font-size: 14px; overflow-wrap: anywhere; }
+.ahead-plans li::before { content: ""; position: absolute; left: 0; top: 9px; width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid var(--muted); }
+.ahead-plans li.done { color: var(--muted); text-decoration: line-through; }
+.ahead-loose { display: grid; gap: 6px; }
+.ahead-loose h3 { margin: 0; }
+.ahead-loose ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; overflow-wrap: anywhere; }
+.ahead-coming { display: grid; gap: 8px; padding-top: 6px; border-top: 1px solid var(--line); }
+.ahead-up { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ahead-up-row { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--inset); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.ahead-up-row.on { border-color: var(--accent); }
+.ahead-up-row > span:first-child { display: grid; min-width: 0; }
+.ahead-up-row b { font-size: 15px; }
+.ahead-up-row .small { overflow-wrap: anywhere; }
+.ahead-when { font-size: 11.5px; font-weight: 700; color: var(--accent); }
+.ahead-up-row .chev { color: var(--muted); font-size: 20px; }

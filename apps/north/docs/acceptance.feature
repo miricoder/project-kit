@@ -1159,3 +1159,14 @@ Feature: Closed windows below, plans that fit, multitasking wins (slice 61)
     Given two windows that share 30 minutes
     When every plan in both is done
     Then both say "Multitasked with" the other and the time together, and How I did counts one multitasking win
+
+Feature: Plan ahead (slice 62)
+  Scenario: Plan a window and plans for a day ahead
+    Given Windows today
+    When I open Plan ahead, pick Friday, tap a free slot, name the window and add a plan in it, and add another plan for Friday
+    Then Friday shows that window with its plan and the other plan as not in a window yet, Friday's chip is marked as planned, and Coming up lists Friday "In 2 days"
+
+  Scenario: Jump weeks, months or a year ahead and see what is coming up
+    Given the Plan ahead sheet
+    When I jump to next year, then pick a date three months ahead and add a plan there
+    Then each day opens with its date and year when it is not this year's, and Coming up lists the days I planned nearest first, with how far ahead each is

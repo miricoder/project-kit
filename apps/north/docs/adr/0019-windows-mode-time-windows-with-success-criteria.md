@@ -207,3 +207,10 @@ A closed window is history, not part of the day still to come: it moves to a Clo
 day's timeline, folded, with its plans one tap away. Overlap stays a warning while windows are open;
 once two overlapping windows both have every plan done, the overlap is credited as a multitasking win
 on both windows and counted in How I did. It changes no score.
+
+## Amendment 21 (2026-12-15): plan ahead
+
+Planning a later day uses the same windows and plans as today; Plan ahead is only a way in. It opens
+on tomorrow, offers the week's days and quick jumps (a week, a month, three months, a year) or any date,
+and lists only days that already have something planned, so the view stays short. Week, month and year
+windows keep their own place in the Year › Month › Week path.

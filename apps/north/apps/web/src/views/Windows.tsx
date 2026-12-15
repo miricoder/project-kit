@@ -23,9 +23,10 @@ import { story } from "../derive.ts";
 import { RingCard, ShowedUpCard, StarterField, StarterSheet, UnlockCard } from "./Focus.tsx";
 import { notify } from "../reminders.ts";
 import { QuickUpdate } from "./QuickUpdate.tsx";
+import { PlanAhead } from "./PlanAhead.tsx";
 import type { OpenTarget } from "../route.ts";
 import { CombineSheet, DayEnd, OverlapLabels, OverlapNote, RewardSheet, SpendSheet, Wallet, rewardLabel, rewardTarget } from "./Currency.tsx";
-import { acceptOffer, aheadBy, canCombine, combineWindows, dayOver, declineOffer, keepApart, ledger, spendBank, windowRelations } from "@north/domain";
+import { acceptOffer, addAhead, aheadBy, aheadDate, canCombine, combineWindows, dayOver, declineOffer, keepApart, ledger, spendBank, windowRelations } from "@north/domain";
 import { Burndown, Crumbs, GiveSheet, LevelView, PacePill, SpanSheet, transition, zone } from "./Focus.tsx";
 import type { Proposal } from "@north/domain";
 
@@ -115,6 +116,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const [showClosed, setShowClosed] = useState(true);
+  const [ahead, setAhead] = useState(false);
   const [openClosed, setOpenClosed] = useState<Set<string>>(() => new Set());
   // Slice 57–58: what a tapped notification opens: an ended window's close-out, else the quick update.
   const [quick, setQuick] = useState<{ windowId?: string; planId?: string } | null>(null);
@@ -451,6 +453,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
         {date !== today && <button type="button" className="chip" onClick={() => setDate(today)}>Today</button>}
         <button type="button" className="btn ghost" data-testid="windows-settings-open" aria-label="Windows settings" onClick={() => setSettings(true)} style={{ marginLeft: "auto" }}><Icon.settings /></button>
       </div>
+      <button type="button" className="btn ahead-open" data-testid="plan-ahead-open" onClick={() => setAhead(true)}><Icon.calendar /> Plan ahead</button>
 
       <section className="card win-dash" data-testid="windows-dashboard" aria-label="Windows dashboard"
         onPointerDown={(e) => { swipe.current = { x: e.clientX, y: e.clientY }; }}
@@ -657,6 +660,14 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
       </div>
       </>}
 
+      {ahead && <PlanAhead windows={windows} items={items} routine={routine} today={today} onClose={() => setAhead(false)}
+        onSlot={(sl) => { fillSlot(sl); }} onOpenWindow={(id) => setOpen({ id })}
+        onAdd={(text, d) => {
+          const r = addAhead(windows, items, text, d, uid(), nowISO());
+          if (!r) return null;
+          save({ windows: r.windows, items: r.items });
+          return r.window ? `Added to ${r.window.title} (${time(r.window.start)}–${time(r.window.end)}).` : r.due ? `Added to ${aheadDate(r.due, today)}. Put it in a window when you are ready.` : "Added to Later.";
+        }} />}
       {openW && <WindowSheet w={openW} windows={windows} onCombine={(o) => setCombine({ a: openW.id, b: o })} items={items} autoLabel={autoName(openW, windows)} isNew={!!open?.isNew} live={live?.id === openW.id} now={now}
         onClose={() => setOpen(null)}
         onSave={(next, nextItems) => { save({ windows: windows.map((w) => (w.id === next.id ? next : w)), items: nextItems }); if (next.date !== openW.date) { setMsg(`${next.title} moved to ${new Date(`${next.date}T12:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })} with its plans.`); setDate(next.date); } }}

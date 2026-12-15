@@ -125,6 +125,7 @@ Decisions and open questions for this feature are in `docs/proposal.md` (Risks) 
 | 59 | A plan stays in its window: it never leaves a running window, and with no window ahead it waits in the ended window for its close-out |
 | 60 | "Outside the window" is true and says which: left-over times are cleared when a plan moves window, and each plan outside is named and marked |
 | 61 | Closed windows move to a Closed section below the day (plans folded, Show/Hide); window-sheet plans are cards that fit a phone; overlapping windows both done are a multitasking win |
+| 62 | Plan ahead: pick tomorrow, a weekday or any date (weeks, months, years ahead), set its windows and plans, and see what is coming up |
 
 **Technical design:** [`docs/design/README.md`](docs/design/README.md) shows every process end to end (systems, inputs, outputs, result, status, setup) and how Project Kit built NORTH; [`docs/design/explorer.html`](docs/design/explorer.html) is the interactive map of the same model.
 | 23 | Empty workspace offers import first |
