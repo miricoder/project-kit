@@ -12,6 +12,7 @@
 import { addDays } from "./plaindate.ts";
 import type { AlertTarget } from "./alerts.ts";
 import { priorityWeight, statusOf, type PlanItem } from "./plan.ts";
+import { dropTimes, fitTimes } from "./daywindows.ts";
 
 export type WindowCategory = "sleep" | "work" | "training" | "chores" | "meals" | "self" | "growth" | "other";
 export const CATEGORIES: ReadonlyArray<{ id: WindowCategory; label: string; color: string }> = [
@@ -267,9 +268,11 @@ export function closeWindow(windows: readonly TimeWindow[], items: readonly Plan
     if (to === "drop") return { ...i, dropped: true, windowId: undefined, log: [...log, { at: now, windowId: w.id, outcome: "dropped" as const }] };
     const carried = (i.carried ?? 0) + 1;
     const entry = { at: now, windowId: w.id, outcome: "carried" as const, to };
-    if (to === "next" && next) { moveToNext.push(i.id); return { ...i, carried, windowId: next.id, due: next.date, log: [...log, entry] }; }
-    if (to === "tomorrow") return { ...i, carried, windowId: undefined, due: addDays(w.date, 1), log: [...log, entry] };
-    return { ...i, carried, windowId: undefined, due: w.date, log: [...log, { ...entry, to: to === "next" ? "later" as const : to }] };
+    // Its planned times were for this window: they go, its length stays (slice 60, as roll-over does).
+    const free = dropTimes(i);
+    if (to === "next" && next) { moveToNext.push(i.id); return { ...free, carried, windowId: next.id, due: next.date, log: [...log, entry] }; }
+    if (to === "tomorrow") return { ...free, carried, windowId: undefined, due: addDays(w.date, 1), log: [...log, entry] };
+    return { ...free, carried, windowId: undefined, due: w.date, log: [...log, { ...entry, to: to === "next" ? "later" as const : to }] };
   });
   const score = windowScore({ id: w.id, criteria, itemIds: w.itemIds }, nextItems);
   const nextWindows = windows.map((x) => {
@@ -285,7 +288,8 @@ export function assignToWindow(windows: readonly TimeWindow[], items: readonly P
   const target = windowId ? windows.find((w) => w.id === windowId) : undefined;
   return {
     windows: windows.map((w) => ({ ...w, itemIds: w.id === windowId ? (w.itemIds.includes(itemId) ? w.itemIds : [...w.itemIds, itemId]) : w.itemIds.filter((x) => x !== itemId) })),
-    items: items.map((i) => (i.id === itemId ? { ...i, windowId: target?.id, due: target?.date ?? i.due } : i)),
+    // Planned times wholly outside the window are left over from before: cleared, length kept (slice 60).
+    items: items.map((i) => (i.id === itemId ? { ...(target ? fitTimes(i, target) : i), windowId: target?.id, due: target?.date ?? i.due } : i)),
   };
 }
 

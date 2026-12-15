@@ -417,3 +417,10 @@
 - **Scenarios:** A plan stays in its window until the window ends, and never drops to no window
 - **Touches:** packages/domain (daywindows.ts rollOver), tests (slice 39 roll-over expectations), docs
 - **Decision:** ADR-0019 amendment 18
+
+## Slice 60: "Outside the window" is true and says which
+- **Delivers:** The "runs outside the window" warning only counts plans whose planned times really fall outside: a morning plan in an evening window is no longer read as the next day, and a plan moved into a window (placed from the tray, auto-placed, close-out's next window or added in the window sheet) no longer keeps planned times from where it was before: times wholly outside its new window are cleared and its length kept. The footer names the plans ("A and B run outside the window"), and each one shows on its row with its times ("⚠ 17:00–18:00 is outside 08:00–10:00"), its window's plans shown.
+- **Why:** owner bug report 2026-12-15: "2 plans run outside the window" was false, and did not say which
+- **Scenarios:** Only plans really outside the window are warned about, and each is named
+- **Touches:** packages/domain (daywindows.ts windowLoad, fitTimes, dropTimes; windows.ts assignToWindow, closeWindow), apps/web (views/Windows, styles.css), tests
+- **Decision:** ADR-0019 amendment 19

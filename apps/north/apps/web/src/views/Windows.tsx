@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type TextareaHTMLAttributes } from "react";
 import type { Workspace } from "@north/test-fixtures";
 import {
-  WINDOW_LENGTHS, blocksOf, daySlots, earned, isRest, layoutDay, membersOf, heldBy, refreshLabels, startWindow, suggestLabel, trayFor, windowForSlot,
+  WINDOW_LENGTHS, blocksOf, daySlots, fitTimes, earned, isRest, layoutDay, membersOf, heldBy, refreshLabels, startWindow, suggestLabel, trayFor, windowForSlot,
   parseQuickAdd, PLAN_MAX, windowOrder, reorderPlans, cyclePriority, weightedDone, windowLoad, clockTime, windowWhen, extendWindow, clockTarget, markScheduled, planClockIn, planClockOut, planPause, windowClock, isClockedIn, runningNow, wonOn, fmtMin,
   needsStarter, setStarter, startRing, stopRing, showUp, ringMinutes, hasStarter, canUnlock, levelUp, stayAtLevel, missedYesterday, levelOf, showUpsOn, LEVEL_NAMES, giveChoices, giveTo,
   windowPace, windowBurn, lineStart, autoName, spanLastDay, type Level, type Period, daySummary, carryOver, sortPlans, PRIORITIES, STATUSES, autoTarget, moveTo, followUpLine, spawnRepeats, REPEATS,
@@ -503,7 +503,10 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
           const s = w.closed ? w.closed.score : windowScore(w, items);
           // Design A: the window you are in shows its plans; the others are one line each until opened.
           // A window with a plan running is always open, so you can clock out where you clocked in (slice 49).
-          const showPlans = isLive || expanded.has(w.id) || (!liveTarget && !w.closed) || mem.some(isClockedIn);
+          // Plans set to run outside the window are always shown, each marked (slice 60).
+          const wl = isRest(w) ? { minutes: 0, outside: [] as PlanItem[] } : windowLoad(w, mem, now);
+          const outsideIds = new Set(wl.outside.map((i) => i.id));
+          const showPlans = isLive || expanded.has(w.id) || (!liveTarget && !w.closed) || mem.some(isClockedIn) || (!w.closed && outsideIds.size > 0);
           const wp = !isRest(w) && mem.length ? windowPace(w, items, now) : null;
           return (
             <li key={w.id} data-window-id={w.id} className={`window-row${isLive ? " live" : ""}${w.closed ? " closed" : ""}${isRest(w) ? " rest" : ""}${dragOver === w.id ? " over" : ""}`} data-testid="window-row" data-title={w.title}
@@ -523,7 +526,10 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
                 {w.reward ? <span className={`rel-chip rel-reward${w.reward.status === "earned" ? " earned" : ""}`} data-testid="reward-label">{rewardLabel(w, windows)}</span>
                   : <OverlapLabels w={w} windows={windows} now={now} onCombine={(o) => setCombine({ a: w.id, b: o.id })} />}
                 {!isRest(w) && (() => {
-                  const wl = windowLoad(w, mem, now), load = wl.minutes, cap = windowMinutes(w), over = load > cap || wl.outside.length > 0;
+                  const load = wl.minutes, cap = windowMinutes(w), over = load > cap || wl.outside.length > 0;
+                  const nm = (i: PlanItem) => (i.text.length > 24 ? `${i.text.slice(0, 23)}…` : i.text);
+                  const names = wl.outside.length === 0 ? "" : wl.outside.length === 1 ? `${nm(wl.outside[0]!)} runs` : wl.outside.length === 2 ? `${nm(wl.outside[0]!)} and ${nm(wl.outside[1]!)} run`
+                    : `${nm(wl.outside[0]!)}, ${nm(wl.outside[1]!)} and ${wl.outside.length - 2} more run`;
                   return (<>
                     {mem.length > 0 && showPlans && <ul className="win-plans" aria-label={`Plans in ${w.title}`}>
                       {windowOrder(mem).map((i, k, list) => (
@@ -547,7 +553,8 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
                               i.clock ? (() => { const o = i.clock.out ?? (isClockedIn(i) ? undefined : i.doneAt); return `${isClockedIn(i) ? "● in " : "clocked "}${clockTime(i.clock.in, w.date)}${o ? `–${clockTime(o, w.date)} · ${fmtMin(Math.max(0, minutesBetween(i.clock.in, o)))}` : ""}`; })() : "",
                               i.start ? `${i.start}${i.time ? `–${i.time}` : ""}` : i.time ? `by ${i.time}` : "",
                               (i.carried ?? 0) > 0 ? `rolled ${i.carried}×` : "", badge(i)].filter(Boolean).join(" · ")}</span>
-                            {(() => { const a = aheadBy(i, w); return a.kind ? <span className="small plan-early" data-testid="plan-early">✓ {fmtMin(a.minutes)} {a.kind}</span> : null; })()}</span>
+                            {(() => { const a = aheadBy(i, w); return a.kind ? <span className="small plan-early" data-testid="plan-early">✓ {fmtMin(a.minutes)} {a.kind}</span> : null; })()}
+                            {outsideIds.has(i.id) && <span className="small plan-outside" data-testid="plan-outside">⚠ {i.start}{i.time ? `–${i.time}` : ""} is outside {time(w.start)}–{time(w.end)}: tap to change</span>}</span>
                           </button>
                           <span className="win-plan-acts">
                           {!w.closed && statusOf(i) !== "done" && date === today && (isClockedIn(i)
@@ -559,7 +566,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
                     </ul>}
                     {!w.closed && <div className="win-foot">
                       {!isLive && mem.length > 0 && !mem.some(isClockedIn) && <button type="button" className="chip" aria-expanded={showPlans} onClick={() => setExpanded((x) => { const n = new Set(x); if (showPlans) n.delete(w.id); else n.add(w.id); return n; })}>{showPlans ? "Hide plans" : `Show ${mem.length} plan${mem.length === 1 ? "" : "s"}`}</button>}
-                      <span className={`small win-load${over ? " over" : ""}`} data-testid="win-load">{load ? `${formatMin(load)} of ${formatMin(cap)} planned${load > cap ? " · over" : wl.outside.length ? ` · ${wl.outside.length === 1 ? `${wl.outside[0]!.text.length > 24 ? `${wl.outside[0]!.text.slice(0, 23)}…` : wl.outside[0]!.text} runs` : `${wl.outside.length} plans run`} outside the window` : ""}` : "Nothing planned yet"}</span>
+                      <span className={`small win-load${over ? " over" : ""}`} data-testid="win-load">{load ? `${formatMin(load)} of ${formatMin(cap)} planned${load > cap ? " · over" : ""}${wl.outside.length ? ` · ${names} outside the window` : ""}` : "Nothing planned yet"}</span>
                       <button type="button" className="chip" onClick={() => { setAddTo(w.id); setAddFor(null); focusComposer(); }} aria-label={`Add a plan to ${w.title}`}>+ Plan</button>
                     </div>}
                   </>);
@@ -725,7 +732,9 @@ function WindowSheet({ w, windows, onCombine, items, autoLabel, isNew, live, now
   const draft: TimeWindow = { ...w, title: title.trim() || suggestion, labelAuto: !title.trim(), date: day, ...stamps(day, start, end), category: restW && category !== "sleep" ? "sleep" : !restW && category === "sleep" ? "growth" : category, rest: restW, criteria, alerts, itemIds: [...w.itemIds.filter((id) => !removed.includes(id)), ...itemIds.filter((id) => !w.itemIds.includes(id))] };
   const open = trayFor(localItems, [], w.date).filter((i) => !itemIds.includes(i.id) && (!i.windowId || i.windowId === w.id));
   const setTimes = (id: string, patch: Partial<PlanItem>) => setLocalItems(localItems.map((x) => (x.id === id ? { ...x, ...patch } : x)));
-  const commit = () => onSave(draft, localItems.map((i) => (itemIds.includes(i.id) ? { ...i, windowId: w.id, due: day } : i.windowId === w.id ? { ...i, windowId: undefined } : i)));
+  // A plan added here keeps planned times it brought along only if they touch the window (slice 60); times set here stay.
+  const fitNew = (i: PlanItem) => { const was = items.find((x) => x.id === i.id); return i.windowId !== w.id && was && was.start === i.start && was.time === i.time ? fitTimes(i, draft) : i; };
+  const commit = () => onSave(draft, localItems.map((i) => (itemIds.includes(i.id) ? { ...fitNew(i), windowId: w.id, due: day } : i.windowId === w.id ? { ...i, windowId: undefined } : i)));
   const started = w.start <= now;
   const target = windowTarget(draft, localItems);
   return (

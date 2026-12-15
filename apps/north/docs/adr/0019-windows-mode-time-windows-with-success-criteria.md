@@ -192,3 +192,11 @@ they stay in the ended window until its close-out decides where they go (next wi
 tomorrow or drop). Rolling them back to the day's list on their own made plans vanish from their
 window while NORTH was closed. Week, month and year windows still hand their plans back to the day's
 list when their span ends.
+
+## Amendment 19 (2026-12-15): outside the window means outside
+
+A plan's planned times belong to the window it was planned in. When it moves into another window
+(placed, auto-placed, closed out to the next window, added in the window sheet) and its times lie wholly
+outside the new window, they are cleared and its length kept, as roll-over already did. Only a window that
+runs past midnight reads an early start as the next day. The "outside the window" warning names the plans
+and marks each row with its times, so a warning can always be checked.

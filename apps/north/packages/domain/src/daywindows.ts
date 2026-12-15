@@ -168,6 +168,23 @@ export function plannedMinutes(i: PlanItem): number {
   return 30;
 }
 /**
+ * A timed plan's minutes on the window's clock (from the window day's midnight), or null with no start.
+ * Only a window that runs past midnight reads an early start as the next day (slice 60: a 07:00 plan in a
+ * 20:00–22:00 window is that morning, not tomorrow).
+ */
+function planSpan(i: PlanItem, ws: number, we: number): [number, number] | null {
+  if (!i.start) return null;
+  let s = toMin(i.start);
+  if (we > 24 * 60 && s < ws && s + 24 * 60 <= we) s += 24 * 60;    // a window that runs past midnight
+  let t = i.time ? toMin(i.time) : -1;
+  if (t >= 0 && we > 24 * 60) while (t <= s) t += 24 * 60;          // …and a plan that ends after midnight
+  return [s, t > s ? t : s + plannedMinutes(i)];
+}
+const windowSpan = (w: Pick<TimeWindow, "start" | "end">): [number, number] => {
+  const ws = toMin(w.start.slice(11, 16));
+  return [ws, ws + minutesBetween(w.start, w.end)];
+};
+/**
  * Minutes a window's plans need (slice 54). Plans with a start time count their time on the clock
  * once, so plans that share time (08:30–09:30 and 09:20–12:30) are not counted twice; plans with no
  * start time add their length. `outside` lists plans still to do that end after the window, or that
@@ -176,16 +193,13 @@ export function plannedMinutes(i: PlanItem): number {
  */
 export function windowLoad(w: Pick<TimeWindow, "start" | "end" | "level">, plans: readonly PlanItem[], now?: string): { minutes: number; outside: PlanItem[] } {
   if (w.level) return { minutes: plans.reduce((n, i) => n + plannedMinutes(i), 0), outside: [] };
-  const ws = toMin(w.start.slice(11, 16)), we = ws + minutesBetween(w.start, w.end);
+  const [ws, we] = windowSpan(w);
   const spans: Array<[number, number]> = [], outside: PlanItem[] = [];
   let loose = 0;
   for (const i of plans) {
-    if (!i.start) { loose += plannedMinutes(i); continue; }
-    let s = toMin(i.start);
-    if (s < ws - 12 * 60) s += 24 * 60;                      // a window that runs past midnight
-    let t = i.time ? toMin(i.time) : -1;
-    if (t >= 0 && we > 24 * 60) while (t <= s) t += 24 * 60; // …and a plan that ends after midnight
-    const e = t > s ? t : s + plannedMinutes(i);
+    const sp = planSpan(i, ws, we);
+    if (!sp) { loose += plannedMinutes(i); continue; }
+    const [s, e] = sp;
     spans.push([s, e]);
     if (statusOf(i) !== "done" && (e > we || (s < ws && (!now || now.slice(0, 16) < w.start)))) outside.push(i);
   }
@@ -193,6 +207,23 @@ export function windowLoad(w: Pick<TimeWindow, "start" | "end" | "level">, plans
   let timed = 0, reach = -Infinity;
   for (const [s, e] of spans) { if (e > reach) { timed += e - Math.max(s, reach); reach = e; } }
   return { minutes: timed + loose, outside };
+}
+/**
+ * A plan put into a window keeps its planned times only if they touch the window (slice 60). Times wholly
+ * outside it are left over from where the plan was before: they are cleared and the plan keeps its length.
+ */
+export function fitTimes(i: PlanItem, w: Pick<TimeWindow, "start" | "end" | "level">): PlanItem {
+  if (w.level || !i.start) return i;
+  const [ws, we] = windowSpan(w), sp = planSpan(i, ws, we);
+  if (!sp || (sp[1] > ws && sp[0] < we)) return i;
+  return dropTimes(i);
+}
+/** Clear a plan's planned start and finish, keeping its length. */
+export function dropTimes(i: PlanItem): PlanItem {
+  if (!i.start && !i.time) return i;
+  const len = plannedMinutes(i);
+  const { start: _s, time: _t, ...rest } = i;
+  return { ...rest, ...(i.durationMin || len !== 30 ? { durationMin: len } : {}) };
 }
 export interface Earned { plannedMin: number; earnedMin: number; ratio: number | null; done: number; total: number }
 /** Time planned and time earned (minutes of plans done) for plans due in [from, to]. */

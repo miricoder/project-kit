@@ -56,7 +56,7 @@ async function sharedTime(phone: boolean) {
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/s54-${phone ? "phone" : "desktop"}-fits.png`, fullPage: true });
   // A plan that runs past the window's end makes it over: 15:10–16:30 is 1 h 20 min.
   await addPlan(page, "Stretch 16:00-16:30");
-  await expect.poll(() => load.textContent()).toBe("1 h 20 min of 1 h planned · over");
+  await expect.poll(() => load.textContent()).toBe("1 h 20 min of 1 h planned · over · Stretch runs outside the window");
   expect(await load.getAttribute("class")).toContain("over");
   expect(errors).toEqual([]);
   await close();

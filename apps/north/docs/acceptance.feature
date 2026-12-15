@@ -1139,3 +1139,9 @@ Feature: A plan stays in its window (slice 59)
     Given a running window with a plan whose planned finish has passed
     When I leave NORTH and open it again, before and after the window ends
     Then the plan is still in that window while it runs, and with no window ahead it waits there for the close-out instead of moving to "no window"; with a window ahead it rolls on to it
+
+Feature: "Outside the window" is true and says which (slice 60)
+  Scenario: Only plans really outside the window are warned about, and each is named
+    Given a window with plans that carry planned times from where they were before, and a morning plan in an evening window
+    When I place them in the window, close a window out to the next one, and look at its footer
+    Then times left over from before are cleared and their length kept, a morning plan is not read as the next day, and only plans set outside the window are warned about, each named in the footer and marked on its row with its times
