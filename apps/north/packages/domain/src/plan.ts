@@ -61,11 +61,17 @@ export interface PlanItem {
   doneAt?: string;
   /** Slice 45: clocked in to (and out of) this plan, local stamps "YYYY-MM-DDTHH:MM". */
   clock?: { in: string; out?: string };
+  /** Slice 63: earlier work sessions (the latest one is `clock`), oldest first. */
+  sessions?: Array<{ in: string; out: string }>;
+  /** Slice 63: notes left when a plan was stopped without being complete, oldest first. */
+  stops?: StopNote[];
   /** Slice 46: the 2-minute start, show-ups and level (a repeating plan carries it to its next repeat). */
   habit?: import("./habits.ts").Habit;
   createdAt: string;
 }
 
+/** Slice 63: why a plan was stopped, what is next and when it should be complete ("YYYY-MM-DDTHH:MM"). */
+export interface StopNote { at: string; why?: string; next?: string; by?: string }
 export type PlanStatus = "committed" | "in_progress" | "waiting" | "done" | "tbd";
 export type Repeat = "daily" | "weekdays" | "weekly" | "monthly";
 export const STATUSES: Array<{ id: PlanStatus; label: string; color: string; glyph: string }> = [

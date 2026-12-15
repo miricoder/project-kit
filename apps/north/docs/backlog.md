@@ -438,3 +438,10 @@
 - **Scenarios:** Plan a window and plans for a day ahead; Jump weeks, months or a year ahead and see what is coming up
 - **Touches:** packages/domain (ahead.ts), apps/web (views/PlanAhead, views/Windows, components/ui, styles.css), tests
 - **Decision:** ADR-0019 amendment 21
+
+## Slice 63: Start, Stop and Complete a plan
+- **Delivers:** A running plan has two buttons instead of one: ⏸ Stop and ✓ Complete (in its row, the Do now card and Running now). Only Complete marks it done and crosses it out. Stop ends the session and records when it started and stopped; the plan stays in its window as In progress, and a short sheet asks why it stopped, what is next and when it should be complete (chips: in 1 hour, tonight, tomorrow 09:00, or a day and time). Every answer is optional; "Later" leaves "⏸ Stopped 15:40, not complete · add a note" on the plan until a note is saved. ▶ starts it again; every session is kept, the row shows "2 sessions · 50 min worked", and the plan sheet has a work log of each start, stop and note. A completion time on the plan's own day becomes its finish time.
+- **Why:** owner bug report 2026-12-15 (clocking out crossed a plan out as done; stopped plans must only record start and stop and remind for notes)
+- **Scenarios:** Stop a plan without completing it and leave a note; Complete a plan to cross it out, and resume a stopped one
+- **Touches:** packages/domain (plan.ts, focus.ts), apps/web (views/StopNote, views/Windows, views/PlanParts, styles.css), tests
+- **Decision:** ADR-0019 amendment 22

@@ -1170,3 +1170,14 @@ Feature: Plan ahead (slice 62)
     Given the Plan ahead sheet
     When I jump to next year, then pick a date three months ahead and add a plan there
     Then each day opens with its date and year when it is not this year's, and Coming up lists the days I planned nearest first, with how far ahead each is
+
+Feature: Start, Stop and Complete a plan (slice 63)
+  Scenario: Stop a plan without completing it and leave a note
+    Given a plan I started in a window
+    When I stop it after 30 minutes
+    Then it is not crossed out, its row shows when I worked on it, it is In progress, and NORTH asks why it stopped, what is next and when it should be complete; if I say later it reminds me on the row until I save a note, and the note shows on the row and in the plan's work log
+
+  Scenario: Complete a plan to cross it out, and resume a stopped one
+    Given a plan I stopped earlier
+    When I start it again and then complete it
+    Then both sessions are kept with the minutes worked, and only now is it done and crossed out

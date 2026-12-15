@@ -10,7 +10,7 @@
  */
 import { addDays, daysInMonth } from "./plaindate.ts";
 import { shiftStamp, type AlertTarget } from "./alerts.ts";
-import { statusOf, withStatus, type PlanItem } from "./plan.ts";
+import { statusOf, withStatus, type PlanItem, type StopNote } from "./plan.ts";
 import { showUp, showedUpOn } from "./habits.ts";
 import { assignToWindow, closeWindow, minutesBetween, openRoute, windowWhen, type Routine, type SpanLevel, type TimeWindow } from "./windows.ts";
 import { daySlots, isRest, membersOf, plannedMinutes, refreshLabels } from "./daywindows.ts";
@@ -368,7 +368,7 @@ export interface PlanClockResult { items: PlanItem[]; windows: TimeWindow[]; win
 export function planClockIn(items: readonly PlanItem[], windows: readonly TimeWindow[], id: string, now: string): PlanClockResult {
   const n = now.slice(0, 16);
   // Several plans can run at once (owner 2026-12-14): clocking in to one leaves the others running.
-  const its = items.map((i) => (i.id === id && !isClockedIn(i) ? { ...i, clock: { in: n } } : i));
+  const its = items.map((i) => (i.id === id && !isClockedIn(i) ? { ...i, ...keepSession(i), clock: { in: n } } : i));
   const wid = items.find((i) => i.id === id)?.windowId;
   let window: TimeWindow | undefined;
   const ws = windows.map((w) => { if (w.id !== wid) return w; window = w.clockIn ? w : { ...w, clockIn: n }; return window; });
@@ -388,10 +388,62 @@ function endSession(i: PlanItem, n: string): PlanItem {
   if (out.habit?.ringAt) { const { ringAt: _r, ...h } = out.habit; out = { ...out, habit: h }; }
   return minutesBetween(from, n) >= 2 ? showUp([out], out.id, n.slice(0, 10))[0]! : out;
 }
-/** Stop here (slice 46): clocked out without marking it done; the plan stays open in its window. */
-export function planPause(items: readonly PlanItem[], id: string, now: string): PlanItem[] {
-  return items.map((i) => (i.id === id && isClockedIn(i) ? endSession(i, now.slice(0, 16)) : i));
+/** Slice 63: the session just ended moves into the history when a plan is started again. */
+function keepSession(i: PlanItem): Pick<PlanItem, "sessions"> {
+  const c = i.clock;
+  if (!c?.out) return i.sessions ? { sessions: i.sessions } : {};
+  return { sessions: [...(i.sessions ?? []), { in: c.in, out: c.out }].slice(-50) };
 }
+/**
+ * Stop (slices 46 and 63): the session ends and is recorded, but the plan is not done. It stays open
+ * in its window as In progress (a Waiting plan stays Waiting), and you are asked for a stop note.
+ */
+export function planPause(items: readonly PlanItem[], id: string, now: string): PlanItem[] {
+  return items.map((i) => {
+    if (i.id !== id || !isClockedIn(i)) return i;
+    const e = endSession(i, now.slice(0, 16));
+    return statusOf(e) === "committed" || statusOf(e) === "tbd" ? { ...e, status: "in_progress" } : e;
+  });
+}
+export const planStop = planPause;
+/** Every work session of a plan, oldest first (the running one has no `out`). */
+export function planSessions(i: Pick<PlanItem, "sessions" | "clock">): Array<{ in: string; out?: string }> {
+  return [...(i.sessions ?? []), ...(i.clock ? [i.clock] : [])];
+}
+/** Minutes worked across every session; a running one counts up to `now`. */
+export function workedMin(i: Pick<PlanItem, "sessions" | "clock">, now: string): number {
+  return planSessions(i).reduce((t, s) => t + Math.max(0, minutesBetween(s.in, s.out ?? now.slice(0, 16))), 0);
+}
+/** A plan that was stopped, is not done or running, and has no note for that stop yet. */
+export function needsStopNote(i: PlanItem): boolean {
+  if (i.dropped || statusOf(i) === "done" || !i.clock?.out) return false;
+  const last = i.stops?.[i.stops.length - 1];
+  return !last || last.at < i.clock.out;
+}
+/** The note for the latest stop, if it has one. */
+export function lastStop(i: PlanItem): StopNote | undefined {
+  const last = i.stops?.[i.stops.length - 1];
+  return last && i.clock?.out && last.at >= i.clock.out ? last : undefined;
+}
+/**
+ * Save a stop note (slice 63). `by` is the projected completion, "YYYY-MM-DDTHH:MM" after now; on the
+ * plan's own day it also becomes the plan's finish time. Empty answers are left out.
+ */
+export function addStopNote(items: readonly PlanItem[], id: string, note: { why?: string; next?: string; by?: string }, now: string): PlanItem[] {
+  const n = now.slice(0, 16);
+  const why = note.why?.trim().slice(0, 300), next = note.next?.trim().slice(0, 600);
+  const by = note.by && /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(note.by) && note.by > n ? note.by : undefined;
+  return items.map((i) => {
+    if (i.id !== id) return i;
+    const at = i.clock?.out && i.clock.out > n ? i.clock.out : n;
+    const s: StopNote = { at, ...(why ? { why } : {}), ...(next ? { next } : {}), ...(by ? { by } : {}) };
+    const day = i.due ?? i.clock?.in.slice(0, 10);
+    const fin = by && by.slice(0, 10) === day && (!i.start || i.start < by.slice(11, 16)) ? { time: by.slice(11, 16) } : {};
+    return { ...i, ...fin, stops: [...(i.stops ?? []), s].slice(-20) };
+  });
+}
+/** Complete (slice 63): the same as clocking out of a plan, which marks it done. */
+export const planComplete = (items: readonly PlanItem[], windows: readonly TimeWindow[], id: string, now: string) => planClockOut(items, windows, id, now);
 /** Clock out of a plan: it is done at that minute. The window is clocked out once nothing in it runs and every plan is done. */
 export function planClockOut(items: readonly PlanItem[], windows: readonly TimeWindow[], id: string, now: string): { items: PlanItem[]; windows: TimeWindow[] } {
   const n = now.slice(0, 16);
@@ -413,7 +465,7 @@ export const clockTime = (stamp: string, date: string) => (stamp.slice(0, 10) ==
   : `${WEEKDAY[new Date(`${stamp.slice(0, 10)}T12:00:00Z`).getUTCDay()]} ${stamp.slice(11, 16)}`);
 export function windowClock(w: TimeWindow, items: readonly PlanItem[]): WindowClock {
   const mem = w.closed ? items.filter((i) => w.itemIds.includes(i.id)) : membersOf(w, items);
-  const ins = mem.map((i) => i.clock?.in).filter((x): x is string => !!x).sort();
+  const ins = mem.map((i) => i.sessions?.[0]?.in ?? i.clock?.in).filter((x): x is string => !!x).sort();   // the first session (slice 63)
   const inAt = ins[0] ?? w.clockIn;
   const runs = mem.filter(isClockedIn), running = runs[0];
   const cut = (t: string) => (t.length > 40 ? `${t.slice(0, 39).trimEnd()}…` : t);

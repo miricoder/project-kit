@@ -112,7 +112,7 @@ describe("Overlapping windows (slice 51)", () => {
     await expect(rows.count()).resolves.toBe(1);
     await expect(rows.first().innerText()).resolves.toMatch(/15:10–16:40 · 1\.5 h · 0\/3 done/);
     await expect(rows.first().getByTestId("win-plan").evaluateAll((e) => e.map((x) => (x.querySelector(".ptext") as HTMLElement).innerText))).resolves.toEqual(["Write the report", "Email the printer", "Gym session"]);
-    await expect(rows.first().getByTestId("row-clock-out").count()).resolves.toBe(1);   // still running
+    await expect(rows.first().getByTestId("row-complete").count()).resolves.toBe(1);   // still running
     await expect(page.getByTestId("combine-undo").innerText()).resolves.toMatch(/Combined\. 1 plan moved into Window 1 · 15:10/);
     expect(await overflow(page)).toEqual([]);
     // Undo puts both back.

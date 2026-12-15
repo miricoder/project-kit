@@ -7,6 +7,7 @@ import {
 } from "@north/domain";
 import { AlertPicker, shareCalendar } from "../components/Alerts.tsx";
 import { StarterField } from "./Focus.tsx";
+import { WorkLog } from "./StopNote.tsx";
 import { Modal } from "../components/ui.tsx";
 import { usd0 } from "../fmt.ts";
 import { prettyDate } from "../time.ts";
@@ -146,6 +147,7 @@ export function PlanSheet({ item, isNew, windows, north, categories, today, onCl
         <AlertPicker value={alerts} onChange={setAlerts} target={target} label={draft.due ? (draft.time ? "Remind me before the deadline" : "Remind me before the day (09:00)") : "Remind me"} testid="plan-alerts" />
         <datalist id="plan-categories">{categories.map((c) => <option key={c} value={c} />)}</datalist>
         {!north && <label className="field">Notes<textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Details, links, addresses" /></label>}
+        {!north && <WorkLog item={item} today={today} />}
         <fieldset className="plan-prio" aria-label="Status"><legend className="small muted">Status</legend>
           {STATUSES.map((x) => (
             <label key={x.id} className="check"><input type="radio" name="status" checked={status === x.id} onChange={() => setStatus(x.id)} /> {x.label}</label>))}

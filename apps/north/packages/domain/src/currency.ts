@@ -177,7 +177,8 @@ export function aheadBy(i: PlanItem, w: Pick<TimeWindow, "date" | "end" | "level
   const at = doneStamp(i);
   if (statusOf(i) !== "done" || !at) return { early: 0, faster: 0, minutes: 0, kind: null };
   const early = Math.max(0, minutesBetween(at, dueStamp(i, w)));
-  const worked = i.clock?.in && i.clock.out ? minutesBetween(i.clock.in, i.clock.out) : null;
+  // Every work session counts (slice 63), not only the last one.
+  const worked = i.clock?.in && i.clock.out ? [...(i.sessions ?? []), i.clock].reduce((t, x) => t + Math.max(0, minutesBetween(x.in, x.out!)), 0) : null;
   const faster = worked !== null && worked >= 0 ? Math.max(0, plannedMinutes(i) - worked) : 0;
   const minutes = Math.min(plannedMinutes(i), Math.max(early, faster));
   return { early, faster, minutes, kind: minutes <= 0 ? null : early >= faster ? "early" : "faster" };

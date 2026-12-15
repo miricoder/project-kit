@@ -214,3 +214,12 @@ Planning a later day uses the same windows and plans as today; Plan ahead is onl
 on tomorrow, offers the week's days and quick jumps (a week, a month, three months, a year) or any date,
 and lists only days that already have something planned, so the view stays short. Week, month and year
 windows keep their own place in the Year › Month › Week path.
+
+## Amendment 22 (2026-12-15): stop is not complete
+
+Clocking out of a plan used to mark it done. A plan now has Start, Stop and Complete. Stop ends the
+work session and records it, leaves the plan open (In progress) in its window and asks for a stop note:
+why it stopped, what is next, and the projected completion. Only Complete (or ticking it) marks a plan
+done. Every session is kept (`sessions`, with the latest still in `clock` so earlier slices read it
+unchanged), and notes are kept with the plan (`stops`, the last 20). A projected completion on the
+plan's own day becomes its finish time; another day is kept in the note and does not move the plan.

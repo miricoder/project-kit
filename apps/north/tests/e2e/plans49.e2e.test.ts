@@ -80,7 +80,7 @@ describe("Plans running in several windows (slice 49)", () => {
     const run = page.getByTestId("running-now");
     await expect(run.innerText()).resolves.toMatch(/Running now · 2 plans/);
     await expect(run.getByTestId("running-item").evaluateAll((e) => e.map((x) => (x.querySelector(".ptext") as HTMLElement).innerText))).resolves.toEqual(["Write the report", "Gym session"]);
-    await expect(later.getByTestId("row-clock-out").count()).resolves.toBe(1);
+    await expect(later.getByTestId("row-complete").count()).resolves.toBe(1);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/49-running-two.png`, fullPage: true });
     // The first window ends: its running plan stays in it and keeps running; the later window stays open on its plan.
     await page.clock.runFor(70 * 60_000);
@@ -89,14 +89,14 @@ describe("Plans running in several windows (slice 49)", () => {
     await expect(run.getByTestId("running-item").count()).resolves.toBe(2);
     await expect(run.innerText()).resolves.toMatch(/Write the report[\s\S]*since 15:10 · 1 h 10 min/);
     const first = page.getByTestId("window-row").filter({ hasText: "15:10–16:10" });
-    await expect(first.getByTestId("row-clock-out").count()).resolves.toBe(1);
+    await expect(first.getByTestId("row-complete").count()).resolves.toBe(1);
     expect(await overflow(page)).toEqual([]);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/49-after-end.png`, fullPage: true });
     // Clock out of one from Running now: the other keeps going.
-    await run.getByRole("button", { name: "Clock out of Write the report: done" }).click();
+    await run.getByRole("button", { name: "Complete Write the report" }).click();
     await expect(run.getByTestId("running-item").count()).resolves.toBe(1);
     await expect(run.innerText()).resolves.toMatch(/Gym session/);
-    await expect(later.getByTestId("row-clock-out").count()).resolves.toBe(1);
+    await expect(later.getByTestId("row-complete").count()).resolves.toBe(1);
     expect(pageErrors(page)).toEqual([]);
     await close();
   });
@@ -110,8 +110,8 @@ describe("Plans running in several windows (slice 49)", () => {
     // Tick one done with its checkbox, not the clock out button.
     await (await mid(page.getByRole("checkbox", { name: "Window plan texts done" }))).check();
     const row = page.getByTestId("win-plan").filter({ hasText: "Window plan texts" });
-    await expect(row.locator(".pmeta").innerText()).resolves.toMatch(/^clocked 15:10–15:15 · 5 min/);
-    await expect(row.getByTestId("row-clock-out").count()).resolves.toBe(0);
+    await expect(row.locator(".pmeta").innerText()).resolves.toMatch(/^worked 15:10–15:15 · 5 min/);
+    await expect(row.getByTestId("row-complete").count()).resolves.toBe(0);
     await top(page);
     await expect(page.getByTestId("win-clock").innerText()).resolves.toMatch(/on How I did math since 15:10/);
     // Running now (here: only in the live window, so the list is hidden) never shows a done plan.

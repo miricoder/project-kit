@@ -121,7 +121,7 @@ async function aheadOfTime(phone: boolean) {
   // Clock CMTS 15:16–15:25 (9 min of 39) and it is done: faster, and no outside warning.
   await (await mid(row.getByTestId("win-plan").filter({ hasText: "CMTS" }).getByTestId("row-clock-in"))).click();
   await tick(page, 9);
-  await (await mid(row.getByTestId("win-plan").filter({ hasText: "CMTS" }).getByTestId("row-clock-out"))).click();
+  await (await mid(row.getByTestId("win-plan").filter({ hasText: "CMTS" }).getByTestId("row-complete"))).click();
   await expect.poll(() => row.getByTestId("win-plan").filter({ hasText: "CMTS" }).getByTestId("plan-early").textContent()).toBe("✓ 30 min faster");
   expect(await load.textContent()).not.toContain("outside");
   // Tick Draft done at 15:30, 40 min before its 16:10 finish: early.

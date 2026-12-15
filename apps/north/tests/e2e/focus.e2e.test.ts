@@ -146,15 +146,15 @@ describe("Focus windows, clock in and the Timeline story", () => {
     // Clock in to the other plan from its row as well: both run (owner 2026-12-14: several plans at once).
     await clockInSkip(page, await mid(page.getByRole("button", { name: "Clock in to Email the printer" })));
     await expect(page.getByTestId("windows-msg").innerText()).resolves.toMatch(/^1 other plan still running\. Clocked in to Email the printer/);
-    await expect(page.getByTestId("row-clock-out").count()).resolves.toBe(2);
+    await expect(page.getByTestId("row-complete").count()).resolves.toBe(2);
     await expect(page.getByRole("checkbox", { name: "Draft the brief done" }).isChecked()).resolves.toBe(false);
     // Clock out when done: it is done at that minute.
     await page.clock.runFor(15 * 60_000);
-    await (await mid(page.getByRole("button", { name: "Clock out of Email the printer: done" }))).click();
+    await (await mid(page.getByRole("button", { name: "Complete Email the printer" }))).click();
     await expect(page.getByRole("checkbox", { name: "Email the printer done" }).isChecked()).resolves.toBe(true);
-    await expect(page.getByTestId("windows-msg").innerText()).resolves.toMatch(/^Email the printer done at 15:25\./);
+    await expect(page.getByTestId("windows-msg").innerText()).resolves.toMatch(/^Email the printer complete at 15:25\./);
     // The first plan is still running.
-    await expect(page.getByTestId("win-plan").getByRole("button", { name: "Clock out of Draft the brief: done" }).count()).resolves.toBe(1);
+    await expect(page.getByTestId("win-plan").getByRole("button", { name: "Complete Draft the brief" }).count()).resolves.toBe(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     expect(pageErrors(page)).toEqual([]);
     await close();
@@ -187,11 +187,11 @@ describe("Focus windows, clock in and the Timeline story", () => {
     await hourWindow(page);
     await clockInSkip(page, page.getByTestId("win-focus").getByTestId("plan-clock-in"));
     await page.clock.runFor(15 * 60_000);
-    await page.getByTestId("win-focus").getByTestId("plan-clock-out").click();
+    await page.getByTestId("win-focus").getByTestId("plan-complete").click();
     await clockInSkip(page, page.getByTestId("win-focus").getByTestId("plan-clock-in"));
     await expect(page.getByTestId("win-clock").innerText()).resolves.toBe("Clocked in 15:10 · 10 min late · on Email the printer since 15:25 · 1 show-up");
     await page.clock.runFor(15 * 60_000);
-    await page.getByTestId("win-focus").getByTestId("plan-clock-out").click();
+    await page.getByTestId("win-focus").getByTestId("plan-complete").click();
     await expect(page.getByTestId("win-clock").innerText()).resolves.toBe("Clocked in 15:10 · 10 min late · out 15:40 · 20 min early · 20 min won · 2 show-ups");
     await expect(page.getByTestId("dash-won").innerText()).resolves.toBe("20 min");
     await expect(page.getByTestId("dash-showups").innerText()).resolves.toBe("2");

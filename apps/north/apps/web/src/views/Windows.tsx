@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type TextareaHTMLAttributes } fro
 import type { Workspace } from "@north/test-fixtures";
 import {
   WINDOW_LENGTHS, blocksOf, daySlots, fitTimes, earned, isRest, layoutDay, membersOf, heldBy, refreshLabels, startWindow, suggestLabel, trayFor, windowForSlot,
-  parseQuickAdd, PLAN_MAX, windowOrder, reorderPlans, cyclePriority, weightedDone, windowLoad, multitaskWith, multitaskWins, clockTime, windowWhen, extendWindow, clockTarget, markScheduled, planClockIn, planClockOut, planPause, windowClock, isClockedIn, runningNow, wonOn, fmtMin,
+  parseQuickAdd, PLAN_MAX, windowOrder, reorderPlans, cyclePriority, weightedDone, windowLoad, multitaskWith, multitaskWins, clockTime, windowWhen, extendWindow, clockTarget, markScheduled, planClockIn, planClockOut, planPause, addStopNote, needsStopNote, lastStop, planSessions, workedMin, windowClock, isClockedIn, runningNow, wonOn, fmtMin,
   needsStarter, setStarter, startRing, stopRing, showUp, ringMinutes, hasStarter, canUnlock, levelUp, stayAtLevel, missedYesterday, levelOf, showUpsOn, LEVEL_NAMES, giveChoices, giveTo,
   windowPace, windowBurn, lineStart, autoName, spanLastDay, type Level, type Period, daySummary, carryOver, sortPlans, PRIORITIES, STATUSES, autoTarget, moveTo, followUpLine, spawnRepeats, REPEATS,
   type MoveTarget,
@@ -23,6 +23,7 @@ import { story } from "../derive.ts";
 import { RingCard, ShowedUpCard, StarterField, StarterSheet, UnlockCard } from "./Focus.tsx";
 import { notify } from "../reminders.ts";
 import { QuickUpdate } from "./QuickUpdate.tsx";
+import { StopNoteSheet, stopLine } from "./StopNote.tsx";
 import { PlanAhead } from "./PlanAhead.tsx";
 import type { OpenTarget } from "../route.ts";
 import { CombineSheet, DayEnd, OverlapLabels, OverlapNote, RewardSheet, SpendSheet, Wallet, rewardLabel, rewardTarget } from "./Currency.tsx";
@@ -232,10 +233,12 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
   };
   // Clock in and out (slice 44).
   const swipe = useRef<{ x: number; y: number } | null>(null);
-  // Clock in and out of plans (slice 45): any number of plans run at once, in any window today (slices 48–49); clocking out marks it done.
+  // Clock in and out of plans (slice 45): any number of plans run at once, in any window today (slices 48–49). Stop ends a session (not done); only Complete marks it done (slice 63).
   // The 2-minute start (slice 46): asked once per plan, then the ring runs on clock in.
   const [starterFor, setStarterFor] = useState<{ id: string; editing: boolean } | null>(null);
   const [showed, setShowed] = useState<string | null>(null);
+  // Slice 63: Stop ends the session without marking the plan done, then asks for a stop note.
+  const [stopFor, setStopFor] = useState<string | null>(null);
   const ringFor = (i: PlanItem) => (missedYesterday(i, today) ? 2 : ringMinutes(i));
   const doPlanIn = (id: string, base: PlanItem[] = items) => {
     const i = base.find((x) => x.id === id); if (!i) return;
@@ -255,15 +258,16 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
   };
   const doStopHere = (id: string) => {
     const i = items.find((x) => x.id === id);
-    save({ items: planPause(items, id, now) }); setShowed(null);
-    setMsg(`Stopped ${i?.text ?? "the plan"} at ${time(now)}. It stays in the window, and today's show-up counts.`);
+    const next = planPause(items, id, now), s = next.find((x) => x.id === id)?.clock;
+    save({ items: next }); setShowed(null); setStopFor(id);
+    setMsg(`Stopped ${short(i?.text ?? "the plan")} at ${time(now)}${s?.out ? ` after ${fmtMin(Math.max(0, minutesBetween(s.in, s.out)))}` : ""}. Not complete: it stays in the window.${s?.out && minutesBetween(s.in, s.out) >= 2 ? " Today's show-up counts." : ""}`);
   };
   const doPlanOut = (id: string) => {
     const i = items.find((x) => x.id === id); if (!i) return;
     const r = planClockOut(items, windows, id, now); save(r);
     const w = r.windows.find((x) => x.id === i.windowId);
     const c = w ? windowClock(w, r.items) : null;
-    setMsg(`${short(i.text)} done at ${time(now)}.${c?.outAt ? ` ${w!.title}: ${c.line}.` : ""}`);
+    setMsg(`${short(i.text)} complete at ${time(now)}.${c?.outAt ? ` ${w!.title}: ${c.line}.` : ""}`);
   };
   // Slice 51: combine two overlapping windows into the earlier one (undo puts both back).
   const doCombine = (a: string, b: string) => {
@@ -402,16 +406,26 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
                           <button type="button" className="win-plan-main" onClick={() => setSheet({ id: i.id })}>
                             <span className="pbody"><span className="ptext">{i.text}</span>
                             <span className="small muted pmeta">{[
-                              i.clock ? (() => { const o = i.clock.out ?? (isClockedIn(i) ? undefined : i.doneAt); return `${isClockedIn(i) ? "● in " : "clocked "}${clockTime(i.clock.in, w.date)}${o ? `–${clockTime(o, w.date)} · ${fmtMin(Math.max(0, minutesBetween(i.clock.in, o)))}` : ""}`; })() : "",
+                              i.clock ? (() => {
+                                const ss = planSessions(i), o = i.clock.out ?? (isClockedIn(i) ? undefined : i.doneAt);
+                                if (ss.length > 1) return `${isClockedIn(i) ? `● in ${clockTime(i.clock.in, w.date)} · ` : ""}${ss.length} sessions · ${fmtMin(workedMin(i, now))} worked`;
+                                return `${isClockedIn(i) ? "● in " : "worked "}${clockTime(i.clock.in, w.date)}${o ? `–${clockTime(o, w.date)} · ${fmtMin(Math.max(0, minutesBetween(i.clock.in, o)))}` : ""}`; })() : "",
                               i.start ? `${i.start}${i.time ? `–${i.time}` : ""}` : i.time ? `by ${i.time}` : "",
                               (i.carried ?? 0) > 0 ? `rolled ${i.carried}×` : "", badge(i)].filter(Boolean).join(" · ")}</span>
                             {(() => { const a = aheadBy(i, w); return a.kind ? <span className="small plan-early" data-testid="plan-early">✓ {fmtMin(a.minutes)} {a.kind}</span> : null; })()}
+                            {!isClockedIn(i) && statusOf(i) !== "done" && (() => { const st = lastStop(i);
+                              return st ? <span className="small plan-stopped" data-testid="stop-note-line">⏸ {stopLine(st, today) || `Stopped ${clockTime(i.clock!.out!, w.date)}`}</span>
+                                : needsStopNote(i) ? <span className="small plan-stopped remind" data-testid="stop-remind">⏸ Stopped {clockTime(i.clock!.out!, w.date)}, not complete · add a note 📝</span> : null; })()}
                             {outsideIds.has(i.id) && <span className="small plan-outside" data-testid="plan-outside">⚠ {i.start}{i.time ? `–${i.time}` : ""} is outside {time(w.start)}–{time(w.end)}: tap to change</span>}</span>
                           </button>
                           <span className="win-plan-acts">
                           {!w.closed && statusOf(i) !== "done" && date === today && (isClockedIn(i)
-                            ? <button type="button" className="btn primary win-plan-clock" data-testid="row-clock-out" onClick={() => doPlanOut(i.id)} aria-label={`Clock out of ${i.text}: done`} title="Clock out: done">■</button>
-                            : <button type="button" className="btn ghost win-plan-clock" data-testid="row-clock-in" onClick={() => doPlanIn(i.id)} aria-label={`Clock in to ${i.text}`} title="Clock in">▶</button>)}
+                            ? <>
+                              <button type="button" className="btn ghost win-plan-clock" data-testid="row-stop" onClick={() => doStopHere(i.id)} aria-label={`Stop ${i.text}: not complete`} title="Stop: not complete">⏸</button>
+                              <button type="button" className="btn primary win-plan-clock" data-testid="row-complete" onClick={() => doPlanOut(i.id)} aria-label={`Complete ${i.text}`} title="Complete">✓</button></>
+                            : <button type="button" className="btn ghost win-plan-clock" data-testid="row-clock-in" onClick={() => doPlanIn(i.id)} aria-label={`Clock in to ${i.text}`} title={i.clock?.out ? "Resume" : "Start"}>▶</button>)}
+                          {!w.closed && statusOf(i) !== "done" && !isClockedIn(i) && i.clock?.out && <button type="button" className={`btn ${needsStopNote(i) ? "primary" : "ghost"} win-plan-clock`} data-testid="row-note"
+                            onClick={() => setStopFor(i.id)} aria-label={`${needsStopNote(i) ? "Add" : "Edit"} the stop note for ${i.text}`} title={needsStopNote(i) ? "Add a note" : "Edit the note"}>📝</button>}
                           {!w.closed && statusOf(i) !== "done" && <button type="button" className="btn ghost win-plan-move" onClick={() => setMoving(i.id)} aria-label={`Move ${i.text}`} title="Move to another day or time">⇢</button>}
                           </span>
                         </li>))}
@@ -497,8 +511,10 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
                 {isClockedIn(cur) && <span className="small clock-on" data-testid="plan-clocked">● Clocked in {cur.clock!.in.slice(11, 16)} · {fmtMin(Math.max(0, minutesBetween(cur.clock!.in, now.slice(0, 16))))}</span>}
                 <span className="controls">
                   {isClockedIn(cur)
-                    ? <button type="button" className="btn primary" data-testid="plan-clock-out" onClick={() => doPlanOut(cur.id)} aria-label={`Clock out of ${cur.text}: done`}>Clock out · done</button>
-                    : <button type="button" className="btn primary" data-testid="plan-clock-in" onClick={() => doPlanIn(cur.id)} aria-label={`Clock in to ${cur.text}`}>{hasStarter(cur) && ringFor(cur) > 0 ? `▶ Clock in · ${ringFor(cur)}-min start` : "▶ Clock in"}</button>}
+                    ? <>
+                      <button type="button" className="btn" data-testid="plan-stop" onClick={() => doStopHere(cur.id)} aria-label={`Stop ${cur.text}: not complete`}>⏸ Stop</button>
+                      <button type="button" className="btn primary" data-testid="plan-complete" onClick={() => doPlanOut(cur.id)} aria-label={`Complete ${cur.text}`}>✓ Complete</button></>
+                    : <button type="button" className="btn primary" data-testid="plan-clock-in" onClick={() => doPlanIn(cur.id)} aria-label={`Clock in to ${cur.text}`}>{hasStarter(cur) && ringFor(cur) > 0 ? `▶ Start · ${ringFor(cur)}-min start` : cur.clock?.out ? "▶ Resume" : "▶ Start"}</button>}
                   {!isClockedIn(cur) && <button type="button" className="btn" onClick={() => toggle(cur.id)} aria-label={`Mark ${cur.text} done`}>Done</button>}
                   <button type="button" className="btn" onClick={() => setMoving(cur.id)} aria-label={`Move ${cur.text}`}>Move…</button>
                 </span>
@@ -531,8 +547,8 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
                       <span className="small muted pmeta">{w ? short(w.title, 40) : "No window"} · since {i.clock!.in.slice(11, 16)} · {fmtMin(Math.max(0, minutesBetween(i.clock!.in, now.slice(0, 16))))}</span></span>
                     </button>
                     <span className="win-plan-acts">
-                      <button type="button" className="btn ghost" data-testid="running-stop" onClick={() => doStopHere(i.id)} aria-label={`Stop ${i.text} for now`} title="Stop here, not done">Stop</button>
-                      <button type="button" className="btn primary win-plan-clock" data-testid="running-out" onClick={() => doPlanOut(i.id)} aria-label={`Clock out of ${i.text}: done`} title="Clock out: done">■</button>
+                      <button type="button" className="btn ghost win-plan-clock" data-testid="running-stop" onClick={() => doStopHere(i.id)} aria-label={`Stop ${i.text}: not complete`} title="Stop: not complete">⏸</button>
+                      <button type="button" className="btn primary win-plan-clock" data-testid="running-complete" onClick={() => doPlanOut(i.id)} aria-label={`Complete ${i.text}`} title="Complete">✓</button>
                     </span>
                   </li>))}
               </ul>
@@ -704,6 +720,9 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
         onNow={() => { const w = startWindow(routine, now, {}, uid(), nowISO()); save(assignToWindow([...windows, w], items, placing, w.id)); setPlacing(null); setMsg(`Window started: ${time(w.start)}–${time(w.end)}.`); }}
         onEdit={() => { setSheet({ id: placing }); setPlacing(null); }}
         onMove={() => { setMoving(placing); setPlacing(null); }} />}
+      {stopFor && (() => { const it = items.find((x) => x.id === stopFor); return it ? <StopNoteSheet key={stopFor} item={it} now={now}
+        onSave={(note) => { save({ items: addStopNote(items, it.id, note, now) }); setStopFor(null); setMsg(`Note saved for ${short(it.text)}.`); }}
+        onLater={() => { setStopFor(null); setMsg(`${short(it.text)}: tap it later to add a note.`); }} /> : null; })()}
       {sheetItem && <PlanSheet key={sheetItem.id} item={sheetItem} isNew={!!sheet?.isNew} today={today} windows={windows}
         categories={[...new Set(items.map((i) => i.category).filter((c): c is string => !!c))]}
         north={sheetItem.ref ? northCard(ws, sheetItem.ref, today, schengenLeft) : undefined}

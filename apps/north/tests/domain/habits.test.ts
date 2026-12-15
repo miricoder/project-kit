@@ -48,7 +48,7 @@ describe("The 2-minute start (slice 46)", () => {
     let items = setStarter([plan("a", "Write the newsletter", { windowId: "w" }), plan("b", "Other", { windowId: "w" })], "a", "Write one sentence");
     items = startRing(planClockIn(items, [w], "a", "2027-03-03T08:01").items, "a", "2027-03-03T08:01:00.000Z");
     items = planPause(items, "a", "2027-03-03T08:03");
-    expect(items[0]).toMatchObject({ status: "committed", windowId: "w", clock: { in: "2027-03-03T08:01", out: "2027-03-03T08:03" } });
+    expect(items[0]).toMatchObject({ status: "in_progress", windowId: "w", clock: { in: "2027-03-03T08:01", out: "2027-03-03T08:03" } });
     expect(items[0]!.habit).toMatchObject({ showUps: ["2027-03-03"] });
     expect(items[0]!.habit?.ringAt).toBeUndefined();
     expect(showUpsOn(items, "2027-03-03")).toBe(1);

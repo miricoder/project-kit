@@ -60,7 +60,7 @@ const showUpAndFinish = async (page: Page) => {
   await page.getByTestId("ring-card").waitFor();
   await page.clock.runFor(125_000);
   await page.getByTestId("showed-up").getByTestId("keep-going").click();
-  await focus(page).getByTestId("plan-clock-out").click();
+  await focus(page).getByTestId("plan-complete").click();
 };
 
 describe("The 2-minute start", () => {
@@ -134,7 +134,8 @@ describe("The 2-minute start", () => {
     await focus(page).getByTestId("plan-clock-in").click();
     await page.clock.runFor(125_000);
     await page.getByTestId("showed-up").getByTestId("stop-here").click();
-    await expect(page.getByTestId("windows-msg").innerText()).resolves.toMatch(/stays in the window, and today's show-up counts/);
+    await expect(page.getByTestId("windows-msg").innerText()).resolves.toMatch(/Not complete: it stays in the window\. Today's show-up counts\./);
+    await page.getByTestId("stop-note").getByTestId("stop-later").click();   // the stop note (slice 63)
     await expect(page.getByRole("checkbox", { name: "Write the newsletter done" }).isChecked()).resolves.toBe(false);
     await expect(focus(page).getByTestId("plan-clock-in").isVisible()).resolves.toBe(true);
     await expect(page.getByTestId("win-clock").innerText()).resolves.toMatch(/1 show-up/);
@@ -152,12 +153,12 @@ describe("The 2-minute start", () => {
     await focus(page).getByTestId("plan-clock-in").click();
     await page.clock.runFor(125_000);
     await page.getByTestId("showed-up").getByTestId("keep-going").click();
-    await focus(page).getByTestId("plan-clock-out").click();
+    await focus(page).getByTestId("plan-complete").click();
     // Four more days, one show-up each: the level carries to each repeat.
     for (let d = 2; d <= 5; d++) {
       await page.clock.fastForward("23:55:00");
       await startWith(page, "Write the newsletter");
-      await expect(focus(page).getByTestId("plan-clock-in").innerText()).resolves.toBe("▶ Clock in · 2-min start");
+      await expect(focus(page).getByTestId("plan-clock-in").innerText()).resolves.toBe("▶ Start · 2-min start");
       if (d === 5) await expect.poll(() => focus(page).getByTestId("plan-clock-in").count()).toBe(1);
       await showUpAndFinish(page);
     }
@@ -169,7 +170,7 @@ describe("The 2-minute start", () => {
     await expect(unlock.innerText()).resolves.toMatch(/Unlocked · 5 show-ups this week[\s\S]*Level 2/);
     await unlock.getByTestId("level-up").click();
     await expect(focus(page).innerText()).resolves.toMatch(/Level 2 · 10 min/);
-    await expect(focus(page).getByTestId("plan-clock-in").innerText()).resolves.toBe("▶ Clock in · 10-min start");
+    await expect(focus(page).getByTestId("plan-clock-in").innerText()).resolves.toBe("▶ Start · 10-min start");
     await focus(page).getByTestId("plan-clock-in").click();
     await expect(page.getByTestId("ring-card").getByTestId("ring-left").textContent()).resolves.toBe("10:00");
     expect(pageErrors(page)).toEqual([]);
@@ -184,7 +185,7 @@ describe("The 2-minute start", () => {
     await focus(page).getByTestId("plan-clock-in").click();
     await page.clock.runFor(125_000);
     await page.getByTestId("showed-up").getByTestId("keep-going").click();
-    await focus(page).getByTestId("plan-clock-out").click();
+    await focus(page).getByTestId("plan-complete").click();
     // Thursday slips by; Friday NORTH asks about Thursday's unfinished plan: move it to today.
     await page.clock.fastForward("47:55:00");
     const ask = page.getByRole("dialog");
@@ -192,7 +193,7 @@ describe("The 2-minute start", () => {
     await ask.getByRole("button", { name: /^Apply/ }).click();
     await startWith(page, "Write the newsletter");
     await expect(focus(page).getByTestId("never-miss").innerText()).resolves.toMatch(/Never miss twice\. Yesterday slipped\. Just 2 minutes today: Open the newsletter and write one sentence\./);
-    await expect(focus(page).getByTestId("plan-clock-in").innerText()).resolves.toBe("▶ Clock in · 2-min start");
+    await expect(focus(page).getByTestId("plan-clock-in").innerText()).resolves.toBe("▶ Start · 2-min start");
     expect(pageErrors(page)).toEqual([]);
     await close();
   });

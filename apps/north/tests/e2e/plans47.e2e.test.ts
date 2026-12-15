@@ -71,7 +71,7 @@ describe("Plans: length, order and priority (slice 47)", () => {
     for (const t of [WORD, "Email the printer", "Call the bank", "Pay rent"]) await addPlan(page, t);
     await (await mid(page.getByTestId("win-plan").getByRole("button", { name: `Clock in to ${WORD}` }))).click();
     const word = page.getByTestId("win-plan").filter({ hasText: "2minsRule" });
-    await expect(word.getByTestId("row-clock-out").count()).resolves.toBe(1);
+    await expect(word.getByTestId("row-complete").count()).resolves.toBe(1);
     await expect(word.locator(".pmeta").innerText()).resolves.toMatch(/^● in 15:10$/);
     for (const row of [page.getByTestId("tray-item").first(), page.getByTestId("win-plan").first(), word]) {
       await mid(row);
