@@ -891,3 +891,31 @@ p, [role="status"], .win-clock, .window-title, .callout, dialog h2, legend { ove
 .qu-row .field input { width: 100%; min-width: 0; box-sizing: border-box; }
 .qu-done { color: var(--success-text); font-weight: 600; }
 .qu-msg { color: var(--success-text); }
+
+/* Slice 61: plans in the window sheet are cards: the name on its own line, times and actions below. */
+.sheet-plan { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--inset); min-width: 0; }
+.sheet-plan.done .sheet-plan-text { color: var(--muted); text-decoration: line-through; }
+.sheet-plan-top { display: flex; align-items: flex-start; gap: 6px; min-width: 0; }
+.sheet-plan-top .check { align-items: flex-start; min-width: 0; }
+.sheet-plan-top input[type="checkbox"] { width: 22px; height: 22px; flex: none; margin-top: 1px; }
+.sheet-plan-text { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.35; }
+.sheet-plan-x { min-height: 36px; min-width: 36px; padding: 4px 8px; margin: -6px -6px 0 0; }
+.sheet-plan-bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.sheet-plan-bottom .item-times { flex: 1 1 200px; min-width: 0; }
+.sheet-plan-bottom .item-times input { flex: 1 1 0; width: auto; min-width: 0; }
+.sheet-plan-acts { display: flex; gap: 6px; flex: none; margin-left: auto; }
+.sheet-plan-acts .btn { min-height: 40px; padding: 6px 12px; }
+/* Inputs in sheets match the app's fields (zero specificity: any rule above still wins). */
+:where(dialog) :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select) {
+  min-height: 40px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--inset); color: var(--text); font: inherit; font-size: 16px; min-width: 0;
+}
+:where(dialog) :where(input, select):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* Slice 61: closed windows sit in their own section below the day; overlapping windows both done are a multitasking win. */
+.win-day { display: grid; gap: 12px; min-width: 0; align-content: start; }
+.win-closed { display: grid; gap: 8px; }
+.win-closed-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.win-closed-head:hover { border-color: var(--accent-2); }
+.closed-list .window-row .window-card { opacity: 0.92; }
+.rel-chip.rel-multi { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--text); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); font-weight: 600; }
+.multi-win { display: inline-block; margin-top: 4px; color: var(--success-text, var(--success)); font-weight: 600; }

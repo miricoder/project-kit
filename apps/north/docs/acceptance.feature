@@ -1145,3 +1145,17 @@ Feature: "Outside the window" is true and says which (slice 60)
     Given a window with plans that carry planned times from where they were before, and a morning plan in an evening window
     When I place them in the window, close a window out to the next one, and look at its footer
     Then times left over from before are cleared and their length kept, a morning plan is not read as the next day, and only plans set outside the window are warned about, each named in the footer and marked on its row with its times
+
+Feature: Closed windows below, plans that fit, multitasking wins (slice 61)
+  Scenario: Closed windows move below the day and their plans can be hidden
+    Given a window with plans that I close
+    Then it leaves the day's timeline for the Closed section below, folded, with Show plans and Hide plans, and the section itself can be hidden; an open window's plans can be hidden too
+
+  Scenario: Plans fit in the window sheet
+    Given the window sheet on a phone with a plan with a long name
+    Then the plan's name has its own line at full width, with its start, finish, Move and details below it, and nothing runs off the screen
+
+  Scenario: Overlapping windows both done are a multitasking win
+    Given two windows that share 30 minutes
+    When every plan in both is done
+    Then both say "Multitasked with" the other and the time together, and How I did counts one multitasking win

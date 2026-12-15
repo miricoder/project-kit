@@ -424,3 +424,10 @@
 - **Scenarios:** Only plans really outside the window are warned about, and each is named
 - **Touches:** packages/domain (daywindows.ts windowLoad, fitTimes, dropTimes; windows.ts assignToWindow, closeWindow), apps/web (views/Windows, styles.css), tests
 - **Decision:** ADR-0019 amendment 19
+
+## Slice 61: Closed windows below, plans that fit, multitasking wins
+- **Delivers:** A closed window leaves the day's timeline for a "Closed" section below it (count and average score, Hide/Show), folded to one line with Show/Hide plans. Every window's plans can be hidden again (the "Hide plans" chip did nothing while no window was running). Plans in the window sheet are cards: the name on its own line, start and finish below with Move and details, so long names no longer squeeze into one letter per line; inputs in sheets match the app's fields. Two windows that share time and both get every plan done are a multitasking win: "⚡ Multitasked with X · 40 min together" on both, and a count in How I did.
+- **Why:** owner request 2026-12-15 (changes 1–3: closed windows block the view, the window sheet's plans do not fit, overlap completed as multitasking)
+- **Scenarios:** Closed windows move below the day and their plans can be hidden; Plans fit in the window sheet; Overlapping windows both done are a multitasking win
+- **Touches:** packages/domain (currency.ts multitaskWins, multitaskWith), apps/web (views/Windows, styles.css), tests
+- **Decision:** ADR-0019 amendment 20

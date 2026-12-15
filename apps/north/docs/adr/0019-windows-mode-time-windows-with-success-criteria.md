@@ -200,3 +200,10 @@ A plan's planned times belong to the window it was planned in. When it moves int
 outside the new window, they are cleared and its length kept, as roll-over already did. Only a window that
 runs past midnight reads an early start as the next day. The "outside the window" warning names the plans
 and marks each row with its times, so a warning can always be checked.
+
+## Amendment 20 (2026-12-15): closed windows below, multitasking wins
+
+A closed window is history, not part of the day still to come: it moves to a Closed section under the
+day's timeline, folded, with its plans one tap away. Overlap stays a warning while windows are open;
+once two overlapping windows both have every plan done, the overlap is credited as a multitasking win
+on both windows and counted in How I did. It changes no score.

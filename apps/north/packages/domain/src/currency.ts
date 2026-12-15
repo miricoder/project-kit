@@ -10,7 +10,7 @@
  */
 import { addDays } from "./plaindate.ts";
 import { localStamp, statusOf, windowOrder, type PlanItem } from "./plan.ts";
-import { minutesBetween, type TimeWindow, type WindowOffer } from "./windows.ts";
+import { heldBy, minutesBetween, type TimeWindow, type WindowOffer } from "./windows.ts";
 import { dueStamp, earned, isRest, membersOf, plannedMinutes, refreshLabels } from "./daywindows.ts";
 
 /** Windows under this many minutes apart are "close" (a label, not a problem). */
@@ -60,6 +60,30 @@ export function windowRelations(w: TimeWindow, windows: readonly TimeWindow[], n
   }
   const rank = { inside: 0, holds: 1, overlap: 2, near: 3 } as const;
   return out.sort((a, b) => rank[a.kind] - rank[b.kind] || a.other.start.localeCompare(b.other.start));
+}
+/** Two windows that shared time and both got every plan done: a multitasking win (slice 61). */
+export interface Multitask { a: TimeWindow; b: TimeWindow; minutes: number }
+const completed = (w: TimeWindow, items: readonly PlanItem[]) => {
+  if (!timed(w) || isRest(w)) return false;
+  const held = heldBy(w, items);
+  return held.length > 0 && held.every((i) => statusOf(i) === "done");
+};
+/** Multitasking wins among windows on days from `from` to `to` (inclusive), earliest first. */
+export function multitaskWins(windows: readonly TimeWindow[], items: readonly PlanItem[], from: string, to: string): Multitask[] {
+  const ws = windows.filter((w) => w.date >= from && w.date <= to && completed(w, items)).sort((a, b) => a.start.localeCompare(b.start));
+  const out: Multitask[] = [];
+  ws.forEach((a, k) => {
+    for (const b of ws.slice(k + 1)) {
+      const minutes = minutesBetween(later(a.start, b.start), sooner(a.end, b.end));
+      if (minutes > 0) out.push({ a, b, minutes });
+    }
+  });
+  return out;
+}
+/** The multitasking wins one window is part of. */
+export function multitaskWith(w: TimeWindow, windows: readonly TimeWindow[], items: readonly PlanItem[]): Array<{ other: TimeWindow; minutes: number }> {
+  return multitaskWins(windows, items, addDays(w.date, -1), addDays(w.date, 1))
+    .filter((m) => m.a.id === w.id || m.b.id === w.id).map((m) => ({ other: m.a.id === w.id ? m.b : m.a, minutes: m.minutes }));
 }
 /** The windows a window clashes with (overlap, inside or holding), nearest first. */
 export const clashes = (w: TimeWindow, windows: readonly TimeWindow[]) => windowRelations(w, windows).filter((r) => r.kind !== "near");
