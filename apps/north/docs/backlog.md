@@ -410,3 +410,10 @@
 - **Scenarios:** Mark a plan done, in progress with a finish time, or postpone it
 - **Touches:** packages/domain (followup.ts: inProgressBy, postponeChoices), apps/web (views/QuickUpdate, views/Windows, styles.css), tests
 - **Decision:** ADR-0019 amendment 17
+
+## Slice 59: A plan stays in its window
+- **Delivers:** A plan never leaves a window that is still running, even past its own planned finish. Once the window ends, unfinished plans roll on to the next window if there is one; with none ahead they stay in the ended window for its close-out, which decides where they go. They no longer drop to "no window" while NORTH is closed. Week, month and year windows are unchanged.
+- **Why:** owner bug report 2026-12-15: plans dropped out of their window into "No window assigned" after leaving and reopening the app
+- **Scenarios:** A plan stays in its window until the window ends, and never drops to no window
+- **Touches:** packages/domain (daywindows.ts rollOver), tests (slice 39 roll-over expectations), docs
+- **Decision:** ADR-0019 amendment 18

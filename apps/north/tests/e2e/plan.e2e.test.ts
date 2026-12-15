@@ -327,11 +327,21 @@ describe("Planning in Windows", () => {
     await page.getByTestId("start-window").click();
     await page.getByTestId("start-go").click();
     await quick(page, "Export project photos 09:12-09:20");
-    // The plan clock runs when Plan opens: move the clock on and reopen Plan, three times past a planned finish.
+    // The plan clock runs when Plan opens: move the clock on and reopen Plan. Each time its window has ended,
+    // close it out with the plan left for later (slice 59: plans wait in an ended window for the close-out);
+    // NORTH places it in the next window, and after three windows it is stuck.
     for (const t of ["09:25", "11:31", "13:31", "15:31"]) {
       await page.clock.setFixedTime(new Date(`${TODAY}T${t}:00`));
       await page.locator(".bottomnav").getByRole("link", { name: "Today" }).click();
       await openPlan(page);
+      await page.waitForTimeout(300);
+      if (await page.getByRole("dialog").count()) await page.keyboard.press("Escape");
+      if (await page.getByTestId("windows-ended").count()) {
+        await page.getByTestId("windows-ended").getByRole("button", { name: /^Close out/ }).click();
+        await page.getByTestId("closeout").getByTestId("closeout-save").click();
+        await page.locator(".bottomnav").getByRole("link", { name: "Today" }).click();
+        await openPlan(page);
+      }
     }
     const stuck = page.getByTestId("analysis-stuck");
     await expect(stuck.innerText()).resolves.toMatch(/Export project photos — carried 3×/);

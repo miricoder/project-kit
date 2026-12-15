@@ -69,8 +69,21 @@ describe("Windows mode", () => {
     await expect(live.innerText()).resolves.toMatch(/1\/2 done/);
     await expect(page.getByTestId("dash-done").innerText()).resolves.toBe("1/2");
 
-    // 18:45: the domain plan missed its finish, so it rolls over (no window ahead: back to the tray).
+    // 18:45: the domain plan missed its finish, but its window runs to 20:20, so it stays in it (slice 59).
     await page.clock.fastForward("25:00");
+    await page.waitForTimeout(100);
+    await expect(live.innerText()).resolves.toMatch(/Pick a domain name/);
+    await expect(page.getByTestId("dash-rolled").innerText()).resolves.toBe("0");
+    // 20:21: the window has ended with no window ahead: the plan waits in it for the close-out, never "no window".
+    await page.clock.fastForward("01:36:00");
+    await expect.poll(() => page.getByTestId("windows-ended").count()).toBe(1);
+    await expect(live.innerText()).resolves.toMatch(/Pick a domain name/);
+    await expect(page.getByTestId("tray-item").filter({ hasText: "Pick a domain name" }).count()).resolves.toBe(0);
+    // Close it out and send the plan on for later today: it rolls over to the tray.
+    await (await mid(page.getByTestId("windows-ended").getByRole("button", { name: /^Close out/ }))).click();
+    const co = page.getByTestId("closeout");
+    await co.getByTestId("closeout-item").filter({ hasText: "Pick a domain name" }).getByText("Later today").click();
+    await (await mid(co.getByTestId("closeout-save"))).click();
     await expect.poll(() => page.getByTestId("dash-rolled").innerText()).toBe("1");
     await expect(page.getByTestId("windows-tray").innerText()).resolves.toMatch(/Pick a domain name[\s\S]*rolled 1×/);
 
@@ -81,8 +94,11 @@ describe("Windows mode", () => {
     await expect(page.locator('[data-title="Window 2 · 21:00"]').innerText()).resolves.toMatch(/21:00–22:00/);
 
     // Midnight: rest until 8, not scored.
-    await page.clock.fastForward("05:15:00");
+    await page.clock.fastForward("03:39:00");
     await (await mid(page.getByRole("button", { name: "Today", exact: true }).first())).click().catch(() => {});
+    // Yesterday's plan still waits in its ended window, so NORTH asks where it goes; leave it for now.
+    await page.getByRole("dialog", { name: "Unfinished plans" }).waitFor();
+    await page.keyboard.press("Escape");
     await page.getByTestId("start-rest").click();
     await page.getByTestId("start-sheet").getByTestId("start-go").click();
     await expect(page.getByTestId("win-live").innerText()).resolves.toMatch(/Sleep[\s\S]*rest, not scored/);

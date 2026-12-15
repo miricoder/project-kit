@@ -112,10 +112,17 @@ export async function auditButtons(screens: string[]) {
     for (const t of ["Export photos 09:12-09:20", "Email the bank 09:15 30m !high", "Pay rent by 17:00", "Gym tomorrow 7-8am", "Renew passport later", "Standup every weekday"]) await add(t);
     await p.getByRole("button", { name: "Previous day" }).click(); await add("Unfinished from yesterday");
     // Move the clock on so plans roll over three times (a stuck plan), windows end without a close-out,
-    // and yesterday's plan asks for a decision: the conditional controls show too.
-    for (const t of ["09:25", "11:31", "13:31", "15:31"]) {
+    // and yesterday's plan asks for a decision: the conditional controls show too. Plans wait in an ended
+    // window for its close-out (slice 59), so three ended windows are closed out with plans left for later.
+    for (const [n, t] of ["09:25", "11:31", "13:31", "15:31", "17:31"].entries()) {
       await p.clock.setFixedTime(new Date(`${TODAY}T${t}:00`));
       await dismiss(p); await nav("Today")(p); await planTab("Windows")(p);
+      await p.waitForTimeout(300); await dismiss(p);
+      if (n > 0 && n < 4 && await p.getByTestId("windows-ended").count()) {
+        await p.getByTestId("windows-ended").getByRole("button", { name: /^Close out/ }).click();
+        await p.getByTestId("closeout").getByTestId("closeout-save").click();
+        await dismiss(p); await nav("Today")(p); await planTab("Windows")(p);
+      }
     }
     await dismiss(p);
     await p.getByTestId("analysis-stuck").waitFor();

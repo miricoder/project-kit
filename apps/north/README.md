@@ -122,6 +122,7 @@ Decisions and open questions for this feature are in `docs/proposal.md` (Risks) 
 | 56 | Done ahead of time: a green "✓ 19 min early" or "✓ 30 min faster" on the plan's row, banked the same; done plans and minutes already past are never "outside" the window |
 | 57 | A notification says which window (day, times, plans left) and opens it: an ended window's close-out, else its quick update |
 | 58 | Quick update from a notification: Done, In progress with a finish time, or Postpone (1 hour, next window, tonight, tomorrow, a day and time) |
+| 59 | A plan stays in its window: it never leaves a running window, and with no window ahead it waits in the ended window for its close-out |
 
 **Technical design:** [`docs/design/README.md`](docs/design/README.md) shows every process end to end (systems, inputs, outputs, result, status, setup) and how Project Kit built NORTH; [`docs/design/explorer.html`](docs/design/explorer.html) is the interactive map of the same model.
 | 23 | Empty workspace offers import first |

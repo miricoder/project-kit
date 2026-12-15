@@ -121,9 +121,10 @@ export function dueStamp(i: PlanItem, w: Pick<TimeWindow, "date" | "end" | "leve
 }
 
 /**
- * Roll over: every unfinished plan whose planned finish (or window end) has passed moves to the
- * window running now or the next one ahead (rest windows excluded), or back to the day's list when
- * there is none. Its planned times are cleared, the carry count goes up and the move is logged.
+ * Roll over: once a window has ended, each unfinished plan in it moves to the window running now or
+ * the next one ahead (rest windows excluded). Its planned times are cleared, the carry count goes up
+ * and the move is logged. A plan never leaves a window that is still running, even past its own
+ * planned finish, and with no window ahead it stays in its ended window for the close-out (slice 59).
  * Plans still clocked in never move.
  */
 export function rollOver(windows: readonly TimeWindow[], items: readonly PlanItem[], now: string): { windows: TimeWindow[]; items: PlanItem[]; moved: number } {
@@ -135,9 +136,11 @@ export function rollOver(windows: readonly TimeWindow[], items: readonly PlanIte
   const nextItems = items.map((i) => {
     const w = i.windowId ? byId.get(i.windowId) : undefined;
     // A plan you are clocked in to stays where it is until you clock out, whatever the window's end (slice 49).
-    if (!w || i.dropped || statusOf(i) === "done" || dueStamp(i, w) > n || (i.clock && !i.clock.out)) return i;
+    if (!w || i.dropped || statusOf(i) === "done" || w.end > n || (i.clock && !i.clock.out)) return i;
     // A plan held by a week, month or year window goes back to the day's list when that span ends.
     const to = w.level ? undefined : ahead.find((x) => x.id !== w.id && x.start >= w.start);
+    // Slice 59: with no window ahead, a day window keeps its plan until you close it out.
+    if (!to && !w.level) return i;
     moved++;
     const { start: _s, time: _t, ...rest } = i;
     const log = [...(i.log ?? []), { at: n, windowId: w.id, outcome: "carried" as const, to: to ? "next" as const : "later" as const }];

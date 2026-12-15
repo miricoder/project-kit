@@ -56,18 +56,22 @@ describe("Windows v2: windows I set, in blocks (slice 39)", () => {
     // 9:05: the letter is done, the email's finish (9:30) has not passed, nothing moves.
     items = items.map((i) => (i.id === "a" ? withStatus(i, "done") : i));
     expect(rollOver(windows, items, "2027-03-02T09:05").moved).toBe(0);
-    // 9:31: the email is late, so it rolls to the next window (not the rest window), its times cleared, carry logged.
-    const r1 = rollOver(windows, items, "2027-03-02T09:31");
-    expect(r1.moved).toBe(1);
+    // 9:31: the email is late, but its window runs to 11:00, so it stays there (slice 59).
+    expect(rollOver(windows, items, "2027-03-02T09:31").moved).toBe(0);
+    // 11:01: the window has ended, so the email and the reading roll to the next window (not the rest window),
+    // their times cleared, carry logged.
+    const r1 = rollOver(windows, items, "2027-03-02T11:01");
+    expect(r1.moved).toBe(2);
     const b = r1.items.find((i) => i.id === "b")!;
     expect(b).toMatchObject({ windowId: two.id, carried: 1 });
     expect(b.start).toBeUndefined();
     expect(b.time).toBeUndefined();
     expect(b.log!.at(-1)).toMatchObject({ outcome: "carried", to: "next", windowId: am.id });
     expect(r1.windows.find((w) => w.id === two.id)!.itemIds).toContain("b");
-    // 13:00: nothing ahead, so it goes back to the day's list for a new window.
+    // 13:01: nothing ahead, so it stays in the window it was in for the close-out, never "no window" (slice 59).
     const r2 = rollOver(r1.windows, r1.items, "2027-03-02T13:01");
-    expect(r2.items.find((i) => i.id === "b")).toMatchObject({ windowId: undefined, due: "2027-03-02", carried: 2 });
+    expect(r2.moved).toBe(0);
+    expect(r2.items.find((i) => i.id === "b")).toMatchObject({ windowId: two.id, carried: 1 });
     expect(r2.items.find((i) => i.id === "a")!.windowId).toBe(am.id);
   });
 

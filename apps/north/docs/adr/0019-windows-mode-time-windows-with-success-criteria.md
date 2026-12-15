@@ -184,3 +184,11 @@ opens its window's day: an ended window's close-out, else a quick update with Do
 finish time) and Postpone per plan. iPhone web apps do not show notification buttons, so the update is
 one tap away rather than on the notification itself.
 
+## Amendment 18 (2026-12-15): plans stay in their window
+
+Roll-over now waits for the window to end. A plan past its own planned finish stays in its running
+window. When the window ends, unfinished plans roll on to the next window still open; with none ahead
+they stay in the ended window until its close-out decides where they go (next window, later today,
+tomorrow or drop). Rolling them back to the day's list on their own made plans vanish from their
+window while NORTH was closed. Week, month and year windows still hand their plans back to the day's
+list when their span ends.

@@ -829,8 +829,8 @@ Feature: Windows v2 and time as currency (slice 39)
   Scenario: Start a rest window at midnight, then a 3-hour window at 8 with timed plans that roll over
     Given I start a rest window until 08:00 at midnight
     And at 08:00 a 3-hour window with plans that each have a planned start and finish
-    When a plan is not done by its finish
-    Then it moves to the next window that is still open, or back to the tray, and counts as carried
+    When a plan is not done by the time its window ends
+    Then it moves to the next window that is still open and counts as carried, or with none ahead waits in its window for the close-out (slice 59)
 
   Scenario: Labels suggested when I skip them, and plans ready to drop into a window
     Given a window with no label
@@ -843,7 +843,7 @@ Feature: Windows v2 and time as currency (slice 39)
   Scenario: Set my own windows in blocks, with timed plans that roll over
     Given Windows on my phone with no windows yet
     When I set day blocks, start a 2-hour window, add timed plans and one is late
-    Then the dashboard shows it rolled over, I can place it in a later slot, and a rest window at midnight is not scored
+    Then it stays in its window until the window ends, the close-out rolls it over, I can place it in a later slot, and a rest window at midnight is not scored
 
   Scenario: Drag a plan into a window on the laptop
     Given a plan made in the Notebook for today
@@ -1133,3 +1133,9 @@ Feature: Update a plan from its notification (slice 58)
     Given the quick update a notification opened
     When I tap Done on one plan, In progress · 30 min on another and Postpone · Tomorrow 09:00 on a third
     Then the first is done, the second is in progress with a finish 30 minutes from now, and the third moves to tomorrow at 09:00 and leaves the window
+
+Feature: A plan stays in its window (slice 59)
+  Scenario: A plan stays in its window until the window ends, and never drops to no window
+    Given a running window with a plan whose planned finish has passed
+    When I leave NORTH and open it again, before and after the window ends
+    Then the plan is still in that window while it runs, and with no window ahead it waits there for the close-out instead of moving to "no window"; with a window ahead it rolls on to it
