@@ -241,3 +241,13 @@ Several days, so it is made where every other window is made. A span stays out o
 clock-in reminders and scores, as before; each day it covers shows it at the top as "Day 3 of 6", Plan
 ahead shows it on each of its days, and Coming up lists it on its first day. Its plans keep their own
 day inside it. Week, month and year windows are unchanged.
+
+## Amendment 25 (2026-12-16): pick days from the calendar
+
+Year, Month and Week move by ‹ › to any period, so the levels are no longer held to the current year.
+"+ Window" on a level picks a range by tapping its first and last month or day (a week number picks the
+whole week) and opens the span sheet with those days, rather than making a window for the whole period
+only; "Whole <period>" keeps the old one-tap way. The sheet chooses Whole days or Set times and can add
+plans with their own days. A picked range is a span window (amendment 24); a range equal to the period
+keeps the period's level. Days a several-day window covers are underlined on Month and Week, and the
+Year counts them per month. Plain taps still open the period, so nothing is picked by accident.

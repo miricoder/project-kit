@@ -139,7 +139,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
       if (l) history.pushState({ ...(history.state ?? {}), northLevel: l }, "");
       else if ((history.state as { northLevel?: Level } | null)?.northLevel) history.replaceState({ ...history.state, northLevel: null }, "");
     } catch { /* history unavailable */ }
-    setLevelState(l); setAddFor(null);
+    setLevelState(l); setAddFor(null); if (l) setMsg(null);
     try { window.scrollTo(0, 0); } catch { /* not in a browser */ }
   };
   const focusComposer = () => setTimeout(() => document.getElementById("qa-input")?.focus(), 0);
@@ -456,8 +456,8 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
         return { days: r.days.length, plans: added.length };
       }} />}
       <Crumbs date={date} now={now} items={items} routine={routine} current={liveTarget?.title} level={level} onLevel={(l) => goLevel(l)} />
-      {level && level !== "day" && <LevelView level={level} date={date} today={today} now={now} ws={ws}
-        onLevel={(l, d) => goLevel(l === "day" ? null : l, d)} onDay={(d) => goLevel(null, d)}
+      {level && level !== "day" && <LevelView key={level} level={level} date={date} today={today} now={now} ws={ws} note={msg ?? undefined}
+        onNav={(d) => { setDate(d); setMsg(null); }} onLevel={(l, d) => goLevel(l === "day" ? null : l, d)} onDay={(d) => goLevel(null, d)}
         onOpenSpan={(id) => setSpan({ id })} onNewSpan={(p) => setSpan({ period: p })} onOpenPlan={(id) => setSheet({ id })}
         onAddPlan={(p) => { setAddTo(null); setAddFor({ due: p.to, label: p.label }); focusComposer(); }} />}
       {!level && <>
@@ -667,7 +667,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
             <button type="button" className="btn ghost" onClick={() => { setMoving(fit.itemId); setFit(null); }}>Another day…</button>
           </span>
         </div>)}
-      {msg && <p className="small muted" role="status" data-testid="windows-msg">{msg}</p>}
+      {msg && !level && <p className="small muted" role="status" data-testid="windows-msg">{msg}</p>}
 
       {!level && <>
       <div className="plan-focus" role="tablist" aria-label="Windows sections" style={{ marginTop: 14 }}>
@@ -759,7 +759,13 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
         }} />}
       {span && <SpanSheet key={span.id ?? span.period?.key} w={span.id ? windows.find((w) => w.id === span.id) : undefined} period={span.period} items={items} now={now}
         onClose={() => setSpan(null)} onToggle={toggle}
-        onSave={(w) => { save({ windows: span.id ? windows.map((x) => (x.id === w.id ? w : x)) : [...windows, w] }); setSpan(null); setMsg(`${w.title} saved.`); }}
+        onSave={(w, plans) => {
+          const added: PlanItem[] = plans.map((x) => ({ id: uid(), kind: "task", text: x.text, due: x.due, windowId: w.id, status: "committed", createdAt: nowISO() }));
+          save({ windows: span.id ? windows.map((x) => (x.id === w.id ? w : x)) : [...windows, w], ...(added.length ? { items: [...items, ...added] } : {}) }); setSpan(null);
+          if (span.id) setMsg(`${w.title} saved.`);
+          else { const t = spanTimes(w), mine = windowPlans(w, [...items, ...added]).length, d = (s: string) => new Date(`${s.slice(0, 10)}T12:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+            setMsg(`${w.title} made · ${d(w.start)}${t ? ` ${t.start}` : ""} – ${d(spanLastDay(w))}${t ? ` ${t.end}` : ""} · ${mine} plan${mine === 1 ? "" : "s"}`); }
+        }}
         onDelete={span.id ? () => { save({ windows: windows.filter((x) => x.id !== span.id), items: items.map((i) => (i.windowId === span.id ? { ...i, windowId: undefined } : i)) }); setSpan(null); } : undefined}
         onAddPlan={(id) => { setAddTo(id); setAddFor(null); setSpan(null); focusComposer(); }} />}
       <Reschedule open={!!resched && reschedItems.length > 0} items={reschedItems} today={today} carry={resched === "carry"}

@@ -101,6 +101,7 @@ describe("Focus windows, clock in and the Timeline story", () => {
     await expect(week.getByTestId("strip-day").count()).resolves.toBe(7);
     // A window for the whole week holds a plan with no day.
     await (await mid(week.getByTestId("level-add-window"))).click();
+    await (await mid(week.getByTestId("pick-whole"))).click();   // slice 65: + Window picks days; "Whole Week N" keeps the one-tap way
     await page.getByTestId("span-sheet").getByTestId("span-title").fill("Ship the portfolio");
     await page.getByTestId("span-sheet").getByTestId("span-save").click();
     await expect(page.getByTestId("span-row").filter({ hasText: "Ship the portfolio" }).count()).resolves.toBe(1);

@@ -453,26 +453,33 @@
 - **Touches:** packages/domain (focus.ts, ahead.ts), apps/web (views/Windows, views/PlanAhead, views/SpanBanner, views/Focus, styles.css), tests
 - **Decision:** ADR-0019 amendment 24
 
-## Slice 65: A trip window's cost plan (planned)
+## Slice 65: Pick days from the calendar
+- **Delivers:** Year, Month and Week have ‹ › to move to the previous or next period, with no year limit, and a "This year/month/week" chip to come back. "+ Window" now asks you to tap the first and last month (Year), day (Month, or a week number for the whole week) or day (Week); a bar shows the range ("Wed, Mar 10 – Mon, Mar 15 · 6 days") with Make window, Clear and "Whole <period>". Make window opens the window sheet with the days filled in, Whole days or Set times, and plans that can be added with their own day. Days covered by a several-day window are underlined on Month and Week, and the Year names them on their months. Past and future periods say "ended" or "starts in N days". Normal taps still open the period.
+- **Why:** owner feedback 2026-12-16 (making a trip from the day view was too long; the year was stuck on 2026; journey mock-up approved)
+- **Scenarios:** Move between years, months and weeks; Make a window by tapping its first and last day
+- **Touches:** apps/web (views/Focus, views/Windows, styles.css), tests
+- **Decision:** ADR-0019 amendment 25
+
+## Slice 66: A trip window's cost plan (planned)
 - **Delivers:** A several-day window can hold a cost plan: lines (event, flights, stay, food and living, local travel, other) with planned, spent (matched from uploaded transactions) and left to pay; estimates are marked until approved; Approve adds what is left to the forecast. Builds on Goals' cost lines.
 - **Why:** owner request 2026-12-16 (associate a financial plan with a window; mock-up approved)
 
-## Slice 66: Estimate trip costs with Claude (planned)
+## Slice 67: Estimate trip costs with Claude (planned)
 - **Delivers:** "Ask Claude" copies a trip brief (place, dates, what is booked and paid; no balances or account numbers) and opens Claude; the reply's cost block, pasted back, fills the estimates with where each price came from, for the owner to edit and approve.
 - **Why:** owner request 2026-12-16
 
-## Slice 67: The on-phone assistant (planned)
+## Slice 68: The on-phone assistant (planned)
 - **Delivers:** An open-source model that runs in the browser on the phone (WebGPU), off by default, checked for support first, downloaded once on request, turned on per job or by a switch and off after 10 idle minutes. NORTH suggests it when it would help (new uploads, a pasted reply, totals that do not add up). It sorts costs into trip lines, checks sums and reads pasted replies; it never looks up prices.
 - **Why:** owner request 2026-12-16 (both phone and Claude; on only when needed, with alerts)
 
-## Slice 68: The assistant's data: where it is kept, review, copy and wipe (planned)
+## Slice 69: The assistant's data: where it is kept, review, copy and wipe (planned)
 - **Delivers:** Results are kept on the phone only (encrypted) or on the phone and the owner's MongoDB through the NORTH server. "Assistant data" loads what is stored in both, grouped, to keep or wipe; before a wipe a Markdown copy can go to Google Drive, Files or Notes through the share sheet; a wipe gives a receipt; a saved .md file can be brought back.
 - **Why:** owner feedback 2026-12-16
 
-## Slice 69: Schengen days in a trip window (planned)
+## Slice 70: Schengen days in a trip window (planned)
 - **Delivers:** A several-day window can name its country; the window shows Schengen days free on its first day, what it uses (0 outside Schengen) and what is left after it, with past and planned stays, using the existing 90/180 calculator.
 - **Why:** owner request 2026-12-16
 
-## Slice 70: Compass (planned)
+## Slice 71: Compass (planned)
 - **Delivers:** The Today tab is renamed Compass and guides the day: what is next, window velocity, money due in the next 90 days, goals on track, time planned against done, costs past, now and next, Upload costs and a template that carries a window column.
 - **Why:** owner request 2026-12-16 (name chosen by the owner)

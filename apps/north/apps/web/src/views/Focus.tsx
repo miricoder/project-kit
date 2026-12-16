@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { Workspace } from "@north/test-fixtures";
 import {
   TONE_LABEL, childPeriods, clashAt, clockInPreview, dayStory, defaultRoutine, fmtMin, levelPace, minutesBetween, periodOf, periodStory, periodTone,
-  periodPlans, spanLastDay, spanTimes, spanWindow, spansIn, statusOf, windowBurn, windowPace, windowPlans, zoneName, addDays,
+  periodPlans, spanLastDay, diffDays, spanTimes, spanWindow, spansIn, statusOf, windowBurn, windowPace, windowPlans, zoneName, addDays,
   LEVEL_NAMES, UNLOCK_SHOWUPS, levelOf, recentShowUps, ringLeft, streak, suggestStarters, weekDots, isHabit,
   type Burn, type ClockState, type GiveChoice, type Level, type Period, type PlanItem, type Routine, type SpanLevel, type TimeWindow, type Tone,
 } from "@north/domain";
@@ -141,10 +141,25 @@ export function GiveSheet({ item, choices, routine, onPick, onClose }: { item: P
 // ---------------------------------------------------------------- levels
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const range = (p: Pick<Period, "from" | "to">) => `${MON[+p.from.slice(5, 7) - 1]} ${+p.from.slice(8)} – ${MON[+p.to.slice(5, 7) - 1]} ${+p.to.slice(8)}`;
+const longDay = (d: string) => new Date(`${d}T12:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+/** A picked range as a period the span sheet can take (slice 65): the period's own level when it is the whole period. */
+export function pickedPeriod(base: Period, from: string, to: string): Period {
+  if (from === base.from && to === base.to) return base;
+  const label = from === to ? longDay(from) : range({ from, to });
+  return { level: "span" as unknown as Level, key: `${from}_${to}`, from, to, label, short: label };
+}
+/** The date one period before or after (slice 65): any year, never held to this one. */
+export function stepLevel(level: Exclude<Level, "day">, date: string, k: number): string {
+  if (level === "week") return addDays(date, 7 * k);
+  const y = +date.slice(0, 4), m = +date.slice(5, 7) - 1;
+  if (level === "year") return `${y + k}-${String(m + 1).padStart(2, "0")}-01`;
+  const mm = m + k, yy = y + Math.floor(mm / 12);
+  return `${yy}-${String(((mm % 12) + 12) % 12 + 1).padStart(2, "0")}-01`;
+}
 /** Week, month or year as design A shows a window: its line and pace, a strip to drill down, its windows and unscheduled plans. */
-export function LevelView({ level, date, today, now, ws, onLevel, onDay, onOpenSpan, onNewSpan, onAddPlan, onOpenPlan }: {
-  level: Exclude<Level, "day">; date: string; today: string; now: string; ws: Workspace;
-  onLevel: (l: Level, date: string) => void; onDay: (date: string) => void; onOpenSpan: (id: string) => void;
+export function LevelView({ level, date, today, now, ws, note, onLevel, onNav, onDay, onOpenSpan, onNewSpan, onAddPlan, onOpenPlan }: {
+  level: Exclude<Level, "day">; date: string; today: string; now: string; ws: Workspace; note?: string;
+  onLevel: (l: Level, date: string) => void; onNav: (date: string) => void; onDay: (date: string) => void; onOpenSpan: (id: string) => void;
   onNewSpan: (p: Period) => void; onAddPlan: (p: Period) => void; onOpenPlan: (id: string) => void;
 }) {
   const items = ws.planItems ?? [], windows = ws.windows ?? [];
@@ -157,20 +172,42 @@ export function LevelView({ level, date, today, now, ws, onLevel, onDay, onOpenS
   const daysLeft = Math.max(0, minutesBetween(now.slice(0, 16), `${addDays(p.to, 1)}T00:00`) / 1440);
   const tone = (c: Period) => periodTone(c, items, now, { start: routine.dayStart, end: routine.dayEnd });
   const kids = childPeriods(p);
+  // Slice 65: pick a range by tapping its first and last month or day; several-day windows underline their days.
+  const [picking, setPicking] = useState(false);
+  const [ends, setEnds] = useState<{ a: Period; b?: Period } | null>(null);
+  const sel = ends ? { from: ends.a.from < (ends.b ?? ends.a).from ? ends.a.from : (ends.b ?? ends.a).from, to: ends.a.to > (ends.b ?? ends.a).to ? ends.a.to : (ends.b ?? ends.a).to } : null;
+  const tap = (c: Period) => setEnds((e) => (!e || e.b ? { a: c } : { a: e.a, b: c }));
+  const stopPick = () => { setPicking(false); setEnds(null); };
+  const pickCls = (c: Period) => (!sel || c.to < sel.from || c.from > sel.to ? "" : (c.from === sel.from || c.to === sel.to) ? " sel" : " mid");
+  const trips = windows.filter((w) => w.level === "span");
+  const tripOn = (d: string) => trips.find((w) => w.start.slice(0, 10) <= d && spanLastDay(w) >= d);
+  const dayCls = (d: Period) => (tripOn(d.from) ? " trip" : "") + (picking ? pickCls(d) : "");
+  const tripSay = (d: string) => { const w = tripOn(d); return w ? `, in ${w.title}` : ""; };
+  const unit = level === "year" ? "month" : "day";
+  const here = today >= p.from && today <= p.to;
+  const nDays = sel ? diffDays(sel.to, sel.from) + 1 : 0;
   return (
     <section className="level" data-testid={`level-${level}`} aria-label={p.label}>
-      <div className="card focus-card">
+      <div className="level-nav">
+        <button type="button" className="btn" data-testid="level-prev" aria-label={`Previous ${level}`} onClick={() => transition(() => onNav(stepLevel(level, date, -1)))}>‹</button>
+        <strong data-testid="level-title">{level === "year" ? p.label : level === "month" ? `${p.label} ${date.slice(0, 4)}` : `${p.label} · ${range(p)}${p.from.slice(0, 4) !== today.slice(0, 4) ? ` ${p.from.slice(0, 4)}` : ""}`}</strong>
+        <button type="button" className="btn" data-testid="level-next" aria-label={`Next ${level}`} onClick={() => transition(() => onNav(stepLevel(level, date, 1)))}>›</button>
+        {!here && <button type="button" className="chip" data-testid="level-today" onClick={() => transition(() => onNav(today))}>This {level}</button>}
+      </div>
+      {note && <p className="toast small" role="status" data-testid="level-msg">{note}</p>}
+      {!picking && <div className="card focus-card">
         <div className="focus-top"><h2 className="focus-title">{p.label}</h2><PacePill tone={lp.pace.tone} label={lp.pace.label} testid="level-pace" /></div>
-        <span className="small muted">{level === "year" ? p.label : range(p)} · {lp.pace.done} of {lp.pace.total} plans · {daysLeft >= 1 ? `${Math.round(daysLeft * 2) / 2} days left` : `${fmtMin(Math.round(daysLeft * 1440))} left`}</span>
+        <span className="small muted">{level === "year" ? p.label : range(p)} · {lp.pace.done} of {lp.pace.total} plans · <span data-testid="level-when">{today > p.to ? "ended" : today < p.from ? `starts in ${diffDays(p.from, today)} day${diffDays(p.from, today) === 1 ? "" : "s"}` : daysLeft >= 1 ? `${Math.round(daysLeft * 2) / 2} days left` : `${fmtMin(Math.round(daysLeft * 1440))} left`}</span></span>
         <Burndown burn={lp.burn} tone={lp.pace.tone} label={`${p.label}: ${lp.pace.sentence}`} startLabel={level === "year" ? "Jan" : `${MON[+p.from.slice(5, 7) - 1]} ${+p.from.slice(8)}`} endLabel={level === "year" ? "Dec" : `${MON[+p.to.slice(5, 7) - 1]} ${+p.to.slice(8)}`} />
         <p className="focus-sentence">{lp.pace.sentence}</p>
-      </div>
+      </div>}
+      {picking && <p className="pick-hint small" data-testid="pick-hint">Tap the first {unit}, then the last.{level === "month" ? " Tap a week number for the whole week." : ""} ‹ › moves on without losing it.</p>}
 
       {level === "week" && (
         <div className="strip week" role="list" aria-label="Days of the week">
           {kids.map((c) => { const t = tone(c), n = periodPlans(items, c).length; return (
-            <button key={c.key} type="button" role="listitem" className={`strip-cell ${t}${c.from === today ? " today" : ""}`} data-testid="strip-day"
-              aria-label={`${c.label}: ${n} plan${n === 1 ? "" : "s"}, ${TONE_LABEL[t].toLowerCase()}. Open day`} onClick={() => transition(() => onDay(c.from))}>
+            <button key={c.key} type="button" role="listitem" className={`strip-cell ${t}${c.from === today ? " today" : ""}${dayCls(c)}`} data-testid="strip-day" aria-pressed={picking ? !!pickCls(c) : undefined}
+              aria-label={picking ? `${longDay(c.from)}${tripSay(c.from)}. Pick` : `${c.label}: ${n} plan${n === 1 ? "" : "s"}, ${TONE_LABEL[t].toLowerCase()}${tripSay(c.from)}. Open day`} onClick={() => (picking ? tap(c) : transition(() => onDay(c.from)))}>
               <span>{c.label.slice(0, 3)}</span><b>{+c.from.slice(8)}</b></button>); })}
         </div>)}
       {level === "month" && (
@@ -178,20 +215,33 @@ export function LevelView({ level, date, today, now, ws, onLevel, onDay, onOpenS
           {["", "M", "T", "W", "T", "F", "S", "S"].map((d, k) => <span key={k} className="small muted cal-wd" aria-hidden="true">{d}</span>)}
           {kids.map((wk) => (
             <div key={wk.key} className="cal-row" role="group" aria-label={wk.label}>
-              <button type="button" className="cal-week small" data-testid="strip-week" onClick={() => transition(() => onLevel("week", wk.from))} aria-label={`Open ${wk.label}`}>{wk.short}</button>
+              <button type="button" className="cal-week small" data-testid="strip-week" onClick={() => (picking ? setEnds({ a: wk, b: wk }) : transition(() => onLevel("week", wk.from)))} aria-label={picking ? `Pick all of ${wk.label}` : `Open ${wk.label}`}>{wk.short}</button>
               {childPeriods(wk).map((d) => { const inMonth = d.from >= p.from && d.from <= p.to, t = tone(d); return inMonth
-                ? <button key={d.key} type="button" className={`cal-day ${t}${d.from === today ? " today" : ""}`} data-testid="strip-day" aria-label={`${d.label} ${MON[+d.from.slice(5, 7) - 1]}: ${TONE_LABEL[t].toLowerCase()}. Open day`} onClick={() => transition(() => onDay(d.from))}>{+d.from.slice(8)}</button>
+                ? <button key={d.key} type="button" className={`cal-day ${t}${d.from === today ? " today" : ""}${dayCls(d)}`} data-testid="strip-day" aria-pressed={picking ? !!pickCls(d) : undefined}
+                    aria-label={picking ? `${longDay(d.from)}${tripSay(d.from)}. Pick` : `${d.label} ${MON[+d.from.slice(5, 7) - 1]}: ${TONE_LABEL[t].toLowerCase()}${tripSay(d.from)}. Open day`} onClick={() => (picking ? tap(d) : transition(() => onDay(d.from)))}>{+d.from.slice(8)}</button>
                 : <span key={d.key} className="cal-day out" aria-hidden="true" />; })}
             </div>))}
         </div>)}
       {level === "year" && (
         <div className="strip year" role="list" aria-label="Months">
-          {kids.map((m) => { const t = tone(m), mp = levelPace(m, items, now); return (
-            <button key={m.key} type="button" role="listitem" className={`month-tile ${t}${today.startsWith(m.key) ? " today" : ""}`} data-testid="strip-month"
-              aria-label={`${m.label}: ${mp.pace.done} of ${mp.pace.total} done. Open month`} onClick={() => transition(() => onLevel("month", m.from))}>
-              <span>{m.short}</span><b>{mp.pace.total ? `${Math.round((mp.pace.done / mp.pace.total) * 100)}%` : "—"}</b></button>); })}
+          {kids.map((m) => { const t = tone(m), mp = levelPace(m, items, now), mt = spansIn(trips, m); return (
+            <button key={m.key} type="button" role="listitem" className={`month-tile ${t}${today.startsWith(m.key) ? " today" : ""}${picking ? pickCls(m) : ""}`} data-testid="strip-month" aria-pressed={picking ? !!pickCls(m) : undefined}
+              aria-label={picking ? `${m.label} ${m.from.slice(0, 4)}. Pick` : `${m.label}: ${mp.pace.done} of ${mp.pace.total} done${mt.length ? `, ${mt.map((w) => w.title).join(", ")}` : ""}. Open month`} onClick={() => (picking ? tap(m) : transition(() => onLevel("month", m.from)))}>
+              <span>{m.short}</span><b>{mp.pace.total ? `${Math.round((mp.pace.done / mp.pace.total) * 100)}%` : "—"}</b>
+              {mt.length > 0 && <small className="tile-trip" data-testid="tile-trip">{mt[0]!.title}{mt.length > 1 ? ` +${mt.length - 1}` : ""}</small>}</button>); })}
         </div>)}
 
+      {picking ? (
+        <div className="pick-bar" data-testid="pick-bar">
+          <strong data-testid="pick-range">{sel ? `${sel.from === sel.to ? longDay(sel.from) : `${longDay(sel.from)} – ${longDay(sel.to)}`} · ${nDays} day${nDays === 1 ? "" : "s"}` : `Nothing picked yet`}</strong>
+          <div className="controls">
+            <button type="button" className="btn primary" data-testid="pick-make" disabled={!sel} onClick={() => { if (sel) { onNewSpan(pickedPeriod(p, sel.from, sel.to)); stopPick(); } }}>Make window</button>
+            {sel && <button type="button" className="btn" data-testid="pick-clear" onClick={() => setEnds(null)}>Clear</button>}
+            <button type="button" className="btn" data-testid="pick-whole" onClick={() => { onNewSpan(p); stopPick(); }}>Whole {p.label}</button>
+            <button type="button" className="btn ghost" data-testid="pick-cancel" onClick={stopPick}>Cancel</button>
+          </div>
+        </div>
+      ) : <>
       <section className="level-list" aria-label={`Windows in ${p.label}`}>
         <h3>Windows in {p.label}</h3>
         {spans.length === 0 && <p className="small muted">None yet. A window here holds plans for the whole {level === "year" ? "year" : level}, like “Move house” or “Run a half marathon”.</p>}
@@ -210,36 +260,75 @@ export function LevelView({ level, date, today, now, ws, onLevel, onDay, onOpenS
       </section>
       <div className="controls level-actions">
         <button type="button" className="btn" data-testid="level-add-plan" onClick={() => onAddPlan(p)}>+ Plan this {level}</button>
-        <button type="button" className="btn primary" data-testid="level-add-window" onClick={() => onNewSpan(p)}>+ Window in {p.label}</button>
+        <button type="button" className="btn primary" data-testid="level-add-window" onClick={() => { setPicking(true); setEnds(null); try { window.scrollTo(0, 0); } catch { /* not in a browser */ } }}>+ Window</button>
       </div>
+      </>}
     </section>
   );
 }
 
-/** A window over whole days: name, range, its plans and line. */
+/** A window over whole days: name, range, whole days or set times (slice 65), its plans and line. */
+export interface SpanPlan { text: string; due: string }
 export function SpanSheet({ w, period, items, now, onSave, onDelete, onAddPlan, onToggle, onClose }: {
   w?: TimeWindow; period?: Period; items: PlanItem[]; now: string;
-  onSave: (w: TimeWindow) => void; onDelete?: () => void; onAddPlan?: (id: string) => void; onToggle: (id: string) => void; onClose: () => void;
+  onSave: (w: TimeWindow, plans: SpanPlan[]) => void; onDelete?: () => void; onAddPlan?: (id: string) => void; onToggle: (id: string) => void; onClose: () => void;
 }) {
+  const kept = w ? spanTimes(w) : undefined;
   const [title, setTitle] = useState(w?.title ?? "");
   const [from, setFrom] = useState(w ? w.start.slice(0, 10) : period!.from);
   const [to, setTo] = useState(w ? spanLastDay(w) : period!.to);
+  const [timed, setTimed] = useState(!!kept);
+  const [start, setStart] = useState(kept?.start ?? "09:00");
+  const [end, setEnd] = useState(kept && kept.end !== "00:00" ? kept.end : "18:00");
+  const [plans, setPlans] = useState<SpanPlan[]>([]);
+  const [planText, setPlanText] = useState("");
+  const [planDay, setPlanDay] = useState(w ? w.start.slice(0, 10) : period!.from);
   const level: SpanLevel = w?.level ?? (period?.level as SpanLevel) ?? "span";
   const mine = w ? windowPlans(w, items) : [];
   const pace = w ? windowPace(w, items, now) : null;
+  const t = to < from ? from : to;
+  const n = diffDays(t, from) + 1;
+  const bad = timed && from === t && end <= start;
+  const fmt = (d: string) => `${MON[+d.slice(5, 7) - 1]} ${+d.slice(8)}`;
+  const addPlan = () => { if (!planText.trim()) return; setPlans((x) => [...x, { text: planText.trim(), due: planDay < from ? from : planDay > t ? t : planDay }]); setPlanText(""); };
   const save = () => {
-    const t = to < from ? from : to;
-    const base = spanWindow(from === period?.from && t === period?.to ? level : w?.level === level && w ? level : "span", from, t, title || (period?.label ?? "Window"), w?.id ?? crypto.randomUUID(), w?.createdAt ?? new Date().toISOString(), w ? spanTimes(w) : undefined);   // times kept (slice 64)
-    onSave(w ? { ...w, ...base, itemIds: w.itemIds, level: w.level } : base);
+    if (bad) return;
+    const lv: SpanLevel = w ? level : from === period?.from && t === period?.to ? level : "span";
+    const base = spanWindow(lv, from, t, title || (period?.label ?? "Window"), w?.id ?? crypto.randomUUID(), w?.createdAt ?? new Date().toISOString(), timed ? { start, end } : undefined);
+    const extra = planText.trim() ? [...plans, { text: planText.trim(), due: planDay < from ? from : planDay > t ? t : planDay }] : plans;
+    onSave(w ? { ...w, ...base, itemIds: w.itemIds, level: w.level } : base, extra);
   };
+  const isNew = !w;
   return (
-    <Modal open onClose={onClose} title={w ? w.title : `New window in ${period!.label}`}>
+    <Modal open onClose={onClose} title={w ? w.title : period!.level === ("span" as Level) ? "New window" : `New window in ${period!.label}`}>
       <div className="grid" style={{ gap: 12 }} data-testid="span-sheet">
-        <label className="field">Name<input data-autofocus value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} placeholder={period?.label ?? "Name"} data-testid="span-title" /></label>
+        <label className="field">Name<input data-autofocus value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} placeholder={isNew && period!.level === ("span" as Level) ? "e.g. Hyrox Glasgow" : period?.label ?? "Name"} data-testid="span-title" /></label>
         <div className="grid g2" style={{ gap: 10 }}>
-          <label className="field">From<input type="date" value={from} onChange={(e) => e.target.value && setFrom(e.target.value)} /></label>
-          <label className="field">To<input type="date" value={to} onChange={(e) => e.target.value && setTo(e.target.value)} /></label>
+          <label className="field">From<input type="date" value={from} onChange={(e) => e.target.value && setFrom(e.target.value)} data-testid="span-from" /></label>
+          <label className="field">To<input type="date" value={to} min={from} onChange={(e) => e.target.value && setTo(e.target.value)} data-testid="span-to" /></label>
         </div>
+        <div className="seg-days" role="group" aria-label="Times">
+          <button type="button" className={timed ? "" : "on"} aria-pressed={!timed} data-testid="span-whole" onClick={() => setTimed(false)}>Whole days</button>
+          <button type="button" className={timed ? "on" : ""} aria-pressed={timed} data-testid="span-set-times" onClick={() => setTimed(true)}>Set times</button>
+        </div>
+        {timed && <div className="grid g2" style={{ gap: 10 }}>
+          <label className="field">Starts {fmt(from)}<input type="time" value={start} onChange={(e) => e.target.value && setStart(e.target.value)} data-testid="span-start" /></label>
+          <label className="field">Ends {fmt(t)}<input type="time" value={end} onChange={(e) => e.target.value && setEnd(e.target.value)} data-testid="span-end" /></label>
+        </div>}
+        <span className={`small ${bad ? "warn-text" : "muted"}`} data-testid="span-sum">{bad ? "Pick an end after the start." : `${n} day${n === 1 ? "" : "s"} · ${fmt(from)}${timed ? ` ${start}` : ""} – ${fmt(t)}${timed ? ` ${end}` : ""}`}</span>
+        {isNew && <fieldset className="span-plans">
+          <legend className="small muted">Plans <span className="small">(each on its own day)</span></legend>
+          {plans.length > 0 && <ul className="win-plans">{plans.map((x, k) => (
+            <li key={k} className="win-plan" data-testid="span-plan">
+              <span className="pbody"><span className="ptext">{x.text}</span><span className="small muted pmeta">{new Date(`${x.due}T12:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}</span></span>
+              <button type="button" className="btn ghost" aria-label={`Remove ${x.text}`} onClick={() => setPlans((p) => p.filter((_, j) => j !== k))}>✕</button>
+            </li>))}</ul>}
+          <div className="span-plan-row">
+            <input value={planText} maxLength={1200} onChange={(e) => setPlanText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addPlan(); } }} placeholder="Add a plan, e.g. Race 10:00" aria-label="Plan" data-testid="span-plan-text" />
+            <input type="date" value={planDay} min={from} max={t} onChange={(e) => e.target.value && setPlanDay(e.target.value)} aria-label="Plan day" data-testid="span-plan-day" />
+            <button type="button" className="btn" data-testid="span-plan-add" disabled={!planText.trim()} onClick={addPlan}>Add</button>
+          </div>
+        </fieldset>}
         {w && pace && <>
           <div className="focus-top"><strong>{pace.done} of {pace.total} done</strong><PacePill tone={pace.tone} label={pace.label} /></div>
           <Burndown burn={windowBurn(w, items, now)} tone={pace.tone} label={`${w.title}: ${pace.sentence}`} startLabel={w.start.slice(5, 10)} endLabel={spanLastDay(w).slice(5, 10)} />
@@ -250,7 +339,7 @@ export function SpanSheet({ w, period, items, now, onSave, onDelete, onAddPlan, 
             </li>))}</ul>}
         </>}
         <div className="controls">
-          <button type="button" className="btn primary" data-testid="span-save" onClick={save}>{w ? "Save" : "Make the window"}</button>
+          <button type="button" className="btn primary" data-testid="span-save" disabled={bad} onClick={save}>{w ? "Save" : "Make the window"}</button>
           {w && onAddPlan && <button type="button" className="btn" onClick={() => { save(); onAddPlan(w.id); }}>+ Plan</button>}
           {w && onDelete && <button type="button" className="btn ghost danger" onClick={onDelete}>Delete window</button>}
         </div>

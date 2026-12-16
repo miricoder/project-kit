@@ -1192,3 +1192,14 @@ Feature: Windows over several days (slice 64)
     Given a window from Friday 09:00 to Wednesday 18:00
     When I look at Sunday in Windows
     Then a banner above Sunday's windows says "Day 3 of 6" with its name, range and plans done, it opens the window, and switching it back to one day removes the banner from the other days
+
+Feature: Pick days from the calendar (slice 65)
+  Scenario: Move between years, months and weeks
+    Given the Year view of this year
+    When I tap › twice, open March, and tap ‹ and › on the month and week
+    Then the year shows 2029, March 2029 opens, the month and week move one at a time, and "This year" brings back the current one
+
+  Scenario: Make a window by tapping its first and last day
+    Given March 2027 in the Month view
+    When I tap + Window, tap the 10th and the 15th, tap Make window, choose Set times 09:00 to 18:00, name it and add a plan on the 12th
+    Then the bar said "Wed, Mar 10 – Mon, Mar 15 · 6 days", the window runs Mar 10 09:00 to Mar 15 18:00 with its plan due on the 12th, days 10 to 15 are underlined, the year shows it on March, and Mar 12 says "Day 3 of 6"

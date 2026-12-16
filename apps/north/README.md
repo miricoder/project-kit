@@ -128,6 +128,7 @@ Decisions and open questions for this feature are in `docs/proposal.md` (Risks) 
 | 62 | Plan ahead: pick tomorrow, a weekday or any date (weeks, months, years ahead), set its windows and plans, and see what is coming up |
 | 63 | Start, Stop and Complete a plan: Stop records the session and asks for a note (why, what next, when complete); only Complete crosses it out |
 | 64 | Windows over several days: a start and end day with times (e.g. a trip), shown at the top of each day it covers and in Plan ahead |
+| 65 | Pick days from the calendar: ‹ › on Year, Month and Week with no year limit; + Window picks a first and last day (or month, or week) and opens the window with those days; trip days are underlined |
 
 **Technical design:** [`docs/design/README.md`](docs/design/README.md) shows every process end to end (systems, inputs, outputs, result, status, setup) and how Project Kit built NORTH; [`docs/design/explorer.html`](docs/design/explorer.html) is the interactive map of the same model.
 | 23 | Empty workspace offers import first |
