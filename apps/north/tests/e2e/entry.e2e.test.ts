@@ -27,7 +27,7 @@ describe("entering real data", () => {
     await card.getByLabel("Opening balance for Cash").fill("1000");
     await card.getByLabel("Amount owed on Credit card").fill("800");
     await card.getByRole("button", { name: /save balances/i }).click();
-    await nav(page, "Today");
+    await nav(page, "Compass");
     await expect(page.getByTestId("net-liquidity-value").innerText()).resolves.toBe("$5,200.00");
     await expect(page.getByTestId("metric-debt").innerText()).resolves.toMatch(/\$800\.00/);
     await nav(page, "Workspace");
@@ -107,7 +107,7 @@ describe("entering real data", () => {
     await page.getByRole("button", { name: /approve import/i }).click();
     await page.getByTestId("primary-total-workspace").getByText(/2 transactions/).waitFor();
     // Once there is data, Today no longer shows the get-started card.
-    await page.locator(".bottomnav").getByRole("link", { name: "Today" }).click();
+    await page.locator(".bottomnav").getByRole("link", { name: "Compass" }).click();
     await page.getByTestId("view-today").waitFor();
     await expect(page.getByTestId("get-started").count()).resolves.toBe(0);
     // Restore and Add accounts are offered too.
@@ -225,7 +225,7 @@ describe("entering real data", () => {
     await page.getByRole("button", { name: /approve import/i }).click();
     await page.getByTestId("primary-total-workspace").getByText(/1 trips/).waitFor();
     await expect(page.getByTestId("trip-total").innerText()).resolves.toMatch(/\$960\.00/);
-    await nav(page, "Today");
+    await nav(page, "Compass");
     await page.getByTestId("reconcile-notice").getByRole("button", { name: "Review trip costs" }).click();
     const card = page.getByTestId("reconcile-card");
     const sug = card.getByTestId("reconcile-suggestion");

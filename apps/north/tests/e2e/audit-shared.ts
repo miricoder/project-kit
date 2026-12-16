@@ -22,13 +22,13 @@ const planTab = (tab: "Windows" | "Timeline", sub?: string) => async (p: Page) =
   if (sub) {
     const t = p.getByRole("tab", { name: sub });
     // A window level (Day, Week…) hides the section tabs; reopening Plan resets it.
-    if (!(await t.isVisible())) { await nav("Today")(p); await nav("Plan")(p); }
+    if (!(await t.isVisible())) { await nav("Compass")(p); await nav("Plan")(p); }
     await t.click();
   }
   await p.waitForTimeout(150);
 };
 const SCREENS: Screen[] = [
-  { name: "Today", go: nav("Today") },
+  { name: "Compass", go: nav("Compass") },
   { name: "Goals", go: nav("Goals") },
   { name: "Plan · Windows", go: planTab("Windows"), group: "Windows" },
   { name: "Plan · Windows · Style", go: planTab("Windows", "Style & what-if"), group: "Windows", scope: "[role=tabpanel]" },
@@ -116,12 +116,12 @@ export async function auditButtons(screens: string[]) {
     // window for its close-out (slice 59), so three ended windows are closed out with plans left for later.
     for (const [n, t] of ["09:25", "11:31", "13:31", "15:31", "17:31"].entries()) {
       await p.clock.setFixedTime(new Date(`${TODAY}T${t}:00`));
-      await dismiss(p); await nav("Today")(p); await planTab("Windows")(p);
+      await dismiss(p); await nav("Compass")(p); await planTab("Windows")(p);
       await p.waitForTimeout(300); await dismiss(p);
       if (n > 0 && n < 4 && await p.getByTestId("windows-ended").count()) {
         await p.getByTestId("windows-ended").getByRole("button", { name: /^Close out/ }).click();
         await p.getByTestId("closeout").getByTestId("closeout-save").click();
-        await dismiss(p); await nav("Today")(p); await planTab("Windows")(p);
+        await dismiss(p); await nav("Compass")(p); await planTab("Windows")(p);
       }
     }
     await dismiss(p);

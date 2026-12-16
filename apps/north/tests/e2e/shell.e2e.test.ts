@@ -34,7 +34,7 @@ describe("NORTH web shell", () => {
       const { ctx, page } = await open({ width: 320, height: 720, theme });
       await loadDemo(page);
       await page.evaluate(await Promise.resolve(axeSource));
-      for (const tab of ["Today", "Forecast", "Workspace"]) {
+      for (const tab of ["Compass", "Forecast", "Workspace"]) {
         await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: tab }).click();
         await page.getByTestId(`view-${tab.toLowerCase()}`).waitFor();
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -116,7 +116,7 @@ describe("NORTH web shell", () => {
     await card.getByText("Intervals").waitFor();
     expect(await page.evaluate(() => document.querySelectorAll("script:not([src])").length)).toBe(0);
     await ctx.setOffline(true);
-    await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Today" }).click();
+    await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Compass" }).click();
     await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Workspace" }).click();
     await card.getByText("Intervals").waitFor();
     await ctx.setOffline(false);

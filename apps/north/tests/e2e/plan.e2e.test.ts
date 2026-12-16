@@ -115,7 +115,7 @@ describe("Planning in Windows", () => {
     await dlg.getByLabel(/Finance data only — keep my plans/).check();
     await dlg.getByRole("button", { name: "Clear finance data, keep plans" }).click();
     // Finances are gone (Today offers import), the same passphrase still unlocks, and the plan is still there.
-    await page.locator(".bottomnav").getByRole("link", { name: "Today" }).click();
+    await page.locator(".bottomnav").getByRole("link", { name: "Compass" }).click();
     await page.getByTestId("get-started").waitFor();
     await openPlan(page);
     await lock(page);
@@ -130,7 +130,7 @@ describe("Planning in Windows", () => {
     await openPlanSheet(page, "Pay the deposit");
     await page.getByLabel("Remind me at").fill(`${TODAY}T09:09`);
     await page.getByRole("button", { name: "Save" }).click();
-    await page.locator(".bottomnav").getByRole("link", { name: "Today" }).click();
+    await page.locator(".bottomnav").getByRole("link", { name: "Compass" }).click();
     const due = page.getByTestId("plan-reminder-due");
     await expect(due.innerText()).resolves.toMatch(/Pay the deposit/);
     await due.getByRole("button", { name: "Mark Pay the deposit done" }).click();
@@ -314,7 +314,7 @@ describe("Planning in Windows", () => {
     await openPlanSheet(page, "Call the bank");
     await page.getByLabel("Remind me at").fill(`${TODAY}T09:05`);
     await page.getByRole("button", { name: "Save" }).click();
-    await page.locator(".bottomnav").getByRole("link", { name: "Today" }).click();
+    await page.locator(".bottomnav").getByRole("link", { name: "Compass" }).click();
     await page.getByTestId("plan-reminder-due").getByRole("button", { name: "Snooze Call the bank for an hour" }).click();
     await expect(page.getByTestId("plan-reminder-due").count()).resolves.toBe(0);
     await expect(page.getByTestId("plan-reminders").innerText()).resolves.toMatch(/2027-03-03 10:10\s*Call the bank/);
@@ -332,14 +332,14 @@ describe("Planning in Windows", () => {
     // NORTH places it in the next window, and after three windows it is stuck.
     for (const t of ["09:25", "11:31", "13:31", "15:31"]) {
       await page.clock.setFixedTime(new Date(`${TODAY}T${t}:00`));
-      await page.locator(".bottomnav").getByRole("link", { name: "Today" }).click();
+      await page.locator(".bottomnav").getByRole("link", { name: "Compass" }).click();
       await openPlan(page);
       await page.waitForTimeout(300);
       if (await page.getByRole("dialog").count()) await page.keyboard.press("Escape");
       if (await page.getByTestId("windows-ended").count()) {
         await page.getByTestId("windows-ended").getByRole("button", { name: /^Close out/ }).click();
         await page.getByTestId("closeout").getByTestId("closeout-save").click();
-        await page.locator(".bottomnav").getByRole("link", { name: "Today" }).click();
+        await page.locator(".bottomnav").getByRole("link", { name: "Compass" }).click();
         await openPlan(page);
       }
     }

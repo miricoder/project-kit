@@ -20,13 +20,13 @@ import { snapshot } from "@north/domain";
 import { usd0 } from "./fmt.ts";
 
 const NAV: Array<{ r: Route; label: string; icon: () => ReactElement }> = [
-  { r: "today", label: "Today", icon: Icon.today },
+  { r: "today", label: "Compass", icon: Icon.today },
   { r: "goals", label: "Goals", icon: Icon.goals },
   { r: "plan", label: "Plan", icon: Icon.plan },
   { r: "forecast", label: "Forecast", icon: Icon.forecast },
   { r: "workspace", label: "Workspace", icon: Icon.workspace },
 ];
-const TITLES: Record<Route, string> = { today: "Today", goals: "Goals", plan: "Plan", forecast: "Forecast", workspace: "Workspace" };
+const TITLES: Record<Route, string> = { today: "Compass", goals: "Goals", plan: "Plan", forecast: "Forecast", workspace: "Workspace" };
 
 function readTheme(): "dark" | "light" {
   try { const t = localStorage.getItem("north.theme"); if (t === "light" || t === "dark") return t; } catch { /* storage unavailable */ }
