@@ -596,7 +596,8 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
       <div className="win-main">
       <div className="win-day">
       <ol className="windows-list" aria-label="Windows and empty slots" data-testid="windows-day">
-        {earlier > 0 && !showEarlier && <li className="slot-more"><button type="button" className="btn ghost" data-testid="show-earlier" onClick={() => setShowEarlier(true)}>Show {earlier} earlier free slot{earlier === 1 ? "" : "s"}</button></li>}
+        {earlier > 0 && <li className="slot-more"><button type="button" className="btn ghost" data-testid={showEarlier ? "hide-earlier" : "show-earlier"} aria-expanded={showEarlier}
+          onClick={() => setShowEarlier(!showEarlier)}>{showEarlier ? "Hide" : "Show"} {earlier} earlier free slot{earlier === 1 ? "" : "s"}</button></li>}
         {entries.filter((e) => showEarlier || !(e.kind === "slot" && isPastSlot(e.slot))).map((e) => {
           if (e.kind === "slot") {
             const sl = e.slot, nowIn = sl.start <= now && now < sl.end, key = `slot-${sl.start}`;
