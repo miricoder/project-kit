@@ -130,6 +130,7 @@ Decisions and open questions for this feature are in `docs/proposal.md` (Risks) 
 | 64 | Windows over several days: a start and end day with times (e.g. a trip), shown at the top of each day it covers and in Plan ahead |
 | 65 | Pick days from the calendar: ‹ › on Year, Month and Week with no year limit; + Window picks a first and last day (or month, or week) and opens the window with those days; trip days are underlined |
 | 66 | A window's days: Calendar → tap first and last day → Create window; one page lists each day with its own tasks and costs, plus the window's total |
+| 67 | New window: pick the year and month from lists, tap the start day, then choose hours, days, weeks or months; up to 24 hours is a window on that day |
 
 **Technical design:** [`docs/design/README.md`](docs/design/README.md) shows every process end to end (systems, inputs, outputs, result, status, setup) and how Project Kit built NORTH; [`docs/design/explorer.html`](docs/design/explorer.html) is the interactive map of the same model.
 | 23 | Empty workspace offers import first |

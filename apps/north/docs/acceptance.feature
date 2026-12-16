@@ -1199,23 +1199,27 @@ Feature: Pick days from the calendar (slice 65)
     When I tap › twice, open March, and tap ‹ and › on the month and week
     Then the year shows 2029, March 2029 opens, the month and week move one at a time, and "This year" brings back the current one
 
-  Scenario: Make a window by tapping its first and last day
-    Given March 2027 in the Month view
-    When I tap + Window, tap the 10th and the 15th, tap Create window, name it, add a task on the 12th on its page and set 09:00 to 18:00 under Edit
-    Then the bar said "Wed, Mar 10 – Mon, Mar 15 · 6 days", the window runs Mar 10 09:00 to Mar 15 18:00 with its plan due on the 12th, days 10 to 15 are underlined, the year shows it on March, and Mar 12 says "Day 3 of 6"
-
-  Scenario: Open the calendar from Windows or Plan ahead
-    Given Plan → Windows
-    When I tap Calendar, switch between Week, Month and Year, then open Plan ahead and tap Calendar there
-    Then the calendar opens on the month, its tabs change the view, and from Plan ahead it is ready to pick days: a range can cross months (Mar 30 – Apr 2) and years (Nov 2027 – Feb 2028), and the window is made for those days
+  # "Make a window by tapping its first and last day" and "Open the calendar from Windows or Plan ahead"
+  # were replaced by the New window flow (slice 67) at the owner's request.
 
 Feature: A window's days with tasks and budget (slice 66)
   Scenario: Create a window from the calendar and plan each day
     Given Plan → Windows
-    When I tap Calendar, tap the 10th and the 15th, tap Create window, name it, say where, turn on its budget and create it
+    When I make a window with New window for 6 days from the 10th, name it, say where and turn on its budget
     Then the window opens as a page listing its 6 days, and on the 12th I add the task "Race 10:00" and the cost "Hotel night" of $180 for Stay, and the page shows 0 / 1 tasks and a $180 budget
 
   Scenario: Each day of the window keeps its own tasks and costs
     Given that window with a task and a cost on the 12th and a $190 ticket for the whole window
     When I tick the task, open the 12th from its day banner and remove the cost
     Then the 12th shows 1 / 1, the budget drops to $190, the 11th shows nothing, the ticket stays under Whole window, and the window keeps its days after reopening
+
+Feature: New window: year and month, start day, how long (slice 67)
+  Scenario: Pick the year and month, the start day and how long
+    Given Plan → Windows
+    When I tap New window, move to 2029, pick November, tap the 1st and choose 4 months, then go back to 2027, March, the 10th and choose 2 weeks
+    Then November 2029 shows its days, 4 months reads "Thu, Nov 1, 2029 → Thu, Feb 28, 2030", 2 weeks reads "Wed, Mar 10 → Tue, Mar 23" (14 days), and Create window opens a window of 14 days that March then counts
+
+  Scenario: A window of hours
+    Given New window on Wednesday 10 March
+    When I choose Hours, start 09:00 and 3 hours, then try 30 hours
+    Then 3 hours reads "Wed, Mar 10 · 09:00 → 12:00" and is made as a window on that day, and 30 hours reads "Wed, Mar 10 09:00 → Thu, Mar 11 15:00"

@@ -27,24 +27,21 @@ async function onDevice(phone: boolean) {
 const top = (page: Page) => page.evaluate(() => window.scrollTo(0, 0));
 const SHOTS = process.env.NORTH_SHOTS;
 const shot = async (page: Page, name: string) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` }); };
-const day = (scope: Locator, n: number) => scope.getByTestId("strip-day").filter({ hasText: new RegExp(`^${n}$`) });
 
-/** Plan → Windows → Calendar → tap the 10th and the 15th → Create window, with a name, where and a budget. */
+/** Plan → Windows → New window → 2027 · March → the 10th → 6 days, with a name, where and a budget (slice 67 flow). */
 async function makeWindow(page: Page) {
   await top(page);
   await page.getByTestId("calendar-open").click();
-  const month = page.getByTestId("level-month");
-  await month.waitFor();
-  await expect(month.getByTestId("pick-hint").innerText()).resolves.toBe("Tap the first day, then the last.");
-  await (await mid(day(month, 10))).click();
-  await day(month, 15).click();
-  await expect(month.getByTestId("pick-range").innerText()).resolves.toBe("Wed, Mar 10 – Mon, Mar 15 · 6 days");
-  await month.getByTestId("pick-make").click();
-  const sheet = page.getByTestId("span-sheet");
-  await sheet.getByTestId("span-title").fill("Hyrox Glasgow");
-  await sheet.getByTestId("span-where").fill("Glasgow, United Kingdom");
-  await sheet.getByTestId("span-budget-on").check();
-  await (await mid(sheet.getByTestId("span-save"))).click();
+  const nw = page.getByTestId("new-window");
+  await nw.getByTestId("nw-month").filter({ hasText: "March" }).click();
+  await nw.getByTestId("nw-day").filter({ hasText: /^10$/ }).click();
+  await nw.getByTestId("nw-next").click();
+  await nw.getByTestId("nw-count").fill("6");
+  await expect(nw.getByTestId("nw-sum").innerText()).resolves.toMatch(/Wed, Mar 10 → Mon, Mar 15\s*6 days/);
+  await nw.getByTestId("nw-name").fill("Hyrox Glasgow");
+  await nw.getByTestId("nw-where").fill("Glasgow, United Kingdom");
+  await nw.getByTestId("nw-budget").check();
+  await (await mid(nw.getByTestId("nw-create"))).click();
   const wp = page.getByTestId("window-page");
   await wp.waitFor();
   return wp;

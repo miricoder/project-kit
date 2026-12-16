@@ -261,3 +261,14 @@ the window) sits under "Whole window". A budget is a list of cost lines on the w
 with it; lines carry where they came from ("you" now, "estimate" later) so approval and spent amounts
 can be added without changing them. The Calendar opens ready to pick days, and a new window asks only
 for its name, days, where and whether it has a budget; times stay available under Edit.
+
+## Amendment 27 (2026-12-16): a new window is a start and a length
+
+A window is made from a start day and a length, as the owner asked: pick the year and the month from
+lists, tap the start day, then choose hours, days, weeks or months and how many. The end is worked out
+(`windowLength`; a month ends the day before the same date next month) and shown before it is made.
+A length of up to 24 hours makes an ordinary timed window, so it behaves like any other window that
+day; anything longer is a several-day window (amendment 24) with its page of days (amendment 26).
+Selecting a first and last day on the levels (amendment 25) is removed: one way to make a window,
+reached from New window, Plan ahead and + Window on Year, Month and Week. The levels keep ‹ › and the
+underlined days for looking around.

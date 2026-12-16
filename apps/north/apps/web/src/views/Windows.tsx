@@ -26,6 +26,7 @@ import { QuickUpdate } from "./QuickUpdate.tsx";
 import { StopNoteSheet, stopLine } from "./StopNote.tsx";
 import { SpanBanner, spanRange } from "./SpanBanner.tsx";
 import { WindowPage } from "./WindowPage.tsx";
+import { NewWindow } from "./NewWindow.tsx";
 import { PlanAhead } from "./PlanAhead.tsx";
 import type { OpenTarget } from "../route.ts";
 import { CombineSheet, DayEnd, OverlapLabels, OverlapNote, RewardSheet, SpendSheet, Wallet, rewardLabel, rewardTarget } from "./Currency.tsx";
@@ -122,7 +123,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const [showClosed, setShowClosed] = useState(true);
   const [ahead, setAhead] = useState(false);
-  const [pickNow, setPickNow] = useState(false);   // the Calendar opened from Plan ahead starts ready to pick days
+  const [newWin, setNewWin] = useState<{ date: string; atMonth?: boolean } | null>(null);   // slice 67: the New window flow
   const [openClosed, setOpenClosed] = useState<Set<string>>(() => new Set());
   // Slice 57–58: what a tapped notification opens: an ended window's close-out, else the quick update.
   const [quick, setQuick] = useState<{ windowId?: string; planId?: string } | null>(null);
@@ -460,9 +461,9 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
         return { days: r.days.length, plans: added.length };
       }} />}
       <Crumbs date={date} now={now} items={items} routine={routine} current={liveTarget?.title} level={level} onLevel={(l) => goLevel(l)} />
-      {level && level !== "day" && <LevelView key={level} level={level} startPicking={pickNow} onPicked={() => setPickNow(false)} date={date} today={today} now={now} ws={ws} note={msg ?? undefined}
+      {level && level !== "day" && <LevelView key={level} level={level} date={date} today={today} now={now} ws={ws} note={msg ?? undefined}
         onNav={(d) => { setDate(d); setMsg(null); }} onLevel={(l, d) => goLevel(l === "day" ? null : l, d)} onDay={(d) => goLevel(null, d)}
-        onOpenSpan={(id) => (windows.find((x) => x.id === id)?.level === "span" ? setPage(id) : setSpan({ id }))} onNewSpan={(p) => setSpan({ period: p })} onOpenPlan={(id) => setSheet({ id })}
+        onOpenSpan={(id) => (windows.find((x) => x.id === id)?.level === "span" ? setPage(id) : setSpan({ id }))} onNewWindow={(d) => setNewWin({ date: d, atMonth: level !== "year" })} onOpenPlan={(id) => setSheet({ id })}
         onAddPlan={(p) => { setAddTo(null); setAddFor({ due: p.to, label: p.label }); focusComposer(); }} />}
       {!level && <>
       <div className="controls windows-day">
@@ -474,7 +475,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
       </div>
       <div className="ahead-actions">
         <button type="button" className="btn ahead-open" data-testid="plan-ahead-open" onClick={() => setAhead(true)}><Icon.calendar /> Plan ahead</button>
-        <button type="button" className="btn primary ahead-open" data-testid="calendar-open" onClick={() => { setPickNow(true); goLevel("month", date); }}>📅 Calendar</button>
+        <button type="button" className="btn primary ahead-open" data-testid="calendar-open" onClick={() => setNewWin({ date })}>📅 New window</button>
       </div>
       {/* Slice 64: windows over several days that cover this day, at the top of the day. */}
       {spansOn(windows, date).length > 0 && <div className="span-banners" data-testid="span-banners">
@@ -690,7 +691,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
       </>}
 
       {ahead && <PlanAhead windows={windows} items={items} routine={routine} today={today} onClose={() => setAhead(false)}
-        onCalendar={() => { setAhead(false); setPickNow(true); goLevel("month", today); }}
+        onCalendar={() => { setAhead(false); setNewWin({ date: today }); }}
         onSlot={(sl) => { fillSlot(sl); }} onOpenWindow={(id) => { if (windows.find((x) => x.id === id)?.level === "span") { setAhead(false); setPage(id); } else setOpen({ id }); }}
         onAdd={(text, d) => {
           const r = addAhead(windows, items, text, d, uid(), nowISO());
@@ -764,6 +765,16 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
           const m = r.window ? `${text} is in ${r.window.title}, ${r.window.date === today ? "today" : prettyDate(r.window.date, true)} ${time(r.window.start)}–${time(r.window.end)}${r.created ? " (new window)" : ""}.` : `${text} is on today's list without a window.`;
           if (r.window) { const id = r.window.id; setExpanded((x) => new Set(x).add(id)); }
           setMsg(m); setGiveNote(m); setGiving(null);
+        }} />}
+      {newWin && <NewWindow windows={windows} today={today} initial={newWin.date} atMonth={newWin.atMonth} onClose={() => setNewWin(null)}
+        onSpan={(w) => {
+          save({ windows: [...windows, w] }); setNewWin(null); setPage(w.id);
+          const t = spanTimes(w), y = w.start.slice(0, 4) !== spanLastDay(w).slice(0, 4), d = (x: string) => new Date(`${x.slice(0, 10)}T12:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", ...(y ? { year: "numeric" } : {}) });
+          setMsg(`${w.title} made · ${d(w.start)}${t ? ` ${t.start}` : ""} – ${d(spanLastDay(w))}${t ? ` ${t.end}` : ""}`);
+        }}
+        onTimed={(r) => {
+          const w = windowForSlot(routine, { start: r.start, end: r.end, blockId: "", blockName: "", rest: false }, uid(), nowISO(), r.title || undefined);
+          save({ windows: [...windows, w] }); setNewWin(null); goLevel(null, w.date); setOpen({ id: w.id, isNew: true });
         }} />}
       {page && (() => { const pw = windows.find((x) => x.id === page); return pw ? <WindowPage key={pw.id} w={pw} items={items} today={today} now={now}
         onClose={() => setPage(null)} onToggle={toggle}

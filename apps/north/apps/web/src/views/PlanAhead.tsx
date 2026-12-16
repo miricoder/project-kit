@@ -42,7 +42,7 @@ export function PlanAhead({ windows, items, routine, today, onClose, onSlot, onO
   return (
     <Modal open onClose={onClose} title="Plan ahead" className="ahead-dialog">
       <div className="ahead" data-testid="plan-ahead">
-        {onCalendar && <button type="button" className="btn primary ahead-cal" data-testid="ahead-calendar" onClick={onCalendar}>📅 Calendar · a window over days, weeks, months or years</button>}
+        {onCalendar && <button type="button" className="btn primary ahead-cal" data-testid="ahead-calendar" onClick={onCalendar}>📅 New window · hours, days, weeks or months</button>}
         <div className="ahead-days" role="group" aria-label="Days ahead">
           {days.map((d) => (
             <button key={d.date} type="button" className={`ahead-chip${d.date === day && !picking ? " on" : ""}${has.has(d.date) ? " dot" : ""}`}

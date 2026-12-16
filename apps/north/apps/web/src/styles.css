@@ -1050,3 +1050,36 @@ dialog.ahead-dialog { width: min(640px, calc(100vw - 16px)); min-height: min(720
 .wp-budget-on { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
 .wp-budget-on input { width: 44px; height: 26px; flex: none; accent-color: var(--accent); }
 .day-actions .chip { min-height: 40px; padding: 6px 14px; font-weight: 600; color: var(--text); cursor: pointer; }
+
+/* Slice 67: New window — year and month, start day, how long */
+.new-window { display: grid; gap: 12px; }
+.nw-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.nw-steps li { padding: 6px 8px; border-radius: 10px; background: var(--inset); color: var(--muted); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nw-steps li.on { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--text); font-weight: 700; }
+.nw-steps button { all: unset; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.nw-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.nw-years { display: grid; grid-template-columns: 44px repeat(3, minmax(0, 1fr)) 44px; gap: 6px; }
+.nw-years .btn { padding: 0; font-size: 20px; }
+.nw-year { min-height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+.nw-year.on, .nw-month.on, .nw-day.on { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.nw-months { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.nw-month { display: grid; gap: 2px; justify-items: start; min-height: 56px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.nw-month small { font-size: 11.5px; color: var(--muted); }
+.nw-month.on small { color: var(--on-accent); }
+.nw-month.past { opacity: 0.6; }
+.nw-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.nw-title { font-size: 18px; }
+.nw-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; }
+.nw-wd { padding-bottom: 2px; }
+.nw-day { min-height: 44px; border: 0; border-radius: 10px; background: var(--inset); color: var(--text); font: inherit; font-size: 14px; cursor: pointer; padding: 0; }
+.nw-day.today { outline: 2px solid var(--accent); outline-offset: -2px; }
+.nw-day.trip { box-shadow: inset 0 -3px 0 var(--span-line, #a98bff); }
+.nw-units { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.nw-amount { display: grid; gap: 10px; }
+.nw-amount.with-time { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); align-items: end; }
+.nw-stepper { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; gap: 6px; align-items: center; }
+.nw-stepper .btn { padding: 0; font-size: 22px; }
+.nw-stepper input { text-align: center; font-size: 22px; font-weight: 800; min-width: 0; width: 100%; }
+.nw-sum { display: grid; gap: 2px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel-2); }
+.nw-sum b { overflow-wrap: anywhere; }
+.controls .grow { flex: 1; }

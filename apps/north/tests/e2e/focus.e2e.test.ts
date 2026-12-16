@@ -100,13 +100,16 @@ describe("Focus windows, clock in and the Timeline story", () => {
     await expect(week.getByTestId("level-pace").isVisible()).resolves.toBe(true);
     await expect(week.getByTestId("strip-day").count()).resolves.toBe(7);
     // A window for the whole week holds a plan with no day.
+    // Slice 67: + Window opens the New window flow on this week; one week from its Monday.
     await (await mid(week.getByTestId("level-add-window"))).click();
-    // Slice 65–66: + Window picks the first and last day; the whole week keeps the week's own window.
-    await (await mid(week.getByTestId("strip-day").first())).click();
-    await week.getByTestId("strip-day").last().click();
-    await (await mid(week.getByTestId("pick-make"))).click();
-    await page.getByTestId("span-sheet").getByTestId("span-title").fill("Ship the portfolio");
-    await page.getByTestId("span-sheet").getByTestId("span-save").click();
+    const nw = page.getByTestId("new-window");
+    await nw.getByTestId("nw-day").first().click();
+    await nw.getByTestId("nw-next").click();
+    await nw.getByTestId("nw-unit-weeks").click();
+    await nw.getByTestId("nw-name").fill("Ship the portfolio");
+    await nw.getByTestId("nw-create").click();
+    await page.getByTestId("window-page").waitFor();
+    await page.keyboard.press("Escape");
     await expect(page.getByTestId("span-row").filter({ hasText: "Ship the portfolio" }).count()).resolves.toBe(1);
     // Up to the month and the year, then the phone's back gesture returns step by step.
     await page.getByTestId("crumb-month").click();
