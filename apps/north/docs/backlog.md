@@ -516,9 +516,12 @@
 - **Touches:** packages/domain (velocity.ts), apps/web (views/WindowPage, views/Today, views/Windows, styles.css), tests
 - **Decision:** ADR-0019 amendment 33
 
-## Slice 74: Schengen days in a window (planned)
-- **Delivers:** A Schengen tab from "Where" and other stays: days free on the first day, what the window uses, what is left.
-- **Why:** owner request 2026-12-16
+## Slice 74: Schengen days in a window
+- **Delivers:** A Schengen tab on every window over several days. "Where" says the country (Glasgow, United Kingdom → outside; Barcelona, Spain → in; the owner can correct it). With every other stay NORTH knows (trips, presence, other windows) the 90-in-180 rule shows the days free on its first day, what it uses, what is left on its last day, the Schengen stays in the 180 days up to it, and "Over 90 days on …" when it would break the rule. Planning aid, not legal advice.
+- **Why:** owner request 2026-12-16 (end-to-end design approved)
+- **Scenarios:** Schengen days for a window from where it is; A window that would go over 90 days is flagged
+- **Touches:** packages/domain (windowschengen.ts, windows.ts), apps/web (views/WindowPage, views/Windows, styles.css), tests
+- **Decision:** ADR-0019 amendment 34
 
 ## Slice 75: The on-phone assistant (planned)
 - **Delivers:** An open-source model in NORTH on the phone, off by default, asked before it turns on, off after 10 idle minutes: sorts costs to days and lines, flags duplicates, checks totals, reads Claude's reply. It never goes online.

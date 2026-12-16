@@ -1289,3 +1289,14 @@ Feature: Velocity and Compass (slice 73)
     Given a window "Hyrox Glasgow" in 7 days with a task on the 12th and a $180 hotel night
     When I open Compass
     Then Windows shows "Budget to approve: Hyrox Glasgow" and a row "Hyrox Glasgow · in 7 days · 0 of 1 tasks · $0 of $180 · Next: Race 10:00 · due Mar 12", which opens the window's page
+
+Feature: Schengen days in a window (slice 74)
+  Scenario: Schengen days for a window from where it is
+    Given a window "Hyrox Glasgow" in Glasgow, United Kingdom, Mar 10 – 15
+    When I open its Schengen tab, then say it is in Schengen
+    Then it reads Outside Schengen, uses 0 and leaves the days free unchanged; once in Schengen it uses 6, leaves 6 fewer and lists its 6 days among the stays, with the planning-aid note
+
+  Scenario: A window that would go over 90 days is flagged
+    Given a new window of 4 months from Mar 10 in Lisbon, Portugal
+    When I open its Schengen tab
+    Then it reads In Schengen, "Over 90 days on <day>. Shorten it or move it later." and 0 left on its last day

@@ -69,6 +69,8 @@ export interface TimeWindow {
   /** Slice 66: where a several-day window is, and its budget of cost lines by day. */
   where?: string;
   budget?: import("./budget.ts").WindowBudget;
+  /** Slice 74: Schengen or not, when the owner corrected what "where" says. */
+  zone?: import("./schengen.ts").Zone;
   createdAt: string;
 }
 /** Slice 52: finish the window's plans by `target` and earn minutes of free time. */

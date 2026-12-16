@@ -137,6 +137,7 @@ Decisions and open questions for this feature are in `docs/proposal.md` (Risks) 
 | 71 | Upload costs (bank CSV or the NORTH template) from Compass or a window's Budget tab: matched to windows as Spent, duplicates skipped |
 | 72 | Ask Claude for prices: a brief that shares only the trip, copied into Claude; the pasted reply lands as yellow estimates with sources |
 | 73 | Velocity tab (plan against done and spent, one sentence of advice) and Compass listing every window with velocity, money and the next task |
+| 74 | Schengen tab on a window: in or outside from "Where", days free, used and left with the 90-in-180 rule, and a flag when it goes over |
 
 **Technical design:** [`docs/design/README.md`](docs/design/README.md) shows every process end to end (systems, inputs, outputs, result, status, setup) and how Project Kit built NORTH; [`docs/design/explorer.html`](docs/design/explorer.html) is the interactive map of the same model.
 | 23 | Empty workspace offers import first |

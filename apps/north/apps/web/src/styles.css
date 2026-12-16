@@ -1150,3 +1150,9 @@ dialog.ahead-dialog { width: min(640px, calc(100vw - 16px)); min-height: min(720
 .pace-tag.behind { color: var(--warn, #f6c76c); border-color: currentColor; }
 .pace-tag.ahead, .pace-tag.on-track { color: var(--good, #4fd3a0); border-color: currentColor; }
 .spark-dot { fill: var(--accent); }
+/* Slice 74: Schengen tab */
+.wp-schengen { display: grid; gap: 10px; }
+.wp-tabs { flex-wrap: wrap; }
+.sch-kpis span { font-size: 12px; }
+.wp-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+.wp-tabs .chip { padding: 0 6px; justify-content: center; font-size: 14px; }

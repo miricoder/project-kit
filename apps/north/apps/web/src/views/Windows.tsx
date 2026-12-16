@@ -19,7 +19,7 @@ import { AlertPicker, shareCalendar } from "../components/Alerts.tsx";
 import { prettyDate } from "../time.ts";
 import { dismissProposal, fetchProposals } from "../cloud.ts";
 import { MoveSheet, PlanSheet, Reschedule, applyDecisions, northCard, prioColor } from "./PlanParts.tsx";
-import { story } from "../derive.ts";
+import { allPresence, story } from "../derive.ts";
 import { RingCard, ShowedUpCard, StarterField, StarterSheet, UnlockCard } from "./Focus.tsx";
 import { notify } from "../reminders.ts";
 import { QuickUpdate } from "./QuickUpdate.tsx";
@@ -31,6 +31,7 @@ import { NewWindow } from "./NewWindow.tsx";
 import { PlanAhead } from "./PlanAhead.tsx";
 import type { OpenTarget } from "../route.ts";
 import { CombineSheet, DayEnd, OverlapLabels, OverlapNote, RewardSheet, SpendSheet, Wallet, rewardLabel, rewardTarget } from "./Currency.tsx";
+import { windowPresence } from "@north/domain";
 import { acceptOffer, addAhead, aheadBy, aheadDate, canCombine, combineWindows, dayOver, declineOffer, keepApart, ledger, spendBank, windowRelations } from "@north/domain";
 import { Burndown, Crumbs, GiveSheet, LevelView, PacePill, SpanSheet, transition, zone } from "./Focus.tsx";
 import type { Proposal } from "@north/domain";
@@ -786,6 +787,8 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
         onUpdateTask={(id, text, day) => save({ items: items.map((i) => { if (i.id !== id) return i; const { due: _d, ...rest } = i; return { ...rest, text, ...(day ? { due: day } : {}) }; }) })}
         onDeleteTask={(id) => save({ items: items.map((i) => (i.id === id ? { ...i, dropped: true, windowId: undefined, log: [...(i.log ?? []), { at: nowISO(), windowId: i.windowId ?? "", outcome: "dropped" as const }] } : i)) })}
         onUpload={() => setUpload(true)}
+        stays={[...allPresence(ws), ...windowPresence(windows, today)]}
+        stayName={(src) => windows.find((x) => `window:${x.id}` === src)?.title ?? ws.trips.find((t) => t.id === src)?.name ?? "Stay"}
         onDeleteWindow={() => { const at = nowISO(); save({ windows: windows.filter((x) => x.id !== pw.id), items: items.map((i) => (i.windowId === pw.id && !i.dropped ? { ...i, dropped: true, windowId: undefined, log: [...(i.log ?? []), { at, windowId: pw.id, outcome: "dropped" as const }] } : i)) }); setPage(null); setMsg(`${pw.title} deleted.`); }}
         onEdit={() => { setPage(null); setOpen({ id: pw.id }); }} /> : null; })()}
       {upload && <UploadCosts windows={windows} onClose={() => setUpload(false)}

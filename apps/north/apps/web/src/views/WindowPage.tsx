@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import {
-  COST_KINDS, addCost, approveBudget, budgetRows, unapproveBudget, budgetTotal, costLine, costSum, dayCosts, dayTasks, diffDays, removeCost, replaceCost, statusOf, usd, wholeTasks, windowDays, windowPace, windowPlans, windowVelocity,
+  COST_KINDS, addCost, approveBudget, budgetRows, unapproveBudget, budgetTotal, costLine, costSum, dayCosts, dayTasks, diffDays, removeCost, replaceCost, statusOf, usd, wholeTasks, windowDays, windowPace, windowPlans, windowSchengen, windowVelocity, type Presence, type Zone,
   type CostKind, type CostLine, type PlanItem, type TimeWindow,
 } from "@north/domain";
 import { Modal } from "../components/ui.tsx";
@@ -16,7 +16,7 @@ type Editing = { what: "task" | "cost"; id: string } | null;
  * Slice 66: a window over several days, opened as one page. Every day it covers is listed with its own
  * tasks and, when the window has a budget, its own costs; things for no day sit under "Whole window".
  */
-export function WindowPage({ w, items, today, now, onToggle, onAddTask, onUpdateTask, onDeleteTask, onDeleteWindow, onUpload, onSave, onEdit, onClose }: {
+export function WindowPage({ w, items, today, now, onToggle, onAddTask, onUpdateTask, onDeleteTask, onDeleteWindow, onUpload, stays, stayName, onSave, onEdit, onClose }: {
   w: TimeWindow; items: PlanItem[]; today: string; now: string;
   onToggle: (id: string) => void; onAddTask: (text: string, day?: string) => void;
   /** Slice 68: change a task's words or day (undefined = the whole window), or drop it. */
@@ -25,6 +25,8 @@ export function WindowPage({ w, items, today, now, onToggle, onAddTask, onUpdate
   onDeleteWindow: () => void;
   /** Slice 71: upload what was spent (a bank CSV or the NORTH template). */
   onUpload?: () => void;
+  /** Slice 74: every stay NORTH knows (trips, presence, windows) and a name for each source. */
+  stays?: Presence[]; stayName?: (source: string) => string;
   onSave: (w: TimeWindow) => void; onEdit: () => void; onClose: () => void;
 }) {
   const days = windowDays(w), first = days[0]!, last = days[days.length - 1]!;
@@ -45,7 +47,7 @@ export function WindowPage({ w, items, today, now, onToggle, onAddTask, onUpdate
   const [day, setDay] = useState("");
   const [sure, setSure] = useState(false);
   const [paid, setPaid] = useState(false);
-  const [tab, setTab] = useState<"days" | "budget" | "velocity">("days");
+  const [tab, setTab] = useState<"days" | "budget" | "velocity" | "schengen">("days");
   const [asking, setAsking] = useState(false);   // slice 72
   useEffect(() => { if (today >= first && today <= last) setTimeout(() => document.querySelector(`[data-day="${today}"]`)?.scrollIntoView({ block: "start" }), 80); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const open = (d: string, what: "task" | "cost") => { setEditing(null); setAdding({ day: d, what }); setText(""); setAmount(""); setKind("other"); setErr(""); setPaid(false); setDay(d); };
@@ -133,6 +135,31 @@ export function WindowPage({ w, items, today, now, onToggle, onAddTask, onUpdate
         <button type="button" className="btn ghost" aria-label={`Remove ${l.text}`} onClick={() => onSave(removeCost(w, l.id))}>✕</button></>}</li>))}
     </ul>); };
 
+  // Slice 74: Schengen days — from "where" and the other stays, with the 90-in-180 rule.
+  const schengenTab = () => {
+    const s = windowSchengen(w, stays ?? []);
+    const md = (d: string) => new Date(`${d}T12:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    const zoneText = s.zone === "schengen" ? "in Schengen" : s.zone === "non-schengen" ? "outside Schengen" : "not sure";
+    return (
+      <section className="wp-schengen" data-testid="schengen-tab">
+        <label className="field">{w.where?.trim() ? `${w.where.trim()} is` : "This window is"}
+          <select value={w.zone ?? s.zone} data-testid="sch-zone" onChange={(e) => onSave({ ...w, zone: e.target.value as Zone })}>
+            <option value="schengen">In Schengen</option><option value="non-schengen">Outside Schengen</option><option value="unknown">Not sure</option></select></label>
+        {!w.where?.trim() && !w.zone && <p className="small muted">Add where it is (Edit) or choose above, so NORTH can count it.</p>}
+        <div className="wp-kpis sch-kpis">
+          <div><b data-testid="sch-free">{s.freeOnFirst}</b><span>of 90 days free on {md(s.first)}</span></div>
+          <div><b data-testid="sch-uses">{s.uses}</b><span>this window uses{s.zone === "non-schengen" ? " (outside)" : ""}</span></div>
+          <div><b data-testid="sch-left">{s.leftAfter}</b><span>left on {md(s.last)}</span></div>
+        </div>
+        {s.overOn ? <p className="callout warn small" role="alert" data-testid="sch-over">Over 90 days on {md(s.overOn)}. Shorten it or move it later.</p>
+          : s.zone === "unknown" ? <p className="small warn-text" data-testid="sch-unknown">Not counted until you say whether it is in Schengen ({zoneText}).</p> : null}
+        <h3 className="small muted" style={{ margin: 0 }}>Schengen stays in the 180 days up to {md(s.last)}</h3>
+        {s.around.length === 0 ? <p className="small muted">None.</p> : <ul className="day-costs">{s.around.map((a, i) => (
+          <li key={i} data-testid="sch-stay"><span className="grow">{a.source ? stayName?.(a.source) ?? "Stay" : "Stay"} <span className="small muted">· {md(a.from)} – {md(a.to)}</span></span><b>{a.days} d</b></li>))}</ul>}
+        <p className="small muted">{s.disclaimer}</p>
+      </section>);
+  };
+
   // Slice 73: velocity — the plan (dashed) against what is done or spent (solid), day by day.
   const velocityTab = () => {
     const v = windowVelocity(w, items, today);
@@ -198,10 +225,10 @@ export function WindowPage({ w, items, today, now, onToggle, onAddTask, onUpdate
         </div>
 
         {<div className="wp-tabs" role="tablist" aria-label="Window">
-          {(hasBudget ? ["days", "budget", "velocity"] as const : ["days", "velocity"] as const).map((t) => <button key={t} type="button" role="tab" aria-selected={tab === t} className={`chip${tab === t ? " on" : ""}`} data-testid={`wp-tab-${t}`}
-            onClick={() => { setTab(t); setAdding(null); setEditing(null); }}>{t === "days" ? "Days" : t === "budget" ? "Budget" : "Velocity"}</button>)}
+          {(hasBudget ? ["days", "budget", "schengen", "velocity"] as const : ["days", "schengen", "velocity"] as const).map((t) => <button key={t} type="button" role="tab" aria-selected={tab === t} className={`chip${tab === t ? " on" : ""}`} data-testid={`wp-tab-${t}`}
+            onClick={() => { setTab(t); setAdding(null); setEditing(null); }}>{t === "days" ? "Days" : t === "budget" ? "Budget" : t === "schengen" ? "Schengen" : "Velocity"}</button>)}
         </div>}
-        {tab === "velocity" ? velocityTab() : tab === "budget" && hasBudget ? budgetTab() : <>
+        {tab === "schengen" ? schengenTab() : tab === "velocity" ? velocityTab() : tab === "budget" && hasBudget ? budgetTab() : <>
         <p className="small muted wp-hint">Tap a task or a cost to change it, move it to another day or delete it.</p>
         <ol className="wp-days">
           {shown.map((d) => { const t = dayTasks(w, items, d), dn = t.filter((i) => statusOf(i) === "done").length, c = costSum(dayCosts(w, d)); return (

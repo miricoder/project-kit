@@ -319,3 +319,10 @@ day: the last day) and each planned cost on its day (no day: the first); the act
 the day they were done and spent costs by their day or payment date, up to today. Status compares the
 two at today. Compass reads the same numbers for every window still ahead, and a Compass row opens the
 window through the existing "#/plan?open=window:<id>" link.
+
+## Amendment 34 (2026-12-16): a window's Schengen days
+
+A window's zone comes from the last part of "Where" as a country (or a well-known city), and the owner's
+choice on the Schengen tab overrides it (`zone`). The tab runs the existing 90-in-180 calculator over every
+stay NORTH knows plus the other windows with a place; this window is added only to judge its own days.
+The global Schengen card is unchanged, so a window is never counted twice with a trip there.
