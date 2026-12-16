@@ -1300,3 +1300,29 @@ Feature: Schengen days in a window (slice 74)
     Given a new window of 4 months from Mar 10 in Lisbon, Portugal
     When I open its Schengen tab
     Then it reads In Schengen, "Over 90 days on <day>. Shorten it or move it later." and 0 left on its last day
+
+Feature: The on-phone assistant (slice 75)
+  Scenario: The assistant asks first and turns off when idle
+    Given costs uploaded that NORTH could not place
+    When I tap "Sort with the on-phone assistant" and answer Not now
+    Then nothing is run and the assistant stays off; turned on from Workspace it is on, and after 10 idle minutes it is off again
+
+  Scenario: Sort uploaded costs with the on-phone assistant
+    Given a bank file with a hotel deposit and a purchase outside the window's days
+    When the assistant sorts them
+    Then its suggestions fill the window and kind, marked suggested, a window it made up is ignored, and nothing is added until I tap Add
+
+  Scenario: Text in files cannot steer the assistant
+    Given a cost whose description holds instructions and tags
+    When it is sent to the assistant and the assistant answers with unknown windows, kinds or rows
+    Then the text goes as data only and the unknown answers are dropped
+
+  Scenario: Read a free-form reply with the on-phone assistant
+    Given a price reply in plain sentences with no COST lines
+    When the assistant reads it
+    Then its prices are checked like COST lines and land as estimates until approved
+
+  Scenario: Budget checks are computed by NORTH
+    Given a window budget with a line listed twice, a kind spent over plan and a line outside the window
+    When I open the Budget tab
+    Then each is listed under "Check these · computed by NORTH", with no model used

@@ -49,7 +49,7 @@ export function readClaudeReply(text: string, w: TimeWindow): { lines: ClaudeLin
     if (!/^cost\s*\|/i.test(t)) continue;
     const [, k, what, amt, day, src] = t.split("|").map((x) => x.trim());
     const kind = (k ?? "").toLowerCase() as CostKind;
-    const n = Number((amt ?? "").replace(/[^0-9.]/g, ""));
+    const n = /-|−|\(/.test(amt ?? "") ? NaN : Number((amt ?? "").replace(/[^0-9.]/g, ""));
     const p = cleanPayee(what ?? "");
     if (!KINDS.has(kind)) { problems.push(`"${t.slice(0, 60)}": unknown kind "${(k ?? "").slice(0, 20)}".`); continue; }
     if (!p.payee || p.error) { problems.push(`"${t.slice(0, 60)}": ${p.error ?? "no description"}.`); continue; }

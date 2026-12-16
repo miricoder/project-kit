@@ -326,3 +326,18 @@ A window's zone comes from the last part of "Where" as a country (or a well-know
 choice on the Schengen tab overrides it (`zone`). The tab runs the existing 90-in-180 calculator over every
 stay NORTH knows plus the other windows with a place; this window is added only to judge its own days.
 The global Schengen card is unchanged, so a window is never counted twice with a trip there.
+
+## Amendment 35 (2026-12-16): the on-phone assistant
+
+NORTH runs a small open-source model (Qwen2.5 0.5B Instruct, Apache-2.0) in the browser with WebLLM on the
+phone's GPU. It is off by default and asked before each first use; it turns off after 10 idle minutes.
+The model only suggests. Its output is parsed as JSON, validated, and kept only where it names rows, windows
+and kinds NORTH gave it; price lines go through the same checks as a pasted COST reply. Text from files and
+replies is wrapped as data and the prompt says never to follow it. Arithmetic (duplicates, over plan, days
+outside the window) is done by NORTH, never by the model.
+
+The Content-Security-Policy changes for this, and only this: `'wasm-unsafe-eval'` in script-src (WebAssembly
+compilation, no JavaScript eval), and connect-src adds huggingface.co, *.huggingface.co and *.hf.co (model
+weights) and raw.githubusercontent.com (the model's compiled runtime). These are downloads only: NORTH sends
+no workspace data to them. Weights stay in the browser cache on the phone. Tests use a stand-in engine, so
+CI never downloads a model.

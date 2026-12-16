@@ -9,6 +9,7 @@ import { CommandPalette, QuickAdd } from "./components/overlays.tsx";
 import { Today } from "./views/Today.tsx";
 import { Forecast } from "./views/Forecast.tsx";
 import { Workspace } from "./views/Workspace.tsx";
+import { AssistantChip } from "./assistant/Assistant.tsx";
 import { Plan } from "./views/Plan.tsx";
 import { Goals } from "./views/Goals.tsx";
 import { useReminderAlerts } from "./reminders.ts";
@@ -114,7 +115,7 @@ export function App() {
             {server.link?.linked
               ? <span className={`chip ${queued ? "warn" : "ok"}`}><span className="dot" />Sync on · {queued ? `${queued} change${queued === 1 ? "" : "s"} waiting` : "up to date"}</span>
               : ws ? <SyncChip ws={ws} queued={queued} /> : null}
-            <span className="chip off"><span className="dot" />Local AI unavailable</span>
+            <AssistantChip />
             <span className={`chip ${saveError ? "off" : "ok"}`} data-testid="saved-chip" data-saved={savedAt ?? ""}><span className="dot" />{saveError ? `Not saved: ${saveError}` : savedAt ? `Saved on device ${prettyTime(savedAt)}` : "Offline ready"}</span>
             {ws && <span className="chip">Data as of {prettyTime(ws.updatedAt)}</span>}
           </div>

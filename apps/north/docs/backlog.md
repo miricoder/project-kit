@@ -523,9 +523,12 @@
 - **Touches:** packages/domain (windowschengen.ts, windows.ts), apps/web (views/WindowPage, views/Windows, styles.css), tests
 - **Decision:** ADR-0019 amendment 34
 
-## Slice 75: The on-phone assistant (planned)
-- **Delivers:** An open-source model in NORTH on the phone, off by default, asked before it turns on, off after 10 idle minutes: sorts costs to days and lines, flags duplicates, checks totals, reads Claude's reply. It never goes online.
-- **Why:** owner request 2026-12-16
+## Slice 75: The on-phone assistant
+- **Delivers:** An open-source model (Qwen2.5 0.5B Instruct, Apache-2.0, about 0.9 GB downloaded once) that runs inside NORTH on the phone's GPU with no internet use. Off by default; NORTH asks before turning it on and it turns off after 10 idle minutes. In Upload costs it suggests a window and kind for costs NORTH could not place (marked ✨, the owner confirms); in Ask Claude it reads a reply that has no COST lines, and its lines go through the same checks. The Budget tab shows checks computed by NORTH, not the model: lines listed twice, kinds spent over plan, lines outside the window's days. Workspace has an On-phone assistant card (on/off, when to offer it) and the status strip shows it.
+- **Why:** owner request 2026-12-16 (end-to-end design approved)
+- **Scenarios:** The assistant asks first and turns off when idle; Sort uploaded costs with the on-phone assistant; Text in files cannot steer the assistant; Read a free-form reply with the on-phone assistant; Budget checks are computed by NORTH
+- **Touches:** packages/ai (assistant.ts), packages/domain (budgetchecks.ts, askclaude.ts), apps/web (assistant/Assistant.tsx, views/UploadCosts, views/AskClaude, views/WindowPage, views/Workspace, App, main, styles.css), vercel.json (CSP), tests
+- **Decision:** ADR-0019 amendment 35
 
 ## Slice 76: The assistant's data (planned)
 - **Delivers:** Results kept on the phone only or also in the owner's MongoDB; load and review what is stored, keep or wipe, a .md copy to Drive, Files or Notes before a wipe, a receipt, and bring back from .md.

@@ -1156,3 +1156,6 @@ dialog.ahead-dialog { width: min(640px, calc(100vw - 16px)); min-height: min(720
 .sch-kpis span { font-size: 12px; }
 .wp-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
 .wp-tabs .chip { padding: 0 6px; justify-content: center; font-size: 14px; }
+/* Slice 75: on-phone assistant */
+.budget-checks ul { margin: 6px 0 0; padding-left: 18px; }
+.sugg { color: var(--accent, #7aa2ff); }

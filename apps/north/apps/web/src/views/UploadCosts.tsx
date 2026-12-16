@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { addSpent, COST_KINDS, COSTS_TEMPLATE, readCosts, sniffImport, usd, type CostKind, type CostRow, type TimeWindow } from "@north/domain";
+import { addSpent, windowDays, COST_KINDS, COSTS_TEMPLATE, readCosts, sniffImport, usd, type CostKind, type CostRow, type TimeWindow } from "@north/domain";
 import { Modal } from "../components/ui.tsx";
+import { readSort, sortCostsMessages } from "@north/ai";
+import { useAssistant } from "../assistant/Assistant.tsx";
 
 const short = (d: string) => (d ? new Date(`${d}T12:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "");
 
@@ -15,6 +17,9 @@ export function UploadCosts({ windows, onSave, onClose }: {
   const [rows, setRows] = useState<CostRow[] | null>(null);
   const [skipped, setSkipped] = useState(0);
   const [err, setErr] = useState("");
+  const ai = useAssistant();
+  const [suggested, setSuggested] = useState<Set<number>>(new Set());
+  const [sorting, setSorting] = useState("");
   const read = async (f: File | undefined) => {
     if (!f) return;
     setErr("");
@@ -22,7 +27,31 @@ export function UploadCosts({ windows, onSave, onClose }: {
     if (!s.ok) { setErr(s.reason); return; }
     const r = readCosts(s.text, windows);
     if (r.error) { setErr(r.error); setRows(null); return; }
-    setRows(r.rows); setSkipped(r.skipped);
+    setRows(r.rows); setSkipped(r.skipped); setSuggested(new Set()); setSorting("");
+  };
+  const open = (r: CostRow) => !r.error && !r.duplicate;
+  const unsure = (rows ?? []).map((r, i) => ({ r, i })).filter(({ r }) => open(r) && (!r.windowId || r.kind === "other"));
+  /** Slice 75: the on-phone assistant suggests a window and kind for the rows NORTH could not place. */
+  const sortWithAssistant = async () => {
+    if (!rows || !unsure.length) return;
+    if (!(await ai.ensure(`Sort ${unsure.length} cost${unsure.length === 1 ? "" : "s"} into windows and kinds? You check every suggestion before adding.`))) return;
+    setSorting("Sorting on this phone…");
+    try {
+      const ask = unsure.map(({ r, i }) => ({ i, text: r.text, date: r.date, amount: r.amount }));
+      const ws = wins.map((w) => { const d = windowDays(w); return { id: w.id, title: w.title, from: d[0]!, to: d.at(-1)!, where: w.where }; });
+      const got = readSort(await ai.run(sortCostsMessages(ask, ws)), ask, ws);
+      const touched = new Set<number>();
+      const next = rows.map((r, k) => {
+        const g = got.find((x) => x.i === k);
+        if (!g) return r;
+        const n = { ...r, windowId: r.windowId ?? g.windowId ?? undefined, kind: r.kind === "other" ? g.kind : r.kind };
+        if (n.windowId !== r.windowId || n.kind !== r.kind) touched.add(k);
+        return n;
+      });
+      setRows(next);
+      setSuggested(touched);
+      setSorting(touched.size ? `${touched.size} suggestion${touched.size === 1 ? "" : "s"} from the on-phone assistant, marked ✨. Check them before adding.` : "The assistant had no confident suggestions. Pick these yourself.");
+    } catch (e) { setSorting(e instanceof Error ? e.message : "The assistant could not sort these."); }
   };
   const template = () => {
     const a = document.createElement("a");
@@ -47,9 +76,12 @@ export function UploadCosts({ windows, onSave, onClose }: {
         {rows && <>
           <p data-testid="costs-sum"><b>{rows.length} cost{rows.length === 1 ? "" : "s"}</b>
             <span className="small muted"> · {ok.length} with a window{none ? ` · ${none} need${none === 1 ? "s" : ""} a window` : ""}{dups ? ` · ${dups} already added` : ""}{skipped ? ` · ${skipped} money-in row${skipped === 1 ? "" : "s"} skipped` : ""}</span></p>
+          {unsure.length > 0 && ai.askWhen.upload && !sorting && <div className="controls">
+            <button type="button" className="btn" data-testid="costs-assistant" onClick={() => void sortWithAssistant()}>📱 Sort {unsure.length} with the on-phone assistant</button></div>}
+          {sorting && <p className="small" role="status" data-testid="costs-assistant-msg">{sorting}</p>}
           <ul className="cost-rows">{rows.map((r, i) => (
             <li key={i} className={`cost-row${r.duplicate ? " dup" : ""}${r.error ? " bad" : ""}${!r.windowId && !r.error && !r.duplicate ? " needs" : ""}`} data-testid="cost-row">
-              <div className="cost-row-h"><span className="grow"><b>{r.text || "—"}</b> <span className="small muted">{short(r.date)}</span></span><b>{usd(r.amount)}</b></div>
+              <div className="cost-row-h"><span className="grow"><b>{r.text || "—"}</b> <span className="small muted">{short(r.date)}</span>{suggested.has(i) && <span className="small sugg" data-testid="cost-row-suggested"> ✨ suggested</span>}</span><b>{usd(r.amount)}</b></div>
               {r.error ? <span className="small warn-text">{r.error}</span> : r.duplicate ? <span className="small muted">Already added · skipped</span> : (
                 <div className="day-cost-row">
                   <select aria-label={`Window for ${r.text}`} data-testid="cost-row-window" value={r.windowId ?? ""} onChange={(e) => set(i, { windowId: e.target.value || undefined, day: undefined })}>

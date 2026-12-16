@@ -75,7 +75,7 @@ const SyncPull = z.object({ cursor: z.string().regex(/^\d{1,15}$/), limit: z.str
 const SERVER_FIELDS = ["ownerId", "version", "createdAt", "updatedAt", "deletedAt", "schemaVersion", "_id"];
 
 const TYPES: Record<string, string> = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2", ".woff": "font/woff" };
-export const WEB_CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
+export const WEB_CSP = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
 async function serveStatic(dir: string, url: string, reply: FastifyReply) {
   const { readFile } = await import("node:fs/promises");
   const { extname, join, normalize, resolve } = await import("node:path");

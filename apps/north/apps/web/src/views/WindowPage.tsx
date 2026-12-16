@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import {
-  COST_KINDS, addCost, approveBudget, budgetRows, unapproveBudget, budgetTotal, costLine, costSum, dayCosts, dayTasks, diffDays, removeCost, replaceCost, statusOf, usd, wholeTasks, windowDays, windowPace, windowPlans, windowSchengen, windowVelocity, type Presence, type Zone,
+  COST_KINDS, addCost, approveBudget, budgetRows, budgetChecks, unapproveBudget, budgetTotal, costLine, costSum, dayCosts, dayTasks, diffDays, removeCost, replaceCost, statusOf, usd, wholeTasks, windowDays, windowPace, windowPlans, windowSchengen, windowVelocity, type Presence, type Zone,
   type CostKind, type CostLine, type PlanItem, type TimeWindow,
 } from "@north/domain";
 import { Modal } from "../components/ui.tsx";
@@ -184,7 +184,7 @@ export function WindowPage({ w, items, today, now, onToggle, onAddTask, onUpdate
   // Slice 70: the Budget tab — plan, spent and left by kind; estimates stay yellow until approved.
   const budgetTab = () => {
     const { rows, total, estimates } = budgetRows(w), approved = w.budget?.approvedAt;
-    const all = w.budget?.lines ?? [];
+    const all = w.budget?.lines ?? [], checks = budgetChecks(w);
     return (
       <section className="wp-budget-tab" data-testid="budget-tab">
         {rows.length === 0 && <div className="wp-empty"><b>How do you want to set the budget?</b>
@@ -195,6 +195,8 @@ export function WindowPage({ w, items, today, now, onToggle, onAddTask, onUpdate
             <td>{x.label}</td><td className={x.estimate && !approved ? "est" : ""}>{usd(x.plan)}</td><td>{x.spent ? usd(x.spent) : "–"}</td><td>{usd(x.left)}</td></tr>)}</tbody>
           <tfoot><tr data-testid="budget-total"><td>Total</td><td>{usd(total.plan)}</td><td>{usd(total.spent)}</td><td>{usd(total.left)}</td></tr></tfoot>
         </table>}
+        {checks.length > 0 && <div className="callout warn small budget-checks" data-testid="budget-checks"><b>Check these</b> <span className="muted">· computed by NORTH</span>
+          <ul>{checks.map((c, i) => <li key={i} data-testid="budget-check" data-kind={c.kind}>{c.text}</li>)}</ul></div>}
         {estimates > 0 && !approved && <p className="small est-text">{estimates} estimate{estimates === 1 ? "" : "s"} in yellow until you approve.</p>}
         {lineList(all)}
         {adding?.what === "cost" ? adder(adding.day) : <div className="budget-ways">

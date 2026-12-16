@@ -1,3 +1,4 @@
+import { AssistantProvider } from "./assistant/Assistant.tsx";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/inter";
@@ -10,7 +11,7 @@ import { capturePairLink } from "./pairing.ts";
 capturePairLink();
 
 createRoot(document.getElementById("root")!).render(
-  <StrictMode><StoreProvider><App /></StoreProvider></StrictMode>,
+  <StrictMode><StoreProvider><AssistantProvider><App /></AssistantProvider></StoreProvider></StrictMode>,
 );
 
 if ("serviceWorker" in navigator && import.meta.env.PROD && isSecureContext) {

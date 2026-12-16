@@ -1,3 +1,4 @@
+import { AssistantCard } from "../assistant/Assistant.tsx";
 import { useEffect, useState } from "react";
 import { NotificationsCard } from "../components/Alerts.tsx";
 import { CloudCard } from "../components/Cloud.tsx";
@@ -37,6 +38,7 @@ export function Workspace({ ws, focusId, onQuickAdd, go }: { ws: WS; focusId: st
     <div className="grid g3">
       <CloudCard ws={ws} />
       {!empty && <Assistant ws={ws} />}
+      <AssistantCard />
       <ImportCenter ws={ws} />
       <NotificationsCard />
       <section className="card" aria-labelledby="priv-h"><h2 id="priv-h">Data &amp; privacy</h2>

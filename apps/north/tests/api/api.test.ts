@@ -154,7 +154,9 @@ describe("static PWA serving", () => {
     const index = await h.app.inject({ method: "GET", url: "/" });
     expect(index.statusCode).toBe(200);
     expect(index.headers["content-security-policy"]).toMatch(/script-src 'self'/);
-    expect(index.headers["content-security-policy"]).not.toMatch(/unsafe-inline|unsafe-eval/);
+    expect(index.headers["content-security-policy"]).not.toMatch(/'unsafe-inline'|'unsafe-eval'/);
+    // Slice 75: WebAssembly compilation only (the on-phone model); JavaScript eval and inline scripts stay blocked.
+    expect(index.headers["content-security-policy"]).toMatch(/script-src 'self' 'wasm-unsafe-eval';/);
     for (const url of ["/../../../../etc/passwd", "/%2e%2e/%2e%2e/etc/passwd", "/assets/..%2f..%2f..%2fpackage.json"]) {
       const r = await h.app.inject({ method: "GET", url });
       expect(r.body).not.toMatch(/root:x:0|"workspaces"/);
