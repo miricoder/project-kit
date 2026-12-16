@@ -481,30 +481,37 @@
 - **Touches:** packages/domain (budget.ts, ahead.ts), apps/web (views/WindowPage, views/PlanAhead, views/Windows, styles.css), tests
 - **Decision:** ADR-0019 amendment 28
 
-## Slice 69: The budget tab and Approve (planned)
+## Slice 69: A plan with no window: move, edit or delete it
+- **Delivers:** Tapping a plan under "No window yet" opens a sheet with Move, Edit and Delete at the top (Delete asks once), then the windows and free times to put it in. A day ahead no longer lists plans dated for a later day than today (a plan for tomorrow does not show on the days after it as "from …"); today's unfinished plans still show ahead because they roll forward.
+- **Why:** owner testing 2026-12-16 (a plan added to the wrong day could not be moved or removed)
+- **Scenarios:** A plan with no window can be moved, edited or deleted
+- **Touches:** apps/web (views/Windows, styles.css), tests
+- **Decision:** ADR-0019 amendment 29
+
+## Slice 70: The budget tab and Approve (planned)
 - **Delivers:** A Budget tab: lines by kind with planned, spent and left; estimates in yellow until approved; Approve adds what is left to the forecast.
 - **Why:** owner request 2026-12-16 (end-to-end design approved)
 
-## Slice 70: Upload costs and the template (planned)
+## Slice 71: Upload costs and the template (planned)
 - **Delivers:** Compass → Upload costs: a bank CSV or the NORTH template with a window column; costs matched to the window and day by date and name fill Spent.
 - **Why:** owner request 2026-12-16
 
-## Slice 71: Ask Claude for prices (planned)
+## Slice 72: Ask Claude for prices (planned)
 - **Delivers:** A short brief (place, dates, what is booked; no balances or accounts) is copied to Claude, which looks up prices on the web; the pasted reply fills estimates with their sources.
 - **Why:** owner request 2026-12-16
 
-## Slice 72: Velocity and Compass (planned)
+## Slice 73: Velocity and Compass (planned)
 - **Delivers:** A Velocity tab (plan line against done, for tasks and money, one sentence of advice) and Compass listing every window with velocity, money, next task, totals and alerts.
 - **Why:** owner request 2026-12-16
 
-## Slice 73: Schengen days in a window (planned)
+## Slice 74: Schengen days in a window (planned)
 - **Delivers:** A Schengen tab from "Where" and other stays: days free on the first day, what the window uses, what is left.
 - **Why:** owner request 2026-12-16
 
-## Slice 74: The on-phone assistant (planned)
+## Slice 75: The on-phone assistant (planned)
 - **Delivers:** An open-source model in NORTH on the phone, off by default, asked before it turns on, off after 10 idle minutes: sorts costs to days and lines, flags duplicates, checks totals, reads Claude's reply. It never goes online.
 - **Why:** owner request 2026-12-16
 
-## Slice 75: The assistant's data (planned)
+## Slice 76: The assistant's data (planned)
 - **Delivers:** Results kept on the phone only or also in the owner's MongoDB; load and review what is stored, keep or wipe, a .md copy to Drive, Files or Notes before a wipe, a receipt, and bring back from .md.
 - **Why:** owner feedback 2026-12-16

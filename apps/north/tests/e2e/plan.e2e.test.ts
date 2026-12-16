@@ -45,7 +45,7 @@ const openPlanSheet = async (page: Page, text: string) => {
   const inWin = page.getByTestId("win-plan").filter({ hasText: text });
   if (await inWin.count()) { await inWin.locator(".win-plan-main").click(); return; }
   await page.getByTestId("tray-item").filter({ hasText: text }).click();
-  await page.getByTestId("place-sheet").getByRole("button", { name: /Details, reminders/ }).click();
+  await page.getByTestId("place-sheet").getByTestId("place-edit").click();
 };
 
 describe("Planning in Windows", () => {

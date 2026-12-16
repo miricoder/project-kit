@@ -26,7 +26,7 @@ async function open(phone: boolean) {
   const f = page.getByRole("form", { name: "Add a plan" });
   for (const line of ["Call landlord by 09:00", "Gym by 07:00"]) { await f.getByLabel("New plan").fill(line); await f.getByRole("button", { name: "Add", exact: true }).click(); }
   await page.getByTestId("tray-item").filter({ hasText: "Call landlord" }).click();
-  await page.getByTestId("place-sheet").getByRole("button", { name: /Details, reminders/ }).click();
+  await page.getByTestId("place-sheet").getByTestId("place-edit").click();
   await page.getByLabel("Notes").fill("Ask about subletting May to June");
   await page.getByRole("button", { name: "Save" }).click();
   await page.getByRole("group", { name: "Plan mode" }).getByRole("button", { name: "Timeline" }).click();

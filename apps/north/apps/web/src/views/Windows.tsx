@@ -178,7 +178,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
   const [showEarlier, setShowEarlier] = useState(false);
   const isPastSlot = (sl: Slot) => date === today && sl.end <= now;
   const earlier = entries.filter((e) => e.kind === "slot" && isPastSlot(e.slot)).length;
-  const tray = trayFor(items, windows, date);
+  const tray = trayFor(items, windows, date).filter((i) => date <= today || !i.due || i.due === date || i.due <= today);   // slice 69: a later plan does not roll onto the days after it before its day comes
   const target = (wid: string) => windows.find((w) => w.id === wid);
   const place = (itemId: string, wid: string) => { save(assignToWindow(windows, items, itemId, wid)); setPlacing(null); const w = target(wid); if (w) setMsg(`Added to ${w.title} (${time(w.start)}–${time(w.end)}).`); };
   const fillSlot = (slot: Slot, itemId?: string) => {
@@ -733,7 +733,8 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
         onClose={() => setPlacing(null)} onWindow={(wid) => place(placing, wid)} onSlot={(sl) => { fillSlot(sl, placing); setPlacing(null); setMsg("Window set from the slot."); }}
         onNow={() => { const w = startWindow(routine, now, {}, uid(), nowISO()); save(assignToWindow([...windows, w], items, placing, w.id)); setPlacing(null); setMsg(`Window started: ${time(w.start)}–${time(w.end)}.`); }}
         onEdit={() => { setSheet({ id: placing }); setPlacing(null); }}
-        onMove={() => { setMoving(placing); setPlacing(null); }} />}
+        onMove={() => { setMoving(placing); setPlacing(null); }}
+        onDelete={() => { const id = placing, t = items.find((i) => i.id === id)?.text ?? "Plan"; save({ items: items.map((i) => (i.id === id ? { ...i, dropped: true, windowId: undefined, log: [...(i.log ?? []), { at: nowISO(), windowId: i.windowId ?? "", outcome: "dropped" as const }] } : i)) }); setPlacing(null); setMsg(`${t} deleted.`); }} />}
       {stopFor && (() => { const it = items.find((x) => x.id === stopFor); return it ? <StopNoteSheet key={stopFor} item={it} now={now}
         onSave={(note) => { save({ items: addStopNote(items, it.id, note, now) }); setStopFor(null); setMsg(`Note saved for ${short(it.text)}.`); }}
         onLater={() => { setStopFor(null); setMsg(`${short(it.text)}: tap it later to add a note.`); }} /> : null; })()}
@@ -1250,15 +1251,22 @@ function StartSheet({ windows, items, count, routine, rest, now, tray, onClose, 
 }
 
 /** Tap a plan in the tray (phones): choose a window, an empty slot, or start one now. */
-function PlaceSheet({ item, windows, slots, onClose, onWindow, onSlot, onNow, onEdit, onMove }: { item: PlanItem; windows: TimeWindow[]; slots: Slot[]; onClose: () => void; onWindow: (id: string) => void; onSlot: (s: Slot) => void; onNow: () => void; onEdit: () => void; onMove: () => void }) {
+function PlaceSheet({ item, windows, slots, onClose, onWindow, onSlot, onNow, onEdit, onMove, onDelete }: { item: PlanItem; windows: TimeWindow[]; slots: Slot[]; onClose: () => void; onWindow: (id: string) => void; onSlot: (s: Slot) => void; onNow: () => void; onEdit: () => void; onMove: () => void; onDelete: () => void }) {
+  const [sure, setSure] = useState(false);
   return (
-    <Modal open onClose={onClose} title={`Put “${item.text}” in…`}>
+    <Modal open onClose={onClose} title={item.text}>
       <div className="grid" style={{ gap: 8 }} data-testid="place-sheet">
+        {/* Slice 69: change, move or delete first, then put it in a window. */}
+        <div className="place-acts">
+          <button type="button" className="btn" data-testid="place-move" onClick={onMove}>Move</button>
+          <button type="button" className="btn" data-testid="place-edit" onClick={onEdit}>Edit</button>
+          {!sure ? <button type="button" className="btn danger" data-testid="place-delete" onClick={() => setSure(true)}>Delete</button>
+            : <button type="button" className="btn danger" data-testid="place-delete-yes" onClick={onDelete}>Delete “{item.text.length > 24 ? `${item.text.slice(0, 24)}…` : item.text}”</button>}
+        </div>
+        <h3 className="small muted" style={{ margin: "6px 0 0" }}>Put it in a window</h3>
         {windows.map((w) => <button key={w.id} type="button" className="btn" data-testid="place-window" onClick={() => onWindow(w.id)}>{time(w.start)}–{time(w.end)} · {w.title}</button>)}
         {slots.slice(0, 6).map((s) => <button key={s.start} type="button" className="btn ghost" data-testid="place-slot" onClick={() => onSlot(s)}>Empty {time(s.start)}–{time(s.end)} · {s.blockName}</button>)}
         <button type="button" className="btn primary" onClick={onNow}>Start a window now with it</button>
-        <button type="button" className="btn" onClick={onMove}>Another day or time · follow up…</button>
-        <button type="button" className="btn ghost" onClick={onEdit}>Details, reminders and repeat…</button>
       </div>
     </Modal>
   );

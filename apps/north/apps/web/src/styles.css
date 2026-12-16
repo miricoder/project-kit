@@ -1091,3 +1091,6 @@ dialog.ahead-dialog { width: min(640px, calc(100vw - 16px)); min-height: min(720
 .ahead-sub { margin: 6px 0 0; font-size: 17px; padding-top: 10px; border-top: 1px solid var(--line); }
 .wp-delete { justify-self: start; }
 .wp-sure { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--danger); border-radius: 12px; }
+/* Slice 69: a plan with no window — move, edit or delete it first */
+.place-acts { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.place-acts .btn { padding: 10px 8px; white-space: normal; }

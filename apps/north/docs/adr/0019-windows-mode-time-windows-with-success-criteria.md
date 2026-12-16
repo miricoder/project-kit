@@ -282,3 +282,9 @@ time and source). Deleting a task drops it the same way as elsewhere (kept in th
 Plan ahead and New window were two buttons for one job, so they are one entry, Plan ahead: + New window
 first, then every window still ahead (`windowsAhead`: several-day windows not yet ended, one-day windows
 on a later day, rest and closed left out), then the existing plan-a-day-ahead tools and Coming up.
+
+## Amendment 29 (2026-12-16): a plan with no window is easy to fix
+
+A plan under "No window yet" opens with Move, Edit and Delete first (Delete asks once and drops the
+plan into the log), then where to put it. A plan rolls forward only once its day has come: a day
+ahead lists its own plans, undated ones and today's unfinished ones, not plans dated for a later day.

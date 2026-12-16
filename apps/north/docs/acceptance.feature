@@ -1239,3 +1239,9 @@ Feature: Change a window ahead at any time; one Plan ahead entry (slice 68)
     Given Plan → Windows
     When I look for the ways to plan ahead and make a window
     Then there is one Plan ahead button; it holds + New window, the days ahead, and every window still ahead ("in 7 days · Hyrox Glasgow · Mar 10 – Mar 15 · 0 / 0 tasks · $0"), which opens its page
+
+Feature: A plan with no window: move, edit or delete it (slice 69)
+  Scenario: A plan with no window can be moved, edited or deleted
+    Given "Drop mom off" added for tomorrow with no window
+    When I look at the day after, then tap it on tomorrow, Move it to Monday, and on Monday tap it and Delete
+    Then the day after does not list it, the sheet shows Move, Edit and Delete first, Monday lists it without "from", and Delete removes it
