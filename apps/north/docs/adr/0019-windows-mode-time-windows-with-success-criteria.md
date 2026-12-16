@@ -223,3 +223,12 @@ why it stopped, what is next, and the projected completion. Only Complete (or ti
 done. Every session is kept (`sessions`, with the latest still in `clock` so earlier slices read it
 unchanged), and notes are kept with the plan (`stops`, the last 20). A projected completion on the
 plan's own day becomes its finish time; another day is kept in the note and does not move the plan.
+
+## Amendment 23 (2026-12-16): a window's clock counts only its own day
+
+Amendment 22 keeps every session, but a window's clock line (clocked in, early or late, out, minutes
+won, show-ups) only counts sessions that start on the window's day or inside its span. Work on a plan
+the day before, when it was elsewhere, stays in the plan's work log and no longer reads as "Clocked in
+Tue 18:19 · 18 h early" on today's window. This replaces slice 55's "Clocked in Wed 15:10 · 24 h early".
+An automatic clock-out (every plan done) no longer counts once a plan is reopened, and a show-up goes to
+the day its session started, so a session ending at 00:00 is not a show-up for the next day.

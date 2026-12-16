@@ -409,7 +409,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
                               i.clock ? (() => {
                                 const ss = planSessions(i), o = i.clock.out ?? (isClockedIn(i) ? undefined : i.doneAt);
                                 if (ss.length > 1) return `${isClockedIn(i) ? `● in ${clockTime(i.clock.in, w.date)} · ` : ""}${ss.length} sessions · ${fmtMin(workedMin(i, now))} worked`;
-                                return `${isClockedIn(i) ? "● in " : "worked "}${clockTime(i.clock.in, w.date)}${o ? `–${clockTime(o, w.date)} · ${fmtMin(Math.max(0, minutesBetween(i.clock.in, o)))}` : ""}`; })() : "",
+                                return `${isClockedIn(i) ? "● in " : "worked "}${clockTime(i.clock.in, w.date)}${o ? `–${clockTime(o, i.clock.in.slice(0, 10) !== o.slice(0, 10) ? "" : w.date)} · ${fmtMin(Math.max(0, minutesBetween(i.clock.in, o)))}` : ""}`; })() : "",
                               i.start ? `${i.start}${i.time ? `–${i.time}` : ""}` : i.time ? `by ${i.time}` : "",
                               (i.carried ?? 0) > 0 ? `rolled ${i.carried}×` : "", badge(i)].filter(Boolean).join(" · ")}</span>
                             {(() => { const a = aheadBy(i, w); return a.kind ? <span className="small plan-early" data-testid="plan-early">✓ {fmtMin(a.minutes)} {a.kind}</span> : null; })()}

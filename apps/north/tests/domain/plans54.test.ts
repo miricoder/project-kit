@@ -30,7 +30,9 @@ describe("slice 55: the clock line says the day when it is another day", () => {
     const { windowClock } = await import("@north/domain");
     const win = { id: "P", date: "2026-12-15", start: "2026-12-15T08:30", end: "2026-12-15T12:30", title: "Personal", category: "growth", must: false, criteria: [], itemIds: ["b"], alerts: [], source: "owner", createdAt: at } as TimeWindow;
     const bcf = plan({ id: "b", text: "BCF", windowId: "P", status: "waiting", clock: { in: "2026-12-14T15:47", out: "2026-12-14T18:12" } });
-    expect(windowClock(win, [bcf]).line).toBe("Clocked in Mon 15:47 · 16 h 43 min early");
+    // Monday's work is not a clock-in to Tuesday's window (owner bug 2026-12-16).
+    expect(windowClock(win, [bcf]).line).toBe("");
+    expect(windowClock(win, [bcf]).inAt).toBeUndefined();
     const { clockTime } = await import("@north/domain");
     expect([clockTime("2026-12-14T15:47", "2026-12-15"), clockTime("2026-12-15T09:00", "2026-12-15")]).toEqual(["Mon 15:47", "09:00"]);
     // The same day keeps the short form.

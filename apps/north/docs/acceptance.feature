@@ -1114,7 +1114,7 @@ Feature: The clock line says the day (slice 55)
   Scenario: Clocked in the day before a window says which day
     Given I clocked in to a plan on Wednesday at 15:10 and its window is on Thursday
     When I look at Thursday's window
-    Then its line says "Clocked in Wed 15:10 · 24 h early" and the plan's row says "in Wed 15:10", while times on the window's own day stay short
+    Then Wednesday's clock-in is not counted as Thursday's (no "24 h early"): the line says "on BCF since Wed 15:10" and the plan's row says "in Wed 15:10", while times on the window's own day stay short
 
 Feature: Done ahead of time, never outside (slice 56)
   Scenario: A plan done ahead of time is marked, and is never outside its window

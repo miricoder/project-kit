@@ -386,7 +386,8 @@ function endSession(i: PlanItem, n: string): PlanItem {
   const from = i.clock?.in ?? n;
   let out: PlanItem = { ...i, clock: { in: from, out: n } };
   if (out.habit?.ringAt) { const { ringAt: _r, ...h } = out.habit; out = { ...out, habit: h }; }
-  return minutesBetween(from, n) >= 2 ? showUp([out], out.id, n.slice(0, 10))[0]! : out;
+  // The show-up belongs to the day the session started (a session ending at 00:00 is the day before's).
+  return minutesBetween(from, n) >= 2 ? showUp([out], out.id, from.slice(0, 10))[0]! : out;
 }
 /** Slice 63: the session just ended moves into the history when a plan is started again. */
 function keepSession(i: PlanItem): Pick<PlanItem, "sessions"> {
@@ -465,11 +466,18 @@ export const clockTime = (stamp: string, date: string) => (stamp.slice(0, 10) ==
   : `${WEEKDAY[new Date(`${stamp.slice(0, 10)}T12:00:00Z`).getUTCDay()]} ${stamp.slice(11, 16)}`);
 export function windowClock(w: TimeWindow, items: readonly PlanItem[]): WindowClock {
   const mem = w.closed ? items.filter((i) => w.itemIds.includes(i.id)) : membersOf(w, items);
-  const ins = mem.map((i) => i.sessions?.[0]?.in ?? i.clock?.in).filter((x): x is string => !!x).sort();   // the first session (slice 63)
-  const inAt = ins[0] ?? w.clockIn;
+  // Only work on this window's day, or inside its span, counts (owner bug 2026-12-16): a session from the
+  // day before, when the plan was elsewhere, must not read as "clocked in Tue 18:19 · 18 h early".
+  const mine = (st?: string) => !!st && (st.slice(0, 10) === w.date || (st >= w.start && st < w.end));
+  const ins = mem.flatMap((i) => planSessions(i).map((x) => x.in)).filter(mine).sort();
+  const inAt = ins[0] ?? (mine(w.clockIn) ? w.clockIn : undefined);
+  const allDone = mem.length > 0 && mem.every((i) => statusOf(i) === "done");
   const runs = mem.filter(isClockedIn), running = runs[0];
   const cut = (t: string) => (t.length > 40 ? `${t.slice(0, 39).trimEnd()}…` : t);
-  const outAt = w.clockOut ?? (!running && mem.length && mem.every((i) => statusOf(i) === "done") ? mem.map((i) => i.clock?.out ?? i.doneAt).filter((x): x is string => !!x).sort().pop() : undefined);
+  // A stored clock-out counts unless it was the automatic one (every plan done) and a plan was reopened since,
+  // or it is from before the window started with nothing clocked in before it.
+  const stored = w.clockOut && (w.closed || allDone || w.clockOut >= w.end) && (inAt ? w.clockOut >= inAt : w.clockOut >= w.start) ? w.clockOut : undefined;
+  const outAt = stored ?? (!running && allDone ? mem.map((i) => i.clock?.out ?? i.doneAt).filter((x): x is string => mine(x)).sort().pop() : undefined);
   const late = inAt ? minutesBetween(w.start, inAt) : 0;
   const end = outAt ? minutesBetween(outAt, w.end) : 0;
   const hm2 = (s: string) => clockTime(s, w.date);
@@ -479,7 +487,7 @@ export function windowClock(w: TimeWindow, items: readonly PlanItem[]): WindowCl
   else if (runs.length > 1) parts.push(`on ${runs.length} plans`);
   if (outAt) parts.push(`out ${hm2(outAt)} · ${end > 0 ? `${fmtMin(end)} early` : end < 0 ? `${fmtMin(-end)} over` : "on time"}`);
   if (outAt && end > 0) parts.push(`${fmtMin(end)} won`);
-  const shows = mem.filter((i) => showedUpOn(i, w.date)).length;
+  const shows = mem.filter((i) => showedUpOn(i, w.date) && (!i.clock || planSessions(i).some((x) => mine(x.in)))).length;
   if (shows) parts.push(`${shows} show-up${shows === 1 ? "" : "s"}`);
   return { inAt, outAt, lateMin: Math.max(0, late), earlyMin: Math.max(0, end), overMin: Math.max(0, -end), wonMin: outAt ? Math.max(0, end) : 0, running, line: parts.join(" · ") };
 }

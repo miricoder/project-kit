@@ -94,7 +94,8 @@ async function clockDay(phone: boolean) {
   // The view follows the window to Thursday.
   await expect.poll(() => page.getByTestId("windows-date").textContent()).toMatch(/Thu Mar 4/);
   const line = page.getByTestId("window-row").filter({ hasText: "15:10–16:10" }).getByTestId("win-clock-row");
-  await expect.poll(() => line.textContent()).toMatch(/^Clocked in Wed 15:10 · 24 h early · on BCF since Wed 15:10/);
+  // Wednesday's clock-in is not Thursday's (owner bug 2026-12-16): no "24 h early", only what is running since when.
+  await expect.poll(() => line.textContent()).toMatch(/^on BCF since Wed 15:10/);
   // The plan's own row says the day too.
   expect(await page.getByTestId("win-plan").filter({ hasText: "BCF" }).textContent()).toContain("in Wed 15:10");
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/s55-${phone ? "phone" : "desktop"}-day.png`, fullPage: true });
