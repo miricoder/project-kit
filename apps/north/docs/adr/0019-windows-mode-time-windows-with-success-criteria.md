@@ -288,3 +288,11 @@ on a later day, rest and closed left out), then the existing plan-a-day-ahead to
 A plan under "No window yet" opens with Move, Edit and Delete first (Delete asks once and drops the
 plan into the log), then where to put it. A plan rolls forward only once its day has come: a day
 ahead lists its own plans, undated ones and today's unfinished ones, not plans dated for a later day.
+
+## Amendment 30 (2026-12-16): a window's budget, approved into the Forecast
+
+A cost line is planned (the owner's or an estimate) or spent (already paid). The Budget tab sums each
+kind as Plan, Spent and Left = max(0, Plan − Spent). Nothing reaches the Forecast until the owner
+approves; then each kind's Left is one expense on the first day that kind is planned (else the window's
+first day), through the same rule list as trips and goals (`windowRules` in `allRules`). It stays live:
+new costs and payments change it, and Undo removes it. Estimates become the owner's numbers on approval.

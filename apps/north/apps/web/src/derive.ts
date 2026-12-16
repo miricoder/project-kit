@@ -1,5 +1,5 @@
 import {
-  addDays, diffDays, forecast, journeyPresence, maxStay, monthKey, remainingDays, schengen, snapshot, tripCosts, tripPresence, tripRules,
+  addDays, diffDays, forecast, journeyPresence, maxStay, monthKey, remainingDays, schengen, snapshot, tripCosts, tripPresence, tripRules, windowRules,
   usedOn, presenceSet, reconcile, goalRules, awayDays, pricedItems, ENGINE_VERSION, type Reconciliation, type ForecastResult, type Presence, type Rule, type Scenario,
 } from "@north/domain";
 import type { Workspace } from "@north/test-fixtures";
@@ -41,7 +41,9 @@ export function allRules(ws: Workspace): Rule[] {
     flight: !!g.tripId && priced.some((i) => i.tripId === g.tripId && i.kind === "fare"),
     hotel: !!g.tripId && priced.some((i) => i.tripId === g.tripId && i.kind === "lodging"),
   }));
-  return [...ws.rules, ...ws.trips.filter((t) => t.status !== "cancelled").flatMap((t) => tripRules(t, chk, paid)), ...goals];
+  // Slice 70: approved window budgets add what is left to pay.
+  const wins = (ws.windows ?? []).flatMap((w) => windowRules(w, chk, ws.currency));
+  return [...ws.rules, ...ws.trips.filter((t) => t.status !== "cancelled").flatMap((t) => tripRules(t, chk, paid)), ...goals, ...wins];
 }
 
 export function allPresence(ws: Workspace, opts: { includeOptional?: boolean } = {}): Presence[] {

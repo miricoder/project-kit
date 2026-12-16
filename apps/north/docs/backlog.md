@@ -488,9 +488,12 @@
 - **Touches:** apps/web (views/Windows, styles.css), tests
 - **Decision:** ADR-0019 amendment 29
 
-## Slice 70: The budget tab and Approve (planned)
-- **Delivers:** A Budget tab: lines by kind with planned, spent and left; estimates in yellow until approved; Approve adds what is left to the forecast.
+## Slice 70: The budget tab and Approve
+- **Delivers:** A window with a budget has Days and Budget tabs. Budget shows each kind (Event, Flights, Stay, Food & living, Local travel, Other) with Plan, Spent and Left, and the total; estimates are yellow until approved. Add a cost there (any day or the whole window) and tick "Already paid" for money spent; paid lines count as Spent, not Plan. "Approve · add $X to Forecast" puts what is left of each kind into the Forecast once, on the first day it is planned; Undo takes it out.
 - **Why:** owner request 2026-12-16 (end-to-end design approved)
+- **Scenarios:** Plan, spent and left for each line of the budget; Approve adds what is left to the Forecast
+- **Touches:** packages/domain (budget.ts), apps/web (views/WindowPage, derive.ts, styles.css), tests
+- **Decision:** ADR-0019 amendment 30
 
 ## Slice 71: Upload costs and the template (planned)
 - **Delivers:** Compass → Upload costs: a bank CSV or the NORTH template with a window column; costs matched to the window and day by date and name fill Spent.

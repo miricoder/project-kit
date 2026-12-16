@@ -1245,3 +1245,14 @@ Feature: A plan with no window: move, edit or delete it (slice 69)
     Given "Drop mom off" added for tomorrow with no window
     When I look at the day after, then tap it on tomorrow, Move it to Monday, and on Monday tap it and Delete
     Then the day after does not list it, the sheet shows Move, Edit and Delete first, Monday lists it without "from", and Delete removes it
+
+Feature: The budget tab and Approve (slice 70)
+  Scenario: Plan, spent and left for each line of the budget
+    Given a window with a budget and a $180 hotel night on the 12th
+    When I open Budget and add a $190 race ticket, then the same $190 ticket as already paid
+    Then Event reads $190 plan, $190 spent, $0 left; Stay $180, –, $180; Total $370, $190, $180; and the paid line shows "paid" on the Days tab
+
+  Scenario: Approve adds what is left to the Forecast
+    Given a window with a budget and nothing in it
+    When Approve is greyed out, I add a $900 hotel on the 10th and tap "Approve · add $900 to Forecast"
+    Then it reads "Approved" with $900 left to pay in the Forecast, and the Forecast counts one more entry

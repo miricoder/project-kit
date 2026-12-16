@@ -1094,3 +1094,17 @@ dialog.ahead-dialog { width: min(640px, calc(100vw - 16px)); min-height: min(720
 /* Slice 69: a plan with no window — move, edit or delete it first */
 .place-acts { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
 .place-acts .btn { padding: 10px 8px; white-space: normal; }
+/* Slice 70: Days / Budget tabs and the Budget table */
+.wp-tabs { display: flex; gap: 8px; }
+.wp-tabs .chip { min-height: 40px; padding: 0 16px; }
+.wp-tabs .chip.on { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.wp-budget-tab { display: grid; gap: 10px; }
+.wp-empty { display: grid; gap: 4px; padding: 12px; border: 1px dashed var(--line); border-radius: 12px; }
+.budget-table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.budget-table th, .budget-table td { padding: 8px 4px; text-align: right; border-bottom: 1px solid var(--line); }
+.budget-table th:first-child, .budget-table td:first-child { text-align: left; }
+.budget-table th { font-size: 12px; color: var(--muted); font-weight: 600; }
+.budget-table tfoot td { font-weight: 800; border-bottom: 0; }
+.est, .est-text { color: var(--warn, #f6c76c); }
+.day-costs b.paid { color: var(--good, #4fd3a0); }
+.wp-approved { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 12px; border: 1px solid var(--good, #4fd3a0); border-radius: 12px; }
