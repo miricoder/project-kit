@@ -502,9 +502,12 @@
 - **Touches:** packages/domain (costupload.ts, budget.ts), apps/web (views/UploadCosts, views/WindowPage, views/Windows, views/Today, styles.css), tests
 - **Decision:** ADR-0019 amendment 31
 
-## Slice 72: Ask Claude for prices (planned)
-- **Delivers:** A short brief (place, dates, what is booked; no balances or accounts) is copied to Claude, which looks up prices on the web; the pasted reply fills estimates with their sources.
-- **Why:** owner request 2026-12-16
+## Slice 72: Ask Claude for prices
+- **Delivers:** "🔎 Ask Claude for prices" in a window's Budget tab. It shows exactly what will be shared (place, dates, nights, people, travelling from, what is already planned or paid, which kinds need prices; never balances, accounts or other windows), copies it and opens Claude, which looks up prices on the web. The owner pastes Claude's reply; every "COST | kind | what | amount | day | source" line becomes a yellow estimate with its source site, and bad lines say why. Approve (slice 70) makes them the owner's numbers.
+- **Why:** owner request 2026-12-16 (Claude/Perplexity-style price research; end-to-end design approved)
+- **Scenarios:** Ask Claude with a brief that shares only the trip; Claude's reply lands as estimates until approved
+- **Touches:** packages/domain (askclaude.ts), apps/web (views/AskClaude, views/WindowPage, styles.css), tests
+- **Decision:** ADR-0019 amendment 32
 
 ## Slice 73: Velocity and Compass (planned)
 - **Delivers:** A Velocity tab (plan line against done, for tasks and money, one sentence of advice) and Compass listing every window with velocity, money, next task, totals and alerts.

@@ -4,6 +4,7 @@ import {
   type CostKind, type CostLine, type PlanItem, type TimeWindow,
 } from "@north/domain";
 import { Modal } from "../components/ui.tsx";
+import { AskClaude } from "./AskClaude.tsx";
 import { PacePill } from "./Focus.tsx";
 import { spanRange } from "./SpanBanner.tsx";
 
@@ -45,6 +46,7 @@ export function WindowPage({ w, items, today, now, onToggle, onAddTask, onUpdate
   const [sure, setSure] = useState(false);
   const [paid, setPaid] = useState(false);
   const [tab, setTab] = useState<"days" | "budget">("days");
+  const [asking, setAsking] = useState(false);   // slice 72
   useEffect(() => { if (today >= first && today <= last) setTimeout(() => document.querySelector(`[data-day="${today}"]`)?.scrollIntoView({ block: "start" }), 80); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const open = (d: string, what: "task" | "cost") => { setEditing(null); setAdding({ day: d, what }); setText(""); setAmount(""); setKind("other"); setErr(""); setPaid(false); setDay(d); };
   // Slice 68: tap a task or a cost to change it, move it to another day or delete it.
@@ -126,7 +128,7 @@ export function WindowPage({ w, items, today, now, onToggle, onAddTask, onUpdate
   const lineList = (lines: CostLine[]) => { return hasBudget && lines.length > 0 && (
     <ul className="day-costs">{lines.map((l) => (
       <li key={l.id} data-testid="day-cost">{editing?.what === "cost" && editing.id === l.id ? editor("cost", l.text) : <>
-        <button type="button" className="day-item-btn grow" aria-label={`Edit ${l.text}`} onClick={() => edit("cost", l.id)}>{l.text} <span className="small muted">· {COST_KINDS.find((k) => k.id === l.kind)?.label}{l.source === "spent" ? " · paid" : l.source === "estimate" ? " · estimate" : ""}</span></button>
+        <button type="button" className="day-item-btn grow" aria-label={`Edit ${l.text}`} onClick={() => edit("cost", l.id)}>{l.text} <span className="small muted">· {COST_KINDS.find((k) => k.id === l.kind)?.label}{l.source === "spent" ? " · paid" : l.source === "estimate" ? " · estimate" : ""}{l.note ? ` · ${l.note}` : ""}</span></button>
         <b className={l.source === "estimate" ? "est" : l.source === "spent" ? "paid" : ""}>{usd(l.amount)}</b>
         <button type="button" className="btn ghost" aria-label={`Remove ${l.text}`} onClick={() => onSave(removeCost(w, l.id))}>✕</button></>}</li>))}
     </ul>); };
@@ -138,7 +140,7 @@ export function WindowPage({ w, items, today, now, onToggle, onAddTask, onUpdate
     return (
       <section className="wp-budget-tab" data-testid="budget-tab">
         {rows.length === 0 && <div className="wp-empty"><b>How do you want to set the budget?</b>
-          <span className="small muted">Type each cost yourself here or on its day. Nothing counts in your Forecast until you approve.</span></div>}
+          <span className="small muted">Type costs yourself, ask Claude to look up prices, or upload what you have spent. Mix them as you like; nothing counts in your Forecast until you approve.</span></div>}
         {rows.length > 0 && <table className="budget-table" data-testid="budget-table">
           <thead><tr><th>Line</th><th>Plan</th><th>Spent</th><th>Left</th></tr></thead>
           <tbody>{rows.map((x) => <tr key={x.kind} data-testid="budget-row" data-kind={x.kind}>
@@ -149,7 +151,9 @@ export function WindowPage({ w, items, today, now, onToggle, onAddTask, onUpdate
         {lineList(all)}
         {adding?.what === "cost" ? adder(adding.day) : <div className="budget-ways">
           <button type="button" className="btn" data-testid="budget-add" onClick={() => open("", "cost")}>✍️ Add a cost</button>
-          {onUpload && <button type="button" className="btn" data-testid="budget-upload" onClick={onUpload}>⬆ Upload what you spent</button>}</div>}
+          {onUpload && <button type="button" className="btn" data-testid="budget-upload" onClick={onUpload}>⬆ Upload what you spent</button>}
+          <button type="button" className="btn" data-testid="budget-claude" onClick={() => setAsking(true)}>🔎 Ask Claude for prices</button></div>}
+        {asking && <AskClaude w={w} onClose={() => setAsking(false)} onSave={(nw) => { onSave(nw); setAsking(false); }} />}
         {approved ? <div className="wp-approved" data-testid="budget-approved">
             <span><b>Approved {new Date(approved).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</b><br />
               <span className="small muted">{usd(total.left)} left to pay is in your Forecast. New costs and payments update it.</span></span>

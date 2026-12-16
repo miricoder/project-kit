@@ -1121,3 +1121,12 @@ dialog.ahead-dialog { width: min(640px, calc(100vw - 16px)); min-height: min(720
 .cost-row.dup { opacity: 0.55; }
 .cost-row.bad { border-color: var(--danger); }
 .cost-row select { min-width: 0; width: 100%; }
+/* Slice 72: ask Claude for prices */
+.ask-claude { display: grid; gap: 10px; }
+.claude-kinds { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.claude-brief { margin: 0; padding: 12px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12.5px; max-height: 220px; overflow: auto; }
+.ask-claude textarea { width: 100%; }
+.claude-found { display: grid; gap: 8px; }
+.budget-ways .btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.claude-who { display: grid; grid-template-columns: 1fr 88px; gap: 8px; }
+.claude-who input { width: 100%; min-width: 0; }

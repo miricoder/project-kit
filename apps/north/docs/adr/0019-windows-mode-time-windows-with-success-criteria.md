@@ -304,3 +304,10 @@ Forecast (which counts only an approved window's Left) is not double counted. A 
 window column, else by its date falling in exactly one such window; otherwise the owner picks. The
 description passes the same quarantine as imports (`cleanPayee`). A spent line keeps the date it was
 paid (`paidOn`), and date + words + amount identify a row already added.
+
+## Amendment 32 (2026-12-16): Claude looks up prices through the owner's own Claude
+
+NORTH holds no model key for price lookups. It writes a brief that names only the trip (place, dates,
+people, origin, what is planned) and the reply format; the owner copies it into Claude and pastes the
+reply back. Only "COST |" lines are read; each passes the import quarantine, a kind check and a price
+check, and its source is kept as a host name, never as a live link. They are estimates until approved.

@@ -30,3 +30,4 @@ export * from "./ahead.ts";
 export * from "./budget.ts";
 export * from "./newwindow.ts";
 export * from "./costupload.ts";
+export * from "./askclaude.ts";

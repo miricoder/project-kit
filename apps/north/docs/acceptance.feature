@@ -1267,3 +1267,14 @@ Feature: Upload costs and the template (slice 71)
     Given that window and Compass → Window costs
     When I upload a bank file with a Tesco cost on 12/03 twice, an Amazon cost in February and a salary, pick the window for Amazon and Add, then upload the same file again
     Then it reads "3 costs · 1 with a window · 1 needs a window · 1 already added · 1 money-in row skipped", Add 2 costs makes $53.40 spent, and the second upload shows both as already added
+
+Feature: Ask Claude for prices (slice 72)
+  Scenario: Ask Claude with a brief that shares only the trip
+    Given a window "Hyrox Glasgow" in Glasgow, United Kingdom, Mar 10 – 15 with a budget
+    When I open Budget → Ask Claude for prices, type Berlin and tap Copy and open Claude
+    Then the brief reads the trip, dates, nights, From: Berlin and the kinds that need prices, with no balances or accounts, and exactly that text is copied and opened in Claude
+
+  Scenario: Claude's reply lands as estimates until approved
+    Given that window's Ask Claude sheet
+    When I paste a reply with a $420 flight from easyjet.com, a $900 hotel and a line with an unknown kind, read it and use it
+    Then it shows $1,320 from Claude and says why the bad line was left out, the Budget tab shows 2 yellow estimates with their source, and Approve turns them into $1,320 left in the Forecast
