@@ -66,6 +66,9 @@ export interface TimeWindow {
   reward?: { forId?: string; status: "locked" | "earned"; fromBank?: number };
   /** Slice 51: overlapping windows the owner chose to keep apart (no more Combine suggestion for the pair). */
   keepApart?: string[];
+  /** Slice 66: where a several-day window is, and its budget of cost lines by day. */
+  where?: string;
+  budget?: import("./budget.ts").WindowBudget;
   createdAt: string;
 }
 /** Slice 52: finish the window's plans by `target` and earn minutes of free time. */

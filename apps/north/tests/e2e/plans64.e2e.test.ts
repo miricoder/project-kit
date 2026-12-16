@@ -81,6 +81,7 @@ async function severalDays(phone: boolean, part: "plan" | "days") {
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/s64-${tag}-ahead.png` });
     // Opening it again shows Several days with the same days and times, and its plan.
     await banner.click();
+    await page.getByTestId("window-page").getByTestId("wp-edit").click();   // slice 66: the banner opens the window's page; Edit opens its sheet
     const sheet = page.getByTestId("window-sheet");
     await sheet.waitFor();
     expect(await sheet.getByTestId("window-days").getByRole("button", { name: "Several days" }).getAttribute("aria-pressed")).toBe("true");
@@ -101,6 +102,7 @@ async function severalDays(phone: boolean, part: "plan" | "days") {
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/s64-${tag}-day.png` });
     // It opens the window; switched back to one day, Sunday no longer shows it.
     await b.click();
+    await page.getByTestId("window-page").getByTestId("wp-edit").click();
     const sheet = page.getByTestId("window-sheet");
     await sheet.getByTestId("window-days").getByRole("button", { name: "One day" }).click();
     await (await mid(sheet.getByRole("button", { name: "Save", exact: true }))).click();

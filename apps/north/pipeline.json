@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "north",
   "created_at": "2026-11-29T17:18:26+00:00",
-  "updated_at": "2026-12-16T12:09:15+00:00",
+  "updated_at": "2026-12-16T15:40:33+00:00",
   "mode": "yolo",
   "budget": {
     "max_usd": 25.0,
@@ -515,6 +515,12 @@
       "name": "Pick days from the calendar",
       "started_at": "2026-12-16T11:44:50+00:00",
       "completed_at": "2026-12-16T12:09:15+00:00"
+    },
+    "66": {
+      "status": "complete",
+      "name": "A window's days: tasks and budget on each day",
+      "started_at": "2026-12-16T15:31:32+00:00",
+      "completed_at": "2026-12-16T15:40:33+00:00"
     }
   },
   "ship": {

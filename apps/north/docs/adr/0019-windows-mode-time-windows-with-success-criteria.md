@@ -251,3 +251,13 @@ only; "Whole <period>" keeps the old one-tap way. The sheet chooses Whole days o
 plans with their own days. A picked range is a span window (amendment 24); a range equal to the period
 keeps the period's level. Days a several-day window covers are underlined on Month and Week, and the
 Year counts them per month. Plain taps still open the period, so nothing is picked by accident.
+
+## Amendment 26 (2026-12-16): a window's days, with tasks and budget on each
+
+A window over several days opens as one page that lists each day it covers. A day's tasks are the
+window's plans due that day, so nothing new is stored for them; a plan with no day (or a day outside
+the window) sits under "Whole window". A budget is a list of cost lines on the window itself
+(`budget.lines`: what for, amount, kind, optional day), kept with the window so it syncs and is wiped
+with it; lines carry where they came from ("you" now, "estimate" later) so approval and spent amounts
+can be added without changing them. The Calendar opens ready to pick days, and a new window asks only
+for its name, days, where and whether it has a budget; times stay available under Edit.

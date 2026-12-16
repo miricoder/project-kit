@@ -206,7 +206,7 @@ export function LevelView({ level, date, today, now, ws, note, startPicking = fa
         <Burndown burn={lp.burn} tone={lp.pace.tone} label={`${p.label}: ${lp.pace.sentence}`} startLabel={level === "year" ? "Jan" : `${MON[+p.from.slice(5, 7) - 1]} ${+p.from.slice(8)}`} endLabel={level === "year" ? "Dec" : `${MON[+p.to.slice(5, 7) - 1]} ${+p.to.slice(8)}`} />
         <p className="focus-sentence">{lp.pace.sentence}</p>
       </div>}
-      {picking && <p className="pick-hint small" data-testid="pick-hint">Tap the first {unit}, then the last.{level === "month" ? " Tap a week number for the whole week." : ""} ‹ › moves on without losing it.</p>}
+      {picking && <p className="pick-hint small" data-testid="pick-hint">Tap the first {unit}, then the last.</p>}
 
       {level === "week" && (
         <div className="strip week" role="list" aria-label="Days of the week">
@@ -240,9 +240,8 @@ export function LevelView({ level, date, today, now, ws, note, startPicking = fa
         <div className="pick-bar" data-testid="pick-bar">
           <strong data-testid="pick-range">{sel ? `${sel.from === sel.to ? withYear(sel.from) : `${withYear(sel.from)} – ${withYear(sel.to)}`} · ${nDays} day${nDays === 1 ? "" : "s"}` : `Nothing picked yet`}</strong>
           <div className="controls">
-            <button type="button" className="btn primary" data-testid="pick-make" disabled={!sel} onClick={() => { if (sel) { onNewSpan(pickedPeriod(p, sel.from, sel.to)); stopPick(); } }}>Make window</button>
+            <button type="button" className="btn primary" data-testid="pick-make" disabled={!sel} onClick={() => { if (sel) { onNewSpan(pickedPeriod(p, sel.from, sel.to)); stopPick(); } }}>Create window</button>
             {sel && <button type="button" className="btn" data-testid="pick-clear" onClick={() => setEnds(null)}>Clear</button>}
-            <button type="button" className="btn" data-testid="pick-whole" onClick={() => { onNewSpan(p); stopPick(); }}>Whole {p.label}</button>
             <button type="button" className="btn ghost" data-testid="pick-cancel" onClick={stopPick}>Cancel</button>
           </div>
         </div>
@@ -285,9 +284,9 @@ export function SpanSheet({ w, period, items, now, onSave, onDelete, onAddPlan, 
   const [timed, setTimed] = useState(!!kept);
   const [start, setStart] = useState(kept?.start ?? "09:00");
   const [end, setEnd] = useState(kept && kept.end !== "00:00" ? kept.end : "18:00");
-  const [plans, setPlans] = useState<SpanPlan[]>([]);
-  const [planText, setPlanText] = useState("");
-  const [planDay, setPlanDay] = useState(w ? w.start.slice(0, 10) : period!.from);
+  const [where, setWhere] = useState(w?.where ?? "");
+  const [budgetOn, setBudgetOn] = useState(!!w?.budget?.on);
+  const isNew = !w;
   const level: SpanLevel = w?.level ?? (period?.level as SpanLevel) ?? "span";
   const mine = w ? windowPlans(w, items) : [];
   const pace = w ? windowPace(w, items, now) : null;
@@ -295,15 +294,13 @@ export function SpanSheet({ w, period, items, now, onSave, onDelete, onAddPlan, 
   const n = diffDays(t, from) + 1;
   const bad = timed && from === t && end <= start;
   const fmt = (d: string) => `${MON[+d.slice(5, 7) - 1]} ${+d.slice(8)}${from.slice(0, 4) !== to.slice(0, 4) ? ` ${d.slice(0, 4)}` : ""}`;
-  const addPlan = () => { if (!planText.trim()) return; setPlans((x) => [...x, { text: planText.trim(), due: planDay < from ? from : planDay > t ? t : planDay }]); setPlanText(""); };
   const save = () => {
     if (bad) return;
     const lv: SpanLevel = w ? level : from === period?.from && t === period?.to ? level : "span";
     const base = spanWindow(lv, from, t, title || (period?.label ?? "Window"), w?.id ?? crypto.randomUUID(), w?.createdAt ?? new Date().toISOString(), timed ? { start, end } : undefined);
-    const extra = planText.trim() ? [...plans, { text: planText.trim(), due: planDay < from ? from : planDay > t ? t : planDay }] : plans;
-    onSave(w ? { ...w, ...base, itemIds: w.itemIds, level: w.level } : base, extra);
+    const extraFields = isNew ? { ...(where.trim() ? { where: where.trim().slice(0, 80) } : {}), ...(budgetOn ? { budget: { on: true, lines: [] } } : {}) } : {};
+    onSave(w ? { ...w, ...base, itemIds: w.itemIds, level: w.level } : { ...base, ...extraFields }, []);
   };
-  const isNew = !w;
   return (
     <Modal open onClose={onClose} title={w ? w.title : period!.level === ("span" as Level) ? "New window" : `New window in ${period!.label}`}>
       <div className="grid" style={{ gap: 12 }} data-testid="span-sheet">
@@ -312,28 +309,20 @@ export function SpanSheet({ w, period, items, now, onSave, onDelete, onAddPlan, 
           <label className="field">From<input type="date" value={from} onChange={(e) => e.target.value && setFrom(e.target.value)} data-testid="span-from" /></label>
           <label className="field">To<input type="date" value={to} min={from} onChange={(e) => e.target.value && setTo(e.target.value)} data-testid="span-to" /></label>
         </div>
-        <div className="seg-days" role="group" aria-label="Times">
+        {isNew && <label className="field">Where <span className="small muted">(optional)</span><input value={where} maxLength={80} onChange={(e) => setWhere(e.target.value)} placeholder="e.g. Glasgow, United Kingdom" data-testid="span-where" /></label>}
+        {isNew && <label className="wp-budget-on">
+          <span><b>Has a budget</b><br /><span className="small muted">Plan and track money for this window</span></span>
+          <input type="checkbox" role="switch" checked={budgetOn} onChange={(e) => setBudgetOn(e.target.checked)} data-testid="span-budget-on" />
+        </label>}
+        {!isNew && <div className="seg-days" role="group" aria-label="Times">
           <button type="button" className={timed ? "" : "on"} aria-pressed={!timed} data-testid="span-whole" onClick={() => setTimed(false)}>Whole days</button>
           <button type="button" className={timed ? "on" : ""} aria-pressed={timed} data-testid="span-set-times" onClick={() => setTimed(true)}>Set times</button>
-        </div>
+        </div>}
         {timed && <div className="grid g2" style={{ gap: 10 }}>
           <label className="field">Starts {fmt(from)}<input type="time" value={start} onChange={(e) => e.target.value && setStart(e.target.value)} data-testid="span-start" /></label>
           <label className="field">Ends {fmt(t)}<input type="time" value={end} onChange={(e) => e.target.value && setEnd(e.target.value)} data-testid="span-end" /></label>
         </div>}
         <span className={`small ${bad ? "warn-text" : "muted"}`} data-testid="span-sum">{bad ? "Pick an end after the start." : `${n} day${n === 1 ? "" : "s"} · ${fmt(from)}${timed ? ` ${start}` : ""} – ${fmt(t)}${timed ? ` ${end}` : ""}`}</span>
-        {isNew && <fieldset className="span-plans">
-          <legend className="small muted">Plans <span className="small">(each on its own day)</span></legend>
-          {plans.length > 0 && <ul className="win-plans">{plans.map((x, k) => (
-            <li key={k} className="win-plan" data-testid="span-plan">
-              <span className="pbody"><span className="ptext">{x.text}</span><span className="small muted pmeta">{new Date(`${x.due}T12:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}</span></span>
-              <button type="button" className="btn ghost" aria-label={`Remove ${x.text}`} onClick={() => setPlans((p) => p.filter((_, j) => j !== k))}>✕</button>
-            </li>))}</ul>}
-          <div className="span-plan-row">
-            <input value={planText} maxLength={1200} onChange={(e) => setPlanText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addPlan(); } }} placeholder="Add a plan, e.g. Race 10:00" aria-label="Plan" data-testid="span-plan-text" />
-            <input type="date" value={planDay} min={from} max={t} onChange={(e) => e.target.value && setPlanDay(e.target.value)} aria-label="Plan day" data-testid="span-plan-day" />
-            <button type="button" className="btn" data-testid="span-plan-add" disabled={!planText.trim()} onClick={addPlan}>Add</button>
-          </div>
-        </fieldset>}
         {w && pace && <>
           <div className="focus-top"><strong>{pace.done} of {pace.total} done</strong><PacePill tone={pace.tone} label={pace.label} /></div>
           <Burndown burn={windowBurn(w, items, now)} tone={pace.tone} label={`${w.title}: ${pace.sentence}`} startLabel={w.start.slice(5, 10)} endLabel={spanLastDay(w).slice(5, 10)} />
@@ -344,7 +333,7 @@ export function SpanSheet({ w, period, items, now, onSave, onDelete, onAddPlan, 
             </li>))}</ul>}
         </>}
         <div className="controls">
-          <button type="button" className="btn primary" data-testid="span-save" disabled={bad} onClick={save}>{w ? "Save" : "Make the window"}</button>
+          <button type="button" className="btn primary" data-testid="span-save" disabled={bad} onClick={save}>{w ? "Save" : "Create"}</button>
           {w && onAddPlan && <button type="button" className="btn" onClick={() => { save(); onAddPlan(w.id); }}>+ Plan</button>}
           {w && onDelete && <button type="button" className="btn ghost danger" onClick={onDelete}>Delete window</button>}
         </div>

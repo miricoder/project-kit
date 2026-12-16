@@ -1022,3 +1022,31 @@ dialog.ahead-dialog { width: min(640px, calc(100vw - 16px)); min-height: min(720
 .level-tabs { width: 100%; }
 .level-tabs button { flex: 1; }
 .level-tabs button[aria-selected="true"] { background: var(--accent); color: var(--on-accent); }
+
+/* Slice 66: a window's page of days, with tasks and costs on each day */
+.window-page { display: grid; gap: 12px; }
+.wp-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.wp-head .small { overflow-wrap: anywhere; }
+.wp-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; }
+.wp-kpis div { display: grid; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); }
+.wp-kpis b { font-size: 18px; }
+.wp-kpis span { font-size: 12px; color: var(--muted); }
+.wp-days { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.wp-day { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel-2); scroll-margin-top: 8px; }
+.wp-day.today { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.wp-day-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.day-tasks, .day-costs { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.day-tasks label { display: flex; gap: 10px; align-items: flex-start; min-height: 44px; padding: 6px 0; cursor: pointer; }
+.day-tasks input { width: 20px; height: 20px; margin-top: 1px; flex: none; }
+.day-tasks .ptext { overflow-wrap: anywhere; }
+.day-tasks li.done .ptext { text-decoration: line-through; color: var(--muted); }
+.day-costs li { display: flex; align-items: center; gap: 8px; padding-top: 4px; border-top: 1px dashed var(--line); font-size: 14px; }
+.day-costs .grow { flex: 1; overflow-wrap: anywhere; }
+.day-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.day-add { display: grid; gap: 8px; }
+.day-add input, .day-add select { min-width: 0; width: 100%; }
+.day-cost-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.wp-whole { border-style: dashed; }
+.wp-budget-on { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
+.wp-budget-on input { width: 44px; height: 26px; flex: none; accent-color: var(--accent); }
+.day-actions .chip { min-height: 40px; padding: 6px 14px; font-weight: 600; color: var(--text); cursor: pointer; }

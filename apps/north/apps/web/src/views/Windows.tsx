@@ -25,6 +25,7 @@ import { notify } from "../reminders.ts";
 import { QuickUpdate } from "./QuickUpdate.tsx";
 import { StopNoteSheet, stopLine } from "./StopNote.tsx";
 import { SpanBanner, spanRange } from "./SpanBanner.tsx";
+import { WindowPage } from "./WindowPage.tsx";
 import { PlanAhead } from "./PlanAhead.tsx";
 import type { OpenTarget } from "../route.ts";
 import { CombineSheet, DayEnd, OverlapLabels, OverlapNote, RewardSheet, SpendSheet, Wallet, rewardLabel, rewardTarget } from "./Currency.tsx";
@@ -91,6 +92,8 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [today]);
   const [open, setOpen] = useState<{ id: string; isNew?: boolean } | null>(null);
+  // Slice 66: a window over several days opens as one page of its days.
+  const [page, setPage] = useState<string | null>(null);
   const [closing, setClosing] = useState<string | null>(null);
   const [editRoutine, setEditRoutine] = useState(false);
   const [tab, setTab] = useState<"did" | "style" | "claude">("did");
@@ -459,7 +462,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
       <Crumbs date={date} now={now} items={items} routine={routine} current={liveTarget?.title} level={level} onLevel={(l) => goLevel(l)} />
       {level && level !== "day" && <LevelView key={level} level={level} startPicking={pickNow} onPicked={() => setPickNow(false)} date={date} today={today} now={now} ws={ws} note={msg ?? undefined}
         onNav={(d) => { setDate(d); setMsg(null); }} onLevel={(l, d) => goLevel(l === "day" ? null : l, d)} onDay={(d) => goLevel(null, d)}
-        onOpenSpan={(id) => setSpan({ id })} onNewSpan={(p) => setSpan({ period: p })} onOpenPlan={(id) => setSheet({ id })}
+        onOpenSpan={(id) => (windows.find((x) => x.id === id)?.level === "span" ? setPage(id) : setSpan({ id }))} onNewSpan={(p) => setSpan({ period: p })} onOpenPlan={(id) => setSheet({ id })}
         onAddPlan={(p) => { setAddTo(null); setAddFor({ due: p.to, label: p.label }); focusComposer(); }} />}
       {!level && <>
       <div className="controls windows-day">
@@ -471,11 +474,11 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
       </div>
       <div className="ahead-actions">
         <button type="button" className="btn ahead-open" data-testid="plan-ahead-open" onClick={() => setAhead(true)}><Icon.calendar /> Plan ahead</button>
-        <button type="button" className="btn primary ahead-open" data-testid="calendar-open" onClick={() => { setPickNow(false); goLevel("month", date); }}>📅 Calendar</button>
+        <button type="button" className="btn primary ahead-open" data-testid="calendar-open" onClick={() => { setPickNow(true); goLevel("month", date); }}>📅 Calendar</button>
       </div>
       {/* Slice 64: windows over several days that cover this day, at the top of the day. */}
       {spansOn(windows, date).length > 0 && <div className="span-banners" data-testid="span-banners">
-        {spansOn(windows, date).map((w) => <SpanBanner key={w.id} w={w} date={date} items={items} onOpen={() => setOpen({ id: w.id })} />)}
+        {spansOn(windows, date).map((w) => <SpanBanner key={w.id} w={w} date={date} items={items} onOpen={() => setPage(w.id)} />)}
       </div>}
 
       <section className="card win-dash" data-testid="windows-dashboard" aria-label="Windows dashboard"
@@ -688,7 +691,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
 
       {ahead && <PlanAhead windows={windows} items={items} routine={routine} today={today} onClose={() => setAhead(false)}
         onCalendar={() => { setAhead(false); setPickNow(true); goLevel("month", today); }}
-        onSlot={(sl) => { fillSlot(sl); }} onOpenWindow={(id) => setOpen({ id })}
+        onSlot={(sl) => { fillSlot(sl); }} onOpenWindow={(id) => { if (windows.find((x) => x.id === id)?.level === "span") { setAhead(false); setPage(id); } else setOpen({ id }); }}
         onAdd={(text, d) => {
           const r = addAhead(windows, items, text, d, uid(), nowISO());
           if (!r) return null;
@@ -762,13 +765,19 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
           if (r.window) { const id = r.window.id; setExpanded((x) => new Set(x).add(id)); }
           setMsg(m); setGiveNote(m); setGiving(null);
         }} />}
+      {page && (() => { const pw = windows.find((x) => x.id === page); return pw ? <WindowPage key={pw.id} w={pw} items={items} today={today} now={now}
+        onClose={() => setPage(null)} onToggle={toggle}
+        onSave={(nw) => save({ windows: windows.map((x) => (x.id === nw.id ? nw : x)) })}
+        onAddTask={(text, day) => save({ items: [...items, { id: uid(), kind: "task", text, ...(day ? { due: day } : {}), windowId: pw.id, status: "committed", createdAt: nowISO() }] })}
+        onEdit={() => { setPage(null); setOpen({ id: pw.id }); }} /> : null; })()}
       {span && <SpanSheet key={span.id ?? span.period?.key} w={span.id ? windows.find((w) => w.id === span.id) : undefined} period={span.period} items={items} now={now}
         onClose={() => setSpan(null)} onToggle={toggle}
         onSave={(w, plans) => {
           const added: PlanItem[] = plans.map((x) => ({ id: uid(), kind: "task", text: x.text, due: x.due, windowId: w.id, status: "committed", createdAt: nowISO() }));
           save({ windows: span.id ? windows.map((x) => (x.id === w.id ? w : x)) : [...windows, w], ...(added.length ? { items: [...items, ...added] } : {}) }); setSpan(null);
           if (span.id) setMsg(`${w.title} saved.`);
-          else { const t = spanTimes(w), mine = windowPlans(w, [...items, ...added]).length, y = w.start.slice(0, 4) !== spanLastDay(w).slice(0, 4), d = (s: string) => new Date(`${s.slice(0, 10)}T12:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", ...(y ? { year: "numeric" } : {}) });
+          else {
+            if (w.level === "span") setPage(w.id); const t = spanTimes(w), mine = windowPlans(w, [...items, ...added]).length, y = w.start.slice(0, 4) !== spanLastDay(w).slice(0, 4), d = (s: string) => new Date(`${s.slice(0, 10)}T12:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", ...(y ? { year: "numeric" } : {}) });
             setMsg(`${w.title} made · ${d(w.start)}${t ? ` ${t.start}` : ""} – ${d(spanLastDay(w))}${t ? ` ${t.end}` : ""} · ${mine} plan${mine === 1 ? "" : "s"}`); }
         }}
         onDelete={span.id ? () => { save({ windows: windows.filter((x) => x.id !== span.id), items: items.map((i) => (i.windowId === span.id ? { ...i, windowId: undefined } : i)) }); setSpan(null); } : undefined}

@@ -460,26 +460,37 @@
 - **Touches:** apps/web (views/Focus, views/Windows, styles.css), tests
 - **Decision:** ADR-0019 amendment 25
 
-## Slice 66: A trip window's cost plan (planned)
-- **Delivers:** A several-day window can hold a cost plan: lines (event, flights, stay, food and living, local travel, other) with planned, spent (matched from uploaded transactions) and left to pay; estimates are marked until approved; Approve adds what is left to the forecast. Builds on Goals' cost lines.
-- **Why:** owner request 2026-12-16 (associate a financial plan with a window; mock-up approved)
+## Slice 66: A window's days: tasks and budget on each day
+- **Delivers:** Plan → Calendar opens ready to pick: tap the first day, then the last, then Create window. The new window asks only for a name, the days, where (optional) and whether it has a budget. It opens as one page that lists every day it covers; each day has its own tasks (tick them off) and, with a budget, its own costs (what for, amount, kind). Things for no one day sit under Whole window. The top shows tasks done, the budget total and the day ("in 84 days", "day 3 of 6", "ended"). The day banner, the calendar's window list and Plan ahead open this page; Edit opens the existing window sheet.
+- **Why:** owner feedback 2026-12-16 (select several days as one window, each day with its tasks and budget; end-to-end design approved)
+- **Scenarios:** Create a window from the calendar and plan each day; Each day of the window keeps its own tasks and costs
+- **Touches:** packages/domain (budget.ts, windows.ts), apps/web (views/WindowPage, views/Focus, views/Windows, styles.css), tests
+- **Decision:** ADR-0019 amendment 26
 
-## Slice 67: Estimate trip costs with Claude (planned)
-- **Delivers:** "Ask Claude" copies a trip brief (place, dates, what is booked and paid; no balances or account numbers) and opens Claude; the reply's cost block, pasted back, fills the estimates with where each price came from, for the owner to edit and approve.
+## Slice 67: The budget tab and Approve (planned)
+- **Delivers:** A Budget tab: lines by kind with planned, spent and left; estimates in yellow until approved; Approve adds what is left to the forecast.
+- **Why:** owner request 2026-12-16 (end-to-end design approved)
+
+## Slice 68: Upload costs and the template (planned)
+- **Delivers:** Compass → Upload costs: a bank CSV or the NORTH template with a window column; costs matched to the window and day by date and name fill Spent.
 - **Why:** owner request 2026-12-16
 
-## Slice 68: The on-phone assistant (planned)
-- **Delivers:** An open-source model that runs in the browser on the phone (WebGPU), off by default, checked for support first, downloaded once on request, turned on per job or by a switch and off after 10 idle minutes. NORTH suggests it when it would help (new uploads, a pasted reply, totals that do not add up). It sorts costs into trip lines, checks sums and reads pasted replies; it never looks up prices.
-- **Why:** owner request 2026-12-16 (both phone and Claude; on only when needed, with alerts)
+## Slice 69: Ask Claude for prices (planned)
+- **Delivers:** A short brief (place, dates, what is booked; no balances or accounts) is copied to Claude, which looks up prices on the web; the pasted reply fills estimates with their sources.
+- **Why:** owner request 2026-12-16
 
-## Slice 69: The assistant's data: where it is kept, review, copy and wipe (planned)
-- **Delivers:** Results are kept on the phone only (encrypted) or on the phone and the owner's MongoDB through the NORTH server. "Assistant data" loads what is stored in both, grouped, to keep or wipe; before a wipe a Markdown copy can go to Google Drive, Files or Notes through the share sheet; a wipe gives a receipt; a saved .md file can be brought back.
+## Slice 70: Velocity and Compass (planned)
+- **Delivers:** A Velocity tab (plan line against done, for tasks and money, one sentence of advice) and Compass listing every window with velocity, money, next task, totals and alerts.
+- **Why:** owner request 2026-12-16
+
+## Slice 71: Schengen days in a window (planned)
+- **Delivers:** A Schengen tab from "Where" and other stays: days free on the first day, what the window uses, what is left.
+- **Why:** owner request 2026-12-16
+
+## Slice 72: The on-phone assistant (planned)
+- **Delivers:** An open-source model in NORTH on the phone, off by default, asked before it turns on, off after 10 idle minutes: sorts costs to days and lines, flags duplicates, checks totals, reads Claude's reply. It never goes online.
+- **Why:** owner request 2026-12-16
+
+## Slice 73: The assistant's data (planned)
+- **Delivers:** Results kept on the phone only or also in the owner's MongoDB; load and review what is stored, keep or wipe, a .md copy to Drive, Files or Notes before a wipe, a receipt, and bring back from .md.
 - **Why:** owner feedback 2026-12-16
-
-## Slice 70: Schengen days in a trip window (planned)
-- **Delivers:** A several-day window can name its country; the window shows Schengen days free on its first day, what it uses (0 outside Schengen) and what is left after it, with past and planned stays, using the existing 90/180 calculator.
-- **Why:** owner request 2026-12-16
-
-## Slice 71: Compass (planned)
-- **Delivers:** The Today tab is renamed Compass and guides the day: what is next, window velocity, money due in the next 90 days, goals on track, time planned against done, costs past, now and next, Upload costs and a template that carries a window column.
-- **Why:** owner request 2026-12-16 (name chosen by the owner)

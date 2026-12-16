@@ -119,20 +119,27 @@ for (const phone of [true, false]) {
       await expect(sheet.getByTestId("span-from").inputValue()).resolves.toBe("2027-03-10");
       await expect(sheet.getByTestId("span-to").inputValue()).resolves.toBe("2027-03-15");
       await expect(sheet.getByTestId("span-sum").innerText()).resolves.toBe("6 days · Mar 10 – Mar 15");
-      await sheet.getByTestId("span-set-times").click();
-      await sheet.getByTestId("span-start").fill("09:00");
-      await sheet.getByTestId("span-end").fill("18:00");
-      await expect(sheet.getByTestId("span-sum").innerText()).resolves.toBe("6 days · Mar 10 09:00 – Mar 15 18:00");
       await sheet.getByTestId("span-title").fill("Hyrox Glasgow");
-      await sheet.getByTestId("span-plan-text").fill("Race 10:00");
-      await sheet.getByTestId("span-plan-day").fill("2027-03-12");
-      await sheet.getByTestId("span-plan-add").click();
-      await expect(sheet.getByTestId("span-plan").innerText()).resolves.toContain("Fri, Mar 12");
       await shot(page, `p65-sheet-${dev}`);
       if (phone) expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
       await (await mid(sheet.getByTestId("span-save"))).click();
       await expect.poll(() => page.getByTestId("span-sheet").count()).toBe(0);
-      await expect(month.getByTestId("level-msg").innerText()).resolves.toBe("Hyrox Glasgow made · Mar 10 09:00 – Mar 15 18:00 · 1 plan");
+      // Slice 66: it opens as its page; a task on the 12th, and times 09:00–18:00 under Edit.
+      const wp = page.getByTestId("window-page");
+      await wp.waitFor();
+      const d12 = wp.locator('[data-day="2027-03-12"]');
+      await (await mid(d12.getByTestId("day-add-task"))).click();
+      await d12.getByTestId("day-task-text").fill("Race 10:00");
+      await d12.getByTestId("day-add-save").click();
+      await expect(d12.innerText()).resolves.toContain("Race 10:00");
+      await (await mid(wp.getByTestId("wp-edit"))).click();
+      const ws = page.getByTestId("window-sheet");
+      await ws.getByTestId("window-start").fill("09:00");
+      await ws.getByTestId("window-end").fill("18:00");
+      await (await mid(ws.getByRole("button", { name: "Save", exact: true }))).click();
+      await expect.poll(() => page.getByTestId("window-sheet").count()).toBe(0);
+      await top(page);
+      await expect(month.getByTestId("level-msg").innerText()).resolves.toContain("Hyrox Glasgow");
       // Its days are underlined, the days around it are not, and it is listed.
       for (let n = 10; n <= 15; n++) await expect(day(month, n).getAttribute("class")).resolves.toContain("trip");
       await expect(day(month, 9).getAttribute("class")).resolves.not.toContain("trip");
@@ -140,12 +147,11 @@ for (const phone of [true, false]) {
       await expect(month.getByTestId("span-row").filter({ hasText: "Hyrox Glasgow" }).innerText()).resolves.toContain("Mar 10 – Mar 15");
       await shot(page, `p65-month-${dev}`);
       // The year shows it on March.
-      await top(page);
       await page.getByTestId("crumb-year").click();
       await page.getByTestId("level-year").waitFor();
       await expect(page.getByTestId("strip-month").filter({ hasText: "Mar" }).getByTestId("tile-trip").innerText()).resolves.toBe("Hyrox Glasgow");
       await expect(page.getByTestId("tile-trip").count()).resolves.toBe(1);
-      // Friday the 12th is day 3 of 6, and its plan is on that day.
+      // Friday the 12th is day 3 of 6, and its task is on that day.
       await page.goBack();
       await page.getByTestId("level-month").waitFor();
       await (await mid(day(page.getByTestId("level-month"), 12))).click();
@@ -155,9 +161,7 @@ for (const phone of [true, false]) {
       await expect(banner.innerText()).resolves.toContain("Mar 10 09:00 – Mar 15 18:00");
       await expect(banner.innerText()).resolves.toContain("0 of 1 plan done");
       await banner.click();
-      const again = page.getByTestId("window-sheet").or(page.getByTestId("span-sheet"));
-      await again.first().waitFor();
-      await expect(again.first().innerText()).resolves.toContain("Race 10:00");
+      await expect(page.getByTestId("window-page").locator('[data-day="2027-03-12"]').innerText()).resolves.toContain("Race 10:00");
       await shot(page, `p65-day-${dev}`);
       expect(errors).toEqual([]);
       await close();
@@ -212,6 +216,9 @@ for (const phone of [true, false]) {
       await expect(sheet.getByTestId("span-sum").innerText()).resolves.toBe("121 days · Nov 1 2027 – Feb 29 2028");
       await sheet.getByTestId("span-title").fill("Winter training block");
       await (await mid(sheet.getByTestId("span-save"))).click();
+      await expect(page.getByTestId("window-page").getByTestId("window-day").count()).resolves.toBe(14);   // a long window lists 14 days from its first day, plus busy days
+      await expect(page.getByTestId("wp-all-days").innerText()).resolves.toBe("Show all 121 days");
+      await page.keyboard.press("Escape");
       await expect(year.getByTestId("level-msg").innerText()).resolves.toBe("Winter training block made · Nov 1, 2027 – Feb 29, 2028 · 0 plans");
       await expect(year.getByTestId("strip-month").filter({ hasText: "Jan" }).getByTestId("tile-trip").innerText()).resolves.toBe("Winter training block");
       if (phone) expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
