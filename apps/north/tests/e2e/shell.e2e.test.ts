@@ -36,10 +36,11 @@ describe("NORTH web shell", () => {
       await page.evaluate(await Promise.resolve(axeSource));
       for (const tab of ["Compass", "Forecast", "Workspace"]) {
         await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: tab }).click();
-        await page.getByTestId(`view-${tab.toLowerCase()}`).waitFor();
+        const id = tab === "Compass" ? "today" : tab.toLowerCase();   // Compass keeps the today route and ids
+        await page.getByTestId(`view-${id}`).waitFor();
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         expect(overflow, `${tab} ${theme} horizontal overflow`).toBeLessThanOrEqual(0);
-        await expect(page.getByTestId(`primary-total-${tab.toLowerCase()}`).isVisible()).resolves.toBe(true);
+        await expect(page.getByTestId(`primary-total-${id}`).isVisible()).resolves.toBe(true);
         const small = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>("button, a[href], input, select, textarea, summary, [tabindex]:not([tabindex='-1'])")]
           .filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden"; })
           // WCAG 2.5.8: a control's target includes its wrapping <label>.
@@ -70,7 +71,7 @@ describe("NORTH web shell", () => {
       await page.keyboard.press("Tab");
       names.push(await page.evaluate(() => { const e = document.activeElement as HTMLElement | null; return (e?.getAttribute("aria-label") ?? e?.innerText ?? "").trim(); }));
     }
-    for (const want of [/^Today/, /^Forecast/, /^Workspace/, /quick add/i, /search/i]) expect(names.some((n) => want.test(n)), String(want)).toBe(true);
+    for (const want of [/^Compass/, /^Forecast/, /^Workspace/, /quick add/i, /search/i]) expect(names.some((n) => want.test(n)), String(want)).toBe(true);
     await page.keyboard.press("Control+k");
     const palette = page.getByRole("dialog", { name: /command palette/i });
     await palette.waitFor();
