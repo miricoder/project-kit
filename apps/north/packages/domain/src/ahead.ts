@@ -7,6 +7,7 @@ import { statusOf, type PlanItem } from "./plan.ts";
 import { parseQuickAdd } from "./quickadd.ts";
 import { assignToWindow, type TimeWindow } from "./windows.ts";
 import { isRest, membersOf } from "./daywindows.ts";
+import { spanDays } from "./focus.ts";
 
 const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -64,12 +65,14 @@ export interface ComingDay { date: string; when: string; label: string; windows:
 export function comingUp(windows: readonly TimeWindow[], items: readonly PlanItem[], today: string, limit = 30): ComingDay[] {
   const days = new Map<string, { windows: TimeWindow[]; plans: number }>();
   const at = (d: string) => { let e = days.get(d); if (!e) { e = { windows: [], plans: 0 }; days.set(d, e); } return e; };
-  for (const w of windows) if (w.date > today && !w.level && !isRest(w) && !w.closed) at(w.date).windows.push(w);
+  // Slice 64: a window over several days is listed on its first day.
+  for (const w of windows) if (w.date > today && (!w.level || w.level === "span") && !isRest(w) && !w.closed) at(w.date).windows.push(w);
   for (const i of items) if (i.due && i.due > today && !i.dropped && i.kind !== "north" && statusOf(i) !== "done") at(i.due).plans++;
   return [...days.entries()].sort(([a], [b]) => a.localeCompare(b)).slice(0, limit).map(([date, e]) => {
     const ws = e.windows.sort((a, b) => a.start.localeCompare(b.start));
     const plans = `${e.plans} plan${e.plans === 1 ? "" : "s"}`;
-    const summary = ws.length === 1 ? `${ws[0]!.title} · ${plans}` : ws.length ? `${ws.length} windows · ${plans}` : plans;
+    const days = (w: TimeWindow) => (w.level === "span" ? ` · ${spanDays(w)} days` : "");
+    const summary = ws.length === 1 ? `${ws[0]!.title}${days(ws[0]!)} · ${plans}` : ws.length ? `${ws.length} windows · ${plans}` : plans;
     return { date, when: aheadWhen(date, today), label: aheadDate(date, today), windows: ws.length, plans: e.plans, summary };
   });
 }

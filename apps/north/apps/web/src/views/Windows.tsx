@@ -4,7 +4,7 @@ import {
   WINDOW_LENGTHS, blocksOf, daySlots, fitTimes, earned, isRest, layoutDay, membersOf, heldBy, refreshLabels, startWindow, suggestLabel, trayFor, windowForSlot,
   parseQuickAdd, PLAN_MAX, windowOrder, reorderPlans, cyclePriority, weightedDone, windowLoad, multitaskWith, multitaskWins, clockTime, windowWhen, extendWindow, clockTarget, markScheduled, planClockIn, planClockOut, planPause, addStopNote, needsStopNote, lastStop, planSessions, workedMin, windowClock, isClockedIn, runningNow, wonOn, fmtMin,
   needsStarter, setStarter, startRing, stopRing, showUp, ringMinutes, hasStarter, canUnlock, levelUp, stayAtLevel, missedYesterday, levelOf, showUpsOn, LEVEL_NAMES, giveChoices, giveTo,
-  windowPace, windowBurn, lineStart, autoName, spanLastDay, type Level, type Period, daySummary, carryOver, sortPlans, PRIORITIES, STATUSES, autoTarget, moveTo, followUpLine, spawnRepeats, REPEATS,
+  windowPace, windowBurn, lineStart, autoName, spanLastDay, spansOn, spanTimes, spanDays, windowPlans, type Level, type Period, daySummary, carryOver, sortPlans, PRIORITIES, STATUSES, autoTarget, moveTo, followUpLine, spawnRepeats, REPEATS,
   type MoveTarget,
   type DayBlock, type Slot, type StartOptions,
   CATEGORIES, STYLES, MIN_SLEEP_H, addDays, applyPlan, assignToWindow, briefFor, budgetOf, buildDay, categoryOf, closeWindow, compare, credit,
@@ -24,6 +24,7 @@ import { RingCard, ShowedUpCard, StarterField, StarterSheet, UnlockCard } from "
 import { notify } from "../reminders.ts";
 import { QuickUpdate } from "./QuickUpdate.tsx";
 import { StopNoteSheet, stopLine } from "./StopNote.tsx";
+import { SpanBanner, spanRange } from "./SpanBanner.tsx";
 import { PlanAhead } from "./PlanAhead.tsx";
 import type { OpenTarget } from "../route.ts";
 import { CombineSheet, DayEnd, OverlapLabels, OverlapNote, RewardSheet, SpendSheet, Wallet, rewardLabel, rewardTarget } from "./Currency.tsx";
@@ -468,6 +469,10 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
         <button type="button" className="btn ghost" data-testid="windows-settings-open" aria-label="Windows settings" onClick={() => setSettings(true)} style={{ marginLeft: "auto" }}><Icon.settings /></button>
       </div>
       <button type="button" className="btn ahead-open" data-testid="plan-ahead-open" onClick={() => setAhead(true)}><Icon.calendar /> Plan ahead</button>
+      {/* Slice 64: windows over several days that cover this day, at the top of the day. */}
+      {spansOn(windows, date).length > 0 && <div className="span-banners" data-testid="span-banners">
+        {spansOn(windows, date).map((w) => <SpanBanner key={w.id} w={w} date={date} items={items} onOpen={() => setOpen({ id: w.id })} />)}
+      </div>}
 
       <section className="card win-dash" data-testid="windows-dashboard" aria-label="Windows dashboard"
         onPointerDown={(e) => { swipe.current = { x: e.clientX, y: e.clientY }; }}
@@ -774,9 +779,13 @@ function WindowSheet({ w, windows, onCombine, items, autoLabel, isNew, live, now
   onMove: (itemId: string) => void; onDetails: (itemId: string) => void;
 }) {
   const [day, setDay] = useState(w.date);
+  // Slice 64: one day, or several days with a last day (a span window that keeps its times).
+  const canSpan = !w.closed && !w.reward && (!w.level || w.level === "span");
+  const [multi, setMulti] = useState(w.level === "span");
+  const [lastDay, setLastDay] = useState(w.level === "span" ? spanLastDay(w) : addDays(w.date, 1));
   const [title, setTitle] = useState(w.labelAuto ? "" : w.title);
   const addPlan = useRef<HTMLButtonElement>(null);
-  const [start, setStart] = useState(time(w.start)), [end, setEnd] = useState(time(w.end));
+  const [start, setStart] = useState(w.level === "span" ? spanTimes(w)?.start ?? "00:00" : time(w.start)), [end, setEnd] = useState(w.level === "span" ? spanTimes(w)?.end ?? "00:00" : time(w.end));
   const [category, setCategory] = useState<WindowCategory>(w.category);
   const [restW, setRestW] = useState(isRest(w));
   const [criteria, setCriteria] = useState<Criterion[]>(w.criteria);
@@ -786,29 +795,46 @@ function WindowSheet({ w, windows, onCombine, items, autoLabel, isNew, live, now
   const [localItems, setLocalItems] = useState(items);
   const [confirm, setConfirm] = useState(false);
   // Plans in the window now (they may have rolled on); a closed window shows what it held.
-  const [itemIds, setItemIds] = useState(() => (w.closed ? heldBy(w, items) : membersOf(w, items)).map((i) => i.id));
+  const [itemIds, setItemIds] = useState(() => (w.closed ? heldBy(w, items) : w.level ? windowPlans(w, items) : membersOf(w, items)).map((i) => i.id));
   const mine = localItems.filter((i) => itemIds.includes(i.id));
   const suggestion = restW ? suggestLabel({ rest: restW, category, start: w.start }, mine) : autoLabel;
   const removed = w.itemIds.filter((id) => !itemIds.includes(id) && items.find((i) => i.id === id)?.windowId === w.id);
-  const draft: TimeWindow = { ...w, title: title.trim() || suggestion, labelAuto: !title.trim(), date: day, ...stamps(day, start, end), category: restW && category !== "sleep" ? "sleep" : !restW && category === "sleep" ? "growth" : category, rest: restW, criteria, alerts, itemIds: [...w.itemIds.filter((id) => !removed.includes(id)), ...itemIds.filter((id) => !w.itemIds.includes(id))] };
+  const spanOk = multi && lastDay > day;
+  const span = spanOk ? { level: "span" as const, start: `${day}T${start || "00:00"}`, end: end && end !== "00:00" ? `${lastDay}T${end}` : `${addDays(lastDay, 1)}T00:00` } : null;
+  const { level: _lv, ...noLevel } = w;
+  const draft: TimeWindow = { ...(span || w.level !== "span" ? w : noLevel), title: title.trim() || suggestion, labelAuto: !title.trim(), date: day, ...(span ?? stamps(day, start, end)), category: restW && category !== "sleep" ? "sleep" : !restW && category === "sleep" ? "growth" : category, rest: restW, criteria, alerts, itemIds: [...w.itemIds.filter((id) => !removed.includes(id)), ...itemIds.filter((id) => !w.itemIds.includes(id))] };
   const open = trayFor(localItems, [], w.date).filter((i) => !itemIds.includes(i.id) && (!i.windowId || i.windowId === w.id));
   const setTimes = (id: string, patch: Partial<PlanItem>) => setLocalItems(localItems.map((x) => (x.id === id ? { ...x, ...patch } : x)));
   // A plan added here keeps planned times it brought along only if they touch the window (slice 60); times set here stay.
   const fitNew = (i: PlanItem) => { const was = items.find((x) => x.id === i.id); return i.windowId !== w.id && was && was.start === i.start && was.time === i.time ? fitTimes(i, draft) : i; };
-  const commit = () => onSave(draft, localItems.map((i) => (itemIds.includes(i.id) ? { ...fitNew(i), windowId: w.id, due: day } : i.windowId === w.id ? { ...i, windowId: undefined } : i)));
+  // A several-day window's plans keep their own day inside it and their times (slice 64).
+  const inSpan = (i: PlanItem) => ({ ...i, windowId: w.id, due: i.due && i.due >= day && i.due <= lastDay ? i.due : day });
+  const commit = () => onSave(draft, localItems.map((i) => (itemIds.includes(i.id) ? (span ? inSpan(i) : { ...fitNew(i), windowId: w.id, due: day }) : i.windowId === w.id ? { ...i, windowId: undefined } : i)));
   const started = w.start <= now;
   const target = windowTarget(draft, localItems);
   return (
     <Modal open onClose={() => { commit(); onClose(); }} title={live ? `Now: ${draft.title}` : isNew ? "New window" : draft.title}>
       <div className="grid" style={{ gap: 12 }} data-testid="window-sheet">
-        {live && <p className="window-countdown" data-testid="window-countdown"><strong>{left(Math.max(0, minutesBetween(now, draft.end)))}</strong> left · closes {end}</p>}
+        {live && !span && <p className="window-countdown" data-testid="window-countdown"><strong>{left(Math.max(0, minutesBetween(now, draft.end)))}</strong> left · closes {end}</p>}
         <label className="field">Label<input data-autofocus value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} placeholder={`Leave blank: “${suggestion}”`} data-testid="window-title" /></label>
-        <div className="grid g3" style={{ gap: 10 }}>
+        {canSpan && !restW && <div className="seg-days" role="group" aria-label="How long" data-testid="window-days">
+          <button type="button" aria-pressed={!multi} className={!multi ? "on" : ""} onClick={() => setMulti(false)}>One day</button>
+          <button type="button" aria-pressed={multi} className={multi ? "on" : ""} onClick={() => { setMulti(true); if (lastDay <= day) setLastDay(addDays(day, 1)); }}>Several days</button>
+        </div>}
+        {multi && canSpan && !restW ? <>
+          <div className="grid g2 span-fields" style={{ gap: 10 }}>
+            <label className="field">From<input type="date" value={day} data-testid="window-day" onChange={(e) => { if (!e.target.value) return; setDay(e.target.value); if (lastDay <= e.target.value) setLastDay(addDays(e.target.value, 1)); }} /></label>
+            <label className="field">To<input type="date" value={lastDay} min={addDays(day, 1)} data-testid="window-to" onChange={(e) => e.target.value && setLastDay(e.target.value)} /></label>
+            <label className="field">Starts<input type="time" value={start} data-testid="window-start" onChange={(e) => setStart(e.target.value)} /></label>
+            <label className="field">Ends<input type="time" value={end} data-testid="window-end" onChange={(e) => setEnd(e.target.value)} /></label>
+          </div>
+          <p className={`small ${spanOk ? "muted" : "over"}`} data-testid="window-span-sum">{spanOk ? `${spanDays(draft)} days · ${spanRange(draft)}` : "Pick a last day after the first one."}</p>
+        </> : <div className="grid g3" style={{ gap: 10 }}>
           <label className="field">Day<input type="date" value={day} data-testid="window-day" onChange={(e) => e.target.value && setDay(e.target.value)} disabled={!!w.closed} /></label>
           <label className="field">Starts<input type="time" value={start} onChange={(e) => setStart(e.target.value)} /></label>
           <label className="field">Ends<input type="time" value={end} onChange={(e) => setEnd(e.target.value)} /></label>
-        </div>
-        {!w.reward && (() => {
+        </div>}
+        {!w.reward && !span && (() => {
           // Slice 51: overlaps are named as you type the times; saving is never blocked.
           const other = windowRelations(draft, windows.filter((x) => x.id !== w.id)).find((r) => r.kind !== "near" && canCombine(draft, r.other))?.other;
           return <OverlapNote draft={draft} windows={windows} items={localItems} actions={other && !w.closed && <button type="button" className="btn" data-testid="sheet-combine" onClick={() => { commit(); onClose(); onCombine(other.id); }}>Combine with {other.title.length > 30 ? `${other.title.slice(0, 29)}…` : other.title}</button>} />;
@@ -875,8 +901,8 @@ function WindowSheet({ w, windows, onCombine, items, autoLabel, isNew, live, now
 
         <div className="controls import-edit-actions">
           <button type="button" className="btn primary" onClick={() => { commit(); onClose(); }}>Save</button>
-          {live && <button type="button" className="btn" onClick={() => setEnd(stampsPlus(w.date, end, 15))}>+15 min</button>}
-          {started && !w.closed && !restW && <button type="button" className="btn" data-testid="window-close-now" onClick={() => { commit(); onCloseOut(); }}>Close window now</button>}
+          {live && !span && <button type="button" className="btn" onClick={() => setEnd(stampsPlus(w.date, end, 15))}>+15 min</button>}
+          {started && !w.closed && !restW && !span && <button type="button" className="btn" data-testid="window-close-now" onClick={() => { commit(); onCloseOut(); }}>Close window now</button>}
           {!confirm ? <button type="button" className="btn ghost danger" onClick={() => setConfirm(true)}>Delete window</button>
             : <button type="button" className="btn danger" onClick={onDelete}>Delete “{draft.title}”</button>}
         </div>

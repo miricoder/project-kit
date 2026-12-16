@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { Workspace } from "@north/test-fixtures";
 import {
   TONE_LABEL, childPeriods, clashAt, clockInPreview, dayStory, defaultRoutine, fmtMin, levelPace, minutesBetween, periodOf, periodStory, periodTone,
-  periodPlans, spanLastDay, spanWindow, spansIn, statusOf, windowBurn, windowPace, windowPlans, zoneName, addDays,
+  periodPlans, spanLastDay, spanTimes, spanWindow, spansIn, statusOf, windowBurn, windowPace, windowPlans, zoneName, addDays,
   LEVEL_NAMES, UNLOCK_SHOWUPS, levelOf, recentShowUps, ringLeft, streak, suggestStarters, weekDots, isHabit,
   type Burn, type ClockState, type GiveChoice, type Level, type Period, type PlanItem, type Routine, type SpanLevel, type TimeWindow, type Tone,
 } from "@north/domain";
@@ -229,7 +229,7 @@ export function SpanSheet({ w, period, items, now, onSave, onDelete, onAddPlan, 
   const pace = w ? windowPace(w, items, now) : null;
   const save = () => {
     const t = to < from ? from : to;
-    const base = spanWindow(from === period?.from && t === period?.to ? level : w?.level === level && w ? level : "span", from, t, title || (period?.label ?? "Window"), w?.id ?? crypto.randomUUID(), w?.createdAt ?? new Date().toISOString());
+    const base = spanWindow(from === period?.from && t === period?.to ? level : w?.level === level && w ? level : "span", from, t, title || (period?.label ?? "Window"), w?.id ?? crypto.randomUUID(), w?.createdAt ?? new Date().toISOString(), w ? spanTimes(w) : undefined);   // times kept (slice 64)
     onSave(w ? { ...w, ...base, itemIds: w.itemIds, level: w.level } : base);
   };
   return (

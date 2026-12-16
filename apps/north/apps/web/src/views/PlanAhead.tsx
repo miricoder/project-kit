@@ -1,9 +1,10 @@
 import { useState } from "react";
 import {
-  aheadDate, aheadDays, aheadJumps, comingUp, daySlots, isRest, layoutDay, looseOn, membersOf, statusOf, windowsOn,
+  aheadDate, aheadDays, aheadJumps, comingUp, daySlots, isRest, layoutDay, looseOn, membersOf, spansOn, statusOf, windowsOn,
   type PlanItem, type Routine, type Slot, type TimeWindow,
 } from "@north/domain";
 import { Modal } from "../components/ui.tsx";
+import { SpanBanner } from "./SpanBanner.tsx";
 
 const hm = (stamp: string) => stamp.slice(11, 16);
 
@@ -64,6 +65,8 @@ export function PlanAhead({ windows, items, routine, today, onClose, onSlot, onO
           <h3 data-testid="ahead-title">{label}</h3>
           <span className="small muted" data-testid="ahead-sum">{planned.length ? `${planned.length} window${planned.length === 1 ? "" : "s"} · ` : ""}{nPlans} plan{nPlans === 1 ? "" : "s"}</span>
         </div>
+
+        {spansOn(windows, day).map((w) => <SpanBanner key={w.id} w={w} date={day} items={[...items]} onOpen={() => onOpenWindow(w.id)} />)}
 
         {wins.length > 0 ? <ol className="ahead-list" aria-label={`${label}: windows`}>
           {wins.map((w) => {

@@ -1,7 +1,7 @@
 {
   "title": "NORTH technical design",
   "asOf": "2026-12-11",
-  "build": "slices 1–63",
+  "build": "slices 1–64",
   "statuses": {
     "live": {
       "label": "Live",

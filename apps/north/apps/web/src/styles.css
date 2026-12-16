@@ -985,3 +985,17 @@ dialog.ahead-dialog { width: min(640px, calc(100vw - 16px)); min-height: min(720
 .work-log ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .work-log li { display: grid; gap: 2px; font-variant-numeric: tabular-nums; }
 .work-log li .small { overflow-wrap: anywhere; }
+/* Slice 64: windows over several days. */
+.span-banners { display: grid; gap: 8px; margin-bottom: 10px; }
+.span-banner { display: grid; gap: 3px; text-align: left; width: 100%; padding: 10px 12px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 18%, transparent), color-mix(in srgb, var(--accent) 6%, transparent)); color: var(--text); font: inherit; cursor: pointer; }
+.span-banner .small { overflow-wrap: anywhere; }
+.span-tag { justify-self: start; font-size: 11.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: var(--accent); color: var(--on-accent); }
+.span-title { font-size: 15.5px; overflow-wrap: anywhere; }
+.span-days { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin-top: 4px; }
+.span-days span { text-align: center; font-size: 11px; padding: 4px 0; border-radius: 8px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--muted); }
+.span-days span.on { background: var(--accent); color: var(--on-accent); font-weight: 800; }
+.seg-days { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; border: 1px solid var(--line); border-radius: 12px; }
+.seg-days button { min-height: 40px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; }
+.seg-days button.on { background: var(--accent); color: var(--on-accent); }
+.span-fields .field { min-width: 0; }

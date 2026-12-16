@@ -1181,3 +1181,14 @@ Feature: Start, Stop and Complete a plan (slice 63)
     Given a plan I stopped earlier
     When I start it again and then complete it
     Then both sessions are kept with the minutes worked, and only now is it done and crossed out
+
+Feature: Windows over several days (slice 64)
+  Scenario: Plan a window over several days with times
+    Given Plan ahead on Friday
+    When I tap a free slot, choose Several days, set the last day five days later, start 09:00 and end 18:00, name it and add a plan
+    Then it is saved as one window from that day 09:00 to the last day 18:00 with its plan, Coming up lists it on its first day with how many days it runs, and opening it again shows Several days with the same days and times
+
+  Scenario: Each day of a several-day window shows it
+    Given a window from Friday 09:00 to Wednesday 18:00
+    When I look at Sunday in Windows
+    Then a banner above Sunday's windows says "Day 3 of 6" with its name, range and plans done, it opens the window, and switching it back to one day removes the banner from the other days

@@ -232,3 +232,12 @@ the day before, when it was elsewhere, stays in the plan's work log and no longe
 Tue 18:19 · 18 h early" on today's window. This replaces slice 55's "Clocked in Wed 15:10 · 24 h early".
 An automatic clock-out (every plan done) no longer counts once a plan is reopened, and a show-up goes to
 the day its session started, so a session ending at 00:00 is not a show-up for the next day.
+
+## Amendment 24 (2026-12-16): windows over several days
+
+A trip or any stretch of days is a span window (slice 44's custom range) that may now start and end at a
+time on its first and last day, instead of a new kind of window. The window sheet offers One day or
+Several days, so it is made where every other window is made. A span stays out of timed roll-over, load,
+clock-in reminders and scores, as before; each day it covers shows it at the top as "Day 3 of 6", Plan
+ahead shows it on each of its days, and Coming up lists it on its first day. Its plans keep their own
+day inside it. Week, month and year windows are unchanged.

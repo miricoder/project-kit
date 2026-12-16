@@ -8,7 +8,7 @@
  * choice. The Timeline story turns a day, week or month into chapters with a caption each.
  * Pure: stamps are local wall-clock "YYYY-MM-DDTHH:MM".
  */
-import { addDays, daysInMonth } from "./plaindate.ts";
+import { addDays, daysInMonth, diffDays } from "./plaindate.ts";
 import { shiftStamp, type AlertTarget } from "./alerts.ts";
 import { statusOf, withStatus, type PlanItem, type StopNote } from "./plan.ts";
 import { showUp, showedUpOn } from "./habits.ts";
@@ -161,13 +161,32 @@ export function periodTone(p: Period, items: readonly PlanItem[], now: string, d
 }
 
 // ---------------------------------------------------------------- span windows
-/** A window over whole days: a day, week, month, year or custom range (inclusive dates). */
-export function spanWindow(level: SpanLevel, from: string, to: string, title: string, id: string, createdAt: string): TimeWindow {
+/**
+ * A window over whole days: a day, week, month, year or custom range (inclusive dates). Slice 64: a range
+ * can start and end at a time ("HH:MM") on its first and last day; an end of 00:00 means the end of the last day.
+ */
+export function spanWindow(level: SpanLevel, from: string, to: string, title: string, id: string, createdAt: string, at?: { start?: string; end?: string }): TimeWindow {
+  const start = at?.start && /^\d\d:\d\d$/.test(at.start) ? at.start : "00:00";
+  const end = at?.end && /^\d\d:\d\d$/.test(at.end) && at.end !== "00:00" ? `${to}T${at.end}` : `${addDays(to, 1)}T00:00`;
   return {
-    id, date: from, start: `${from}T00:00`, end: `${addDays(to, 1)}T00:00`, level, title: title.trim() || "Window", category: "growth", must: false,
+    id, date: from, start: `${from}T${start}`, end, level, title: title.trim() || "Window", category: "growth", must: false,
     criteria: [], itemIds: [], alerts: [], source: "owner", createdAt,
   };
 }
+/** The start and end times a span keeps (slice 64), or undefined for whole days. */
+export function spanTimes(w: Pick<TimeWindow, "start" | "end">): { start: string; end: string } | undefined {
+  const s = w.start.slice(11, 16), e = w.end.slice(11, 16);
+  return s === "00:00" && e === "00:00" ? undefined : { start: s, end: e };
+}
+/** How many days a span covers, both ends included. */
+export const spanDays = (w: Pick<TimeWindow, "start" | "end">) => diffDays(spanLastDay(w), w.start.slice(0, 10)) + 1;
+/** Several-day windows (level "span") that cover a day, earliest first (slice 64). */
+export function spansOn(windows: readonly TimeWindow[], date: string): TimeWindow[] {
+  return windows.filter((w) => w.level === "span" && w.start.slice(0, 10) <= date && spanLastDay(w) >= date)
+    .sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
+}
+/** Which day of a span a date is: day 3 of 6. */
+export const spanDayOf = (w: Pick<TimeWindow, "start" | "end">, date: string) => ({ n: diffDays(date, w.start.slice(0, 10)) + 1, of: spanDays(w) });
 /** Span windows that overlap a period, longest first. */
 export function spansIn(windows: readonly TimeWindow[], p: Pick<Period, "from" | "to">): TimeWindow[] {
   const from = `${p.from}T00:00`, to = `${addDays(p.to, 1)}T00:00`;
@@ -175,7 +194,7 @@ export function spansIn(windows: readonly TimeWindow[], p: Pick<Period, "from" |
     .sort((a, b) => minutesBetween(b.start, b.end) - minutesBetween(a.start, a.end) || a.start.localeCompare(b.start));
 }
 /** The last day a span window covers. */
-export const spanLastDay = (w: Pick<TimeWindow, "end">) => addDays(w.end.slice(0, 10), -1);
+export const spanLastDay = (w: Pick<TimeWindow, "end">) => (w.end.slice(11, 16) === "00:00" ? addDays(w.end.slice(0, 10), -1) : w.end.slice(0, 10));
 
 // ---------------------------------------------------------------- clock in and out
 export type ClockState = "scheduled" | "soon" | "late" | "running" | "wrapup" | "over" | "closed" | "free";
