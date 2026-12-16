@@ -25,6 +25,7 @@ import { notify } from "../reminders.ts";
 import { QuickUpdate } from "./QuickUpdate.tsx";
 import { StopNoteSheet, stopLine } from "./StopNote.tsx";
 import { SpanBanner, spanRange } from "./SpanBanner.tsx";
+import { UploadCosts } from "./UploadCosts.tsx";
 import { WindowPage } from "./WindowPage.tsx";
 import { NewWindow } from "./NewWindow.tsx";
 import { PlanAhead } from "./PlanAhead.tsx";
@@ -123,6 +124,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const [showClosed, setShowClosed] = useState(true);
   const [ahead, setAhead] = useState(false);
+  const [upload, setUpload] = useState(false);   // slice 71
   const [newWin, setNewWin] = useState<{ date: string; atMonth?: boolean } | null>(null);   // slice 67: the New window flow
   const [openClosed, setOpenClosed] = useState<Set<string>>(() => new Set());
   // Slice 57–58: what a tapped notification opens: an ended window's close-out, else the quick update.
@@ -782,8 +784,11 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
         onAddTask={(text, day) => save({ items: [...items, { id: uid(), kind: "task", text, ...(day ? { due: day } : {}), windowId: pw.id, status: "committed", createdAt: nowISO() }] })}
         onUpdateTask={(id, text, day) => save({ items: items.map((i) => { if (i.id !== id) return i; const { due: _d, ...rest } = i; return { ...rest, text, ...(day ? { due: day } : {}) }; }) })}
         onDeleteTask={(id) => save({ items: items.map((i) => (i.id === id ? { ...i, dropped: true, windowId: undefined, log: [...(i.log ?? []), { at: nowISO(), windowId: i.windowId ?? "", outcome: "dropped" as const }] } : i)) })}
+        onUpload={() => setUpload(true)}
         onDeleteWindow={() => { const at = nowISO(); save({ windows: windows.filter((x) => x.id !== pw.id), items: items.map((i) => (i.windowId === pw.id && !i.dropped ? { ...i, dropped: true, windowId: undefined, log: [...(i.log ?? []), { at, windowId: pw.id, outcome: "dropped" as const }] } : i)) }); setPage(null); setMsg(`${pw.title} deleted.`); }}
         onEdit={() => { setPage(null); setOpen({ id: pw.id }); }} /> : null; })()}
+      {upload && <UploadCosts windows={windows} onClose={() => setUpload(false)}
+        onSave={(next, added) => { save({ windows: next }); setUpload(false); setMsg(`${added} cost${added === 1 ? "" : "s"} added as spent.`); }} />}
       {span && <SpanSheet key={span.id ?? span.period?.key} w={span.id ? windows.find((w) => w.id === span.id) : undefined} period={span.period} items={items} now={now}
         onClose={() => setSpan(null)} onToggle={toggle}
         onSave={(w, plans) => {

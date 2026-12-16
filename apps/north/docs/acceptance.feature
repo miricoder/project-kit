@@ -1256,3 +1256,14 @@ Feature: The budget tab and Approve (slice 70)
     Given a window with a budget and nothing in it
     When Approve is greyed out, I add a $900 hotel on the 10th and tap "Approve · add $900 to Forecast"
     Then it reads "Approved" with $900 left to pay in the Forecast, and the Forecast counts one more entry
+
+Feature: Upload costs and the template (slice 71)
+  Scenario: Upload the template and bank costs to their windows
+    Given a window "Hyrox Glasgow" with a budget and a $190 race ticket planned
+    When I open Budget, download the template and upload a file naming the window for a $190 ticket and a $405 flight on the 10th
+    Then it reads "2 costs · 2 with a window", and after Add the Event line is $190 plan, $190 spent, $0 left and Flights shows $405 spent
+
+  Scenario: Costs with no window wait, and duplicates are skipped
+    Given that window and Compass → Window costs
+    When I upload a bank file with a Tesco cost on 12/03 twice, an Amazon cost in February and a salary, pick the window for Amazon and Add, then upload the same file again
+    Then it reads "3 costs · 1 with a window · 1 needs a window · 1 already added · 1 money-in row skipped", Add 2 costs makes $53.40 spent, and the second upload shows both as already added

@@ -296,3 +296,11 @@ kind as Plan, Spent and Left = max(0, Plan − Spent). Nothing reaches the Forec
 approves; then each kind's Left is one expense on the first day that kind is planned (else the window's
 first day), through the same rule list as trips and goals (`windowRules` in `allRules`). It stays live:
 new costs and payments change it, and Undo removes it. Estimates become the owner's numbers on approval.
+
+## Amendment 31 (2026-12-16): uploaded costs are spent lines on windows
+
+An uploaded cost becomes a spent line on a window with a budget, never a ledger transaction, so the
+Forecast (which counts only an approved window's Left) is not double counted. A row is matched by its
+window column, else by its date falling in exactly one such window; otherwise the owner picks. The
+description passes the same quarantine as imports (`cleanPayee`). A spent line keeps the date it was
+paid (`paidOn`), and date + words + amount identify a row already added.

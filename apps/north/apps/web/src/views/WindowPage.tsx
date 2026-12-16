@@ -15,13 +15,15 @@ type Editing = { what: "task" | "cost"; id: string } | null;
  * Slice 66: a window over several days, opened as one page. Every day it covers is listed with its own
  * tasks and, when the window has a budget, its own costs; things for no day sit under "Whole window".
  */
-export function WindowPage({ w, items, today, now, onToggle, onAddTask, onUpdateTask, onDeleteTask, onDeleteWindow, onSave, onEdit, onClose }: {
+export function WindowPage({ w, items, today, now, onToggle, onAddTask, onUpdateTask, onDeleteTask, onDeleteWindow, onUpload, onSave, onEdit, onClose }: {
   w: TimeWindow; items: PlanItem[]; today: string; now: string;
   onToggle: (id: string) => void; onAddTask: (text: string, day?: string) => void;
   /** Slice 68: change a task's words or day (undefined = the whole window), or drop it. */
   onUpdateTask: (id: string, text: string, day?: string) => void; onDeleteTask: (id: string) => void;
   /** Delete the whole window with its tasks and costs. */
   onDeleteWindow: () => void;
+  /** Slice 71: upload what was spent (a bank CSV or the NORTH template). */
+  onUpload?: () => void;
   onSave: (w: TimeWindow) => void; onEdit: () => void; onClose: () => void;
 }) {
   const days = windowDays(w), first = days[0]!, last = days[days.length - 1]!;
@@ -145,7 +147,9 @@ export function WindowPage({ w, items, today, now, onToggle, onAddTask, onUpdate
         </table>}
         {estimates > 0 && !approved && <p className="small est-text">{estimates} estimate{estimates === 1 ? "" : "s"} in yellow until you approve.</p>}
         {lineList(all)}
-        {adding?.what === "cost" ? adder(adding.day) : <button type="button" className="btn" data-testid="budget-add" onClick={() => open("", "cost")}>✍️ Add a cost</button>}
+        {adding?.what === "cost" ? adder(adding.day) : <div className="budget-ways">
+          <button type="button" className="btn" data-testid="budget-add" onClick={() => open("", "cost")}>✍️ Add a cost</button>
+          {onUpload && <button type="button" className="btn" data-testid="budget-upload" onClick={onUpload}>⬆ Upload what you spent</button>}</div>}
         {approved ? <div className="wp-approved" data-testid="budget-approved">
             <span><b>Approved {new Date(approved).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</b><br />
               <span className="small muted">{usd(total.left)} left to pay is in your Forecast. New costs and payments update it.</span></span>

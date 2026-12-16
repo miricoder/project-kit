@@ -495,9 +495,12 @@
 - **Touches:** packages/domain (budget.ts), apps/web (views/WindowPage, derive.ts, styles.css), tests
 - **Decision:** ADR-0019 amendment 30
 
-## Slice 71: Upload costs and the template (planned)
-- **Delivers:** Compass → Upload costs: a bank CSV or the NORTH template with a window column; costs matched to the window and day by date and name fill Spent.
-- **Why:** owner request 2026-12-16
+## Slice 71: Upload costs and the template
+- **Delivers:** "Upload costs" on Compass (Window costs card) and in a window's Budget tab ("Upload what you spent"). A bank CSV (date, description, amount; minus is money out, money in is skipped; day-first dates when any day is over 12) or the NORTH template (date, description, amount, window, day, kind; "Download template"). Each cost goes to its window as Spent: by the window column, else by its date falling in exactly one window with a budget; the kind comes from the words (easyJet → Flights, TESCO → Food & living). Costs with no window wait for you to pick one or "Not a window cost"; rows already added, or twice in the file, are skipped; bad rows (no date, markup) say why. Nothing is saved until "Add N costs".
+- **Why:** owner request 2026-12-16 (end-to-end design approved)
+- **Scenarios:** Upload the template and bank costs to their windows; Costs with no window wait, and duplicates are skipped
+- **Touches:** packages/domain (costupload.ts, budget.ts), apps/web (views/UploadCosts, views/WindowPage, views/Windows, views/Today, styles.css), tests
+- **Decision:** ADR-0019 amendment 31
 
 ## Slice 72: Ask Claude for prices (planned)
 - **Delivers:** A short brief (place, dates, what is booked; no balances or accounts) is copied to Claude, which looks up prices on the web; the pasted reply fills estimates with their sources.

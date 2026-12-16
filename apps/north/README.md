@@ -134,6 +134,7 @@ Decisions and open questions for this feature are in `docs/proposal.md` (Risks) 
 | 68 | Change a window ahead at any time (tap a task or cost to edit, move or delete it); Delete window; Plan ahead holds New window and lists every window ahead |
 | 69 | A plan with no window: Move, Edit and Delete first when you tap it; a day ahead lists only its own plans |
 | 70 | Budget tab on a window: Plan, Spent and Left by kind, "Already paid" lines, Approve adds what is left to the Forecast |
+| 71 | Upload costs (bank CSV or the NORTH template) from Compass or a window's Budget tab: matched to windows as Spent, duplicates skipped |
 
 **Technical design:** [`docs/design/README.md`](docs/design/README.md) shows every process end to end (systems, inputs, outputs, result, status, setup) and how Project Kit built NORTH; [`docs/design/explorer.html`](docs/design/explorer.html) is the interactive map of the same model.
 | 23 | Empty workspace offers import first |

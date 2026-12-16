@@ -22,6 +22,8 @@ export interface CostLine {
   at: string;
   /** Where an estimate came from (a link or a short note). */
   note?: string;
+  /** The date it was paid, for spent lines from an upload (slice 71). */
+  paidOn?: string;
 }
 export interface WindowBudget { on: boolean; lines: CostLine[];
   /** Slice 70: when the owner approved the plan; what is left then counts in the Forecast. */

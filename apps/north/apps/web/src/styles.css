@@ -1108,3 +1108,16 @@ dialog.ahead-dialog { width: min(640px, calc(100vw - 16px)); min-height: min(720
 .est, .est-text { color: var(--warn, #f6c76c); }
 .day-costs b.paid { color: var(--good, #4fd3a0); }
 .wp-approved { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 12px; border: 1px solid var(--good, #4fd3a0); border-radius: 12px; }
+/* Slice 71: upload costs */
+.budget-ways { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.budget-ways .btn { white-space: normal; }
+.upload-costs { display: grid; gap: 10px; }
+.upload-pick { cursor: pointer; }
+.cost-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.cost-row { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; }
+.cost-row-h { display: flex; gap: 8px; align-items: baseline; }
+.cost-row-h .grow { flex: 1; overflow-wrap: anywhere; }
+.cost-row.needs { border-color: var(--warn, #f6c76c); }
+.cost-row.dup { opacity: 0.55; }
+.cost-row.bad { border-color: var(--danger); }
+.cost-row select { min-width: 0; width: 100%; }

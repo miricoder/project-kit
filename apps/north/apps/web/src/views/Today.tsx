@@ -1,6 +1,8 @@
 import { useMemo } from "react";
 import type { Workspace } from "@north/test-fixtures";
-import { addDays, goalTotal, goalWhen, needsDecision, sortGoals } from "@north/domain";
+import { addDays, budgetRows, goalTotal, goalWhen, needsDecision, sortGoals, usd as money } from "@north/domain";
+import { useStore } from "../store.tsx";
+import { UploadCosts } from "./UploadCosts.tsx";
 import { DecisionBadge } from "./Goals.tsx";
 import { reconciliation, story, timeline } from "../derive.ts";
 import { usd, usd0 } from "../fmt.ts";
@@ -17,6 +19,10 @@ export function Today({ ws, today, onQuickAdd, go }: { ws: Workspace; today: str
   const [shot, setShot] = useState(false);
   const [unredacted, setUnredacted] = useState(false);
   const [shotError, setShotError] = useState<string | null>(null);
+  const { dispatch } = useStore();
+  const [upload, setUpload] = useState(false);
+  const [upMsg, setUpMsg] = useState("");
+  const budgeted = (ws.windows ?? []).filter((w) => w.level === "span" && w.budget?.on && !w.closed);
   const lodging = useMemo(() => timeline(ws, today, addDays(today, 365)).find((i) => i.kind === "lodging" && i.confirmation), [ws, today]);
   const checkingName = ws.accounts.find((a) => a.kind === "checking")?.name;
   const upcoming = useMemo(() => timeline(ws, today, addDays(today, 120)).slice(0, 6), [ws, today]);
@@ -63,6 +69,20 @@ export function Today({ ws, today, onQuickAdd, go }: { ws: Workspace; today: str
             {open.length > 0 && <p className="small warn-t" style={{ margin: 0 }}>{open.length} goal{open.length === 1 ? "" : "s"} still to decide{open[0]!.decideBy ? ` · first by ${prettyDate(open[0]!.decideBy)}` : ""}: {open.slice(0, 3).map((g) => g.name).join(", ")}{open.length > 3 ? "…" : ""}</p>}
           </section>);
       })()}
+      {budgeted.length > 0 && (() => {   // slice 71: costs for windows with a budget
+        const t = budgeted.map((w) => budgetRows(w).total).reduce((a, x) => ({ plan: a.plan + x.plan, spent: a.spent + x.spent }), { plan: 0, spent: 0 });
+        return (
+          <section className="card" data-testid="compass-costs" aria-labelledby="cc-h">
+            <div className="controls" style={{ justifyContent: "space-between" }}>
+              <h2 id="cc-h" style={{ margin: 0 }}>Window costs</h2>
+              <button className="btn primary" type="button" data-testid="compass-upload" onClick={() => { setUpMsg(""); setUpload(true); }}>Upload costs</button>
+            </div>
+            <p className="small muted" style={{ margin: "8px 0 0" }}>{budgeted.length} window{budgeted.length === 1 ? "" : "s"} with a budget · {money(t.spent)} spent of {money(t.plan)} planned</p>
+            {upMsg && <p className="small" role="status" data-testid="compass-upload-msg">{upMsg}</p>}
+          </section>);
+      })()}
+      {upload && <UploadCosts windows={ws.windows ?? []} onClose={() => setUpload(false)}
+        onSave={(next, added) => { dispatch({ type: "patch", patch: { windows: next } }); setUpload(false); setUpMsg(`${added} cost${added === 1 ? "" : "s"} added as spent.`); }} />}
       <section className="hero" aria-labelledby="story-h">
         <div>
           <span className="kicker">30-second story</span>
