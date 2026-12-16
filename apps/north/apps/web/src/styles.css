@@ -1130,3 +1130,23 @@ dialog.ahead-dialog { width: min(640px, calc(100vw - 16px)); min-height: min(720
 .budget-ways .btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .claude-who { display: grid; grid-template-columns: 1fr 88px; gap: 8px; }
 .claude-who input { width: 100%; min-width: 0; }
+/* Slice 73: velocity */
+.wp-velocity { display: grid; gap: 12px; }
+.velocity-advice { margin: 0; padding: 12px; border-radius: 12px; border: 1px solid var(--line); }
+.velocity-advice.ok { border-color: var(--good, #4fd3a0); }
+.velocity-advice.warn { border-color: var(--warn, #f6c76c); }
+.vel-chart { margin: 0; display: grid; gap: 4px; }
+.spark { width: 100%; height: 90px; }
+.spark-base { stroke: var(--line); stroke-width: 1; }
+.spark-today { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 3; }
+.spark-plan { fill: none; stroke: var(--muted); stroke-width: 2; stroke-dasharray: 5 4; }
+.spark-actual { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.vel-days { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+.vel-days .on { color: var(--accent); font-weight: 800; }
+.compass-win-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.compass-win { width: 100%; display: grid; gap: 4px; text-align: left; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font: inherit; cursor: pointer; }
+.compass-win-h { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.pace-tag { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); }
+.pace-tag.behind { color: var(--warn, #f6c76c); border-color: currentColor; }
+.pace-tag.ahead, .pace-tag.on-track { color: var(--good, #4fd3a0); border-color: currentColor; }
+.spark-dot { fill: var(--accent); }

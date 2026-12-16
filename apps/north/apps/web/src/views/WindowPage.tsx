@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import {
-  COST_KINDS, addCost, approveBudget, budgetRows, unapproveBudget, budgetTotal, costLine, costSum, dayCosts, dayTasks, diffDays, removeCost, replaceCost, statusOf, usd, wholeTasks, windowDays, windowPace, windowPlans,
+  COST_KINDS, addCost, approveBudget, budgetRows, unapproveBudget, budgetTotal, costLine, costSum, dayCosts, dayTasks, diffDays, removeCost, replaceCost, statusOf, usd, wholeTasks, windowDays, windowPace, windowPlans, windowVelocity,
   type CostKind, type CostLine, type PlanItem, type TimeWindow,
 } from "@north/domain";
 import { Modal } from "../components/ui.tsx";
@@ -45,7 +45,7 @@ export function WindowPage({ w, items, today, now, onToggle, onAddTask, onUpdate
   const [day, setDay] = useState("");
   const [sure, setSure] = useState(false);
   const [paid, setPaid] = useState(false);
-  const [tab, setTab] = useState<"days" | "budget">("days");
+  const [tab, setTab] = useState<"days" | "budget" | "velocity">("days");
   const [asking, setAsking] = useState(false);   // slice 72
   useEffect(() => { if (today >= first && today <= last) setTimeout(() => document.querySelector(`[data-day="${today}"]`)?.scrollIntoView({ block: "start" }), 80); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const open = (d: string, what: "task" | "cost") => { setEditing(null); setAdding({ day: d, what }); setText(""); setAmount(""); setKind("other"); setErr(""); setPaid(false); setDay(d); };
@@ -133,6 +133,27 @@ export function WindowPage({ w, items, today, now, onToggle, onAddTask, onUpdate
         <button type="button" className="btn ghost" aria-label={`Remove ${l.text}`} onClick={() => onSave(removeCost(w, l.id))}>✕</button></>}</li>))}
     </ul>); };
 
+  // Slice 73: velocity — the plan (dashed) against what is done or spent (solid), day by day.
+  const velocityTab = () => {
+    const v = windowVelocity(w, items, today);
+    const wd = (d: string) => new Date(`${d}T12:00`).toLocaleDateString("en-US", { weekday: "short" });
+    const tone = v.status === "behind" ? "warn" : v.status === "ahead" || v.status === "on track" ? "ok" : "";
+    return (
+      <section className="wp-velocity" data-testid="velocity-tab">
+        <p className={`velocity-advice ${tone}`} data-testid="velocity-advice"><b>{v.status[0]!.toUpperCase() + v.status.slice(1)}.</b> {v.advice}</p>
+        <figure className="vel-chart" data-testid="velocity-tasks">
+          <figcaption><b>Tasks {v.tasks.doneNow} of {v.tasks.total}</b><span className="small muted"> · plan by today {v.tasks.planNow}</span></figcaption>
+          <Spark plan={v.tasks.plan} actual={v.tasks.done} at={v.at} />
+        </figure>
+        {hasBudget && <figure className="vel-chart" data-testid="velocity-money">
+          <figcaption><b>Money {usd(v.money.spentNow)} of {usd(v.money.total)}</b><span className="small muted"> · plan by today {usd(v.money.planNow)}</span></figcaption>
+          <Spark plan={v.money.plan} actual={v.money.spent} at={v.at} />
+        </figure>}
+        {v.days.length <= 14 && <div className="vel-days" aria-hidden="true">{v.days.map((d) => <span key={d} className={d === today ? "on" : ""}>{wd(d)}</span>)}</div>}
+        <p className="small muted">Dashed: the plan (each task by its day, each cost on its day). Solid: done and spent up to today.</p>
+      </section>);
+  };
+
   // Slice 70: the Budget tab — plan, spent and left by kind; estimates stay yellow until approved.
   const budgetTab = () => {
     const { rows, total, estimates } = budgetRows(w), approved = w.budget?.approvedAt;
@@ -176,11 +197,11 @@ export function WindowPage({ w, items, today, now, onToggle, onAddTask, onUpdate
           <div><b>{days.length}</b><span>day{days.length === 1 ? "" : "s"}</span></div>
         </div>
 
-        {hasBudget && <div className="wp-tabs" role="tablist" aria-label="Window">
-          {(["days", "budget"] as const).map((t) => <button key={t} type="button" role="tab" aria-selected={tab === t} className={`chip${tab === t ? " on" : ""}`} data-testid={`wp-tab-${t}`}
-            onClick={() => { setTab(t); setAdding(null); setEditing(null); }}>{t === "days" ? "Days" : "Budget"}</button>)}
+        {<div className="wp-tabs" role="tablist" aria-label="Window">
+          {(hasBudget ? ["days", "budget", "velocity"] as const : ["days", "velocity"] as const).map((t) => <button key={t} type="button" role="tab" aria-selected={tab === t} className={`chip${tab === t ? " on" : ""}`} data-testid={`wp-tab-${t}`}
+            onClick={() => { setTab(t); setAdding(null); setEditing(null); }}>{t === "days" ? "Days" : t === "budget" ? "Budget" : "Velocity"}</button>)}
         </div>}
-        {tab === "budget" && hasBudget ? budgetTab() : <>
+        {tab === "velocity" ? velocityTab() : tab === "budget" && hasBudget ? budgetTab() : <>
         <p className="small muted wp-hint">Tap a task or a cost to change it, move it to another day or delete it.</p>
         <ol className="wp-days">
           {shown.map((d) => { const t = dayTasks(w, items, d), dn = t.filter((i) => statusOf(i) === "done").length, c = costSum(dayCosts(w, d)); return (
@@ -214,5 +235,21 @@ export function WindowPage({ w, items, today, now, onToggle, onAddTask, onUpdate
             </div></div>}
       </div>
     </Modal>
+  );
+}
+
+/** Slice 73: a small line chart — the plan dashed, what happened solid, today marked. */
+function Spark({ plan, actual, at }: { plan: number[]; actual: Array<number | null>; at: number }) {
+  const W = 300, H = 90, n = plan.length, max = Math.max(1, ...plan, ...actual.map((x) => x ?? 0));
+  const x = (k: number) => (n === 1 ? W / 2 : (k / (n - 1)) * (W - 8) + 4), y = (v: number) => H - 6 - (v / max) * (H - 14);
+  const pts = (vals: Array<number | null>) => vals.flatMap((v, k) => (v === null ? [] : [`${x(k).toFixed(1)},${y(v).toFixed(1)}`])).join(" ");
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="spark" role="img" aria-label={`Plan ${plan.at(-1) ?? 0}, so far ${[...actual].reverse().find((v) => v !== null) ?? 0}`}>
+      <line x1="0" x2={W} y1={H - 6} y2={H - 6} className="spark-base" />
+      {at >= 0 && at < n && <line x1={x(at)} x2={x(at)} y1="4" y2={H - 6} className="spark-today" />}
+      <polyline points={pts(plan)} className="spark-plan" />
+      {actual.some((v) => v !== null) && <polyline points={pts(actual)} className="spark-actual" />}
+      {(() => { let k = actual.length - 1; while (k >= 0 && actual[k] === null) k--; return k >= 0 ? <circle cx={x(k)} cy={y(actual[k]!)} r="4.5" className="spark-dot" /> : null; })()}
+    </svg>
   );
 }

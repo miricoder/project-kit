@@ -164,6 +164,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
     const w = openTarget.kind === "window" ? windows.find((x) => x.id === openTarget.id) : undefined;
     const p = openTarget.kind === "plan" ? items.find((x) => x.id === openTarget.id) : undefined;
     if (!w && !p) { setMsg("That reminder's window or plan is no longer in NORTH."); return; }
+    if (w?.level === "span") { setPage(w.id); return; }   // slice 73: a window over several days opens its page
     const home = w ?? windows.find((x) => x.id === p!.windowId);
     if (home) showWindow(home); else if (p!.due) setDate(p!.due);
     if (w && !w.closed && w.end <= localStamp(new Date()) && (heldBy(w, items).length > 0 || w.criteria.length > 0)) { setClosing(w.id); return; }

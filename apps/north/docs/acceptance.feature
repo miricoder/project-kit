@@ -1278,3 +1278,14 @@ Feature: Ask Claude for prices (slice 72)
     Given that window's Ask Claude sheet
     When I paste a reply with a $420 flight from easyjet.com, a $900 hotel and a line with an unknown kind, read it and use it
     Then it shows $1,320 from Claude and says why the bad line was left out, the Budget tab shows 2 yellow estimates with their source, and Approve turns them into $1,320 left in the Forecast
+
+Feature: Velocity and Compass (slice 73)
+  Scenario: Velocity shows the plan against what is done and spent
+    Given a window from today for 6 days with a budget, a task today (done) and one tomorrow, a $100 deposit planned today and $40 of it paid
+    When I open its Velocity tab
+    Then it reads "On track. Tasks on plan, $60 under plan so far.", Tasks 1 of 2 (plan by today 1), Money $40 of $100 (plan by today $100), each with a dashed plan and a solid line
+
+  Scenario: Compass lists every window with its velocity and money
+    Given a window "Hyrox Glasgow" in 7 days with a task on the 12th and a $180 hotel night
+    When I open Compass
+    Then Windows shows "Budget to approve: Hyrox Glasgow" and a row "Hyrox Glasgow · in 7 days · 0 of 1 tasks · $0 of $180 · Next: Race 10:00 · due Mar 12", which opens the window's page

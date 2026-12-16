@@ -509,9 +509,12 @@
 - **Touches:** packages/domain (askclaude.ts), apps/web (views/AskClaude, views/WindowPage, styles.css), tests
 - **Decision:** ADR-0019 amendment 32
 
-## Slice 73: Velocity and Compass (planned)
-- **Delivers:** A Velocity tab (plan line against done, for tasks and money, one sentence of advice) and Compass listing every window with velocity, money, next task, totals and alerts.
-- **Why:** owner request 2026-12-16
+## Slice 73: Velocity and Compass
+- **Delivers:** Every window over several days has a Velocity tab: the plan dashed (each task by its day, each cost on its day) against tasks done and money spent up to today (solid), with one sentence: "Behind by 1 task, $537 under plan so far. Do "Check in" next." or "Starts in 7 days…". Compass lists every window still ahead with On track / Behind / Ahead or "in N days", tasks done, money spent of planned and the next task; it flags budgets to approve and keeps Upload costs. Tapping a window opens its page.
+- **Why:** owner request 2026-12-16 (end-to-end design approved)
+- **Scenarios:** Velocity shows the plan against what is done and spent; Compass lists every window with its velocity and money
+- **Touches:** packages/domain (velocity.ts), apps/web (views/WindowPage, views/Today, views/Windows, styles.css), tests
+- **Decision:** ADR-0019 amendment 33
 
 ## Slice 74: Schengen days in a window (planned)
 - **Delivers:** A Schengen tab from "Where" and other stays: days free on the first day, what the window uses, what is left.

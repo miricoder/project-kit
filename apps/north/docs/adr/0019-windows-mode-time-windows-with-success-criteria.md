@@ -311,3 +311,11 @@ NORTH holds no model key for price lookups. It writes a brief that names only th
 people, origin, what is planned) and the reply format; the owner copies it into Claude and pastes the
 reply back. Only "COST |" lines are read; each passes the import quarantine, a kind check and a price
 check, and its source is kept as a host name, never as a live link. They are estimates until approved.
+
+## Amendment 33 (2026-12-16): velocity is the plan by day against what happened
+
+Velocity is computed, never stored (`windowVelocity`): the plan line counts each task on its due day (no
+day: the last day) and each planned cost on its day (no day: the first); the actual line counts tasks by
+the day they were done and spent costs by their day or payment date, up to today. Status compares the
+two at today. Compass reads the same numbers for every window still ahead, and a Compass row opens the
+window through the existing "#/plan?open=window:<id>" link.

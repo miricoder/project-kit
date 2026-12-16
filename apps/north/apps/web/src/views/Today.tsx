@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import type { Workspace } from "@north/test-fixtures";
-import { addDays, budgetRows, goalTotal, goalWhen, needsDecision, sortGoals, usd as money } from "@north/domain";
+import { addDays, budgetRows, goalTotal, goalWhen, needsDecision, sortGoals, spanLastDay, usd as money, windowVelocity, windowWhenLabel } from "@north/domain";
 import { useStore } from "../store.tsx";
 import { UploadCosts } from "./UploadCosts.tsx";
 import { DecisionBadge } from "./Goals.tsx";
@@ -22,7 +22,8 @@ export function Today({ ws, today, onQuickAdd, go }: { ws: Workspace; today: str
   const { dispatch } = useStore();
   const [upload, setUpload] = useState(false);
   const [upMsg, setUpMsg] = useState("");
-  const budgeted = (ws.windows ?? []).filter((w) => w.level === "span" && w.budget?.on && !w.closed);
+  const spans = (ws.windows ?? []).filter((w) => w.level === "span" && !w.closed && spanLastDay(w) >= today).sort((a, b) => a.start.localeCompare(b.start));
+  const budgeted = spans.filter((w) => w.budget?.on);
   const lodging = useMemo(() => timeline(ws, today, addDays(today, 365)).find((i) => i.kind === "lodging" && i.confirmation), [ws, today]);
   const checkingName = ws.accounts.find((a) => a.kind === "checking")?.name;
   const upcoming = useMemo(() => timeline(ws, today, addDays(today, 120)).slice(0, 6), [ws, today]);
@@ -69,16 +70,25 @@ export function Today({ ws, today, onQuickAdd, go }: { ws: Workspace; today: str
             {open.length > 0 && <p className="small warn-t" style={{ margin: 0 }}>{open.length} goal{open.length === 1 ? "" : "s"} still to decide{open[0]!.decideBy ? ` · first by ${prettyDate(open[0]!.decideBy)}` : ""}: {open.slice(0, 3).map((g) => g.name).join(", ")}{open.length > 3 ? "…" : ""}</p>}
           </section>);
       })()}
-      {budgeted.length > 0 && (() => {   // slice 71: costs for windows with a budget
+      {spans.length > 0 && (() => {   // slices 71 and 73: every window ahead, its velocity and money, and costs to upload
         const t = budgeted.map((w) => budgetRows(w).total).reduce((a, x) => ({ plan: a.plan + x.plan, spent: a.spent + x.spent }), { plan: 0, spent: 0 });
+        const toApprove = budgeted.filter((w) => !w.budget?.approvedAt && budgetRows(w).rows.length > 0);
         return (
-          <section className="card" data-testid="compass-costs" aria-labelledby="cc-h">
+          <section className="card compass-wins" data-testid="compass-costs" aria-labelledby="cc-h">
             <div className="controls" style={{ justifyContent: "space-between" }}>
-              <h2 id="cc-h" style={{ margin: 0 }}>Window costs</h2>
-              <button className="btn primary" type="button" data-testid="compass-upload" onClick={() => { setUpMsg(""); setUpload(true); }}>Upload costs</button>
+              <h2 id="cc-h" style={{ margin: 0 }}>Windows</h2>
+              {budgeted.length > 0 && <button className="btn primary" type="button" data-testid="compass-upload" onClick={() => { setUpMsg(""); setUpload(true); }}>Upload costs</button>}
             </div>
-            <p className="small muted" style={{ margin: "8px 0 0" }}>{budgeted.length} window{budgeted.length === 1 ? "" : "s"} with a budget · {money(t.spent)} spent of {money(t.plan)} planned</p>
+            {budgeted.length > 0 && <p className="small muted" style={{ margin: "8px 0 0" }}>{budgeted.length} window{budgeted.length === 1 ? "" : "s"} with a budget · {money(t.spent)} spent of {money(t.plan)} planned</p>}
+            {toApprove.length > 0 && <p className="small warn-t" style={{ margin: "4px 0 0" }} data-testid="compass-approve">Budget to approve: {toApprove.map((w) => w.title).join(", ")}</p>}
             {upMsg && <p className="small" role="status" data-testid="compass-upload-msg">{upMsg}</p>}
+            <ul className="compass-win-list">{spans.slice(0, 8).map((w) => {
+              const v = windowVelocity(w, ws.planItems ?? [], today), b = w.budget?.on ? budgetRows(w).total : null;
+              return <li key={w.id}><button type="button" className="compass-win" data-testid="compass-window" onClick={() => { location.hash = `#/plan?open=window:${w.id}`; }}>
+                <span className="compass-win-h"><b>{w.title}</b><span className={`pace-tag ${v.status.replace(" ", "-")}`}>{v.status === "not started" ? windowWhenLabel(w, today) : v.status === "ended" ? "Ended" : `${v.status[0]!.toUpperCase()}${v.status.slice(1)} · ${windowWhenLabel(w, today)}`}</span></span>
+                <span className="small muted">{v.tasks.doneNow} of {v.tasks.total} tasks{b ? ` · ${money(b.spent)} of ${money(b.plan)}` : ""}</span>
+                {v.next && <span className="small">Next: {v.next.text}{v.next.due ? ` · due ${prettyDate(v.next.due)}` : ""}</span>}
+              </button></li>; })}</ul>
           </section>);
       })()}
       {upload && <UploadCosts windows={ws.windows ?? []} onClose={() => setUpload(false)}
