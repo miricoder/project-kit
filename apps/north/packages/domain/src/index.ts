@@ -34,3 +34,4 @@ export * from "./askclaude.ts";
 export * from "./velocity.ts";
 export * from "./windowschengen.ts";
 export * from "./budgetchecks.ts";
+export * from "./assistantlog.ts";

@@ -139,6 +139,7 @@ Decisions and open questions for this feature are in `docs/proposal.md` (Risks) 
 | 73 | Velocity tab (plan against done and spent, one sentence of advice) and Compass listing every window with velocity, money and the next task |
 | 74 | Schengen tab on a window: in or outside from "Where", days free, used and left with the 90-in-180 rule, and a flag when it goes over |
 | 75 | On-phone assistant (open-source, offline, off by default): sorts uploaded costs, reads price replies; budget checks computed by NORTH |
+| 76 | The assistant's notes: phone only or also your server, review, .md copy via the share sheet, wipe with a receipt, bring back from .md |
 
 **Technical design:** [`docs/design/README.md`](docs/design/README.md) shows every process end to end (systems, inputs, outputs, result, status, setup) and how Project Kit built NORTH; [`docs/design/explorer.html`](docs/design/explorer.html) is the interactive map of the same model.
 | 23 | Empty workspace offers import first |

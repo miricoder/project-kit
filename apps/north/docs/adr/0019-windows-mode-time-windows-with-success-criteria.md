@@ -341,3 +341,12 @@ compilation, no JavaScript eval), and connect-src adds huggingface.co, *.hugging
 weights) and raw.githubusercontent.com (the model's compiled runtime). These are downloads only: NORTH sends
 no workspace data to them. Weights stay in the browser cache on the phone. Tests use a stand-in engine, so
 CI never downloads a model.
+
+## Amendment 36 (2026-12-16): the assistant's notes
+
+The assistant keeps a note per job (counts, place, model, time), never its inputs. The notes are one workspace
+value, `assistant`, encrypted on the device with everything else. They are local-only for device sync, so they
+never enter the sealed blob on NORTH's server. For the private server (MongoDB) the record is sent only while
+`keep` is "server"; switching back to phone only sends a delete. A device that keeps notes on the phone ignores
+the server's copy. The .md copy is a readable table plus a JSON block; bringing it back checks every entry's
+exact shape and skips ids already kept, so an edited or foreign file adds nothing. At most 100 notes are kept.

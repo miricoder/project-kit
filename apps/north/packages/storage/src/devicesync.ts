@@ -10,7 +10,7 @@ type Rec = { id: string };
 /** Collections merged record by record. Anything else at the top level is merged as a whole value. */
 export const SYNC_COLLECTIONS = ["accounts", "transactions", "rules", "trips", "presence", "modules", "planItems", "planPages", "goals", "windows", "routines"] as const;
 /** Per-device settings that never sync. */
-const LOCAL_ONLY = new Set(["cloud", "updatedAt"]);
+const LOCAL_ONLY = new Set(["cloud", "updatedAt", "assistant"]);
 
 function fnv(s: string): string {
   let h1 = 0x811c9dc5, h2 = 0x01000193;

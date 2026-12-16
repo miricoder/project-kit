@@ -27,6 +27,7 @@ export function AskClaude({ w, onSave, onClose }: { w: TimeWindow; onSave: (w: T
       const lines = replyAsCostLines(await ai.run(readReplyMessages(reply, { from: d[0]!, to: d.at(-1)! })));
       const r = lines ? readClaudeReply(lines, w) : { lines: [], problems: [] };
       setFound({ lines: r.lines, problems: r.problems });
+      ai.record("reply", 1, r.lines.length, w.title);
       setAiMsg(r.lines.length ? `Read by the on-phone assistant: ${r.lines.length} price${r.lines.length === 1 ? "" : "s"}. Check them before using.` : "The assistant found no prices it could check. Ask Claude again for COST lines.");
     } catch (e) { setAiMsg(e instanceof Error ? e.message : "The assistant could not read this."); }
   };

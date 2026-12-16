@@ -50,6 +50,7 @@ export function UploadCosts({ windows, onSave, onClose }: {
       });
       setRows(next);
       setSuggested(touched);
+      ai.record("sort", ask.length, touched.size, "Upload costs");
       setSorting(touched.size ? `${touched.size} suggestion${touched.size === 1 ? "" : "s"} from the on-phone assistant, marked ✨. Check them before adding.` : "The assistant had no confident suggestions. Pick these yourself.");
     } catch (e) { setSorting(e instanceof Error ? e.message : "The assistant could not sort these."); }
   };

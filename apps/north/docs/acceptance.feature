@@ -1326,3 +1326,19 @@ Feature: The on-phone assistant (slice 75)
     Given a window budget with a line listed twice, a kind spent over plan and a line outside the window
     When I open the Budget tab
     Then each is listed under "Check these · computed by NORTH", with no model used
+
+Feature: The assistant's data (slice 76)
+  Scenario: Notes stay on the phone unless I choose my server
+    Given the on-phone assistant sorted two uploaded costs
+    When I open Workspace → On-phone assistant
+    Then 1 note is kept on this phone only, the server choice waits until my server is linked, and the note holds counts and the place, not the bank rows
+
+  Scenario: Save a .md copy, wipe with a receipt and bring the notes back
+    Given 1 note is kept
+    When I wipe it, save the .md copy I am offered first, then wipe
+    Then a receipt says what was wiped, from where, when and that the copy was saved, and the .md brings the note back
+
+  Scenario: A damaged or edited .md is refused
+    Given a .md file that NORTH did not save, or one whose log was edited
+    When I bring notes back from it
+    Then nothing is added and NORTH says why

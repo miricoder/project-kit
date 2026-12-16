@@ -530,6 +530,9 @@
 - **Touches:** packages/ai (assistant.ts), packages/domain (budgetchecks.ts, askclaude.ts), apps/web (assistant/Assistant.tsx, views/UploadCosts, views/AskClaude, views/WindowPage, views/Workspace, App, main, styles.css), vercel.json (CSP), tests
 - **Decision:** ADR-0019 amendment 35
 
-## Slice 76: The assistant's data (planned)
-- **Delivers:** Results kept on the phone only or also in the owner's MongoDB; load and review what is stored, keep or wipe, a .md copy to Drive, Files or Notes before a wipe, a receipt, and bring back from .md.
-- **Why:** owner feedback 2026-12-16
+## Slice 76: The assistant's data
+- **Delivers:** Workspace → On-phone assistant → "What it kept": a note of each job (when, sorted costs or read a reply, where, how many suggestions; never the bank rows or reply text), kept on this phone only (default) or also on the owner's private server (MongoDB) once linked. Review the notes, save a .md copy through the share sheet (Drive, Files, Notes) or as a download, wipe with a receipt (offered the .md copy first), and bring notes back from a .md copy. Notes never go into device sync; choosing phone only deletes the server's copy.
+- **Why:** owner feedback 2026-12-16 (end-to-end design approved)
+- **Scenarios:** Notes stay on the phone unless I choose my server; Save a .md copy, wipe with a receipt and bring the notes back; A damaged or edited .md is refused
+- **Touches:** packages/domain (assistantlog.ts), packages/storage (devicesync.ts), packages/test-fixtures, apps/web (assistant/Assistant.tsx, sync.ts, store.tsx, views/UploadCosts, views/AskClaude, styles.css), tests
+- **Decision:** ADR-0019 amendment 36

@@ -36,14 +36,18 @@ export async function signIn(token: string): Promise<string> {
 
 /** "transactions/abc" <-> server entityType "transactions", entityId "abc". Doc fields travel as {value}. */
 const split = (rec: string): [string, string] => [rec.slice(0, rec.indexOf("/")), rec.slice(rec.indexOf("/") + 1)];
-function valueOf(ws: Workspace, rec: string): Record<string, unknown> | undefined {
+/** The data a record sends to the private server, or undefined to delete it there. */
+export function valueOf(ws: Workspace, rec: string): Record<string, unknown> | undefined {
   const [coll, id] = split(rec);
+  if (coll === "doc" && id === "assistant") return ws.assistant?.keep === "server" ? { value: ws.assistant } : undefined;
   if (coll === "doc") return (DOC_KEYS as readonly string[]).includes(id) ? { value: (ws as unknown as Record<string, unknown>)[id] } : undefined;
   return ((ws as unknown as Record<string, Array<{ id: string }>>)[coll] ?? []).find((x) => x.id === id) as Record<string, unknown> | undefined;
 }
 export function applyRecord(ws: Workspace, rec: string, data: Record<string, unknown> | null): Workspace {
   const [coll, id] = split(rec);
   const w = { ...ws } as unknown as Record<string, unknown>;
+  // Slice 76: the server's copy of the assistant notes is taken only by a device that keeps them there too.
+  if (coll === "doc" && id === "assistant") { if (data && ws.assistant?.keep === "server") w[id] = data.value; return w as unknown as Workspace; }
   if (coll === "doc") { if ((DOC_KEYS as readonly string[]).includes(id) && data) w[id] = data.value; return w as unknown as Workspace; }
   if (!(ARRAYS as readonly string[]).includes(coll)) return ws;
   const list = ((w[coll] ?? []) as Array<{ id: string }>).filter((x) => x.id !== id);

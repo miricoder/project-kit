@@ -1159,3 +1159,6 @@ dialog.ahead-dialog { width: min(640px, calc(100vw - 16px)); min-height: min(720
 /* Slice 75: on-phone assistant */
 .budget-checks ul { margin: 6px 0 0; padding-left: 18px; }
 .sugg { color: var(--accent, #7aa2ff); }
+.assistant-data { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line, rgba(127,127,127,.2)); display: grid; gap: 6px; }
+.assistant-data h3 { margin: 0; font-size: 15px; }
+.assistant-log { margin: 0; padding-left: 18px; max-height: 220px; overflow: auto; }
