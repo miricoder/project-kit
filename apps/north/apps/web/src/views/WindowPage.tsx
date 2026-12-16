@@ -15,11 +15,13 @@ type Editing = { what: "task" | "cost"; id: string } | null;
  * Slice 66: a window over several days, opened as one page. Every day it covers is listed with its own
  * tasks and, when the window has a budget, its own costs; things for no day sit under "Whole window".
  */
-export function WindowPage({ w, items, today, now, onToggle, onAddTask, onUpdateTask, onDeleteTask, onSave, onEdit, onClose }: {
+export function WindowPage({ w, items, today, now, onToggle, onAddTask, onUpdateTask, onDeleteTask, onDeleteWindow, onSave, onEdit, onClose }: {
   w: TimeWindow; items: PlanItem[]; today: string; now: string;
   onToggle: (id: string) => void; onAddTask: (text: string, day?: string) => void;
   /** Slice 68: change a task's words or day (undefined = the whole window), or drop it. */
   onUpdateTask: (id: string, text: string, day?: string) => void; onDeleteTask: (id: string) => void;
+  /** Delete the whole window with its tasks and costs. */
+  onDeleteWindow: () => void;
   onSave: (w: TimeWindow) => void; onEdit: () => void; onClose: () => void;
 }) {
   const days = windowDays(w), first = days[0]!, last = days[days.length - 1]!;
@@ -38,6 +40,7 @@ export function WindowPage({ w, items, today, now, onToggle, onAddTask, onUpdate
   const [err, setErr] = useState("");
   const [editing, setEditing] = useState<Editing>(null);
   const [day, setDay] = useState("");
+  const [sure, setSure] = useState(false);
   useEffect(() => { if (today >= first && today <= last) setTimeout(() => document.querySelector(`[data-day="${today}"]`)?.scrollIntoView({ block: "start" }), 80); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const open = (day: string, what: "task" | "cost") => { setEditing(null); setAdding({ day, what }); setText(""); setAmount(""); setKind("other"); setErr(""); };
   // Slice 68: tap a task or a cost to change it, move it to another day or delete it.
@@ -153,6 +156,13 @@ export function WindowPage({ w, items, today, now, onToggle, onAddTask, onUpdate
           <button type="button" className="btn" data-testid="wp-edit" onClick={onEdit}>Edit name, days or times</button>
           <button type="button" className="btn ghost" onClick={onClose}>Close</button>
         </div>
+        {!sure ? <button type="button" className="btn ghost danger wp-delete" data-testid="wp-delete" onClick={() => setSure(true)}>Delete window</button>
+          : <div className="wp-sure" role="alertdialog" aria-label="Delete window?">
+            <span className="small">Delete “{w.title}” with its {plans.length} task{plans.length === 1 ? "" : "s"}{hasBudget ? ` and ${usd(budgetTotal(w))} of costs` : ""}?</span>
+            <div className="controls">
+              <button type="button" className="btn danger" data-testid="wp-delete-yes" onClick={onDeleteWindow}>Delete</button>
+              <button type="button" className="btn ghost" onClick={() => setSure(false)}>Keep</button>
+            </div></div>}
       </div>
     </Modal>
   );

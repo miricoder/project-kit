@@ -28,7 +28,7 @@ const top = (page: Page) => page.evaluate(() => window.scrollTo(0, 0));
 const SHOTS = process.env.NORTH_SHOTS;
 const shot = async (page: Page, name: string) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` }); };
 
-/** Plan → Windows → New window → 2027 · March → the 10th → 6 days, with a name, where and a budget (slice 67 flow, from Upcoming). */
+/** Plan → Windows → New window → 2027 · March → the 10th → 6 days, with a name, where and a budget (slice 67 flow, from Plan ahead). */
 async function makeWindow(page: Page) {
   await top(page);
   await page.getByTestId("plan-ahead-open").click(); await page.getByTestId("ahead-calendar").click();
@@ -59,7 +59,7 @@ const addOn = async (wp: Locator, dayIso: string, what: "task" | "cost", text: s
 
 for (const phone of [true, false]) {
   const dev = phone ? "phone" : "desktop";
-  describe(`Edit a window ahead and Upcoming (slice 68) · ${dev}`, () => {
+  describe(`Edit a window ahead and Plan ahead (slice 68) · ${dev}`, () => {
     it("Scenario: Change a window ahead's tasks and costs at any time", async () => {
       const { page, errors, close } = await onDevice(phone);
       const wp0 = await makeWindow(page);
@@ -67,7 +67,7 @@ for (const phone of [true, false]) {
       await addOn(wp0, "2027-03-12", "cost", "Hotel night", "180", "stay");
       await page.keyboard.press("Escape");
       await expect.poll(() => page.getByTestId("window-page").count()).toBe(0);
-      // Later: open it again from Upcoming and change everything.
+      // Later: open it again from Plan ahead and change everything.
       await top(page);
       await page.getByTestId("plan-ahead-open").click();
       await page.getByTestId("ahead-span").filter({ hasText: "Hyrox Glasgow" }).click();
@@ -103,13 +103,42 @@ for (const phone of [true, false]) {
       await close();
     });
 
-    it("Scenario: Upcoming has New window and every window ahead", async () => {
+    it("Scenario: Delete a window ahead", async () => {
+      const { page, errors, close } = await onDevice(phone);
+      const wp0 = await makeWindow(page);
+      await addOn(wp0, "2027-03-12", "task", "Race 10:00");
+      await addOn(wp0, "2027-03-12", "cost", "Hotel night", "180", "stay");
+      await page.keyboard.press("Escape");
+      await expect.poll(() => page.getByTestId("window-page").count()).toBe(0);
+      await top(page);
+      await page.getByTestId("plan-ahead-open").click();
+      await page.getByTestId("ahead-span").filter({ hasText: "Hyrox Glasgow" }).click();
+      const wp = page.getByTestId("window-page");
+      await (await mid(wp.getByTestId("wp-delete"))).click();
+      await expect(wp.getByRole("alertdialog").innerText()).resolves.toContain("Delete “Hyrox Glasgow” with its 1 task and $180 of costs?");
+      await shot(page, `p68-delete-${dev}`);
+      await wp.getByRole("button", { name: "Keep" }).click();
+      await expect(wp.getByTestId("wp-budget").innerText()).resolves.toBe("$180");
+      await (await mid(wp.getByTestId("wp-delete"))).click();
+      await wp.getByTestId("wp-delete-yes").click();
+      await expect.poll(() => page.getByTestId("window-page").count()).toBe(0);
+      await top(page);
+      await page.getByTestId("plan-ahead-open").click();
+      const pa = page.getByRole("dialog", { name: "Plan ahead" });
+      await expect(pa.getByTestId("ahead-calendar").isVisible()).resolves.toBe(true);
+      await expect(pa.getByTestId("ahead-span").count()).resolves.toBe(0);
+      await expect(pa.innerText()).resolves.not.toMatch(/Hyrox Glasgow|Race 10:00/);
+      expect(errors).toEqual([]);
+      await close();
+    });
+
+    it("Scenario: Plan ahead has New window and every window ahead", async () => {
       const { page, errors, close } = await onDevice(phone);
       await top(page);
       await expect(page.getByTestId("calendar-open").count()).resolves.toBe(0);
       await expect(page.locator(".ahead-actions button").count()).resolves.toBe(1);
       await page.getByTestId("plan-ahead-open").click();
-      const up = page.getByRole("dialog", { name: "Upcoming" });
+      const up = page.getByRole("dialog", { name: "Plan ahead" });
       await expect(up.getByTestId("ahead-calendar").isVisible()).resolves.toBe(true);
       await expect(up.getByTestId("ahead-day").first().isVisible()).resolves.toBe(true);
       await page.keyboard.press("Escape");

@@ -9,7 +9,7 @@ import { SpanBanner, spanRange } from "./SpanBanner.tsx";
 const hm = (stamp: string) => stamp.slice(11, 16);
 
 /**
- * Upcoming (slice 68; Plan ahead from slice 62): New window first, then every window still ahead to open and change,
+ * Plan ahead (slices 62, 68): New window first, then every window still ahead to open and change,
  * then pick tomorrow, a day this week or any date ahead and set that day's windows and plans.
  * Tapping a free slot or a window opens the window sheet NORTH already has.
  */
@@ -43,7 +43,7 @@ export function PlanAhead({ windows, items, routine, today, onClose, onSlot, onO
   const add = () => { const t = text.trim(); if (!t) return; setMsg(onAdd(t, day)); setText(""); };
 
   return (
-    <Modal open onClose={onClose} title="Upcoming" className="ahead-dialog">
+    <Modal open onClose={onClose} title="Plan ahead" className="ahead-dialog">
       <div className="ahead" data-testid="plan-ahead">
         {onCalendar && <button type="button" className="btn primary ahead-cal" data-testid="ahead-calendar" onClick={onCalendar}>+ New window · hours, days, weeks or months</button>}
         <section className="ahead-wins" aria-label="Windows ahead">

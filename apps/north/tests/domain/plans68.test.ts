@@ -4,7 +4,7 @@ import { addCost, budgetTotal, costLine, dayCosts, replaceCost, spanWindow, wind
 const at = "2027-03-03T10:00:00.000Z";
 const trip = spanWindow("span", "2027-03-10", "2027-03-15", "Hyrox Glasgow", "trip", at);
 
-describe("Edit a window ahead and Upcoming (slice 68)", () => {
+describe("Edit a window ahead and Plan ahead (slice 68)", () => {
   it("Scenario: Change a window ahead's tasks and costs at any time", () => {
     const hotel = costLine("c1", at, "Hotel night", "180", "stay", "2027-03-12")!;
     const w = addCost(trip, hotel);
@@ -17,7 +17,7 @@ describe("Edit a window ahead and Upcoming (slice 68)", () => {
     expect(replaceCost(w, { ...edited, id: "nope" }).budget!.lines).toEqual(w.budget!.lines);   // an unknown id changes nothing
   });
 
-  it("Scenario: Upcoming has New window and every window ahead", () => {
+  it("Scenario: Plan ahead has New window and every window ahead", () => {
     const timed = (id: string, date: string, extra: Partial<TimeWindow> = {}): TimeWindow =>
       ({ ...spanWindow("span", date, date, id, id, at), level: undefined, start: `${date}T09:00`, end: `${date}T11:00`, ...extra });
     const ended = spanWindow("span", "2027-02-01", "2027-02-05", "Ski", "ended", at);

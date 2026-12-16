@@ -1086,6 +1086,8 @@ dialog.ahead-dialog { width: min(640px, calc(100vw - 16px)); min-height: min(720
 .nw-sum { display: grid; gap: 2px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel-2); }
 .nw-sum b { overflow-wrap: anywhere; }
 .controls .grow { flex: 1; }
-/* Slice 68: Upcoming — windows ahead, then plan a day ahead */
+/* Slice 68: Plan ahead — windows ahead, then plan a day ahead */
 .ahead-wins { display: grid; gap: 8px; }
 .ahead-sub { margin: 6px 0 0; font-size: 17px; padding-top: 10px; border-top: 1px solid var(--line); }
+.wp-delete { justify-self: start; }
+.wp-sure { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--danger); border-radius: 12px; }

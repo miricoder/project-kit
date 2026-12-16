@@ -474,10 +474,10 @@
 - **Touches:** packages/domain (newwindow.ts), apps/web (views/NewWindow, views/Focus, views/Windows, views/PlanAhead, styles.css), tests
 - **Decision:** ADR-0019 amendment 27
 
-## Slice 68: Change a window ahead at any time; one Upcoming entry
-- **Delivers:** On a window's page, tap a task to change its words or move it to another day (or the whole window), or delete it; tap a cost to change what it is for, the amount, the kind or the day, or delete it. Plan ahead and New window are one entry, "Upcoming": + New window first, then every window still ahead (soonest first, with its days, tasks done and budget; tap to open and change it), then plan a day ahead, free times, quick add and Coming up.
+## Slice 68: Change a window ahead at any time; one Plan ahead entry
+- **Delivers:** On a window's page, tap a task to change its words or move it to another day (or the whole window), or delete it; tap a cost to change what it is for, the amount, the kind or the day, or delete it; Delete window (after a yes) removes the window with its tasks and costs. Plan ahead and New window are one entry, Plan ahead: + New window first, then every window still ahead (soonest first, with its days, tasks done and budget; tap to open and change it), then plan a day ahead, free times, quick add and Coming up.
 - **Why:** owner feedback 2026-12-16 (update a future window's tasks and costs any time; one entry for everything ahead instead of two)
-- **Scenarios:** Change a window ahead's tasks and costs at any time; Upcoming has New window and every window ahead
+- **Scenarios:** Change a window ahead's tasks and costs at any time; Delete a window ahead; Plan ahead has New window and every window ahead
 - **Touches:** packages/domain (budget.ts, ahead.ts), apps/web (views/WindowPage, views/PlanAhead, views/Windows, styles.css), tests
 - **Decision:** ADR-0019 amendment 28
 

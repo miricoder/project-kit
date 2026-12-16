@@ -273,11 +273,12 @@ Selecting a first and last day on the levels (amendment 25) is removed: one way 
 reached from New window, Plan ahead and + Window on Year, Month and Week. The levels keep ‹ › and the
 underlined days for looking around.
 
-## Amendment 28 (2026-12-16): a window ahead stays editable; one Upcoming entry
+## Amendment 28 (2026-12-16): a window ahead stays editable; one Plan ahead entry
 
 Everything on a window's page can be changed at any time, before or during the window: a task's words
 and day (or the whole window), and a cost's words, amount, kind and day (`replaceCost` keeps its id,
-time and source). Deleting a task drops it the same way as elsewhere (kept in the log, out of the window).
-Plan ahead and New window were two buttons for one job, so they are one entry, Upcoming: + New window
+time and source). Deleting a task drops it the same way as elsewhere (kept in the log, out of the window). Delete window
+(asked once more) removes the window and drops its tasks the same way; its costs go with it.
+Plan ahead and New window were two buttons for one job, so they are one entry, Plan ahead: + New window
 first, then every window still ahead (`windowsAhead`: several-day windows not yet ended, one-day windows
 on a later day, rest and closed left out), then the existing plan-a-day-ahead tools and Coming up.
