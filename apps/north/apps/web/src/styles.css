@@ -1017,3 +1017,8 @@ dialog.ahead-dialog { width: min(640px, calc(100vw - 16px)); min-height: min(720
 .span-plan-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
 .span-plan-row input:first-child { grid-column: 1 / -1; }
 .span-plan-row input { min-width: 0; }
+.ahead-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ahead-cal { width: 100%; justify-content: center; white-space: normal; text-align: center; }
+.level-tabs { width: 100%; }
+.level-tabs button { flex: 1; }
+.level-tabs button[aria-selected="true"] { background: var(--accent); color: var(--on-accent); }

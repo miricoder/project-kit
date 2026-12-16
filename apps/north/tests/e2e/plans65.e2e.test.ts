@@ -162,5 +162,61 @@ for (const phone of [true, false]) {
       expect(errors).toEqual([]);
       await close();
     });
+
+    it("Scenario: Open the calendar from Windows or Plan ahead", async () => {
+      const { page, errors, close } = await onDevice(phone);
+      await top(page);
+      // From Windows: a Calendar button next to Plan ahead, with Week, Month and Year tabs.
+      await page.getByTestId("calendar-open").click();
+      await page.getByTestId("level-month").waitFor();
+      expect(await title(page)).toBe("March 2027");
+      await page.getByTestId("level-tab-year").click();
+      await page.getByTestId("level-year").waitFor();
+      expect(await title(page)).toBe("2027");
+      await page.getByTestId("level-tab-week").click();
+      await page.getByTestId("level-week").waitFor();
+      await page.getByTestId("level-tab-month").click();
+      await page.getByTestId("level-month").waitFor();
+      await page.getByTestId("crumb-day").click();
+      await page.getByTestId("view-windows").waitFor();
+      // From Plan ahead: the Calendar opens ready to pick, and a range crosses months.
+      await top(page);
+      await page.getByTestId("plan-ahead-open").click();
+      await page.getByTestId("ahead-calendar").click();
+      const month = page.getByTestId("level-month");
+      await month.waitFor();
+      await expect(month.getByTestId("pick-hint").isVisible()).resolves.toBe(true);
+      await shot(page, `p65-calendar-${dev}`);
+      await (await mid(day(month, 30))).click();
+      await top(page);
+      await page.getByTestId("level-next").click();
+      await expect.poll(() => title(page)).toBe("April 2027");
+      await (await mid(day(month, 2))).click();
+      await expect(month.getByTestId("pick-range").innerText()).resolves.toBe("Tue, Mar 30 – Fri, Apr 2 · 4 days");
+      // In the Year, months across a new year.
+      await top(page);
+      await page.getByTestId("level-tab-year").click();
+      const year = page.getByTestId("level-year");
+      await year.waitFor();
+      await (await mid(year.getByTestId("level-add-window"))).click();
+      await (await mid(year.getByTestId("strip-month").filter({ hasText: "Nov" }))).click();
+      await top(page);
+      await page.getByTestId("level-next").click();
+      await expect.poll(() => title(page)).toBe("2028");
+      await (await mid(year.getByTestId("strip-month").filter({ hasText: "Feb" }))).click();
+      await expect(year.getByTestId("pick-range").innerText()).resolves.toBe("Mon, Nov 1, 2027 – Tue, Feb 29, 2028 · 121 days");
+      await year.getByTestId("pick-make").click();
+      const sheet = page.getByTestId("span-sheet");
+      await expect(sheet.getByTestId("span-from").inputValue()).resolves.toBe("2027-11-01");
+      await expect(sheet.getByTestId("span-to").inputValue()).resolves.toBe("2028-02-29");
+      await expect(sheet.getByTestId("span-sum").innerText()).resolves.toBe("121 days · Nov 1 2027 – Feb 29 2028");
+      await sheet.getByTestId("span-title").fill("Winter training block");
+      await (await mid(sheet.getByTestId("span-save"))).click();
+      await expect(year.getByTestId("level-msg").innerText()).resolves.toBe("Winter training block made · Nov 1, 2027 – Feb 29, 2028 · 0 plans");
+      await expect(year.getByTestId("strip-month").filter({ hasText: "Jan" }).getByTestId("tile-trip").innerText()).resolves.toBe("Winter training block");
+      if (phone) expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+      expect(errors).toEqual([]);
+      await close();
+    });
   });
 }

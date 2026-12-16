@@ -157,8 +157,8 @@ export function stepLevel(level: Exclude<Level, "day">, date: string, k: number)
   return `${yy}-${String(((mm % 12) + 12) % 12 + 1).padStart(2, "0")}-01`;
 }
 /** Week, month or year as design A shows a window: its line and pace, a strip to drill down, its windows and unscheduled plans. */
-export function LevelView({ level, date, today, now, ws, note, onLevel, onNav, onDay, onOpenSpan, onNewSpan, onAddPlan, onOpenPlan }: {
-  level: Exclude<Level, "day">; date: string; today: string; now: string; ws: Workspace; note?: string;
+export function LevelView({ level, date, today, now, ws, note, startPicking = false, onPicked, onLevel, onNav, onDay, onOpenSpan, onNewSpan, onAddPlan, onOpenPlan }: {
+  level: Exclude<Level, "day">; date: string; today: string; now: string; ws: Workspace; note?: string; startPicking?: boolean; onPicked?: () => void;
   onLevel: (l: Level, date: string) => void; onNav: (date: string) => void; onDay: (date: string) => void; onOpenSpan: (id: string) => void;
   onNewSpan: (p: Period) => void; onAddPlan: (p: Period) => void; onOpenPlan: (id: string) => void;
 }) {
@@ -173,7 +173,8 @@ export function LevelView({ level, date, today, now, ws, note, onLevel, onNav, o
   const tone = (c: Period) => periodTone(c, items, now, { start: routine.dayStart, end: routine.dayEnd });
   const kids = childPeriods(p);
   // Slice 65: pick a range by tapping its first and last month or day; several-day windows underline their days.
-  const [picking, setPicking] = useState(false);
+  const [picking, setPicking] = useState(startPicking);
+  useEffect(() => { if (startPicking) onPicked?.(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [ends, setEnds] = useState<{ a: Period; b?: Period } | null>(null);
   const sel = ends ? { from: ends.a.from < (ends.b ?? ends.a).from ? ends.a.from : (ends.b ?? ends.a).from, to: ends.a.to > (ends.b ?? ends.a).to ? ends.a.to : (ends.b ?? ends.a).to } : null;
   const tap = (c: Period) => setEnds((e) => (!e || e.b ? { a: c } : { a: e.a, b: c }));
@@ -186,8 +187,12 @@ export function LevelView({ level, date, today, now, ws, note, onLevel, onNav, o
   const unit = level === "year" ? "month" : "day";
   const here = today >= p.from && today <= p.to;
   const nDays = sel ? diffDays(sel.to, sel.from) + 1 : 0;
+  const withYear = (d: string) => longDay(d) + (sel && (sel.from.slice(0, 4) !== sel.to.slice(0, 4) || d.slice(0, 4) !== today.slice(0, 4)) ? `, ${d.slice(0, 4)}` : "");
   return (
     <section className="level" data-testid={`level-${level}`} aria-label={p.label}>
+      <div className="seg level-tabs" role="tablist" aria-label="Calendar">
+        {(["week", "month", "year"] as const).map((l) => <button key={l} type="button" role="tab" aria-selected={l === level} data-testid={`level-tab-${l}`} onClick={() => l !== level && transition(() => onLevel(l, date))}>{l[0]!.toUpperCase() + l.slice(1)}</button>)}
+      </div>
       <div className="level-nav">
         <button type="button" className="btn" data-testid="level-prev" aria-label={`Previous ${level}`} onClick={() => transition(() => onNav(stepLevel(level, date, -1)))}>‹</button>
         <strong data-testid="level-title">{level === "year" ? p.label : level === "month" ? `${p.label} ${date.slice(0, 4)}` : `${p.label} · ${range(p)}${p.from.slice(0, 4) !== today.slice(0, 4) ? ` ${p.from.slice(0, 4)}` : ""}`}</strong>
@@ -233,7 +238,7 @@ export function LevelView({ level, date, today, now, ws, note, onLevel, onNav, o
 
       {picking ? (
         <div className="pick-bar" data-testid="pick-bar">
-          <strong data-testid="pick-range">{sel ? `${sel.from === sel.to ? longDay(sel.from) : `${longDay(sel.from)} – ${longDay(sel.to)}`} · ${nDays} day${nDays === 1 ? "" : "s"}` : `Nothing picked yet`}</strong>
+          <strong data-testid="pick-range">{sel ? `${sel.from === sel.to ? withYear(sel.from) : `${withYear(sel.from)} – ${withYear(sel.to)}`} · ${nDays} day${nDays === 1 ? "" : "s"}` : `Nothing picked yet`}</strong>
           <div className="controls">
             <button type="button" className="btn primary" data-testid="pick-make" disabled={!sel} onClick={() => { if (sel) { onNewSpan(pickedPeriod(p, sel.from, sel.to)); stopPick(); } }}>Make window</button>
             {sel && <button type="button" className="btn" data-testid="pick-clear" onClick={() => setEnds(null)}>Clear</button>}
@@ -289,7 +294,7 @@ export function SpanSheet({ w, period, items, now, onSave, onDelete, onAddPlan, 
   const t = to < from ? from : to;
   const n = diffDays(t, from) + 1;
   const bad = timed && from === t && end <= start;
-  const fmt = (d: string) => `${MON[+d.slice(5, 7) - 1]} ${+d.slice(8)}`;
+  const fmt = (d: string) => `${MON[+d.slice(5, 7) - 1]} ${+d.slice(8)}${from.slice(0, 4) !== to.slice(0, 4) ? ` ${d.slice(0, 4)}` : ""}`;
   const addPlan = () => { if (!planText.trim()) return; setPlans((x) => [...x, { text: planText.trim(), due: planDay < from ? from : planDay > t ? t : planDay }]); setPlanText(""); };
   const save = () => {
     if (bad) return;

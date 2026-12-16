@@ -12,9 +12,9 @@ const hm = (stamp: string) => stamp.slice(11, 16);
  * Plan ahead (slice 62): pick tomorrow, a day this week or any date ahead, then set that day's windows and plans.
  * Tapping a free slot or a window opens the window sheet NORTH already has.
  */
-export function PlanAhead({ windows, items, routine, today, onClose, onSlot, onOpenWindow, onAdd }: {
+export function PlanAhead({ windows, items, routine, today, onClose, onSlot, onOpenWindow, onAdd, onCalendar }: {
   windows: readonly TimeWindow[]; items: readonly PlanItem[]; routine: Routine; today: string;
-  onClose: () => void; onSlot: (slot: Slot) => void; onOpenWindow: (id: string) => void;
+  onClose: () => void; onSlot: (slot: Slot) => void; onOpenWindow: (id: string) => void; onCalendar?: () => void;
   /** Add a plan typed for `day`; returns what to say. */
   onAdd: (text: string, day: string) => string | null;
 }) {
@@ -42,6 +42,7 @@ export function PlanAhead({ windows, items, routine, today, onClose, onSlot, onO
   return (
     <Modal open onClose={onClose} title="Plan ahead" className="ahead-dialog">
       <div className="ahead" data-testid="plan-ahead">
+        {onCalendar && <button type="button" className="btn primary ahead-cal" data-testid="ahead-calendar" onClick={onCalendar}>📅 Calendar · a window over days, weeks, months or years</button>}
         <div className="ahead-days" role="group" aria-label="Days ahead">
           {days.map((d) => (
             <button key={d.date} type="button" className={`ahead-chip${d.date === day && !picking ? " on" : ""}${has.has(d.date) ? " dot" : ""}`}

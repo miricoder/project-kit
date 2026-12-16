@@ -119,6 +119,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const [showClosed, setShowClosed] = useState(true);
   const [ahead, setAhead] = useState(false);
+  const [pickNow, setPickNow] = useState(false);   // the Calendar opened from Plan ahead starts ready to pick days
   const [openClosed, setOpenClosed] = useState<Set<string>>(() => new Set());
   // Slice 57–58: what a tapped notification opens: an ended window's close-out, else the quick update.
   const [quick, setQuick] = useState<{ windowId?: string; planId?: string } | null>(null);
@@ -456,7 +457,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
         return { days: r.days.length, plans: added.length };
       }} />}
       <Crumbs date={date} now={now} items={items} routine={routine} current={liveTarget?.title} level={level} onLevel={(l) => goLevel(l)} />
-      {level && level !== "day" && <LevelView key={level} level={level} date={date} today={today} now={now} ws={ws} note={msg ?? undefined}
+      {level && level !== "day" && <LevelView key={level} level={level} startPicking={pickNow} onPicked={() => setPickNow(false)} date={date} today={today} now={now} ws={ws} note={msg ?? undefined}
         onNav={(d) => { setDate(d); setMsg(null); }} onLevel={(l, d) => goLevel(l === "day" ? null : l, d)} onDay={(d) => goLevel(null, d)}
         onOpenSpan={(id) => setSpan({ id })} onNewSpan={(p) => setSpan({ period: p })} onOpenPlan={(id) => setSheet({ id })}
         onAddPlan={(p) => { setAddTo(null); setAddFor({ due: p.to, label: p.label }); focusComposer(); }} />}
@@ -468,7 +469,10 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
         {date !== today && <button type="button" className="chip" onClick={() => setDate(today)}>Today</button>}
         <button type="button" className="btn ghost" data-testid="windows-settings-open" aria-label="Windows settings" onClick={() => setSettings(true)} style={{ marginLeft: "auto" }}><Icon.settings /></button>
       </div>
-      <button type="button" className="btn ahead-open" data-testid="plan-ahead-open" onClick={() => setAhead(true)}><Icon.calendar /> Plan ahead</button>
+      <div className="ahead-actions">
+        <button type="button" className="btn ahead-open" data-testid="plan-ahead-open" onClick={() => setAhead(true)}><Icon.calendar /> Plan ahead</button>
+        <button type="button" className="btn primary ahead-open" data-testid="calendar-open" onClick={() => { setPickNow(false); goLevel("month", date); }}>📅 Calendar</button>
+      </div>
       {/* Slice 64: windows over several days that cover this day, at the top of the day. */}
       {spansOn(windows, date).length > 0 && <div className="span-banners" data-testid="span-banners">
         {spansOn(windows, date).map((w) => <SpanBanner key={w.id} w={w} date={date} items={items} onOpen={() => setOpen({ id: w.id })} />)}
@@ -683,6 +687,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
       </>}
 
       {ahead && <PlanAhead windows={windows} items={items} routine={routine} today={today} onClose={() => setAhead(false)}
+        onCalendar={() => { setAhead(false); setPickNow(true); goLevel("month", today); }}
         onSlot={(sl) => { fillSlot(sl); }} onOpenWindow={(id) => setOpen({ id })}
         onAdd={(text, d) => {
           const r = addAhead(windows, items, text, d, uid(), nowISO());
@@ -763,7 +768,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
           const added: PlanItem[] = plans.map((x) => ({ id: uid(), kind: "task", text: x.text, due: x.due, windowId: w.id, status: "committed", createdAt: nowISO() }));
           save({ windows: span.id ? windows.map((x) => (x.id === w.id ? w : x)) : [...windows, w], ...(added.length ? { items: [...items, ...added] } : {}) }); setSpan(null);
           if (span.id) setMsg(`${w.title} saved.`);
-          else { const t = spanTimes(w), mine = windowPlans(w, [...items, ...added]).length, d = (s: string) => new Date(`${s.slice(0, 10)}T12:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+          else { const t = spanTimes(w), mine = windowPlans(w, [...items, ...added]).length, y = w.start.slice(0, 4) !== spanLastDay(w).slice(0, 4), d = (s: string) => new Date(`${s.slice(0, 10)}T12:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", ...(y ? { year: "numeric" } : {}) });
             setMsg(`${w.title} made · ${d(w.start)}${t ? ` ${t.start}` : ""} – ${d(spanLastDay(w))}${t ? ` ${t.end}` : ""} · ${mine} plan${mine === 1 ? "" : "s"}`); }
         }}
         onDelete={span.id ? () => { save({ windows: windows.filter((x) => x.id !== span.id), items: items.map((i) => (i.windowId === span.id ? { ...i, windowId: undefined } : i)) }); setSpan(null); } : undefined}

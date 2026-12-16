@@ -1203,3 +1203,8 @@ Feature: Pick days from the calendar (slice 65)
     Given March 2027 in the Month view
     When I tap + Window, tap the 10th and the 15th, tap Make window, choose Set times 09:00 to 18:00, name it and add a plan on the 12th
     Then the bar said "Wed, Mar 10 – Mon, Mar 15 · 6 days", the window runs Mar 10 09:00 to Mar 15 18:00 with its plan due on the 12th, days 10 to 15 are underlined, the year shows it on March, and Mar 12 says "Day 3 of 6"
+
+  Scenario: Open the calendar from Windows or Plan ahead
+    Given Plan → Windows
+    When I tap Calendar, switch between Week, Month and Year, then open Plan ahead and tap Calendar there
+    Then the calendar opens on the month, its tabs change the view, and from Plan ahead it is ready to pick days: a range can cross months (Mar 30 – Apr 2) and years (Nov 2027 – Feb 2028), and the window is made for those days
