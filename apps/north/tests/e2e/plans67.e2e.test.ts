@@ -27,7 +27,7 @@ async function onDevice(phone: boolean) {
 const top = (page: Page) => page.evaluate(() => window.scrollTo(0, 0));
 const SHOTS = process.env.NORTH_SHOTS;
 const shot = async (page: Page, name: string) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` }); };
-const openNew = async (page: Page) => { await top(page); await page.getByTestId("calendar-open").click(); const nw = page.getByTestId("new-window"); await nw.waitFor(); return nw; };
+const openNew = async (page: Page) => { await top(page); await page.getByTestId("plan-ahead-open").click(); await page.getByTestId("ahead-calendar").click(); const nw = page.getByTestId("new-window"); await nw.waitFor(); return nw; };
 const dayBtn = (nw: Locator, n: number) => nw.getByTestId("nw-day").filter({ hasText: new RegExp(`^${n}$`) });
 
 for (const phone of [true, false]) {

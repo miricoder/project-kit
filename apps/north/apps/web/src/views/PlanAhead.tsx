@@ -1,15 +1,16 @@
 import { useState } from "react";
 import {
-  aheadDate, aheadDays, aheadJumps, comingUp, daySlots, isRest, layoutDay, looseOn, membersOf, spansOn, statusOf, windowsOn,
+  aheadDate, aheadDays, budgetTotal, diffDays, usd, windowPlans, windowsAhead, aheadJumps, comingUp, daySlots, isRest, layoutDay, looseOn, membersOf, spansOn, statusOf, windowsOn,
   type PlanItem, type Routine, type Slot, type TimeWindow,
 } from "@north/domain";
 import { Modal } from "../components/ui.tsx";
-import { SpanBanner } from "./SpanBanner.tsx";
+import { SpanBanner, spanRange } from "./SpanBanner.tsx";
 
 const hm = (stamp: string) => stamp.slice(11, 16);
 
 /**
- * Plan ahead (slice 62): pick tomorrow, a day this week or any date ahead, then set that day's windows and plans.
+ * Upcoming (slice 68; Plan ahead from slice 62): New window first, then every window still ahead to open and change,
+ * then pick tomorrow, a day this week or any date ahead and set that day's windows and plans.
  * Tapping a free slot or a window opens the window sheet NORTH already has.
  */
 export function PlanAhead({ windows, items, routine, today, onClose, onSlot, onOpenWindow, onAdd, onCalendar }: {
@@ -37,12 +38,24 @@ export function PlanAhead({ windows, items, routine, today, onClose, onSlot, onO
   const has = new Set(coming.map((c) => c.date));
   const label = aheadDate(day, today);
   const short = days.find((d) => d.date === day)?.label ?? label.split(",")[0]!;
+  const ahead = windowsAhead(windows, today);
+  const inDays = (d: string) => { const n = diffDays(d, today); return n <= 0 ? "now" : n === 1 ? "tomorrow" : `in ${n} days`; };
   const add = () => { const t = text.trim(); if (!t) return; setMsg(onAdd(t, day)); setText(""); };
 
   return (
-    <Modal open onClose={onClose} title="Plan ahead" className="ahead-dialog">
+    <Modal open onClose={onClose} title="Upcoming" className="ahead-dialog">
       <div className="ahead" data-testid="plan-ahead">
-        {onCalendar && <button type="button" className="btn primary ahead-cal" data-testid="ahead-calendar" onClick={onCalendar}>📅 New window · hours, days, weeks or months</button>}
+        {onCalendar && <button type="button" className="btn primary ahead-cal" data-testid="ahead-calendar" onClick={onCalendar}>+ New window · hours, days, weeks or months</button>}
+        <section className="ahead-wins" aria-label="Windows ahead">
+          <div className="ahead-head"><h3>Windows ahead</h3><span className="small muted">{ahead.length ? `${ahead.length} · tap to change` : ""}</span></div>
+          {ahead.length === 0 ? <p className="small muted">None yet. Tap New window to make one.</p>
+            : <ul className="ahead-up">{ahead.map((w) => { const span = w.level === "span", ps = windowPlans(w, [...items]), dn = ps.filter((i) => statusOf(i) === "done").length;
+              return <li key={w.id}><button type="button" className="ahead-up-row" data-testid="ahead-span" onClick={() => onOpenWindow(w.id)} aria-label={`Open ${w.title}`}>
+                <span><span className="ahead-when">{span && w.date <= today ? "now" : inDays(w.date)}</span><b>{w.title}</b>
+                  <span className="small muted">{span ? spanRange(w) : `${aheadDate(w.date, today)} · ${hm(w.start)}–${hm(w.end)}`} · {dn} / {ps.length} tasks{w.budget?.on ? ` · ${usd(budgetTotal(w))}` : ""}</span></span>
+                <span className="chev" aria-hidden="true">›</span></button></li>; })}</ul>}
+        </section>
+        <h3 className="ahead-sub">Plan a day ahead</h3>
         <div className="ahead-days" role="group" aria-label="Days ahead">
           {days.map((d) => (
             <button key={d.date} type="button" className={`ahead-chip${d.date === day && !picking ? " on" : ""}${has.has(d.date) ? " dot" : ""}`}

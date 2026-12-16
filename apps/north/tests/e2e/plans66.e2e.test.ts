@@ -31,7 +31,7 @@ const shot = async (page: Page, name: string) => { if (SHOTS) await page.screens
 /** Plan → Windows → New window → 2027 · March → the 10th → 6 days, with a name, where and a budget (slice 67 flow). */
 async function makeWindow(page: Page) {
   await top(page);
-  await page.getByTestId("calendar-open").click();
+  await page.getByTestId("plan-ahead-open").click(); await page.getByTestId("ahead-calendar").click();
   const nw = page.getByTestId("new-window");
   await nw.getByTestId("nw-month").filter({ hasText: "March" }).click();
   await nw.getByTestId("nw-day").filter({ hasText: /^10$/ }).click();

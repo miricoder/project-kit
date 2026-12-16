@@ -1017,7 +1017,7 @@ dialog.ahead-dialog { width: min(640px, calc(100vw - 16px)); min-height: min(720
 .span-plan-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
 .span-plan-row input:first-child { grid-column: 1 / -1; }
 .span-plan-row input { min-width: 0; }
-.ahead-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ahead-actions { display: grid; gap: 8px; }
 .ahead-cal { width: 100%; justify-content: center; white-space: normal; text-align: center; }
 .level-tabs { width: 100%; }
 .level-tabs button { flex: 1; }
@@ -1036,8 +1036,11 @@ dialog.ahead-dialog { width: min(640px, calc(100vw - 16px)); min-height: min(720
 .wp-day.today { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
 .wp-day-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
 .day-tasks, .day-costs { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.day-tasks label { display: flex; gap: 10px; align-items: flex-start; min-height: 44px; padding: 6px 0; cursor: pointer; }
-.day-tasks input { width: 20px; height: 20px; margin-top: 1px; flex: none; }
+.day-tasks li { display: flex; gap: 10px; align-items: flex-start; }
+.day-tasks input[type="checkbox"] { width: 20px; height: 20px; margin-top: 12px; flex: none; }
+.day-item-btn { flex: 1; min-height: 44px; padding: 10px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.day-edit { flex: 1; }
+.day-edit select { width: 100%; }
 .day-tasks .ptext { overflow-wrap: anywhere; }
 .day-tasks li.done .ptext { text-decoration: line-through; color: var(--muted); }
 .day-costs li { display: flex; align-items: center; gap: 8px; padding-top: 4px; border-top: 1px dashed var(--line); font-size: 14px; }
@@ -1083,3 +1086,6 @@ dialog.ahead-dialog { width: min(640px, calc(100vw - 16px)); min-height: min(720
 .nw-sum { display: grid; gap: 2px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel-2); }
 .nw-sum b { overflow-wrap: anywhere; }
 .controls .grow { flex: 1; }
+/* Slice 68: Upcoming — windows ahead, then plan a day ahead */
+.ahead-wins { display: grid; gap: 8px; }
+.ahead-sub { margin: 6px 0 0; font-size: 17px; padding-top: 10px; border-top: 1px solid var(--line); }

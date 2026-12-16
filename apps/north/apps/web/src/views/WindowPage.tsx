@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import {
-  COST_KINDS, addCost, budgetTotal, costLine, costSum, dayCosts, dayTasks, diffDays, removeCost, statusOf, usd, wholeTasks, windowDays, windowPace, windowPlans,
+  COST_KINDS, addCost, budgetTotal, costLine, costSum, dayCosts, dayTasks, diffDays, removeCost, replaceCost, statusOf, usd, wholeTasks, windowDays, windowPace, windowPlans,
   type CostKind, type PlanItem, type TimeWindow,
 } from "@north/domain";
 import { Modal } from "../components/ui.tsx";
@@ -9,14 +9,17 @@ import { spanRange } from "./SpanBanner.tsx";
 
 const longDay = (d: string) => new Date(`${d}T12:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 type Adding = { day: string; what: "task" | "cost" } | null;   // day "" = the whole window
+type Editing = { what: "task" | "cost"; id: string } | null;
 
 /**
  * Slice 66: a window over several days, opened as one page. Every day it covers is listed with its own
  * tasks and, when the window has a budget, its own costs; things for no day sit under "Whole window".
  */
-export function WindowPage({ w, items, today, now, onToggle, onAddTask, onSave, onEdit, onClose }: {
+export function WindowPage({ w, items, today, now, onToggle, onAddTask, onUpdateTask, onDeleteTask, onSave, onEdit, onClose }: {
   w: TimeWindow; items: PlanItem[]; today: string; now: string;
   onToggle: (id: string) => void; onAddTask: (text: string, day?: string) => void;
+  /** Slice 68: change a task's words or day (undefined = the whole window), or drop it. */
+  onUpdateTask: (id: string, text: string, day?: string) => void; onDeleteTask: (id: string) => void;
   onSave: (w: TimeWindow) => void; onEdit: () => void; onClose: () => void;
 }) {
   const days = windowDays(w), first = days[0]!, last = days[days.length - 1]!;
@@ -33,8 +36,43 @@ export function WindowPage({ w, items, today, now, onToggle, onAddTask, onSave, 
   const [amount, setAmount] = useState("");
   const [kind, setKind] = useState<CostKind>("other");
   const [err, setErr] = useState("");
+  const [editing, setEditing] = useState<Editing>(null);
+  const [day, setDay] = useState("");
   useEffect(() => { if (today >= first && today <= last) setTimeout(() => document.querySelector(`[data-day="${today}"]`)?.scrollIntoView({ block: "start" }), 80); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const open = (day: string, what: "task" | "cost") => { setAdding({ day, what }); setText(""); setAmount(""); setKind("other"); setErr(""); };
+  const open = (day: string, what: "task" | "cost") => { setEditing(null); setAdding({ day, what }); setText(""); setAmount(""); setKind("other"); setErr(""); };
+  // Slice 68: tap a task or a cost to change it, move it to another day or delete it.
+  const edit = (what: "task" | "cost", id: string) => {
+    setAdding(null); setErr("");
+    if (what === "task") { const i = items.find((x) => x.id === id); if (!i) return; setText(i.text); setDay(i.due && days.includes(i.due) ? i.due : ""); }
+    else { const l = w.budget?.lines.find((x) => x.id === id); if (!l) return; setText(l.text); setAmount(String(l.amount)); setKind(l.kind); setDay(l.day ?? ""); }
+    setEditing({ what, id });
+  };
+  const saveEdit = () => {
+    if (!editing) return;
+    if (editing.what === "task") { if (!text.trim()) { setErr("Say what the task is."); return; } onUpdateTask(editing.id, text.trim(), day || undefined); setEditing(null); return; }
+    const old = w.budget?.lines.find((x) => x.id === editing.id);
+    const line = costLine(editing.id, old?.at ?? new Date().toISOString(), text, amount, kind, day || undefined);
+    if (!line) { setErr(!text.trim() ? "Say what the cost is for." : "Type an amount above 0."); return; }
+    onSave(replaceCost(w, old?.source ? { ...line, source: old.source } : line)); setEditing(null);
+  };
+  const editor = (what: "task" | "cost", name: string) => (
+    <form className="day-add day-edit" data-testid={what === "task" ? "task-edit" : "cost-edit"} onSubmit={(e) => { e.preventDefault(); saveEdit(); }}>
+      <input data-autofocus autoFocus value={text} maxLength={what === "task" ? 1200 : 120} onChange={(e) => setText(e.target.value)} aria-label={what === "task" ? "Task" : "Cost for"} data-testid="edit-text" />
+      {what === "cost" && <div className="day-cost-row">
+        <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Amount $" aria-label="Amount" data-testid="edit-amount" />
+        <select value={kind} onChange={(e) => setKind(e.target.value as CostKind)} aria-label="Kind" data-testid="edit-kind">{COST_KINDS.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}</select>
+      </div>}
+      <select value={day} onChange={(e) => setDay(e.target.value)} aria-label="Day" data-testid="edit-day">
+        <option value="">Whole window</option>{days.map((d) => <option key={d} value={d}>{longDay(d)}</option>)}
+      </select>
+      {err && <span className="small warn-text" role="alert">{err}</span>}
+      <div className="controls">
+        <button type="submit" className="btn primary" data-testid="edit-save">Save</button>
+        <button type="button" className="btn danger" data-testid="edit-delete" aria-label={`Delete ${name}`}
+          onClick={() => { if (what === "task") onDeleteTask(editing!.id); else onSave(removeCost(w, editing!.id)); setEditing(null); }}>Delete</button>
+        <button type="button" className="btn ghost" onClick={() => setEditing(null)}>Cancel</button>
+      </div>
+    </form>);
   const submit = () => {
     if (!adding) return;
     if (adding.what === "task") { if (!text.trim()) return; onAddTask(text.trim(), adding.day || undefined); setAdding(null); return; }
@@ -66,14 +104,17 @@ export function WindowPage({ w, items, today, now, onToggle, onAddTask, onSave, 
   );
   const taskList = (list: PlanItem[]) => list.length > 0 && (
     <ul className="day-tasks">{list.map((i) => (
-      <li key={i.id} className={statusOf(i) === "done" ? "done" : ""}>
-        <label><input type="checkbox" checked={statusOf(i) === "done"} onChange={() => onToggle(i.id)} aria-label={`${i.text} done`} /><span className="ptext">{i.text}</span></label>
+      <li key={i.id} className={statusOf(i) === "done" ? "done" : ""} data-testid="day-task">
+        {editing?.what === "task" && editing.id === i.id ? editor("task", i.text) : <>
+          <input type="checkbox" checked={statusOf(i) === "done"} onChange={() => onToggle(i.id)} aria-label={`${i.text} done`} />
+          <button type="button" className="day-item-btn ptext" aria-label={`Edit ${i.text}`} onClick={() => edit("task", i.id)}>{i.text}</button></>}
       </li>))}</ul>);
   const costList = (day?: string) => { const lines = dayCosts(w, day); return hasBudget && lines.length > 0 && (
     <ul className="day-costs">{lines.map((l) => (
-      <li key={l.id} data-testid="day-cost"><span className="grow">{l.text} <span className="small muted">· {COST_KINDS.find((k) => k.id === l.kind)?.label}</span></span>
+      <li key={l.id} data-testid="day-cost">{editing?.what === "cost" && editing.id === l.id ? editor("cost", l.text) : <>
+        <button type="button" className="day-item-btn grow" aria-label={`Edit ${l.text}`} onClick={() => edit("cost", l.id)}>{l.text} <span className="small muted">· {COST_KINDS.find((k) => k.id === l.kind)?.label}</span></button>
         <b>{usd(l.amount)}</b>
-        <button type="button" className="btn ghost" aria-label={`Remove ${l.text}`} onClick={() => onSave(removeCost(w, l.id))}>✕</button></li>))}
+        <button type="button" className="btn ghost" aria-label={`Remove ${l.text}`} onClick={() => onSave(removeCost(w, l.id))}>✕</button></>}</li>))}
     </ul>); };
 
   return (
@@ -89,6 +130,7 @@ export function WindowPage({ w, items, today, now, onToggle, onAddTask, onSave, 
           <div><b>{days.length}</b><span>day{days.length === 1 ? "" : "s"}</span></div>
         </div>
 
+        <p className="small muted wp-hint">Tap a task or a cost to change it, move it to another day or delete it.</p>
         <ol className="wp-days">
           {shown.map((d) => { const t = dayTasks(w, items, d), dn = t.filter((i) => statusOf(i) === "done").length, c = costSum(dayCosts(w, d)); return (
             <li key={d} className={`wp-day${d === today ? " today" : ""}`} data-testid="window-day" data-day={d}>

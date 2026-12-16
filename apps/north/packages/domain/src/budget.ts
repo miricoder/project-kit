@@ -54,4 +54,8 @@ export function addCost<W extends Pick<TimeWindow, "budget">>(w: W, line: CostLi
 export function removeCost<W extends Pick<TimeWindow, "budget">>(w: W, id: string): W {
   return { ...w, budget: { on: w.budget?.on ?? true, lines: (w.budget?.lines ?? []).filter((l) => l.id !== id) } };
 }
+/** Slice 68: put an edited line (same id) back where it was. */
+export function replaceCost<W extends Pick<TimeWindow, "budget">>(w: W, line: CostLine): W {
+  return { ...w, budget: { on: w.budget?.on ?? true, lines: (w.budget?.lines ?? []).map((l) => (l.id === line.id ? line : l)) } };
+}
 export const usd = (n: number) => `$${n.toLocaleString("en-US", { maximumFractionDigits: n % 1 ? 2 : 0, minimumFractionDigits: n % 1 ? 2 : 0 })}`;

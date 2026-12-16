@@ -474,8 +474,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
         <button type="button" className="btn ghost" data-testid="windows-settings-open" aria-label="Windows settings" onClick={() => setSettings(true)} style={{ marginLeft: "auto" }}><Icon.settings /></button>
       </div>
       <div className="ahead-actions">
-        <button type="button" className="btn ahead-open" data-testid="plan-ahead-open" onClick={() => setAhead(true)}><Icon.calendar /> Plan ahead</button>
-        <button type="button" className="btn primary ahead-open" data-testid="calendar-open" onClick={() => setNewWin({ date })}>📅 New window</button>
+        <button type="button" className="btn primary ahead-open" data-testid="plan-ahead-open" onClick={() => setAhead(true)}><Icon.calendar /> Upcoming · new windows and plans ahead</button>
       </div>
       {/* Slice 64: windows over several days that cover this day, at the top of the day. */}
       {spansOn(windows, date).length > 0 && <div className="span-banners" data-testid="span-banners">
@@ -780,6 +779,8 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
         onClose={() => setPage(null)} onToggle={toggle}
         onSave={(nw) => save({ windows: windows.map((x) => (x.id === nw.id ? nw : x)) })}
         onAddTask={(text, day) => save({ items: [...items, { id: uid(), kind: "task", text, ...(day ? { due: day } : {}), windowId: pw.id, status: "committed", createdAt: nowISO() }] })}
+        onUpdateTask={(id, text, day) => save({ items: items.map((i) => { if (i.id !== id) return i; const { due: _d, ...rest } = i; return { ...rest, text, ...(day ? { due: day } : {}) }; }) })}
+        onDeleteTask={(id) => save({ items: items.map((i) => (i.id === id ? { ...i, dropped: true, windowId: undefined, log: [...(i.log ?? []), { at: nowISO(), windowId: i.windowId ?? "", outcome: "dropped" as const }] } : i)) })}
         onEdit={() => { setPage(null); setOpen({ id: pw.id }); }} /> : null; })()}
       {span && <SpanSheet key={span.id ?? span.period?.key} w={span.id ? windows.find((w) => w.id === span.id) : undefined} period={span.period} items={items} now={now}
         onClose={() => setSpan(null)} onToggle={toggle}

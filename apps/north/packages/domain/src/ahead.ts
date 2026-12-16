@@ -7,7 +7,7 @@ import { statusOf, type PlanItem } from "./plan.ts";
 import { parseQuickAdd } from "./quickadd.ts";
 import { assignToWindow, type TimeWindow } from "./windows.ts";
 import { isRest, membersOf } from "./daywindows.ts";
-import { spanDays } from "./focus.ts";
+import { spanDays, spanLastDay } from "./focus.ts";
 
 const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -100,4 +100,13 @@ export function addAhead(windows: readonly TimeWindow[], items: readonly PlanIte
 export function looseOn(windows: readonly TimeWindow[], items: readonly PlanItem[], day: string): PlanItem[] {
   const held = new Set(windows.filter((w) => w.date === day).flatMap((w) => membersOf(w, items).map((i) => i.id)));
   return items.filter((i) => i.due === day && !i.dropped && i.kind !== "north" && statusOf(i) !== "done" && !held.has(i.id));
+}
+
+/**
+ * Slice 68: every window still ahead, for Upcoming — several-day windows not yet ended (today included)
+ * and one-day windows on a later day; rest and closed windows are left out. Soonest first.
+ */
+export function windowsAhead(windows: readonly TimeWindow[], today: string): TimeWindow[] {
+  return windows.filter((w) => !w.closed && !isRest(w) && (w.level === "span" ? spanLastDay(w) >= today : !w.level && w.date > today))
+    .sort((a, b) => a.start.localeCompare(b.start));
 }

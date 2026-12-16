@@ -1223,3 +1223,14 @@ Feature: New window: year and month, start day, how long (slice 67)
     Given New window on Wednesday 10 March
     When I choose Hours, start 09:00 and 3 hours, then try 30 hours
     Then 3 hours reads "Wed, Mar 10 · 09:00 → 12:00" and is made as a window on that day, and 30 hours reads "Wed, Mar 10 09:00 → Thu, Mar 11 15:00"
+
+Feature: Change a window ahead at any time; one Upcoming entry (slice 68)
+  Scenario: Change a window ahead's tasks and costs at any time
+    Given a window Mar 10 – Mar 15 with a task "Race 10:00" and a $180 hotel night on the 12th
+    When I open it later from Upcoming, change the task to "Race 09:30" on the 13th, try an amount of 0, then make the hotel $220 for the whole window, and delete both
+    Then the task moves to the 13th, 0 is refused with "Type an amount above 0.", the hotel shows $220 under Whole window, and after deleting the window shows 0 / 0 tasks and $0
+
+  Scenario: Upcoming has New window and every window ahead
+    Given Plan → Windows
+    When I look for the ways to plan ahead and make a window
+    Then there is one Upcoming button; it holds + New window, the days ahead, and every window still ahead ("in 7 days · Hyrox Glasgow · Mar 10 – Mar 15 · 0 / 0 tasks · $0"), which opens its page
