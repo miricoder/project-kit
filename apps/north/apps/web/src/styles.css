@@ -1188,3 +1188,11 @@ dialog.ahead-dialog { width: min(640px, calc(100vw - 16px)); min-height: min(720
 .tip-icon { line-height: 1.4; }
 .tip-body { flex: 1; min-width: 0; line-height: 1.45; }
 .tip-hide { flex: none; min-height: 44px; margin: -8px -6px -8px 0; padding: 0 10px; }
+
+/* Slice 79: velocity and time as currency side by side */
+.measures { margin: 0 0 12px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.measures-head { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 44px; padding: 0 12px; background: transparent; border: 0; color: inherit; font: inherit; font-weight: 600; cursor: pointer; text-align: left; }
+.measures-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 8px 8px; }
+.measure { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 10px; border-radius: 10px; background: var(--panel, rgba(255,255,255,.03)); border: 1px solid var(--line); line-height: 1.4; }
+.measure.here { border-color: var(--accent); }
+.measure-now { margin-top: auto; padding-top: 6px; font-size: 14px; overflow-wrap: anywhere; }

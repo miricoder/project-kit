@@ -374,3 +374,12 @@ Ask Claude, the On-phone assistant card, Ask NORTH (renamed from "AI assistant" 
 (each 1) and money; time as currency counts planned minutes across all windows; the tips say so rather than
 merging the two. Hidden tips are a per-device convenience in localStorage (not the vault, not synced);
 Workspace → Data & privacy → "Show tips again" clears it.
+
+## Amendment 40 (2026-12-17): velocity and time as currency side by side (slice 79)
+
+The owner chose not to add minutes to velocity: the two measures answer different questions (one window on
+track by tasks and money; time well used by planned minutes across all windows). Instead one card shows both
+side by side, each with what it counts, its question and its number now, on the Velocity tab (this window's
+velocity; its plans' minutes) and on Timeline (trip and event windows counted by status; the story headline).
+`Velocity.minutes`, `measuresOfWindow` and `velocitySummary` supply the numbers. This replaces the slice 78
+velocity and time-as-currency tips. Folding is a per-device convenience in localStorage.

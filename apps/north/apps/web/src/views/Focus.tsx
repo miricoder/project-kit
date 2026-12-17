@@ -1,9 +1,9 @@
-import { Tip } from "../components/Tip.tsx";
+import { Measures } from "../components/Measures.tsx";
 import { useEffect, useMemo, useState } from "react";
 import type { Workspace } from "@north/test-fixtures";
 import {
   TONE_LABEL, childPeriods, clashAt, clockInPreview, dayStory, defaultRoutine, fmtMin, levelPace, minutesBetween, periodOf, periodStory, periodTone,
-  periodPlans, spanLastDay, diffDays, spanTimes, spanWindow, spansIn, statusOf, windowBurn, windowPace, windowPlans, zoneName, addDays,
+  periodPlans, spanLastDay, diffDays, spanTimes, spanWindow, spansIn, statusOf, windowBurn, windowPace, windowPlans, zoneName, addDays, velocitySummary,
   LEVEL_NAMES, UNLOCK_SHOWUPS, levelOf, recentShowUps, ringLeft, streak, suggestStarters, weekDots, isHabit,
   type Burn, type ClockState, type GiveChoice, type Level, type Period, type PlanItem, type Routine, type SpanLevel, type TimeWindow, type Tone,
 } from "@north/domain";
@@ -352,12 +352,13 @@ export function StoryView({ ws, today, onOpenDay, onOpenWindows }: { ws: Workspa
       </div>
       <div className="budget" data-testid="story-budget">
         <span className="small muted">Time as currency</span>
-        <Tip id="time-currency"><b>Time as currency</b> counts planned minutes: finish a 2-hour plan and you earn 2 hours. A window's <b>Velocity</b> tab counts tasks and money instead.</Tip>
         <strong className="budget-big">{story.headline}</strong>
         {sum > 0 && <div className="budget-bar" aria-hidden="true">
           <span className="earned" style={{ flex: story.earnedMin }} /><span className="lost" style={{ flex: story.lostMin }} /><span className="left" style={{ flex: story.leftMin }} /></div>}
         <span className="small muted"><Dot tone="green" /> earned: plans done · <Dot tone="red" /> lost: planned time not turned into done plans · <Dot tone="idle" /> left</span>
       </div>
+      <Measures here="currency" currency={story.headline} currencyScope={`All windows · ${title}`}
+        velocity={velocitySummary(windows, items, today)} velocityScope="Trip and event windows (open one for its Velocity tab)" />
       {story.chapters.length === 0 ? (
         <button type="button" className="lane-empty" onClick={onOpenWindows}>No windows {scale === "day" ? "this day" : "here"} yet. Open Windows to start one.</button>
       ) : (

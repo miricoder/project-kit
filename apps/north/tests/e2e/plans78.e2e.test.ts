@@ -103,25 +103,6 @@ for (const phone of [true, false]) {
       await close();
     }, 120_000);
 
-    it("Scenario: Tips explain velocity and time as currency", async () => {
-      const { page, errors, close } = await onDevice(phone);
-      const wp = await makeWindow(page);
-      await wp.getByTestId("wp-tab-velocity").click();
-      const v = tip(wp.getByTestId("velocity-tab"), "velocity");
-      await expect(v.innerText()).resolves.toMatch(/Velocity is this window only[\s\S]*each counts 1[\s\S]*Time as currency[\s\S]*minutes/);
-      await readable(v);
-      await shot(page, `p78-velocity-${dev}`);
-      await page.keyboard.press("Escape");
-      await wp.waitFor({ state: "detached" });
-      await nav(page, phone, "Plan");
-      await page.getByRole("group", { name: "Plan mode" }).getByRole("button", { name: "Timeline" }).click();
-      const t = tip(page.getByTestId("story-budget"), "time-currency");
-      await expect(t.innerText()).resolves.toMatch(/counts planned minutes[\s\S]*Velocity tab counts tasks and money/);
-      await readable(t);
-      expect(errors).toEqual([]);
-      await close();
-    }, 120_000);
-
     it("Scenario: Hide a tip and bring it back", async () => {
       const { page, errors, close } = await onDevice(phone);
       await nav(page, phone, "Workspace");

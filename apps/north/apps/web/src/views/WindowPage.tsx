@@ -1,8 +1,9 @@
 import { Tip } from "../components/Tip.tsx";
+import { Measures } from "../components/Measures.tsx";
 import { ActionsQuick, actionsLabel } from "../components/ActionItems.tsx";
 import { useEffect, useState } from "react";
 import {
-  COST_KINDS, addCost, approveBudget, budgetRows, budgetChecks, unapproveBudget, budgetTotal, costLine, costSum, dayCosts, dayTasks, diffDays, removeCost, replaceCost, statusOf, usd, wholeTasks, windowDays, windowPace, windowPlans, windowSchengen, windowVelocity, type Presence, type Zone,
+  COST_KINDS, addCost, approveBudget, budgetRows, budgetChecks, unapproveBudget, budgetTotal, costLine, costSum, dayCosts, dayTasks, diffDays, removeCost, replaceCost, statusOf, usd, wholeTasks, windowDays, windowPace, windowPlans, windowSchengen, windowVelocity, measuresOfWindow, type Presence, type Zone,
   type CostKind, type CostLine, type PlanItem, type TimeWindow,
 } from "@north/domain";
 import { Modal } from "../components/ui.tsx";
@@ -170,7 +171,7 @@ export function WindowPage({ w, items, today, now, onToggle, onAddTask, onUpdate
     const tone = v.status === "behind" ? "warn" : v.status === "ahead" || v.status === "on track" ? "ok" : "";
     return (
       <section className="wp-velocity" data-testid="velocity-tab">
-        <Tip id="velocity"><b>Velocity</b> is this window only: tasks (each counts 1) and money, plan against done, day by day. <b>Time as currency</b> on Timeline counts <i>minutes</i> across all windows, so a 2-hour plan weighs more than a 5-minute one.</Tip>
+        {(() => { const s = measuresOfWindow(v); return <Measures here="velocity" velocity={s.velocity} currency={s.currency} velocityScope="This window" currencyScope="This window's plans (Timeline shows all)" />; })()}
         <p className={`velocity-advice ${tone}`} data-testid="velocity-advice"><b>{v.status[0]!.toUpperCase() + v.status.slice(1)}.</b> {v.advice}</p>
         <figure className="vel-chart" data-testid="velocity-tasks">
           <figcaption><b>Tasks {v.tasks.doneNow} of {v.tasks.total}</b><span className="small muted"> · plan by today {v.tasks.planNow}</span></figcaption>

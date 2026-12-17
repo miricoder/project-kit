@@ -1376,14 +1376,18 @@ Feature: In-app tips (slice 78)
     Then each shows a tip saying Ask Claude finds prices and the on-phone assistant sorts what I upload or paste
     And the on-phone assistant card says it does not read Compass, plans or saved costs
 
-  Scenario: Tips explain velocity and time as currency
-    Given a window
-    When I open its Velocity tab and then Timeline
-    Then Velocity says it counts tasks and money for this window
-    And Time as currency says it counts planned minutes
-
   Scenario: Hide a tip and bring it back
     Given a tip on Workspace
     When I tap Got it
     Then the tip stays hidden after I reopen NORTH
     And Show tips again brings it back
+
+Feature: Velocity and time as currency side by side (slice 79)
+  Scenario: Velocity and time as currency side by side
+    Given a window with a budget
+    When I open its Velocity tab
+    Then Velocity and Time as currency show side by side with what each counts, the question it answers and its number now
+    And Velocity is outlined
+    When I fold the card and open Timeline
+    Then the card is folded there too
+    And unfolded, Time as currency is outlined and shows the story's headline

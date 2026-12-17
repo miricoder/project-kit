@@ -6,6 +6,8 @@ import { windowDays, type CostLine } from "./budget.ts";
 import { addDays, diffDays } from "./plaindate.ts";
 import { statusOf, type PlanItem } from "./plan.ts";
 import type { TimeWindow } from "./windows.ts";
+import { plannedMinutes } from "./daywindows.ts";
+import { fmtMin, spanLastDay } from "./focus.ts";
 
 export interface Velocity {
   days: string[];
@@ -13,6 +15,8 @@ export interface Velocity {
   at: number;
   tasks: { plan: number[]; done: Array<number | null>; total: number; planNow: number; doneNow: number };
   money: { plan: number[]; spent: Array<number | null>; total: number; planNow: number; spentNow: number };
+  /** Slice 79: the same plans as time as currency sees them, for the side-by-side summary. */
+  minutes: { planned: number; earned: number };
   status: "not started" | "ahead" | "on track" | "behind" | "ended";
   advice: string;
   next?: PlanItem;
@@ -60,7 +64,8 @@ export function windowVelocity(w: TimeWindow, items: readonly PlanItem[], today:
     const m = !money$ ? "" : mDiff > 0 ? `, ${$(mDiff)} over plan so far: keep the next ${left} day${left === 1 ? "" : "s"} to ${$(Math.max(0, money.total - money.spentNow) / left)} a day` : mDiff < 0 ? `, ${$(-mDiff)} under plan so far` : ", money on plan";
     advice = `${t}${m}.${tDiff < 0 && next ? ` Do "${next.text}" next.` : ""}`;
   }
-  return { days, at, tasks, money, status, advice, ...(next ? { next } : {}) };
+  const minutes = { planned: mine.reduce((s, i) => s + plannedMinutes(i), 0), earned: done.reduce((s, i) => s + plannedMinutes(i), 0) };
+  return { days, at, tasks, money, minutes, status, advice, ...(next ? { next } : {}) };
 }
 
 /** "in 7 days", "day 2 of 6", "ended". */
@@ -69,4 +74,22 @@ export function windowWhenLabel(w: Pick<TimeWindow, "start" | "end">, today: str
   if (today < first) { const n = diffDays(first, today); return n === 1 ? "tomorrow" : `in ${n} days`; }
   if (today > last) return addDays(last, 1) === today ? "ended yesterday" : "ended";
   return `day ${diffDays(today, first) + 1} of ${days.length}`;
+}
+
+/** Slice 79: one window in a sentence for each measure, to show side by side. */
+export function measuresOfWindow(v: Velocity): { velocity: string; currency: string } {
+  const money$ = v.money.total > 0 || v.money.spentNow > 0;
+  const velocity = `${v.status[0]!.toUpperCase()}${v.status.slice(1)} · ${v.tasks.doneNow} of ${v.tasks.total} task${v.tasks.total === 1 ? "" : "s"}${money$ ? ` · ${$(v.money.spentNow)} of ${$(v.money.total)}` : ""}`;
+  const currency = v.minutes.planned ? `${fmtMin(v.minutes.earned)} earned of ${fmtMin(v.minutes.planned)} planned (${Math.round((v.minutes.earned / v.minutes.planned) * 100)}%)` : "No planned minutes in this window yet";
+  return { velocity, currency };
+}
+
+/** Slice 79: every window over days still ahead or running (as Compass lists them), counted by velocity status. */
+export function velocitySummary(windows: readonly TimeWindow[], items: readonly PlanItem[], today: string): string {
+  const spans = windows.filter((w) => w.level === "span" && !w.closed && spanLastDay(w) >= today);
+  if (!spans.length) return "No trip or event windows ahead";
+  const n: Record<string, number> = {};
+  for (const w of spans) { const st = windowVelocity(w, items, today).status; n[st] = (n[st] ?? 0) + 1; }
+  const parts = (["behind", "on track", "ahead", "not started"] as const).filter((k) => n[k]).map((k) => `${n[k]} ${k}`);
+  return `${spans.length} window${spans.length === 1 ? "" : "s"}: ${parts.join(", ")}`;
 }
