@@ -151,6 +151,11 @@ for (const phone of [true, false]) {
       await q.getByRole("button", { name: "Remove Book the next meeting room" }).waitFor();
       await page.keyboard.press("Escape");
       await expect(chip.innerText()).resolves.toBe("📝 1/1");
+      // The footer stays readable: the planned line is one line across the card, not squeezed by the chips.
+      const load = await row.getByTestId("win-load").boundingBox(), card = await row.locator(".window-card").boundingBox();
+      expect(load!.height).toBeLessThan(30);
+      expect(load!.width).toBeGreaterThan(card!.width * 0.7);
+      await shot(page, `p77-foot-${dev}`);
       if (phone) expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
       expect(errors).toEqual([]);
       await close();

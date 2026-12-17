@@ -621,9 +621,10 @@ div.window-card { cursor: default; }
 .win-plan-main .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .win-plan.done .grow { text-decoration: line-through; color: var(--muted); }
 .win-plan .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
-.win-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 2px; }
+.win-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 2px; }
 .win-foot .chip { min-height: 40px; }
-.win-load { color: var(--muted); flex: 1 1 0; min-width: 0; }
+/* The planned line gets its own row; the chips sit under it (fix 2026-12-17: it was squeezed to one word per line). */
+.win-load { color: var(--muted); order: -1; flex: 1 1 100%; min-width: 0; }
 .win-foot .chip { flex: none; }
 .win-load.over { color: #ff8a7a; font-weight: 600; }
 .qa { display: grid; gap: 8px; }
