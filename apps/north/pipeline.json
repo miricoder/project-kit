@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "north",
   "created_at": "2026-11-29T17:18:26+00:00",
-  "updated_at": "2026-12-17T11:50:56+00:00",
+  "updated_at": "2026-12-17T11:56:09+00:00",
   "mode": "yolo",
   "budget": {
     "max_usd": 25.0,
@@ -51,9 +51,9 @@
       "completed_at": "2026-11-29T17:31:11+00:00"
     },
     "build": {
-      "status": "in progress",
+      "status": "complete",
       "artifacts": [],
-      "completed_at": "2026-12-17T11:33:52+00:00"
+      "completed_at": "2026-12-17T11:56:09+00:00"
     },
     "devops": {
       "status": "blocked",
@@ -107,7 +107,7 @@
       "reason": "Owner chose to skip the judge panel and proceed directly to build (2026-11-29); OpenAI judge seat had no credit"
     }
   ],
-  "resume_point": "run /build",
+  "resume_point": "blocked before /devops: devops is blocked: Live on Vercel (north-blush.vercel.app) from branch 'north', deploying on every push. Remaining for /devops: owner approval to install the CI workflow (ci/north-ci.yml) in .github/workflows, then a tagged release.",
   "imports": [
     {
       "from": "/home/user/project-kit/apps/north/docs",
@@ -595,9 +595,10 @@
       "completed_at": "2026-12-17T11:33:52+00:00"
     },
     "79": {
-      "status": "in progress",
+      "status": "complete",
       "name": "Velocity and time as currency side by side",
-      "started_at": "2026-12-17T11:50:56+00:00"
+      "started_at": "2026-12-17T11:50:56+00:00",
+      "completed_at": "2026-12-17T11:56:09+00:00"
     }
   },
   "ship": {
