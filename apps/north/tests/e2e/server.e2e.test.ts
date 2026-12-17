@@ -126,7 +126,7 @@ describe("connected to the private server", () => {
     await nav(page, "Workspace");
     const com = page.getByRole("region", { name: /recurring commitments/i });
     await com.getByText("$1,700.00").waitFor();
-    const ai = page.getByRole("region", { name: /ai assistant/i });
+    const ai = page.getByRole("region", { name: /^ask north$/i });
     await ai.getByLabel("Ask NORTH").fill("Find savings for me");
     await ai.getByRole("button", { name: /^ask$/i }).click();
     await ai.getByText(/Rent: \$1,700\.00 → \$1,600\.00/).waitFor();
