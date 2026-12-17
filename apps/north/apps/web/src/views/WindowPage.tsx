@@ -1,3 +1,4 @@
+import { Tip } from "../components/Tip.tsx";
 import { ActionsQuick, actionsLabel } from "../components/ActionItems.tsx";
 import { useEffect, useState } from "react";
 import {
@@ -169,6 +170,7 @@ export function WindowPage({ w, items, today, now, onToggle, onAddTask, onUpdate
     const tone = v.status === "behind" ? "warn" : v.status === "ahead" || v.status === "on track" ? "ok" : "";
     return (
       <section className="wp-velocity" data-testid="velocity-tab">
+        <Tip id="velocity"><b>Velocity</b> is this window only: tasks (each counts 1) and money, plan against done, day by day. <b>Time as currency</b> on Timeline counts <i>minutes</i> across all windows, so a 2-hour plan weighs more than a 5-minute one.</Tip>
         <p className={`velocity-advice ${tone}`} data-testid="velocity-advice"><b>{v.status[0]!.toUpperCase() + v.status.slice(1)}.</b> {v.advice}</p>
         <figure className="vel-chart" data-testid="velocity-tasks">
           <figcaption><b>Tasks {v.tasks.doneNow} of {v.tasks.total}</b><span className="small muted"> · plan by today {v.tasks.planNow}</span></figcaption>
@@ -189,6 +191,7 @@ export function WindowPage({ w, items, today, now, onToggle, onAddTask, onUpdate
     const all = w.budget?.lines ?? [], checks = budgetChecks(w);
     return (
       <section className="wp-budget-tab" data-testid="budget-tab">
+        <Tip id="ai-which"><b>Which help to use?</b> <b>Ask Claude</b> finds prices online. The <b>📱 on-phone assistant</b> sorts costs you upload, or a reply you paste, offline on this phone. <b>Check these</b> is NORTH's own rules on what you have saved; no AI.</Tip>
         {rows.length === 0 && <div className="wp-empty"><b>How do you want to set the budget?</b>
           <span className="small muted">Type costs yourself, ask Claude to look up prices, or upload what you have spent. Mix them as you like; nothing counts in your Forecast until you approve.</span></div>}
         {rows.length > 0 && <table className="budget-table" data-testid="budget-table">

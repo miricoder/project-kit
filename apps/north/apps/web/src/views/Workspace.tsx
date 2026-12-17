@@ -1,3 +1,4 @@
+import { ShowTipsAgain, Tip } from "../components/Tip.tsx";
 import { AssistantCard } from "../assistant/Assistant.tsx";
 import { useEffect, useState } from "react";
 import { NotificationsCard } from "../components/Alerts.tsx";
@@ -45,6 +46,7 @@ export function Workspace({ ws, focusId, onQuickAdd, go }: { ws: WS; focusId: st
         <p className="muted">Everything is encrypted on this device. Sync is off.</p>
         <BackupRestore ws={ws} />
         <WipeLocal ws={ws} />
+        <ShowTipsAgain />
       </section>
       {empty && <Assistant ws={ws} />}
     </div>
@@ -318,7 +320,8 @@ function Assistant({ ws }: { ws: WS }) {
   const nameOf = (d: { ruleId?: string; transactionId?: string }) => d.ruleId ? ws.rules.find((r) => r.id === d.ruleId)?.name ?? d.ruleId : ws.transactions.find((t) => t.id === d.transactionId)?.payee ?? d.transactionId;
   const fmt = (v: number | string) => (typeof v === "number" ? usd(v) : v);
   return (
-    <section className="card" aria-labelledby="ai-h"><h2 id="ai-h">AI assistant</h2>
+    <section className="card" aria-labelledby="ai-h"><h2 id="ai-h">Ask NORTH</h2>
+      <Tip id="ask-north">Questions about your money, trips and forecast, answered from your data. For prices use <b>Ask Claude</b>; to sort uploaded costs use the <b>📱 on-phone assistant</b>.</Tip>
       <p className="muted small">{server.link?.linked ? "Uses the local AI on your server when it is reachable; otherwise NORTH answers from your data." : "No AI model is connected, so NORTH answers from your data: balances, Schengen, trips, spending, bills, income, reserve and forecast."} Suggestions show before and after, and change nothing until you approve. It can never wipe, export or send data.</p>
       <form className="grid" style={{ gap: 8, marginTop: 8 }} onSubmit={(e) => { e.preventDefault(); void ask(); }}>
         <label className="field">Ask NORTH<input value={q} maxLength={4000} onChange={(e) => setQ(e.target.value)} placeholder="Explain my forecast" /></label>

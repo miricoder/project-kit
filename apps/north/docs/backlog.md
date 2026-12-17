@@ -543,3 +543,10 @@
 - **Scenarios:** Add action items to a plan and see them while doing it; Turn notes into action items; Action items on a window ahead; Action items on a window
 - **Touches:** packages/domain (actions.ts, plan.ts, windows.ts), apps/web (components/ActionItems.tsx, views/PlanParts, views/Windows, views/WindowPage, views/Timeline, styles.css), tests
 - **Decision:** ADR-0019 amendment 38
+
+## Slice 78: In-app tips
+- **Delivers:** Short 💡 tips where a choice or a number needs explaining, each with "Got it" (hidden on this device) and Workspace → Data & privacy → "Show tips again". Budget tab: which help to use (Ask Claude finds prices online; the 📱 on-phone assistant sorts uploaded costs or a pasted reply offline; Check these is NORTH's rules, no AI). Upload costs and Ask Claude say the same from their side. The On-phone assistant card says what it can see (only what is uploaded or pasted in Budget, not Compass, plans or saved costs) and where to turn it on. Workspace's "AI assistant" card is renamed "Ask NORTH" with a tip, so it is not confused with the 📱 assistant. Velocity and Time as currency each say what they count (tasks and money for one window, against planned minutes across all windows).
+- **Why:** owner feedback 2026-12-17 ("the app is lacking hints for users")
+- **Scenarios:** Tips say which AI help to use; Tips explain velocity and time as currency; Hide a tip and bring it back
+- **Touches:** apps/web (components/Tip.tsx, views/WindowPage, views/UploadCosts, views/AskClaude, views/Focus, views/Workspace, assistant/Assistant.tsx, styles.css), tests
+- **Decision:** ADR-0019 amendment 39

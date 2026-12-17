@@ -1,3 +1,4 @@
+import { Tip } from "../components/Tip.tsx";
 import { useEffect, useMemo, useState } from "react";
 import type { Workspace } from "@north/test-fixtures";
 import {
@@ -351,6 +352,7 @@ export function StoryView({ ws, today, onOpenDay, onOpenWindows }: { ws: Workspa
       </div>
       <div className="budget" data-testid="story-budget">
         <span className="small muted">Time as currency</span>
+        <Tip id="time-currency"><b>Time as currency</b> counts planned minutes: finish a 2-hour plan and you earn 2 hours. A window's <b>Velocity</b> tab counts tasks and money instead.</Tip>
         <strong className="budget-big">{story.headline}</strong>
         {sum > 0 && <div className="budget-bar" aria-hidden="true">
           <span className="earned" style={{ flex: story.earnedMin }} /><span className="lost" style={{ flex: story.lostMin }} /><span className="left" style={{ flex: story.leftMin }} /></div>}

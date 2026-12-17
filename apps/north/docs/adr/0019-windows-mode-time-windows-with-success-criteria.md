@@ -364,3 +364,13 @@ Plans and windows carry `actions` (id, text, done, at): a checklist kept on the 
 backs up and exports with it. Notes stay as free text; a plan's notes can be turned into items, one per
 line (bullets, numbers and [ ]/[x] boxes understood). Items are at most 300 characters, 50 per plan or window.
 The quick view edits them in place from the plan row, the Do now card and the window, without the full editor.
+
+## Amendment 39 (2026-12-17): in-app tips (slice 78)
+
+NORTH has three kinds of AI help and two productivity measures, and the owner had to ask which to use. A small
+`Tip` (💡, one or two sentences, "Got it") now sits where each choice is made: the Budget tab, Upload costs,
+Ask Claude, the On-phone assistant card, Ask NORTH (renamed from "AI assistant" so it is not confused with the
+📱 status-bar assistant), the Velocity tab and Timeline's time as currency. Velocity counts one window's tasks
+(each 1) and money; time as currency counts planned minutes across all windows; the tips say so rather than
+merging the two. Hidden tips are a per-device convenience in localStorage (not the vault, not synced);
+Workspace → Data & privacy → "Show tips again" clears it.

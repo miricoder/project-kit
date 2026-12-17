@@ -1368,3 +1368,22 @@ Feature: Action items on plans and windows (slice 77)
     Given a window today
     When I add an action item from 📝 Actions on the window
     Then the window shows 📝 1/1
+
+Feature: In-app tips (slice 78)
+  Scenario: Tips say which AI help to use
+    Given a window with a budget
+    When I open its Budget tab, Upload costs, Ask Claude and Workspace
+    Then each shows a tip saying Ask Claude finds prices and the on-phone assistant sorts what I upload or paste
+    And the on-phone assistant card says it does not read Compass, plans or saved costs
+
+  Scenario: Tips explain velocity and time as currency
+    Given a window
+    When I open its Velocity tab and then Timeline
+    Then Velocity says it counts tasks and money for this window
+    And Time as currency says it counts planned minutes
+
+  Scenario: Hide a tip and bring it back
+    Given a tip on Workspace
+    When I tap Got it
+    Then the tip stays hidden after I reopen NORTH
+    And Show tips again brings it back
