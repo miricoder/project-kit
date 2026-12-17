@@ -1196,3 +1196,71 @@ dialog.ahead-dialog { width: min(640px, calc(100vw - 16px)); min-height: min(720
 .measure { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 10px; border-radius: 10px; background: var(--panel, rgba(255,255,255,.03)); border: 1px solid var(--line); line-height: 1.4; }
 .measure.here { border-color: var(--accent); }
 .measure-now { margin-top: auto; padding-top: 6px; font-size: 14px; overflow-wrap: anywhere; }
+
+/* Slice 80: Compass money story */
+.mstory { display: flex; flex-direction: column; gap: 14px; }
+.mstory-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.mstory-years button { min-height: 44px; padding: 6px 12px; }
+.mstory .mstory-head { margin: 0; font-size: clamp(22px, 5.4vw, 30px); line-height: 1.2; letter-spacing: -0.01em; }
+.mstory-sub { margin: -6px 0 0; }
+.mstory-bars { display: grid; gap: 8px; }
+.mstory-bars > div { display: grid; grid-template-columns: 74px minmax(0, 1fr) auto; align-items: center; gap: 10px; font-size: 14px; }
+.mstory-bars .bar { display: block; height: 12px; border-radius: 6px; min-width: 4px; }
+.mstory-bars .bar.in { background: var(--success); }
+.mstory-bars .bar.out { background: var(--accent); }
+.mstory-needs { border: 1px solid color-mix(in srgb, var(--warn) 55%, var(--line)); background: color-mix(in srgb, var(--warn) 10%, transparent); border-radius: 14px; padding: 10px 14px; }
+.mstory-needs ul { margin: 4px 0 0; padding-left: 18px; }
+.mstory-grid { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 760px) { .mstory-grid { grid-template-columns: minmax(0, 1fr); } }
+.mstory-box { background: var(--inset); border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.mstory-box-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.mstory-box-h h3 { margin: 0; font-size: 16px; }
+.small-btn { min-height: 44px; padding: 6px 12px; font-size: 14px; }
+.rate-seg { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.rate-seg button { padding: 8px 4px; font-size: 13px; }
+.mstory-big { margin: 0; font-size: 15px; }
+.mstory-big b { font-size: 26px; }
+.mstory-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.mstory-list li, .mstory-row, .spend-groups li, .spend-maybe li { display: flex; justify-content: space-between; gap: 10px; align-items: center; min-width: 0; }
+.mstory-list li > span, .mstory-row > span, .spend-groups li > span { min-width: 0; overflow-wrap: anywhere; }
+.type-tag { font-style: normal; font-size: 12px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); margin-left: 4px; white-space: nowrap; }
+.type-tag.unset { border-style: dashed; }
+.tier { display: grid; gap: 2px; }
+.tier-h { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
+.tier-h.most { color: var(--accent); }
+.mstory-row { width: 100%; min-height: 44px; padding: 6px 8px; margin: 0 -8px; width: calc(100% + 16px); background: transparent; border: 0; border-radius: 10px; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.mstory-row:hover, .mstory-row:focus-visible { background: var(--panel-2); }
+.mstory-pnn, .mstory-bal { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.mstory-pnn > div, .mstory-bal > div { background: var(--inset); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mstory-pnn b, .mstory-bal b { font-size: 18px; }
+.mstory-next { margin: -4px 0 0; display: flex; flex-direction: column; gap: 2px; }
+.sheet-wide .dlg { width: min(640px, 100%); }
+.stream-list { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 10px; }
+.stream-list > li, .stream-total { border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: grid; gap: 8px; }
+.stream-h { display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap; }
+.stream-h select { min-height: 44px; margin-left: 6px; }
+.rate-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.rate-grid span { display: flex; flex-direction: column; align-items: center; padding: 6px 2px; border-radius: 10px; background: var(--inset); min-width: 0; }
+.rate-grid span.on { box-shadow: inset 0 0 0 1px var(--accent-2); }
+.rate-grid em { font-style: normal; font-size: 11px; color: var(--muted); }
+.rate-grid b { font-size: 13px; }
+.stream-form { display: grid; gap: 10px; margin-top: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
+.stream-form h3 { margin: 0; }
+.stream-form label { display: grid; gap: 4px; font-size: 14px; }
+.stream-form input, .stream-form select { min-height: 44px; }
+.stream-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.spend-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 10px; }
+@media (min-width: 560px) { .spend-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.spend-tabs button { padding: 8px 6px; font-size: 13px; }
+.spend-classes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.spend-classes summary { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+.spend-name { flex: 1; min-width: 0; }
+.tier-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); flex: none; }
+.tier-dot.most { background: var(--accent); }
+.tier-dot.medium { background: var(--warn); }
+.spend-groups, .spend-maybe ul { list-style: none; margin: 0 0 8px 18px; padding: 0; display: grid; gap: 4px; font-size: 14px; }
+.spend-maybe summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+.mstory-missing { border: 1px dashed var(--line); border-radius: 14px; padding: 10px 14px; display: grid; gap: 8px; }
+.mstory-living { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.mstory-living label { display: grid; gap: 4px; flex: 1 1 200px; }
+.mstory-living input { min-height: 44px; }

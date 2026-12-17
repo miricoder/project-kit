@@ -383,3 +383,23 @@ side by side, each with what it counts, its question and its number now, on the 
 velocity; its plans' minutes) and on Timeline (trip and event windows counted by status; the story headline).
 `Velocity.minutes`, `measuresOfWindow` and `velocitySummary` supply the numbers. This replaces the slice 78
 velocity and time-as-currency tips. Folding is a per-device convenience in localStorage.
+
+## Amendment 41 (2026-12-17): Compass money story (slice 80)
+
+The owner chose design option 1 ("the story") of three. Compass opens with what you keep in a year, income
+against spending, what needs you, income streams and spending from most to least, with drill-down sheets.
+
+- **One source of truth.** The story reads the same rules the forecast uses (`allRules`: imported recurring
+  rows, trips, goals, approved window budgets) plus transactions not matched to a rule, and daily living
+  from tomorrow on days at home. A year is plan plus actuals: rule occurrences in the whole year, less what
+  matched transactions already paid that month. Optional items are listed as "maybe", never in the total.
+- **Income streams are labels, not a second ledger.** `Workspace.incomeStreams` holds `{ruleId, type,
+  entered?}`. Adding a stream adds its income rule (hourly paid weekly, yearly and per-project monthly;
+  before tax counts what is left after the set-aside %), so Forecast and Compass agree. Rates use a normal
+  year (26 two-weekly pays, 52 weeks, 365 days, 40 h a week unless set), so a 27-payday year does not
+  change the hourly rate; the year's story still counts the 27 pays.
+- **Classes** come from the trip link, then the category, then the name (a broad category such as
+  "utilities" lets the name decide). Tiers: Most ≥ 1/6 of spending, Medium ≥ 3%, Least below.
+- **Storage.** `incomeStreams` is a synced, backed-up collection. The vault now loads a collection the
+  build does not list instead of failing to unlock (found by this slice's test).
+- The 30-second story, metrics and charts stay below, unchanged.

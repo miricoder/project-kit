@@ -12,6 +12,7 @@ import { useRef, useState } from "react";
 import { exportScreenshot, UNREDACTED_OPT_IN } from "../capture.ts";
 import { PlanReminders } from "../components/PlanReminders.tsx";
 import { isEmptyWorkspace, scrollToWhenReady } from "../scrollTo.ts";
+import { MoneyStory } from "../components/MoneyStory.tsx";
 
 export function Today({ ws, today, onQuickAdd, go }: { ws: Workspace; today: string; onQuickAdd: () => void; go: (r: "forecast" | "workspace" | "plan" | "goals") => void }) {
   const s = useMemo(() => story(ws, today), [ws, today]);
@@ -56,6 +57,7 @@ export function Today({ ws, today, onQuickAdd, go }: { ws: Workspace; today: str
           <button className="btn" type="button" onClick={() => { go("workspace"); scrollToWhenReady("rec-h"); }}>Review trip costs</button>
         </section>
       )}
+      {!isEmptyWorkspace(ws) && <MoneyStory ws={ws} today={today} story={s} onAddCommitment={() => { go("workspace"); scrollToWhenReady("com-h"); }} />}
       {(ws.goals ?? []).length > 0 && (() => {
         const goals = ws.goals ?? [];
         const next = sortGoals(goals.filter((g) => g.decision !== "dropped" && g.from && (g.to ?? g.from) >= today), "date")[0];

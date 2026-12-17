@@ -49,7 +49,7 @@ export function fromRecords(records: Map<string, string>, arrays: readonly strin
   for (const [id, json] of [...records].sort(([a], [b]) => (a < b ? -1 : 1))) {
     const [coll, key] = [id.slice(0, id.indexOf("/")), id.slice(id.indexOf("/") + 1)];
     if (coll === "doc") doc[key] = JSON.parse(json);
-    else (doc[coll] as unknown[]).push(JSON.parse(json));
+    else ((doc[coll] ??= []) as unknown[]).push(JSON.parse(json));   // a collection this build does not list still loads
   }
   return doc;
 }

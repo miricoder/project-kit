@@ -284,14 +284,26 @@ to them.
 | Budget checks | `packages/domain/src/budgetchecks.ts` |
 | Notes and .md copy | `packages/domain/src/assistantlog.ts` |
 | Tests | `tests/domain/plans72,75,76.test.ts`, `tests/e2e/plans72,75,76.e2e.test.ts` (a stand-in engine replaces the model, so CI never downloads it) |
-| Decisions | ADR-0019 amendments 32, 35, 36 |
+| Tips ("Got it", Show tips again) | `apps/web/src/components/Tip.tsx` |
+| Velocity vs time as currency card | `packages/domain/src/velocity.ts`, `apps/web/src/components/Measures.tsx` |
+| Decisions | ADR-0019 amendments 32, 35, 36, 39, 40 |
+
+### Compass money story (slice 80)
+
+| Part | File |
+|---|---|
+| Year story, income streams, classes, past · now · next, needs you | `packages/domain/src/moneystory.ts` |
+| What it counts (the forecast's rules, trips, goals, window budgets) | `apps/web/src/derive.ts` → `moneyInput` |
+| Card and the Income and Spending sheets | `apps/web/src/components/MoneyStory.tsx` |
+| Tests | `tests/domain/plans80.test.ts`, `tests/e2e/plans80.e2e.test.ts` |
+| Decision | ADR-0019 amendment 41 |
 
 ## 7. What is stored where
 
 | Store | Key / place | Contents | Readable by |
 |---|---|---|---|
 | Device vault | IndexedDB `north` | everything: finances, trips, goals, plans, windows, routine, NORTH key | you, after unlocking |
-| Device localStorage | `north.sync.<id>.rev/base`, `north.plan.mode` | last synced revision, per-record hashes, UI choices | that device |
+| Device localStorage | `north.sync.<id>.rev/base`, `north.plan.mode`, `north.tips.hidden`, `north.measures.folded`, `north.money.rate` | last synced revision, per-record hashes, UI choices (hidden tips, folded card, chosen income rate) | that device |
 | Redis | `north:sync:blob`, `north:sync:rev` | the encrypted workspace copy + revision | nobody without the NORTH key |
 | Redis | `north:plan` | plan snapshot for Claude | the server, Claude (signed in) |
 | Redis | `north:nudges`, `north:sched`, `north:tick` | reminder titles/times, QStash message ids | the server |
@@ -326,6 +338,10 @@ flowchart LR
   V --> Live["north-blush.vercel.app<br/>version.json shows the commit"]
   Live --> Phone["Phone: reopen NORTH → new service worker → new version"]
 ```
+
+The repo holds other Vercel projects. Each `vercel.json` has an `ignoreCommand`: NORTH's builds only in the
+project whose production URL contains "north"; pankra's builds only when `apps/pankra` changed. So a NORTH
+push spends one build of Vercel's daily limit, not four (`tests/api/vercelskip.test.ts`).
 
 Tests that pin the flows above: `tests/server/server.test.ts` (push encryption checked against an
 independent implementation, QStash signatures, OAuth + MCP, sync compare-and-set),

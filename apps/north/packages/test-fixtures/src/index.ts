@@ -3,7 +3,7 @@
  * generated relative to `today`, so no real person's records can be represented. Used for
  * the demo mode, tests and screenshots. Never replace with real data (ADR-0001).
  */
-import { addDays, type Account, type CustomModule, type Rule, type Transaction, type Trip, type Presence, type PlanItem, type PlanPage, type Goal, type TimeWindow, type Routine, type AssistantEntry, type AssistantKeep } from "@north/domain";
+import { addDays, type Account, type CustomModule, type Rule, type Transaction, type Trip, type Presence, type PlanItem, type PlanPage, type Goal, type TimeWindow, type Routine, type AssistantEntry, type AssistantKeep, type IncomeStream } from "@north/domain";
 
 /** What the last file import added, kept until the owner marks it reviewed (stored encrypted with the workspace). */
 export interface ImportRecord { file: string; at: string; added: string[]; warnings: Array<{ row: number; reason: string }>; reviewed: boolean }
@@ -31,6 +31,8 @@ export interface Workspace {
   /** Windows mode (slice 32). */
   windows?: TimeWindow[];
   routines?: Routine[];
+  /** Slice 80: the owner's type for each income (W-2, C2C, side hustle…). Each names an income rule. */
+  incomeStreams?: IncomeStream[];
   /** This device's link to NORTH's server on Vercel (slice 33): the NORTH key, and what is switched on. */
   cloud?: CloudLink;
   /** Slice 76: notes of what the on-phone assistant did. Never in device sync; on the private server only when keep is "server". */

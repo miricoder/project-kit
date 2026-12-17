@@ -1391,3 +1391,25 @@ Feature: Velocity and time as currency side by side (slice 79)
     When I fold the card and open Timeline
     Then the card is folded there too
     And unfolded, Time as currency is outlined and shows the story's headline
+
+Feature: Compass money story (slice 80)
+  Scenario: The money story says what you keep this year
+    Given income and costs for this year
+    When I open Compass
+    Then the first card says "You keep $X, about $Y a day" with income and spending bars, my balances and what needs me
+    And I can switch to next year
+    And when daily living or rent is missing it says so and lets me add them
+
+  Scenario: Income streams show their type and every rate
+    Given a repeating income
+    When I set its type to W-2 and add a side hustle paid $50 an hour before tax, 10 hours a week, 30% set aside
+    Then each stream shows its hour, day, week, month and year rates, the side hustle $35 an hour kept
+    And the Income card shows both with their types and a total for the rate I chose, after reopening NORTH too
+
+  Scenario: Spending past, now and next
+    Given costs in several classes
+    When I open Compass
+    Then spending is listed in classes from most to least under Most, Medium and Least
+    And past, now and next show what was spent, what is due this month and what is planned next year
+    When I tap a class
+    Then it opens with what makes it up, for the year, the past, this month or next year

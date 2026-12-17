@@ -8,7 +8,7 @@ type Doc = Record<string, unknown>;
 type Rec = { id: string };
 
 /** Collections merged record by record. Anything else at the top level is merged as a whole value. */
-export const SYNC_COLLECTIONS = ["accounts", "transactions", "rules", "trips", "presence", "modules", "planItems", "planPages", "goals", "windows", "routines"] as const;
+export const SYNC_COLLECTIONS = ["accounts", "transactions", "rules", "trips", "presence", "modules", "planItems", "planPages", "goals", "windows", "routines", "incomeStreams"] as const;
 /** Per-device settings that never sync. */
 const LOCAL_ONLY = new Set(["cloud", "updatedAt", "assistant"]);
 
