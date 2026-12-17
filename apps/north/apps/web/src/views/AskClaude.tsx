@@ -42,7 +42,7 @@ export function AskClaude({ w, onSave, onClose }: { w: TimeWindow; onSave: (w: T
   return (
     <Modal open onClose={onClose} title="Ask Claude for prices" className="ask-claude-dialog">
       <div className="ask-claude" data-testid="ask-claude">
-        <Tip id="ai-claude"><b>Claude finds the prices.</b> Copy the question to the Claude app, then paste its reply here. If NORTH can't read the reply, the <b>📱 on-phone assistant</b> can turn it into cost lines for you to confirm.</Tip>
+        <p className="qh-row"><Tip id="ai-claude" label="Claude or the on-phone assistant?"><b>Claude finds the prices.</b> Copy the question to the Claude app, then paste its reply here. If NORTH can't read the reply, the <b>📱 on-phone assistant</b> can turn it into cost lines for you to confirm.</Tip></p>
         <div className="claude-who">
           <label className="field">Travelling from<input value={from} maxLength={80} onChange={(e) => setFrom(e.target.value)} placeholder="Optional, e.g. Berlin" data-testid="claude-from" /></label>
           <label className="field">People<input type="number" min={1} max={20} value={party} onChange={(e) => setParty(Math.max(1, Math.min(20, Number(e.target.value) || 1)))} data-testid="claude-party" /></label>

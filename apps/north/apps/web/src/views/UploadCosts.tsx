@@ -68,7 +68,7 @@ export function UploadCosts({ windows, onSave, onClose }: {
   return (
     <Modal open onClose={onClose} title="Upload costs" className="upload-costs-dialog">
       <div className="upload-costs" data-testid="upload-costs">
-        <Tip id="ai-upload">The <b>📱 on-phone assistant</b> only sorts the rows NORTH could not place in a window. It works offline and you confirm each one. To <i>find</i> prices, use <b>Ask Claude</b>.</Tip>
+        <p className="qh-row"><Tip id="ai-upload" label="Who sorts these?">The <b>📱 on-phone assistant</b> only sorts the rows NORTH could not place in a window. It works offline and you confirm each one. To <i>find</i> prices, use <b>Ask Claude</b>.</Tip></p>
         <p className="small muted">Your bank's CSV or the NORTH template. Each cost goes to its window as <b>Spent</b>. A cost names its window, or its date falls in one.</p>
         {wins.length === 0 && <p className="callout warn small">Make a window with a budget first; costs are added to windows that have one.</p>}
         <div className="controls">

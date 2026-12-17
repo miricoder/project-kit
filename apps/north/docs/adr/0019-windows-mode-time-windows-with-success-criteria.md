@@ -403,3 +403,19 @@ against spending, what needs you, income streams and spending from most to least
 - **Storage.** `incomeStreams` is a synced, backed-up collection. The vault now loads a collection the
   build does not list instead of failing to unlock (found by this slice's test).
 - The 30-second story, metrics and charts stay below, unchanged.
+
+## Amendment 42 (2026-12-17): costs on plans (slice 81)
+
+A plan carries its own costs (`PlanItem.costs`: spent or planned, with a kind). They are stored once, on the
+plan, and only added up elsewhere: a window's money is the sum over its plans; Timeline sums plans by day,
+week or month; Compass counts each plan once (spent once anything is logged, else planned). In Compass an
+everyday plan cost is part of that day's daily living, not on top of it; on a trip window's days it is a trip
+cost; when the trip window's budget is approved, the budget already counts the trip, so its plan costs are
+shown on the window but not added to Compass again. Window budgets (slice 70) stay as they are.
+
+## Amendment 43 (2026-12-17): hints as markers (slice 82)
+
+The slice 78 tip boxes took room on every page. The owner asked for an indicator instead. A hint is now an
+ⓘ marker (44 px to tap), optionally with a short question, whose text opens in a fixed bubble on tap and
+closes on a second tap, a tap elsewhere or Escape. Nothing is stored, so "Got it" and "Show tips again" are
+removed; an old `north.tips.hidden` key is simply ignored.

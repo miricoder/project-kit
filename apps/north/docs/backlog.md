@@ -547,7 +547,7 @@
 ## Slice 78: In-app tips
 - **Delivers:** Short 💡 tips where a choice or a number needs explaining, each with "Got it" (hidden on this device) and Workspace → Data & privacy → "Show tips again". Budget tab: which help to use (Ask Claude finds prices online; the 📱 on-phone assistant sorts uploaded costs or a pasted reply offline; Check these is NORTH's rules, no AI). Upload costs and Ask Claude say the same from their side. The On-phone assistant card says what it can see (only what is uploaded or pasted in Budget, not Compass, plans or saved costs) and where to turn it on. Workspace's "AI assistant" card is renamed "Ask NORTH" with a tip, so it is not confused with the 📱 assistant. (The velocity and time-as-currency tip is replaced by slice 79.)
 - **Why:** owner feedback 2026-12-17 ("the app is lacking hints for users")
-- **Scenarios:** Tips say which AI help to use; Hide a tip and bring it back
+- **Scenarios:** Tips say which AI help to use (the boxes, "Got it" and "Show tips again" are replaced by slice 82)
 - **Touches:** apps/web (components/Tip.tsx, views/WindowPage, views/UploadCosts, views/AskClaude, views/Focus, views/Workspace, assistant/Assistant.tsx, styles.css), tests
 - **Decision:** ADR-0019 amendment 39
 
@@ -564,3 +564,17 @@
 - **Scenarios:** The money story says what you keep this year; Income streams show their type and every rate; Spending past, now and next
 - **Touches:** packages/domain (moneystory.ts), packages/storage (vault.ts, devicesync.ts, archive.ts), packages/test-fixtures (Workspace.incomeStreams), apps/web (components/MoneyStory.tsx, views/Today, derive.ts, store.tsx, sync.ts, styles.css), tests
 - **Decision:** ADR-0019 amendment 41
+
+## Slice 81: Costs on plans (Eat, Work…), shown in windows, Timeline and Compass
+- **Delivers:** Every plan can carry costs: what it cost (Spent) or will cost (Planned), with a kind guessed from the plan (Eat → Food, Work → Work, Gym → Health) and changeable. Add them from the **$** button on each plan row in a window (it shows "+$" until there is a cost, then the amount) or from the plan's sheet (💵 Cost). A planned line can be marked Spent ✓. Each window shows **💵 $X spent of $Y** in its footer; tap it for each plan and the total, spent against planned and what is left or over. Timeline shows **Money · plan costs** beside time as currency for the day, week or month, and each chapter shows its costs. A trip or event window shows what was spent on plans on its days. Compass counts plan costs once: in Day-to-day as "Plans · <name>" (part of daily living on a day, not on top of it), in Trips & events on a trip window's days, and not again when that window's approved budget already counts the trip.
+- **Why:** owner feedback 2026-12-17 ("why can't I associate a cost with Eat or Work"; "windows show associated costs")
+- **Scenarios:** Add a cost to a plan in a window; Plan costs add up on Timeline and in Compass
+- **Touches:** packages/domain (plancosts.ts, plan.ts, moneystory.ts), apps/web (components/PlanCosts.tsx, views/Windows, views/PlanParts, views/Focus, views/WindowPage, derive.ts, styles.css), tests
+- **Decision:** ADR-0019 amendment 42
+
+## Slice 82: Hints as ⓘ markers
+- **Delivers:** Hints no longer take room. Each is a small ⓘ marker beside what it explains, some with a short question ("Which help to use?"). Tapping it opens the hint in a bubble over the page that follows the marker as you scroll; tapping the marker again, anywhere else, or Escape closes it (Escape closes the hint before the sheet under it). Markers: Budget tab, Upload costs, Ask Claude, the Ask NORTH and 📱 On-phone assistant headings, and Compass's story (what it counts) and spending tiers. "Got it" and "Show tips again" are gone, as nothing is shown until asked.
+- **Why:** owner feedback 2026-12-17 ("an indicator… if you click this there will be a hint")
+- **Scenarios:** Hints open only when tapped
+- **Touches:** apps/web (components/Tip.tsx, views/WindowPage, views/UploadCosts, views/AskClaude, views/Workspace, assistant/Assistant.tsx, components/MoneyStory.tsx, styles.css), tests
+- **Decision:** ADR-0019 amendment 43

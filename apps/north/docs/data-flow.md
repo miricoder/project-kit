@@ -36,7 +36,7 @@ Every screen (Plan, Goals, Forecast…) changes one in-memory workspace through 
 - **Lock:** locking drops the key from memory. Without the passphrase the vault can't be read,
   and there is no recovery copy of the passphrase.
 - **Not in the vault:** the light/dark theme, the sync bookkeeping (hashes of what was last
-  synced) and small screen choices (hidden tips, a folded card, the income rate shown on Compass)
+  synced) and small screen choices (a folded card, the income rate shown on Compass)
   are kept in the browser's localStorage, per device. None of them holds your data, and they do not sync.
 
 ## 3. Used to work things out (packages/domain)
@@ -97,6 +97,7 @@ provider, not from someone who controls your Vercel account.
 | Vault and encryption | `packages/storage/src/vault.ts`, `crypto.ts` |
 | Device sync | `apps/web/src/devicesync.ts`, `packages/storage/src/devicesync.ts` |
 | Rules and maths | `packages/domain/src/*.ts` |
+| Costs on plans (stored on each plan, added up by window, Timeline and Compass) | `packages/domain/src/plancosts.ts`, `apps/web/src/components/PlanCosts.tsx` |
 | Compass money story (income streams, spending classes) | `packages/domain/src/moneystory.ts`, `apps/web/src/components/MoneyStory.tsx`; stream types are stored as `incomeStreams`, synced and backed up like plans |
 | Server | `api/north.js` |
 | Tests | `tests/domain` (rules), `tests/e2e` (whole app in a browser, synthetic data only) |

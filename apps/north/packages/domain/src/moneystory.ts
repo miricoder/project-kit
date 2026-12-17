@@ -11,6 +11,8 @@
 import { expenseOf, incomeOf, type Transaction } from "./ledger.ts";
 import { addDays, eachDay, monthBounds, monthKey } from "./plaindate.ts";
 import { occurrences, type Rule, type Schedule } from "./recurrence.ts";
+import { costDay, planCostSum, type PlanCost } from "./plancosts.ts";
+import type { PlanItem } from "./plan.ts";
 
 export const STREAM_TYPES = ["W-2", "C2C", "1099", "Business", "Side hustle", "Rental", "Other"] as const;
 export type StreamType = (typeof STREAM_TYPES)[number];
@@ -117,6 +119,10 @@ export interface MoneyInput {
   livingPerDayMinor: number; awayDays?: readonly string[];
   /** Names for trip ids (trips, goals), so trip costs group under the trip. */
   tripNames?: Readonly<Record<string, string>>;
+  /** Slice 81: plans with costs (Eat, Work…). */
+  plans?: readonly Pick<PlanItem, "text" | "due" | "costs" | "dropped">[];
+  /** Trip and event windows: a plan cost on their days belongs to them; an approved budget already counts it. */
+  spans?: ReadonlyArray<{ from: string; to: string; title: string; budgeted: boolean }>;
 }
 export interface SpendItem { label: string; amountMinor: number; date: string; group: string; optional: boolean; cls: SpendClass }
 
@@ -154,11 +160,28 @@ export function spendItems(input: MoneyInput, from: string, to: string): { items
     const e = expenseOf(t);
     if (e) { const cls = classOf({ category: t.category, name: t.payee }); items.push({ label: t.payee ?? t.category ?? "Spending", amountMinor: e, date: t.date, group: cls === "Trips & events" ? "Trip bookings" : t.payee ?? t.category ?? "Spending", optional: false, cls }); }
   }
+  // Slice 81: plan costs, once each — what was spent once logged, else what was planned.
+  const everyday = new Map<string, number>();
+  for (const p of input.plans ?? []) {
+    if (p.dropped || !p.costs?.length) continue;
+    const day = costDay(p, p.costs[0]!);
+    if (day < from || day > to) continue;
+    const s = planCostSum(p), amountMinor = s.spent > 0 ? s.spent : s.planned;
+    if (!amountMinor) continue;
+    const span = input.spans?.find((w) => day >= w.from && day <= w.to);
+    if (span?.budgeted) continue;   // the window's approved budget already counts this trip's spending
+    const bills = p.costs.every((c: PlanCost) => c.kind === "bills");
+    const cls: SpendClass = span ? "Trips & events" : bills ? "Other" : "Day-to-day";
+    if (cls === "Day-to-day") everyday.set(day, (everyday.get(day) ?? 0) + amountMinor);
+    items.push({ label: p.text, amountMinor, date: day, group: span ? span.title : `Plans · ${p.text}`, optional: false, cls });
+  }
   if (input.livingPerDayMinor > 0) {
     const away = new Set(input.awayDays ?? []);
     const start = addDays(input.today, 1) > from ? addDays(input.today, 1) : from;
     const days = start <= to ? eachDay(start, to).filter((d) => !away.has(d)) : [];
-    if (days.length) items.push({ label: `Daily living · ${days.length} days`, amountMinor: input.livingPerDayMinor * days.length, date: days[0]!, group: "Daily living", optional: false, cls: "Day-to-day" });
+    // Everyday plan costs (lunch, coffee) are part of daily living, not on top of it.
+    const total = days.reduce((s, d) => s + Math.max(0, input.livingPerDayMinor - (everyday.get(d) ?? 0)), 0);
+    if (total > 0) items.push({ label: `Daily living · ${days.length} days`, amountMinor: total, date: days[0]!, group: "Daily living", optional: false, cls: "Day-to-day" });
   }
   return { items, incomeMinor, skipped };
 }

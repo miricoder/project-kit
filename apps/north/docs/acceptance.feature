@@ -1372,15 +1372,10 @@ Feature: Action items on plans and windows (slice 77)
 Feature: In-app tips (slice 78)
   Scenario: Tips say which AI help to use
     Given a window with a budget
-    When I open its Budget tab, Upload costs, Ask Claude and Workspace
-    Then each shows a tip saying Ask Claude finds prices and the on-phone assistant sorts what I upload or paste
+    When I open its Budget tab, Upload costs, Ask Claude and Workspace and tap each ⓘ hint
+    Then each hint says Ask Claude finds prices and the on-phone assistant sorts what I upload or paste
     And the on-phone assistant card says it does not read Compass, plans or saved costs
 
-  Scenario: Hide a tip and bring it back
-    Given a tip on Workspace
-    When I tap Got it
-    Then the tip stays hidden after I reopen NORTH
-    And Show tips again brings it back
 
 Feature: Velocity and time as currency side by side (slice 79)
   Scenario: Velocity and time as currency side by side
@@ -1413,3 +1408,24 @@ Feature: Compass money story (slice 80)
     And past, now and next show what was spent, what is due this month and what is planned next year
     When I tap a class
     Then it opens with what makes it up, for the year, the past, this month or next year
+
+Feature: Costs on plans (slice 81)
+  Scenario: Add a cost to a plan in a window
+    Given a window with the plans Eat and Work
+    When I tap $ on Eat and add Lunch $14.50 spent, add Coffee $4.20 from Work's sheet and $16 planned on Eat
+    Then Eat's row shows $14.50 and the window shows 💵 $18.70 spent of $20.20
+    And the window's costs list each plan, spent against planned, and $1.50 left
+
+  Scenario: Plan costs add up on Timeline and in Compass
+    Given Lunch $14.50 spent on Eat today
+    When I open Timeline
+    Then Money shows $14.50 spent for the day and the week, and the window's chapter shows it
+    And Compass counts it in Day-to-day as Plans · Eat
+
+Feature: Hints as markers (slice 82)
+  Scenario: Hints open only when tapped
+    Given Compass
+    Then no hint text shows, only ⓘ markers
+    When I tap the spending marker and then the story marker
+    Then only the story hint is open, inside the screen
+    And tapping its marker again closes it

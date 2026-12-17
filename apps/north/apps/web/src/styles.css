@@ -1184,10 +1184,16 @@ dialog.ahead-dialog { width: min(640px, calc(100vw - 16px)); min-height: min(720
 .chip-btn { cursor: pointer; font: inherit; min-height: 44px; } .chip-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Slice 78: in-app tips */
-.tip { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; margin: 0 0 12px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 9%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); }
-.tip-icon { line-height: 1.4; }
-.tip-body { flex: 1; min-width: 0; line-height: 1.45; }
-.tip-hide { flex: none; min-height: 44px; margin: -8px -6px -8px 0; padding: 0 10px; }
+/* Slice 82: hints are an ⓘ marker; the text opens in a bubble on tap */
+.qh { display: inline-flex; vertical-align: middle; }
+.qh-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; min-width: 44px; padding: 0 6px; margin: -10px 0; background: transparent; border: 0; color: var(--accent-2); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.qh.with-label .qh-btn { margin: -6px 0; padding: 0 4px; }
+.qh-i { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid currentColor; font: 700 12px/1 Georgia, serif; font-style: italic; flex: none; }
+.qh-btn[aria-expanded="true"] .qh-i { background: var(--accent-2); color: var(--panel); }
+.qh-label { text-decoration: underline dotted; text-underline-offset: 3px; text-align: left; }
+.qh-pop { position: fixed; z-index: 1000; padding: 12px 14px; border-radius: 14px; background: var(--panel-2); color: var(--text); border: 1px solid var(--accent-2); box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45); font-size: 14px; font-weight: 400; line-height: 1.45; letter-spacing: normal; text-transform: none; overflow-wrap: anywhere; }
+.qh-pop.above { transform: translateY(-100%); }
+.qh-row { margin: 0 0 8px; }
 
 /* Slice 79: velocity and time as currency side by side */
 .measures { margin: 0 0 12px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); background: color-mix(in srgb, var(--accent) 6%, transparent); }
@@ -1264,3 +1270,24 @@ dialog.ahead-dialog { width: min(640px, calc(100vw - 16px)); min-height: min(720
 .mstory-living { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
 .mstory-living label { display: grid; gap: 4px; flex: 1 1 200px; }
 .mstory-living input { min-height: 44px; }
+
+/* Slice 81: costs on plans */
+.cost-chip { font-variant-numeric: tabular-nums; font-weight: 700; }
+.win-plan-clock.cost-chip { min-width: 44px; padding: 0 8px; color: var(--muted); }
+.win-plan-clock.cost-chip.has, .chip.cost-chip.has { color: var(--success-text); }
+.plan-costs { display: grid; gap: 8px; }
+.cost-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.cost-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.cost-row.planned .cost-amt { color: var(--muted); }
+.cost-what { display: flex; flex-direction: column; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.cost-amt { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cost-add { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 7rem); gap: 6px; }
+.cost-add .input { min-height: 44px; }
+.cost-add .cost-status { grid-column: 1; }
+.cost-add .cost-status button { min-height: 44px; padding: 6px 12px; }
+.cost-add [data-testid="cost-kind"] { grid-column: 2; }
+.cost-add [data-testid="cost-save"] { grid-column: 1 / -1; }
+.money-plan { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; background: transparent; border: 0; color: var(--text); font: inherit; text-align: left; cursor: pointer; padding: 4px 0; }
+.story-money { display: grid; gap: 2px; }
+.story-money .budget-big { color: var(--success-text); }
+.chapter-cost { color: var(--success-text); font-weight: 700; font-variant-numeric: tabular-nums; }

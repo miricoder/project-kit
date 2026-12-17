@@ -1,4 +1,6 @@
 import { Tip } from "../components/Tip.tsx";
+import { costsBetween, spanLastDay as lastDayOf } from "@north/domain";
+import { usd as fmtMinor } from "../fmt.ts";
 import { Measures } from "../components/Measures.tsx";
 import { ActionsQuick, actionsLabel } from "../components/ActionItems.tsx";
 import { useEffect, useState } from "react";
@@ -192,7 +194,7 @@ export function WindowPage({ w, items, today, now, onToggle, onAddTask, onUpdate
     const all = w.budget?.lines ?? [], checks = budgetChecks(w);
     return (
       <section className="wp-budget-tab" data-testid="budget-tab">
-        <Tip id="ai-which"><b>Which help to use?</b> <b>Ask Claude</b> finds prices online. The <b>📱 on-phone assistant</b> sorts costs you upload, or a reply you paste, offline on this phone. <b>Check these</b> is NORTH's own rules on what you have saved; no AI.</Tip>
+        <p className="qh-row"><Tip id="ai-which" label="Which help to use?"><b>Ask Claude</b> finds prices online. The <b>📱 on-phone assistant</b> sorts costs you upload, or a reply you paste, offline on this phone. <b>Check these</b> is NORTH's own rules on what you have saved; no AI.</Tip></p>
         {rows.length === 0 && <div className="wp-empty"><b>How do you want to set the budget?</b>
           <span className="small muted">Type costs yourself, ask Claude to look up prices, or upload what you have spent. Mix them as you like; nothing counts in your Forecast until you approve.</span></div>}
         {rows.length > 0 && <table className="budget-table" data-testid="budget-table">
@@ -229,6 +231,7 @@ export function WindowPage({ w, items, today, now, onToggle, onAddTask, onUpdate
         <div className="wp-kpis">
           <div><b data-testid="wp-tasks">{done} / {plans.length}</b><span>tasks done</span></div>
           {hasBudget && <div><b data-testid="wp-budget">{usd(budgetTotal(w))}</b><span>budget</span></div>}
+          {(() => { const m = costsBetween(items, w.start.slice(0, 10), lastDayOf(w)); return m.count ? <div><b data-testid="wp-plan-costs">{fmtMinor(m.spent || m.planned)}</b><span>{m.spent ? "spent on plans" : "planned on plans"}</span></div> : null; })()}
           <div><b>{days.length}</b><span>day{days.length === 1 ? "" : "s"}</span></div>
         </div>
         <button type="button" className="chip actions-chip wp-actions" data-testid="wp-actions" onClick={() => setShowActions(true)} aria-label={`Action items for ${w.title}`}>

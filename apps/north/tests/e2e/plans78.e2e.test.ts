@@ -69,58 +69,70 @@ async function makeWindow(page: Page) {
 
 const nav = async (page: Page, phone: boolean, name: string) => (phone ? page.locator(".bottomnav").getByRole("link", { name }) : page.getByRole("link", { name, exact: true }).first()).click();
 const tip = (scope: Page | Locator, id: string) => scope.locator(`[data-testid="tip"][data-tip="${id}"]`);
-/** A tip reads well on a phone: inside the screen, text not squeezed, "Got it" big enough to tap. */
-async function readable(t: Locator) {
-  const box = (await t.boundingBox())!, vw = t.page().viewportSize()!.width;
+/**
+ * Slice 82: a hint is only a marker until tapped. Closed it shows no hint text and takes one line at most;
+ * tapped, its bubble opens inside the screen with the text; tapping elsewhere closes it.
+ */
+async function hintSays(page: Page, t: Locator, text: RegExp, label?: string) {
+  const vw = page.viewportSize()!.width;
+  await expect(t.getByTestId("tip-pop").count()).resolves.toBe(0);
+  const marker = (await t.getByTestId("tip-open").boundingBox())!;
+  expect(marker.height).toBeLessThanOrEqual(46);
+  expect(marker.height).toBeGreaterThanOrEqual(44);                 // still easy to tap
+  if (label) expect((await t.innerText()).replace(/\s+/g, " ")).toBe(`i ${label}`);
+  else expect(marker.width).toBeLessThanOrEqual(46);                  // icon only
+  await t.getByTestId("tip-open").click();
+  const pop = t.getByTestId("tip-pop");
+  await expect(pop.innerText()).resolves.toMatch(text);
+  const box = (await pop.boundingBox())!;
   expect(box.x).toBeGreaterThanOrEqual(0); expect(box.x + box.width).toBeLessThanOrEqual(vw + 1);
-  const body = (await t.locator(".tip-body").boundingBox())!;
-  expect(body.width).toBeGreaterThan(box.width * 0.55);
-  expect((await t.getByTestId("tip-hide").boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect(box.width).toBeGreaterThan(Math.min(260, vw - 40));
+  await expect(t.getByTestId("tip-open").getAttribute("aria-expanded")).resolves.toBe("true");
 }
 
 for (const phone of [true, false]) {
   const dev = phone ? "phone" : "desktop";
-  describe(`In-app tips (slice 78) · ${dev}`, () => {
+  describe(`In-app hints (slices 78, 82) · ${dev}`, () => {
     it("Scenario: Tips say which AI help to use", async () => {
       const { page, errors, close } = await onDevice(phone);
       const wp = await makeWindow(page);
       await wp.getByTestId("wp-tab-budget").click();
-      const which = tip(wp, "ai-which");
-      await expect(which.innerText()).resolves.toMatch(/Ask Claude finds prices online[\s\S]*on-phone assistant sorts costs you upload[\s\S]*no AI/);
-      await readable(which);
-      await shot(page, `p78-budget-${dev}`);
+      await hintSays(page, tip(wp, "ai-which"), /Ask Claude finds prices online[\s\S]*on-phone assistant sorts costs you upload[\s\S]*no AI/, "Which help to use?");
+      await shot(page, `p82-budget-${dev}`);
+      await wp.getByTestId("wp-tab-budget").click();                     // tapping elsewhere closes the hint, not the window
+      await expect(tip(wp, "ai-which").getByTestId("tip-pop").count()).resolves.toBe(0);
       await wp.getByTestId("budget-upload").click();
-      await expect(tip(page, "ai-upload").innerText()).resolves.toMatch(/only sorts the rows NORTH could not place[\s\S]*find prices, use Ask Claude/);
-      await page.keyboard.press("Escape");
+      await hintSays(page, tip(page, "ai-upload"), /only sorts the rows NORTH could not place[\s\S]*find prices, use Ask Claude/, "Who sorts these?");
+      await page.keyboard.press("Escape");                                // Escape closes the hint first…
+      await expect(page.getByTestId("upload-costs").isVisible()).resolves.toBe(true);
+      await page.keyboard.press("Escape");                                // …then the sheet
       await wp.getByTestId("budget-claude").click();
-      await expect(tip(page, "ai-claude").innerText()).resolves.toMatch(/Claude finds the prices[\s\S]*on-phone assistant can turn it into cost lines/);
-      await page.keyboard.press("Escape");
+      await hintSays(page, tip(page, "ai-claude"), /Claude finds the prices[\s\S]*on-phone assistant can turn it into cost lines/, "Claude or the on-phone assistant?");
+      await page.keyboard.press("Escape"); await page.keyboard.press("Escape");
       await nav(page, phone, "Workspace");
-      await expect(tip(page, "ai-sees").innerText()).resolves.toMatch(/only sees what you upload or paste[\s\S]*does not read Compass/);
-      await expect(page.getByRole("heading", { name: "Ask NORTH" }).isVisible()).resolves.toBe(true);
-      await expect(tip(page, "ask-north").innerText()).resolves.toMatch(/For prices use Ask Claude/);
+      await page.getByTestId("assistant-card").waitFor();
+      await hintSays(page, tip(page, "ai-sees"), /only sees what you upload or paste[\s\S]*does not read Compass/);
+      await expect(page.getByRole("region", { name: /^ask north$/i }).isVisible()).resolves.toBe(true);
+      await hintSays(page, tip(page, "ask-north"), /For prices use Ask Claude/);
+      await shot(page, `p82-workspace-${dev}`);
       expect(errors).toEqual([]);
       await close();
     }, 120_000);
 
-    it("Scenario: Hide a tip and bring it back", async () => {
+    it("Scenario: Hints open only when tapped", async () => {
       const { page, errors, close } = await onDevice(phone);
-      await nav(page, phone, "Workspace");
-      const t = tip(page, "ai-sees");
-      await t.getByTestId("tip-hide").click();
-      await expect(t.count()).resolves.toBe(0);
-      await expect(tip(page, "ask-north").count()).resolves.toBe(1);
-      await page.reload();
-      await page.getByLabel("Local passphrase", { exact: true }).fill(PASSPHRASE);
-      await page.getByRole("button", { name: /^unlock/i }).click();
-      await nav(page, phone, "Workspace");
-      await page.getByTestId("assistant-card").waitFor();
-      await expect(tip(page, "ai-sees").count()).resolves.toBe(0);
-      await expect(page.getByTestId("tips-reset-msg").innerText()).resolves.toBe("1 tip hidden.");
-      await page.getByTestId("tips-reset").click();
-      await expect(page.getByTestId("tips-reset-msg").innerText()).resolves.toBe("Tips are back on every page.");
-      await nav(page, phone, "Compass"); await nav(page, phone, "Workspace");
-      await expect(tip(page, "ai-sees").count()).resolves.toBe(1);
+      await nav(page, phone, "Compass");
+      const ms = page.getByTestId("money-story");
+      await ms.waitFor();
+      // No hint text on the page until a marker is tapped.
+      await expect(page.getByTestId("tip-pop").count()).resolves.toBe(0);
+      await expect(ms.innerText()).resolves.not.toMatch(/Counts your recurring items/);
+      await hintSays(page, tip(ms, "money-tiers"), /Most: a sixth or more/);
+      await hintSays(page, tip(ms, "money-counts"), /Counts your recurring items, trips, goals, approved window budgets and plan costs/);
+      await expect(page.getByTestId("tip-pop").count()).resolves.toBe(1);  // opening one closes the other
+      await shot(page, `p82-compass-${dev}`);
+      await tip(ms, "money-counts").getByTestId("tip-open").click();       // tap the marker again to close
+      await expect(page.getByTestId("tip-pop").count()).resolves.toBe(0);
       expect(errors).toEqual([]);
       await close();
     }, 120_000);

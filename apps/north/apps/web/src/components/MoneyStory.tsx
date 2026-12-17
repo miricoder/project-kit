@@ -9,6 +9,7 @@ import { moneyInput, type Story } from "../derive.ts";
 import { usd0 } from "../fmt.ts";
 import { prettyDate } from "../time.ts";
 import { Modal } from "./ui.tsx";
+import { Tip } from "./Tip.tsx";
 
 /**
  * Slice 80: the Compass money story (design option 1). A headline of what you keep, income
@@ -38,7 +39,7 @@ export function MoneyStory({ ws, today, story, onAddCommitment }: { ws: Workspac
   return (
     <section className="card mstory" aria-labelledby="ms-h" data-testid="money-story">
       <div className="mstory-top">
-        <span className="kicker">The story of {year}</span>
+        <span className="kicker">The story of {year} <Tip id="money-counts">Counts your recurring items, trips, goals, approved window budgets and plan costs for the whole year, plus imported transactions{ws.livingPerDayMinor ? ` and daily living (${usd0(ws.livingPerDayMinor)}/day) from tomorrow` : ""}. Maybe trips are left out.{y.skipped ? ` ${y.skipped} item${y.skipped === 1 ? "" : "s"} in another currency not counted.` : ""} Tap Income, a spending class or All for the detail.</Tip></span>
         <div className="seg mstory-years" role="group" aria-label="Year">
           {[thisYear, thisYear + 1].map((yr) => <button key={yr} type="button" aria-pressed={yr === year} data-testid="ms-year" onClick={() => setYear(yr)}>{yr}</button>)}
         </div>
@@ -78,7 +79,7 @@ export function MoneyStory({ ws, today, story, onAddCommitment }: { ws: Workspac
         </article>
 
         <article className="mstory-box" data-testid="ms-spend" aria-labelledby="ms-sp-h">
-          <div className="mstory-box-h"><h3 id="ms-sp-h">Spending, most to least</h3><button type="button" className="btn ghost small-btn" data-testid="ms-spend-open" onClick={() => setSheet({ spend: null })}>All ›</button></div>
+          <div className="mstory-box-h"><h3><span id="ms-sp-h">Spending, most to least</span> <Tip id="money-tiers">Most: a sixth or more of your spending. Medium: 3% or more. Least: the rest. Tap a class to see what makes it up.</Tip></h3><button type="button" className="btn ghost small-btn" data-testid="ms-spend-open" onClick={() => setSheet({ spend: null })}>All ›</button></div>
           {y.classes.length === 0 ? <p className="small muted">No costs in {year} yet.</p> : (["most", "medium", "least"] as const).map((t) => {
             const rows = y.classes.filter((c) => c.tier === t);
             return rows.length > 0 && <div key={t} className="tier"><span className={`tier-h ${t}`}>{TIER_LABEL[t]}</span>
@@ -100,7 +101,6 @@ export function MoneyStory({ ws, today, story, onAddCommitment }: { ws: Workspac
         <div><span className="small muted">Cards owed</span><b className={story.debt > 0 ? "warn-t" : ""}>{usd0(story.debt)}</b></div>
         <div><span className="small muted">Net liquid</span><b>{usd0(story.netLiquidity)}</b></div>
       </div>
-      <p className="small muted" style={{ margin: "10px 0 0" }}>Tap Income, a spending class or All for the detail. Counts your recurring items, trips, goals and approved window budgets for the whole year, plus imported transactions{ws.livingPerDayMinor ? ` and daily living (${usd0(ws.livingPerDayMinor)}/day) from tomorrow` : ""}.{y.skipped ? ` ${y.skipped} item${y.skipped === 1 ? "" : "s"} in another currency not counted.` : ""}</p>
 
       {sheet === "income" || sheet === "add" ? <IncomeSheet ws={ws} today={today} adding={sheet === "add"} unit={unit} setUnit={setUnit} onClose={() => setSheet(null)} />
         : sheet && <SpendSheet input={{ year, pnn, y }} open={sheet.spend} onClose={() => setSheet(null)} />}

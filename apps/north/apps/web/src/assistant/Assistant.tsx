@@ -114,9 +114,8 @@ export function AssistantCard() {
   const a = useAssistant();
   const set = (k: keyof AskWhen) => (e: { target: { checked: boolean } }) => a.setAskWhen({ ...a.askWhen, [k]: e.target.checked });
   return (
-    <section className="card" aria-labelledby="pa-h" data-testid="assistant-card"><h2 id="pa-h">📱 On-phone assistant</h2>
+    <section className="card" aria-labelledby="pa-h" data-testid="assistant-card"><h2><span id="pa-h">📱 On-phone assistant</span> <Tip id="ai-sees">It only sees what you upload or paste in a window's <b>Budget</b> (Upload costs, Ask Claude). It does not read Compass, your plans or costs you already saved. Tap <b>📱 AI assistant</b> in the status bar to turn it on or off.</Tip></h2>
       <p className="muted small">An open-source model ({ASSISTANT_MODEL.name}, {ASSISTANT_MODEL.license}, about {Math.round(ASSISTANT_MODEL.sizeMB / 100) / 10} GB once) that runs on this phone with no internet use. It sorts uploaded costs and reads price replies; you confirm every suggestion. Off until you turn it on; off again after {IDLE_MINUTES} idle minutes.</p>
-      <Tip id="ai-sees">It only sees what you upload or paste in a window's <b>Budget</b> (Upload costs, Ask Claude). It does not read Compass, your plans or costs you already saved. Tap <b>📱 AI assistant</b> in the status bar to turn it on or off.</Tip>
       {!a.supported && <p className="small warn-text" data-testid="assistant-unsupported">This browser has no WebGPU, so the assistant can't run here. NORTH still works without it.</p>}
       <p className="small" role="status" data-testid="assistant-state">{a.status === "on" ? "On" : a.status === "loading" ? `Starting · ${Math.round(a.progress * 100)}%` : a.status === "error" ? "Could not start" : "Off"}{a.note ? ` · ${a.note}` : ""}</p>
       <div className="controls">

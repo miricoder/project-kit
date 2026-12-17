@@ -1,5 +1,7 @@
 import { ActionsQuick, actionsLabel } from "../components/ActionItems.tsx";
-import { actionCount } from "@north/domain";
+import { actionCount, costLabel, planCostSum, sumCosts } from "@north/domain";
+import { CostsQuick, WindowCosts } from "../components/PlanCosts.tsx";
+import { usd as usdC } from "../fmt.ts";
 import { useEffect, useMemo, useRef, useState, type TextareaHTMLAttributes } from "react";
 import type { Workspace } from "@north/test-fixtures";
 import {
@@ -118,6 +120,8 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
   const [placing, setPlacing] = useState<string | null>(null);
   // Slice 77: the action items quick view, for a plan or a window.
   const [actionsOf, setActionsOf] = useState<{ kind: "plan" | "window"; id: string } | null>(null);
+  const [costsOf, setCostsOf] = useState<string | null>(null);        // slice 81: a plan's costs
+  const [winCostsOf, setWinCostsOf] = useState<string | null>(null);  // slice 81: a window's costs
   const [dragOver, setDragOver] = useState<string | null>(null);
   const [moving, setMoving] = useState<string | null>(null);
   // Design A (slice 44): levels, the give-it-a-window choice, span windows, which rows show their plans, the composer's target.
@@ -436,6 +440,8 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
                             {outsideIds.has(i.id) && <span className="small plan-outside" data-testid="plan-outside">⚠ {i.start}{i.time ? `–${i.time}` : ""} is outside {time(w.start)}–{time(w.end)}: tap to change</span>}</span>
                           </button>
                           <span className="win-plan-acts">
+                          {(() => { const cs = planCostSum(i); return <button type="button" className={`btn ghost win-plan-clock cost-chip${cs.count ? " has" : ""}`} data-testid="row-cost" onClick={() => setCostsOf(i.id)}
+                            aria-label={cs.count ? `Costs for ${i.text}: ${costLabel(cs, usdC)}` : `Add a cost to ${i.text}`} title={cs.count ? "Costs" : "Add a cost"}>{cs.count ? usdC(cs.spent || cs.planned).replace(/\.00$/, "") : "+$"}</button>; })()}
                           {(i.actions?.length ?? 0) > 0 && <button type="button" className="btn ghost win-plan-clock actions-chip" data-testid="row-actions" onClick={() => setActionsOf({ kind: "plan", id: i.id })}
                             aria-label={`Action items for ${i.text}: ${actionCount(i.actions).open} of ${actionCount(i.actions).total} open`} title="Action items">📝 {actionCount(i.actions).open}</button>}
                           {!w.closed && statusOf(i) !== "done" && date === today && (isClockedIn(i)
@@ -452,12 +458,14 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
                     {w.closed && mem.length > 0 && <div className="win-foot">
                       <button type="button" className="chip" data-testid="closed-plans-toggle" aria-expanded={showPlans} onClick={togglePlans}>{showPlans ? "Hide plans" : `Show ${mem.length} plan${mem.length === 1 ? "" : "s"}`}</button>
                       <span className="small muted win-load">{done} of {mem.length} done</span>
+                      {(() => { const t = sumCosts(mem); return t.count ? <button type="button" className="chip cost-chip has" data-testid="win-costs" onClick={() => setWinCostsOf(w.id)} aria-label={`Costs in ${w.title}: ${costLabel(t, usdC)}`}>💵 {costLabel(t, usdC)}</button> : null; })()}
                     </div>}
                     {!w.closed && <div className="win-foot">
                       {mem.length > running.length && <button type="button" className="chip" data-testid="plans-toggle" aria-expanded={showPlans} onClick={togglePlans}>{showPlans ? "Hide plans" : running.length ? `Show all ${mem.length} plans` : `Show ${mem.length} plan${mem.length === 1 ? "" : "s"}`}</button>}
                       <span className={`small win-load${over ? " over" : ""}`} data-testid="win-load">{load ? `${formatMin(load)} of ${formatMin(cap)} planned${load > cap ? " · over" : ""}${wl.outside.length ? ` · ${names} outside the window` : ""}` : "Nothing planned yet"}</span>
                       <button type="button" className="chip" onClick={() => { setAddTo(w.id); setAddFor(null); focusComposer(); }} aria-label={`Add a plan to ${w.title}`}>+ Plan</button>
                       <button type="button" className="chip actions-chip" data-testid="win-actions" onClick={() => setActionsOf({ kind: "window", id: w.id })} aria-label={`Action items for ${w.title}`}>{actionsLabel(w.actions)}</button>
+                      {(() => { const t = sumCosts(mem); return t.count ? <button type="button" className="chip cost-chip has" data-testid="win-costs" onClick={() => setWinCostsOf(w.id)} aria-label={`Costs in ${w.title}: ${costLabel(t, usdC)}`}>💵 {costLabel(t, usdC)}</button> : null; })()}
                     </div>}
                   </>);
                 })()}
@@ -749,6 +757,12 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
         for (const id of ids) r = assignToWindow(r.windows, r.items, id, w.id);
         save(r); setStartOpen(null); setMsg(`${isRest(w) ? "Rest" : "Window"} started: ${time(w.start)}–${time(w.end)}.`);
       }} />}
+      {costsOf && (() => { const it = items.find((x) => x.id === costsOf); if (!it) return null;
+        const wn = windows.find((x) => x.id === it.windowId);
+        return <CostsQuick item={it} sub={wn ? `${wn.title} · ${time(wn.start)}–${time(wn.end)}` : "Plan"} onClose={() => setCostsOf(null)}
+          onChange={(next) => save({ items: items.map((x) => (x.id === it.id ? { ...x, costs: next.length ? next : undefined } : x)) })} />; })()}
+      {winCostsOf && (() => { const wn = windows.find((x) => x.id === winCostsOf); if (!wn) return null;
+        return <WindowCosts title={wn.title} plans={windowPlans(wn, items)} onClose={() => setWinCostsOf(null)} onOpenPlan={(id) => { setWinCostsOf(null); setCostsOf(id); }} />; })()}
       {actionsOf && (() => {
         const it = actionsOf.kind === "plan" ? items.find((x) => x.id === actionsOf.id) : undefined;
         const wn = actionsOf.kind === "window" ? windows.find((x) => x.id === actionsOf.id) : undefined;

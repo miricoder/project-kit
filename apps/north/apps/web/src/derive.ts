@@ -1,6 +1,6 @@
 import {
   addDays, diffDays, forecast, journeyPresence, maxStay, monthKey, remainingDays, schengen, snapshot, tripCosts, tripPresence, tripRules, windowRules,
-  usedOn, presenceSet, reconcile, goalRules, awayDays, pricedItems, ENGINE_VERSION, type Reconciliation, type ForecastResult, type Presence, type Rule, type Scenario, type MoneyInput,
+  usedOn, presenceSet, reconcile, goalRules, awayDays, pricedItems, spanLastDay, ENGINE_VERSION, type Reconciliation, type ForecastResult, type Presence, type Rule, type Scenario, type MoneyInput,
 } from "@north/domain";
 import type { Workspace } from "@north/test-fixtures";
 import { monthName, prettyDate } from "./time.ts";
@@ -176,5 +176,7 @@ export function moneyInput(ws: Workspace, today: string): MoneyInput {
   for (const t of ws.trips) tripNames[t.id] = t.name;
   for (const g of ws.goals ?? []) if (g.tripId && !tripNames[g.tripId]) tripNames[g.tripId] = g.name;
   return { rules: allRules(ws),
-    transactions: ws.transactions, currency: ws.currency, today, livingPerDayMinor: ws.livingPerDayMinor, awayDays: awayDays(ws.goals ?? []), tripNames };
+    transactions: ws.transactions, currency: ws.currency, today, livingPerDayMinor: ws.livingPerDayMinor, awayDays: awayDays(ws.goals ?? []), tripNames,
+    plans: ws.planItems ?? [],
+    spans: (ws.windows ?? []).filter((w) => w.level === "span").map((w) => ({ from: w.start.slice(0, 10), to: spanLastDay(w), title: w.title, budgeted: !!(w.budget?.on && w.budget.approvedAt && !w.closed) })) };
 }

@@ -284,7 +284,7 @@ to them.
 | Budget checks | `packages/domain/src/budgetchecks.ts` |
 | Notes and .md copy | `packages/domain/src/assistantlog.ts` |
 | Tests | `tests/domain/plans72,75,76.test.ts`, `tests/e2e/plans72,75,76.e2e.test.ts` (a stand-in engine replaces the model, so CI never downloads it) |
-| Tips ("Got it", Show tips again) | `apps/web/src/components/Tip.tsx` |
+| Hints (ⓘ markers that open on tap, slice 82) | `apps/web/src/components/Tip.tsx` |
 | Velocity vs time as currency card | `packages/domain/src/velocity.ts`, `apps/web/src/components/Measures.tsx` |
 | Decisions | ADR-0019 amendments 32, 35, 36, 39, 40 |
 
@@ -298,12 +298,23 @@ to them.
 | Tests | `tests/domain/plans80.test.ts`, `tests/e2e/plans80.e2e.test.ts` |
 | Decision | ADR-0019 amendment 41 |
 
+### Costs on plans (slice 81)
+
+| Part | File |
+|---|---|
+| Cost lines, sums, kinds, by date range | `packages/domain/src/plancosts.ts` (`PlanItem.costs`) |
+| $ on plan rows, window money, plan sheet section | `apps/web/src/components/PlanCosts.tsx`, `views/Windows.tsx`, `views/PlanParts.tsx` |
+| Timeline money, chapter costs | `apps/web/src/views/Focus.tsx` (`StoryView`) |
+| Counted in Compass | `packages/domain/src/moneystory.ts` (`plans`, `spans` in `MoneyInput`) |
+| Tests | `tests/domain/plans81.test.ts`, `tests/e2e/plans81.e2e.test.ts` |
+| Decision | ADR-0019 amendment 42 |
+
 ## 7. What is stored where
 
 | Store | Key / place | Contents | Readable by |
 |---|---|---|---|
 | Device vault | IndexedDB `north` | everything: finances, trips, goals, plans, windows, routine, NORTH key | you, after unlocking |
-| Device localStorage | `north.sync.<id>.rev/base`, `north.plan.mode`, `north.tips.hidden`, `north.measures.folded`, `north.money.rate` | last synced revision, per-record hashes, UI choices (hidden tips, folded card, chosen income rate) | that device |
+| Device localStorage | `north.sync.<id>.rev/base`, `north.plan.mode`, `north.measures.folded`, `north.money.rate` | last synced revision, per-record hashes, UI choices (folded card, chosen income rate) | that device |
 | Redis | `north:sync:blob`, `north:sync:rev` | the encrypted workspace copy + revision | nobody without the NORTH key |
 | Redis | `north:plan` | plan snapshot for Claude | the server, Claude (signed in) |
 | Redis | `north:nudges`, `north:sched`, `north:tick` | reminder titles/times, QStash message ids | the server |

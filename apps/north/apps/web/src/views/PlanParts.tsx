@@ -1,5 +1,6 @@
 import { ActionList } from "../components/ActionItems.tsx";
-import { addActions, type ActionItem } from "@north/domain";
+import { CostList } from "../components/PlanCosts.tsx";
+import { addActions, type ActionItem, type PlanCost } from "@north/domain";
 import { useEffect, useState } from "react";
 import type { Workspace } from "@north/test-fixtures";
 import {
@@ -80,6 +81,7 @@ export function PlanSheet({ item, isNew, windows, north, categories, today, onCl
   const [category, setCategory] = useState(item.category ?? "");
   const [notes, setNotes] = useState(item.notes ?? "");
   const [actions, setActions] = useState<ActionItem[]>(item.actions ?? []);
+  const [costs, setCosts] = useState<PlanCost[]>(item.costs ?? []);
   const noteLines = notes.split(/\r?\n/).filter((l) => l.trim()).length;
   const [alerts, setAlerts] = useState<number[]>(item.alerts ?? (item.remindAt && item.due ? [] : [0]));
   const [windowId, setWindowId] = useState(item.windowId ?? "");
@@ -91,7 +93,7 @@ export function PlanSheet({ item, isNew, windows, north, categories, today, onCl
   const draft: PlanItem = { ...item, ...(starter.trim() || item.habit ? { habit: { ...item.habit, starter: starter.trim() || undefined } } : {}), text: text.trim() || (north?.title ?? ""), kind, due: due || undefined, remindAt: remindAt || undefined, status, done: status === "done",
     priority, time: time || undefined, start: start || undefined, repeat: repeat || undefined, followUp: status === "waiting" ? followUp.trim() || undefined : undefined,
     ...(repeat !== (item.repeat ?? "") ? { repeatNext: undefined } : {}), durationMin: Number(duration) > 0 ? Math.round(Number(duration)) : undefined,
-    category: category.trim() || undefined, notes: notes.trim() || undefined, actions: actions.length ? actions : undefined, alerts, windowId: winOk ? windowId : undefined };
+    category: category.trim() || undefined, notes: notes.trim() || undefined, actions: actions.length ? actions : undefined, costs: costs.length ? costs : undefined, alerts, windowId: winOk ? windowId : undefined };
   const empty = !draft.text;
   const close = () => { if (isNew && empty) onDelete(); else onClose(); };
 
@@ -120,6 +122,10 @@ export function PlanSheet({ item, isNew, windows, north, categories, today, onCl
         {!north && <section className="sheet-actions" aria-label="Action items" data-testid="sheet-actions">
           <h3 className="small muted" style={{ margin: 0 }}>📝 Action items · things to bring up or do</h3>
           <ActionList list={actions} onChange={setActions} name={text.trim() || "this plan"} />
+        </section>}
+        {!north && <section className="sheet-costs" aria-label="Cost" data-testid="sheet-costs">
+          <h3 className="small muted" style={{ margin: 0 }}>💵 Cost · what this plan cost or will cost</h3>
+          <CostList list={costs} onChange={setCosts} planText={text} />
         </section>}
         {!north && kind === "task" && <StarterField id="sheet-starter" text={text} value={starter} onChange={setStarterText} />}
         {!north && <div className="controls" role="radiogroup" aria-label="Card type">

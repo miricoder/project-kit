@@ -7,6 +7,7 @@
  * Everything here is pure so it can be tested without a browser.
  */
 import { getStroke } from "perfect-freehand";
+import type { PlanCost } from "./plancosts.ts";
 import { addDays, epochDay } from "./plaindate.ts";
 
 /** Page size in page units: phone proportions, so a page is readable on an iPhone without zooming. */
@@ -43,6 +44,8 @@ export interface PlanItem {
   notes?: string;
   /** Slice 77: action items for this plan (points to bring up, ideas, next steps). */
   actions?: ActionItem[];
+  /** Slice 81: what this plan cost (spent) or will cost (planned). Counted in its window, Timeline and Compass. */
+  costs?: PlanCost[];
   /** Progress (owner feedback 2026-12-06, slice 20). Optional: plans saved before it read as Committed or Done. */
   status?: PlanStatus;
   /** The owner chose to leave this unfinished plan on its past day; it is not offered for carry-over again. */

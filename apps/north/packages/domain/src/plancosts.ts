@@ -1,0 +1,73 @@
+/**
+ * Slice 81: costs on plans (ADR-0019 amendment 42). A plan such as "Eat" or "Work" can carry what it
+ * cost (spent) or will cost (planned). Stored once, on the plan; a window's money is the sum of its
+ * plans' costs, Timeline adds them up by day, week and month, and Compass counts them in the year.
+ */
+import type { PlanItem } from "./plan.ts";
+
+export const PLAN_COST_KINDS = ["food", "work", "transport", "health", "fun", "shopping", "bills", "other"] as const;
+export type PlanCostKind = (typeof PLAN_COST_KINDS)[number];
+export const PLAN_COST_LABEL: Record<PlanCostKind, string> = { food: "Food", work: "Work", transport: "Transport", health: "Health", fun: "Fun", shopping: "Shopping", bills: "Bills", other: "Other" };
+export interface PlanCost { id: string; text: string; amountMinor: number; kind: PlanCostKind; status: "spent" | "planned"; at: string; note?: string }
+export const PLAN_COSTS_MAX = 30;
+
+/** The kind a plan's cost most likely is, from the plan's words (Eat → Food, Work → Work). */
+export function guessCostKind(text: string): PlanCostKind {
+  const t = text.toLowerCase();
+  if (/\b(eat|lunch|dinner|breakfast|brunch|food|coffee|cafe|snack|grocer|meal|restaurant)/.test(t)) return "food";
+  if (/\b(uber|lyft|taxi|train|bus|metro|flight|fly|drive|gas|fuel|parking|travel|commute)/.test(t)) return "transport";
+  if (/\b(gym|run|workout|hyrox|yoga|class|doctor|dentist|health|physio|massage|sauna)/.test(t)) return "health";
+  if (/\b(work|office|meeting|client|project|study|course)/.test(t)) return "work";
+  if (/\b(shop|buy|order|amazon|store|mall|clothes)/.test(t)) return "shopping";
+  if (/\b(bill|rent|pay|insurance|phone|subscription)/.test(t)) return "bills";
+  if (/\b(movie|cinema|concert|bar|party|game|museum|show|date)/.test(t)) return "fun";
+  return "other";
+}
+
+export function newPlanCost(o: { id: string; text: string; amountMinor: number; kind: PlanCostKind; status: "spent" | "planned"; at: string }): PlanCost {
+  if (!Number.isSafeInteger(o.amountMinor) || o.amountMinor <= 0) throw new Error("Enter an amount above zero");
+  const text = o.text.replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 80);
+  return { id: o.id, text: text || PLAN_COST_LABEL[o.kind], amountMinor: o.amountMinor, kind: o.kind, status: o.status, at: o.at };
+}
+export function addPlanCost(list: readonly PlanCost[] | undefined, c: PlanCost): PlanCost[] {
+  const l = [...(list ?? [])];
+  if (l.length >= PLAN_COSTS_MAX) throw new Error(`A plan holds up to ${PLAN_COSTS_MAX} costs`);
+  return [...l, c];
+}
+export const removePlanCost = (list: readonly PlanCost[], id: string) => list.filter((c) => c.id !== id);
+/** Planned → spent (what it really cost), or back. */
+export const setPlanCostStatus = (list: readonly PlanCost[], id: string, status: "spent" | "planned", amountMinor?: number) =>
+  list.map((c) => (c.id === id ? { ...c, status, ...(amountMinor && amountMinor > 0 ? { amountMinor } : {}) } : c));
+
+export interface CostSum { spent: number; planned: number; count: number }
+/**
+ * One plan: what was spent, and what it was planned to cost. A plan with nothing planned counts its
+ * spending as its plan, so "spent of planned" never reads "$14 of $0".
+ */
+export function planCostSum(i: Pick<PlanItem, "costs">): CostSum {
+  const cs = i.costs ?? [];
+  const spent = cs.filter((c) => c.status === "spent").reduce((s, c) => s + c.amountMinor, 0);
+  const planned = cs.filter((c) => c.status === "planned").reduce((s, c) => s + c.amountMinor, 0);
+  return { spent, planned: planned || spent, count: cs.length };
+}
+/** What counts as the plan's cost in totals: what was spent once anything is logged, else what was planned. */
+export const planCostCounted = (i: Pick<PlanItem, "costs">): number => { const s = planCostSum(i); return s.spent > 0 ? s.spent : s.planned; };
+
+export function sumCosts(items: readonly Pick<PlanItem, "costs">[]): CostSum {
+  return items.reduce((a, i) => { const s = planCostSum(i); return { spent: a.spent + s.spent, planned: a.planned + s.planned, count: a.count + s.count }; }, { spent: 0, planned: 0, count: 0 });
+}
+/** The day a plan's cost belongs to: the plan's day, else the day the cost was logged. */
+export const costDay = (i: Pick<PlanItem, "due">, c: Pick<PlanCost, "at">) => i.due ?? c.at.slice(0, 10);
+
+/** Plans with costs from `from` to `to` (inclusive plain dates), for Timeline and Compass. */
+export function costsBetween(items: readonly PlanItem[], from: string, to: string): CostSum & { plans: PlanItem[] } {
+  const plans = items.filter((i) => !i.dropped && (i.costs?.length ?? 0) > 0 && (() => { const d = costDay(i, i.costs![0]!); return d >= from && d <= to; })());
+  return { ...sumCosts(plans), plans };
+}
+
+/** "$14.50 spent · $16 planned", "$16 planned" or "$14.50 spent". */
+export function costLabel(s: CostSum, fmt: (minor: number) => string): string {
+  if (!s.count) return "";
+  if (s.spent && s.planned !== s.spent) return `${fmt(s.spent)} spent of ${fmt(s.planned)}`;
+  return s.spent ? `${fmt(s.spent)} spent` : `${fmt(s.planned)} planned`;
+}

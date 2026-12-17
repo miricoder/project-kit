@@ -1,40 +1,43 @@
 /**
- * Slice 78: short in-app tips. Each tip says once, where it matters, what a feature is for and how it differs from
- * its neighbour (Claude finds, the on-phone assistant sorts; velocity counts tasks, time as currency counts minutes).
- * "Got it" hides a tip on this device; Workspace → Data & privacy → "Show tips again" brings them all back.
+ * Slice 82 (replaces slice 78's tip boxes): a hint is a small ⓘ marker beside what it explains, with an
+ * optional short question as its label. Tap it and the hint opens in a bubble over the page that
+ * follows the marker as you scroll; tap the marker again, anywhere else, or press Escape and it closes. Nothing takes room until you ask.
  */
-import { useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
-const KEY = "north.tips.hidden";
-const hiddenTips = (): string[] => { try { const v = JSON.parse(localStorage.getItem(KEY) ?? "[]"); return Array.isArray(v) ? v.filter((x) => typeof x === "string") : []; } catch { return []; } };
-
-export function Tip({ id, children }: { id: string; children: ReactNode }) {
-  const [hidden, setHidden] = useState(() => hiddenTips().includes(id));
-  if (hidden) return null;
-  const hide = () => {
-    setHidden(true);
-    try { localStorage.setItem(KEY, JSON.stringify([...new Set([...hiddenTips(), id])])); } catch { /* hidden for this visit only */ }
+export function Tip({ id, label, children }: { id: string; label?: string; children: ReactNode }) {
+  const [pos, setPos] = useState<{ top: number; left: number; width: number; above: boolean } | null>(null);
+  const btn = useRef<HTMLButtonElement>(null), pop = useRef<HTMLDivElement>(null);
+  const popId = useId();
+  const place = () => {
+    const b = btn.current; if (!b) return;
+    const r = b.getBoundingClientRect(), vw = document.documentElement.clientWidth, vh = window.innerHeight;
+    const width = Math.min(320, vw - 16);
+    const left = Math.max(8, Math.min(r.left + r.width / 2 - width / 2, vw - width - 8));
+    const above = r.bottom + 180 > vh && r.top > 200;
+    setPos({ top: above ? r.top - 6 : r.bottom + 6, left, width, above });
   };
+  const open = place;
+  useEffect(() => {
+    if (!pos) return;
+    const close = () => setPos(null);
+    const away = (e: PointerEvent) => { if (!pop.current?.contains(e.target as Node) && !btn.current?.contains(e.target as Node)) close(); };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); btn.current?.focus(); } };
+    document.addEventListener("pointerdown", away, true);
+    document.addEventListener("keydown", key, true);
+    // The bubble follows its marker when the page scrolls or turns, instead of closing under your finger.
+    window.addEventListener("scroll", place, true);
+    window.addEventListener("resize", place);
+    return () => { document.removeEventListener("pointerdown", away, true); document.removeEventListener("keydown", key, true); window.removeEventListener("scroll", place, true); window.removeEventListener("resize", place); };
+  }, [pos !== null]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <aside className="tip" role="note" data-testid="tip" data-tip={id}>
-      <span className="tip-icon" aria-hidden="true">💡</span>
-      <div className="tip-body small">{children}</div>
-      <button type="button" className="btn ghost tip-hide" data-testid="tip-hide" aria-label="Got it, hide this tip" onClick={hide}>Got it</button>
-    </aside>
-  );
-}
-
-/** Workspace control: bring every hidden tip back. */
-export function ShowTipsAgain() {
-  const [n, setN] = useState(() => hiddenTips().length);
-  const [done, setDone] = useState(false);
-  return (
-    <p className="controls" style={{ alignItems: "center" }}>
-      <button type="button" className="btn" data-testid="tips-reset" disabled={!n} onClick={() => {
-        try { localStorage.removeItem(KEY); } catch { /* nothing stored */ }
-        setN(0); setDone(true);
-      }}>💡 Show tips again</button>
-      <span className="small muted" role="status" data-testid="tips-reset-msg">{done ? "Tips are back on every page." : n ? `${n} tip${n === 1 ? "" : "s"} hidden.` : "No tips hidden."}</span>
-    </p>
+    <span className={`qh${label ? " with-label" : ""}`} data-testid="tip" data-tip={id}>
+      <button ref={btn} type="button" className="qh-btn" data-testid="tip-open" aria-expanded={!!pos} aria-controls={pos ? popId : undefined}
+        aria-label={label ? `${label} (hint)` : "What is this? (hint)"} onClick={() => (pos ? setPos(null) : open())}>
+        <span className="qh-i" aria-hidden="true">i</span>{label && <span className="qh-label">{label}</span>}
+      </button>
+      {pos && <div ref={pop} id={popId} role="note" className={`qh-pop${pos.above ? " above" : ""}`} data-testid="tip-pop"
+        style={{ top: pos.top, left: pos.left, width: pos.width }}>{children}</div>}
+    </span>
   );
 }
