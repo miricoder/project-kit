@@ -9,3 +9,7 @@ test-results/
 playwright-report/
 evidence/out/
 .vercel
+
+# Temporary live-check files (never commit)
+tests/e2e/zzlive-*.e2e.test.ts
+vitest.live.tmp.config.ts
