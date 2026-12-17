@@ -10,6 +10,7 @@
  * browser; times are local wall-clock stamps "YYYY-MM-DDTHH:MM".
  */
 import { addDays } from "./plaindate.ts";
+import type { ActionItem } from "./actions.ts";
 import type { AlertTarget } from "./alerts.ts";
 import { priorityWeight, statusOf, type PlanItem } from "./plan.ts";
 import { dropTimes, fitTimes } from "./daywindows.ts";
@@ -68,6 +69,8 @@ export interface TimeWindow {
   keepApart?: string[];
   /** Slice 66: where a several-day window is, and its budget of cost lines by day. */
   where?: string;
+  /** Slice 77: action items for this window. */
+  actions?: ActionItem[];
   budget?: import("./budget.ts").WindowBudget;
   /** Slice 74: Schengen or not, when the owner corrected what "where" says. */
   zone?: import("./schengen.ts").Zone;

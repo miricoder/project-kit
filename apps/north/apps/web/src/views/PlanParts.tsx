@@ -1,3 +1,5 @@
+import { ActionList } from "../components/ActionItems.tsx";
+import { addActions, type ActionItem } from "@north/domain";
 import { useEffect, useState } from "react";
 import type { Workspace } from "@north/test-fixtures";
 import {
@@ -77,6 +79,8 @@ export function PlanSheet({ item, isNew, windows, north, categories, today, onCl
   const [duration, setDuration] = useState(item.durationMin ? String(item.durationMin) : "");
   const [category, setCategory] = useState(item.category ?? "");
   const [notes, setNotes] = useState(item.notes ?? "");
+  const [actions, setActions] = useState<ActionItem[]>(item.actions ?? []);
+  const noteLines = notes.split(/\r?\n/).filter((l) => l.trim()).length;
   const [alerts, setAlerts] = useState<number[]>(item.alerts ?? (item.remindAt && item.due ? [] : [0]));
   const [windowId, setWindowId] = useState(item.windowId ?? "");
   // A window that day, or a week / month / year window covering it (slice 44).
@@ -87,7 +91,7 @@ export function PlanSheet({ item, isNew, windows, north, categories, today, onCl
   const draft: PlanItem = { ...item, ...(starter.trim() || item.habit ? { habit: { ...item.habit, starter: starter.trim() || undefined } } : {}), text: text.trim() || (north?.title ?? ""), kind, due: due || undefined, remindAt: remindAt || undefined, status, done: status === "done",
     priority, time: time || undefined, start: start || undefined, repeat: repeat || undefined, followUp: status === "waiting" ? followUp.trim() || undefined : undefined,
     ...(repeat !== (item.repeat ?? "") ? { repeatNext: undefined } : {}), durationMin: Number(duration) > 0 ? Math.round(Number(duration)) : undefined,
-    category: category.trim() || undefined, notes: notes.trim() || undefined, alerts, windowId: winOk ? windowId : undefined };
+    category: category.trim() || undefined, notes: notes.trim() || undefined, actions: actions.length ? actions : undefined, alerts, windowId: winOk ? windowId : undefined };
   const empty = !draft.text;
   const close = () => { if (isNew && empty) onDelete(); else onClose(); };
 
@@ -113,6 +117,10 @@ export function PlanSheet({ item, isNew, windows, north, categories, today, onCl
       <form className="grid" style={{ gap: 12 }} onSubmit={(e) => { e.preventDefault(); if (!empty) onSave(draft); }}>
         {north ? <p className="muted">{north.sub} · live from your workspace</p>
           : <label className="field">Text<textarea data-autofocus rows={4} maxLength={PLAN_MAX} value={text} onChange={(e) => setText(e.target.value)} placeholder="Write anything" /></label>}
+        {!north && <section className="sheet-actions" aria-label="Action items" data-testid="sheet-actions">
+          <h3 className="small muted" style={{ margin: 0 }}>📝 Action items · things to bring up or do</h3>
+          <ActionList list={actions} onChange={setActions} name={text.trim() || "this plan"} />
+        </section>}
         {!north && kind === "task" && <StarterField id="sheet-starter" text={text} value={starter} onChange={setStarterText} />}
         {!north && <div className="controls" role="radiogroup" aria-label="Card type">
           <label className="check"><input type="radio" name="kind" checked={kind === "note"} onChange={() => setKind("note")} /> Sticky note</label>
@@ -147,6 +155,9 @@ export function PlanSheet({ item, isNew, windows, north, categories, today, onCl
         <AlertPicker value={alerts} onChange={setAlerts} target={target} label={draft.due ? (draft.time ? "Remind me before the deadline" : "Remind me before the day (09:00)") : "Remind me"} testid="plan-alerts" />
         <datalist id="plan-categories">{categories.map((c) => <option key={c} value={c} />)}</datalist>
         {!north && <label className="field">Notes<textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Details, links, addresses" /></label>}
+        {!north && noteLines > 0 && <button type="button" className="btn" data-testid="notes-to-actions"
+          onClick={() => { setActions(addActions(actions, notes, new Date().toISOString(), () => crypto.randomUUID())); setNotes(""); }}>
+          📝 Turn {noteLines === 1 ? "this line" : `these ${noteLines} lines`} into action items</button>}
         {!north && <WorkLog item={item} today={today} />}
         <fieldset className="plan-prio" aria-label="Status"><legend className="small muted">Status</legend>
           {STATUSES.map((x) => (

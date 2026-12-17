@@ -187,6 +187,7 @@ function Details({ item: i, windowTitle }: { item: PlanItem; windowTitle?: strin
       {i.category && <><dt>Category</dt><dd>{i.category}</dd></>}
       {windowTitle && <><dt>Window</dt><dd>{windowTitle}</dd></>}
       <dt>Reminders</dt><dd data-testid="tl-reminders">{reminders.length ? reminders.join(" · ") : i.due && i.time && !i.done ? "At the time" : "None"}</dd>
+      {(i.actions?.length ?? 0) > 0 && <><dt>Action items</dt><dd data-testid="tl-actions"><ul className="tl-actions">{i.actions!.map((x) => <li key={x.id} className={x.done ? "muted" : ""}>{x.done ? "☑" : "☐"} {x.text}</li>)}</ul></dd></>}
       <dt>Details</dt><dd className="tl-notes">{i.notes?.trim() || <span className="muted">No description</span>}</dd>
       {(i.carried ?? 0) > 0 && <><dt>Carried</dt><dd>{i.carried}×</dd></>}
       {i.ref && <><dt>Linked</dt><dd>NORTH {i.ref.type}</dd></>}

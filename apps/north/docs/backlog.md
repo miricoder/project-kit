@@ -536,3 +536,10 @@
 - **Scenarios:** Notes stay on the phone unless I choose my server; Save a .md copy, wipe with a receipt and bring the notes back; A damaged or edited .md is refused
 - **Touches:** packages/domain (assistantlog.ts), packages/storage (devicesync.ts), packages/test-fixtures, apps/web (assistant/Assistant.tsx, sync.ts, store.tsx, views/UploadCosts, views/AskClaude, styles.css), tests
 - **Decision:** ADR-0019 amendment 36
+
+## Slice 77: Action items on plans and windows
+- **Delivers:** Every plan and window can hold action items: points to bring up, ideas and next steps, as a checklist. Add one or paste a list (one per line), tick, tap to edit, ✕ to remove. In a plan's sheet they sit under its text, and "Turn these lines into action items" converts existing notes (bullets, numbers and [x] understood). Quick view without opening the editor: 📝 on a plan row, the Do now card lists the open items of the plan you are doing, 📝 on each window, and on a window ahead. Reminders gets the open items; Calendar gets them all. Timeline shows them.
+- **Why:** owner request 2026-12-17
+- **Scenarios:** Add action items to a plan and see them while doing it; Turn notes into action items; Action items on a window ahead; Action items on a window
+- **Touches:** packages/domain (actions.ts, plan.ts, windows.ts), apps/web (components/ActionItems.tsx, views/PlanParts, views/Windows, views/WindowPage, views/Timeline, styles.css), tests
+- **Decision:** ADR-0019 amendment 38

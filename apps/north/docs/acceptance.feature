@@ -1342,3 +1342,24 @@ Feature: The assistant's data (slice 76)
     Given a .md file that NORTH did not save, or one whose log was edited
     When I bring notes back from it
     Then nothing is added and NORTH says why
+
+Feature: Action items on plans and windows (slice 77)
+  Scenario: Add action items to a plan and see them while doing it
+    Given a plan "Team meeting" in the window running now
+    When I add "Raise the budget" and "Ask about May dates" in its sheet
+    Then Do now lists them, the plan row shows 📝 2, and the quick view ticks and adds items without opening the plan
+
+  Scenario: Turn notes into action items
+    Given a plan whose notes hold a bulleted list with one [x] line
+    When I tap "Turn these lines into action items"
+    Then each line is an action item, the [x] one ticked, the notes are empty, and an item can be edited by tapping it
+
+  Scenario: Action items on a window ahead
+    Given a window over several days
+    When I add two action items from its page
+    Then the page shows "📝 2/2 action items open"
+
+  Scenario: Action items on a window
+    Given a window today
+    When I add an action item from 📝 Actions on the window
+    Then the window shows 📝 1/1

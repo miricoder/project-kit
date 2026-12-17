@@ -357,3 +357,10 @@ A window with a running plan opens by default, but "Hide plans" is always offere
 only the running plan in view (to pause or finish it) and offers "Show all N plans". Before this, a running
 plan forced the plans open and removed the button. The focus e2e test now hides and shows plans with a plan
 running, on the phone, so this cannot regress unnoticed.
+
+## Amendment 38 (2026-12-17): action items
+
+Plans and windows carry `actions` (id, text, done, at): a checklist kept on the record itself, so it syncs,
+backs up and exports with it. Notes stay as free text; a plan's notes can be turned into items, one per
+line (bullets, numbers and [ ]/[x] boxes understood). Items are at most 300 characters, 50 per plan or window.
+The quick view edits them in place from the plan row, the Do now card and the window, without the full editor.

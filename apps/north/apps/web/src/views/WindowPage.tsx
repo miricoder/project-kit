@@ -1,3 +1,4 @@
+import { ActionsQuick, actionsLabel } from "../components/ActionItems.tsx";
 import { useEffect, useState } from "react";
 import {
   COST_KINDS, addCost, approveBudget, budgetRows, budgetChecks, unapproveBudget, budgetTotal, costLine, costSum, dayCosts, dayTasks, diffDays, removeCost, replaceCost, statusOf, usd, wholeTasks, windowDays, windowPace, windowPlans, windowSchengen, windowVelocity, type Presence, type Zone,
@@ -49,6 +50,7 @@ export function WindowPage({ w, items, today, now, onToggle, onAddTask, onUpdate
   const [paid, setPaid] = useState(false);
   const [tab, setTab] = useState<"days" | "budget" | "velocity" | "schengen">("days");
   const [asking, setAsking] = useState(false);   // slice 72
+  const [showActions, setShowActions] = useState(false);   // slice 77
   useEffect(() => { if (today >= first && today <= last) setTimeout(() => document.querySelector(`[data-day="${today}"]`)?.scrollIntoView({ block: "start" }), 80); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const open = (d: string, what: "task" | "cost") => { setEditing(null); setAdding({ day: d, what }); setText(""); setAmount(""); setKind("other"); setErr(""); setPaid(false); setDay(d); };
   // Slice 68: tap a task or a cost to change it, move it to another day or delete it.
@@ -225,6 +227,10 @@ export function WindowPage({ w, items, today, now, onToggle, onAddTask, onUpdate
           {hasBudget && <div><b data-testid="wp-budget">{usd(budgetTotal(w))}</b><span>budget</span></div>}
           <div><b>{days.length}</b><span>day{days.length === 1 ? "" : "s"}</span></div>
         </div>
+        <button type="button" className="chip actions-chip wp-actions" data-testid="wp-actions" onClick={() => setShowActions(true)} aria-label={`Action items for ${w.title}`}>
+          {w.actions?.length ? `${actionsLabel(w.actions)} action items open` : "📝 Add action items"}</button>
+        {showActions && <ActionsQuick title={w.title} sub="Window" list={w.actions ?? []} onClose={() => setShowActions(false)}
+          onChange={(next) => onSave({ ...w, actions: next.length ? next : undefined })} />}
 
         {<div className="wp-tabs" role="tablist" aria-label="Window">
           {(hasBudget ? ["days", "budget", "schengen", "velocity"] as const : ["days", "schengen", "velocity"] as const).map((t) => <button key={t} type="button" role="tab" aria-selected={tab === t} className={`chip${tab === t ? " on" : ""}`} data-testid={`wp-tab-${t}`}

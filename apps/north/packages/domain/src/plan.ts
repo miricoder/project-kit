@@ -14,6 +14,7 @@ export const PAGE_W = 420;
 export const PAGE_H = 1000;
 
 export type PlanTemplate = "week" | "board" | "matrix" | "blank";
+import { actionsText, type ActionItem } from "./actions.ts";
 export type PlanItemKind = "note" | "task" | "north";
 export type NorthRef = { type: "trip" | "rule" | "account" | "schengen"; id: string };
 
@@ -40,6 +41,8 @@ export interface PlanItem {
   durationMin?: number;
   category?: string;
   notes?: string;
+  /** Slice 77: action items for this plan (points to bring up, ideas, next steps). */
+  actions?: ActionItem[];
   /** Progress (owner feedback 2026-12-06, slice 20). Optional: plans saved before it read as Committed or Done. */
   status?: PlanStatus;
   /** The owner chose to leave this unfinished plan on its past day; it is not offered for carry-over again. */
@@ -322,9 +325,10 @@ export function localStamp(d: Date): string {
 }
 
 /** Text handed to iPhone Reminders (share sheet or Shortcut): the item, and its time if set. */
-export function reminderText(item: Pick<PlanItem, "text" | "remindAt" | "due">): string {
+export function reminderText(item: Pick<PlanItem, "text" | "remindAt" | "due" | "actions">): string {
   const when = item.remindAt ? item.remindAt.replace("T", " ") : item.due;
-  return when ? `${item.text.trim()}\n${when}` : item.text.trim();
+  const open = (item.actions ?? []).filter((a) => !a.done).map((a) => `☐ ${a.text}`).join("\n");
+  return [item.text.trim(), when, open].filter(Boolean).join("\n");
 }
 
 /** Opens the owner's one-time "NORTH Reminder" Shortcut, which adds the text to Reminders. */
@@ -338,7 +342,7 @@ export function shortcutURL(item: Pick<PlanItem, "text" | "remindAt" | "due">, n
  * setup. Times are "floating" (the phone's local time). Null when the plan has no day or reminder.
  * Start: the reminder time, else the day and deadline time, else the whole day with a 09:00 alert.
  */
-export function calendarFile(item: Pick<PlanItem, "id" | "text" | "notes" | "due" | "time" | "remindAt" | "durationMin">, nowISO: string): string | null {
+export function calendarFile(item: Pick<PlanItem, "id" | "text" | "notes" | "actions" | "due" | "time" | "remindAt" | "durationMin">, nowISO: string): string | null {
   const esc = (t: string) => t.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
   const ymd = (d: string) => d.replace(/-/g, "");
   const local = (stamp: string) => `${ymd(stamp.slice(0, 10))}T${stamp.slice(11, 13)}${stamp.slice(14, 16)}00`;
@@ -355,7 +359,8 @@ export function calendarFile(item: Pick<PlanItem, "id" | "text" | "notes" | "due
     lines.push(`DTSTART;VALUE=DATE:${ymd(item.due!)}`, `DTEND;VALUE=DATE:${ymd(addDays(item.due!, 1))}`);
   }
   lines.push(`SUMMARY:${esc(item.text.trim() || "Plan")}`);
-  if (item.notes) lines.push(`DESCRIPTION:${esc(item.notes)}`);
+  const desc = [actionsText(item.actions), item.notes ?? ""].filter(Boolean).join("\n\n");
+  if (desc) lines.push(`DESCRIPTION:${esc(desc)}`);
   lines.push("BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${esc(item.text.trim() || "Plan")}`, start ? "TRIGGER:PT0M" : "TRIGGER:PT9H", "END:VALARM",
     "END:VEVENT", "END:VCALENDAR");
   return lines.join("\r\n") + "\r\n";
