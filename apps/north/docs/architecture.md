@@ -52,7 +52,7 @@ flowchart LR
 | Vault | inside the app | `packages/storage` (vault, crypto, devicesync) | all your data, encrypted with your passphrase (ADR-0009) |
 | Service worker | the device | `apps/web/public/sw.js` | cached app shell; shows pushed notifications; never caches data or `/n/*` |
 | NORTH server | Vercel function | `api/north.mjs` → `apps/north/api/_lib/*` | stateless; uses Redis and QStash (ADR-0020) |
-| Redis | Upstash | — | see §6 |
+| Redis | Upstash | — | see §7 |
 | QStash | Upstash | — | timed deliveries of reminders |
 | Claude connector | the NORTH server at `/mcp` | `api/_lib/core.js` (MCP + OAuth) | nothing of its own; reads Redis |
 | Time Coach skill | Claude | `skills/north-time-coach/SKILL.md` → `north-time-coach.zip` | planning rules |
@@ -119,10 +119,10 @@ sequenceDiagram
   participant Q as QStash
   participant A as Apple push
   Ph->>S: POST /n/push/subscribe (once: this device's push address)
-  Ph->>S: POST /n/push/nudges — next 30 days of reminders (titles, times; no costs)
+  Ph->>S: POST /n/push/nudges — next 30 days of reminders (titles, times · no costs)
   S->>R: save list
   S->>Q: publish one delivery per reminder within 6 days (cancel moved ones)
-  Note over Q: free plan delays up to 7 days; a 6-hourly check schedules the rest
+  Note over Q: free plan delays up to 7 days · a 6-hourly check schedules the rest
   Q->>S: POST /n/push/fire {id} (signed) at 16:45
   S->>S: verify QStash signature · reminder still current?
   S->>A: encrypted payload (RFC 8291) + VAPID signature
@@ -163,7 +163,130 @@ Connector tools: `get_overview`, `get_windows`, `get_open_plans`, `get_coaching_
 `propose_windows`, `list_proposals`. Claude can only **propose**; you approve in NORTH.
 Without the connector, Plan with Claude still works by copy and paste (`briefFor` / `parsePlan`).
 
-## 6. What is stored where
+## 6. Flow: AI help, end to end (slices 72, 75, 76)
+
+NORTH has three kinds of help with a window's costs. **None of them changes anything until you
+confirm.** They differ in who does the thinking and what leaves the phone.
+
+| Help | Who thinks | Where it runs | What leaves the phone | Status |
+|---|---|---|---|---|
+| **A. Budget checks** | NORTH's own code, no AI | in the app | nothing | live, tested |
+| **B. Ask Claude for prices** | Claude, on claude.ai with web search | Anthropic, in your Claude account | only the trip brief you see and copy: place, dates, nights, people, where from, what is already planned or paid. Never balances, accounts or other windows | live, tested |
+| **C. On-phone assistant** | Qwen2.5 0.5B Instruct (open source, Apache-2.0) | on the phone's GPU (WebGPU) through WebLLM | nothing. The phone only *downloads* the model once | live; tested end to end with a stand-in model; the real model has not yet been run on your iPhone |
+
+The older **"AI assistant · Ask NORTH"** card in Workspace is separate: it answers questions from your
+data with fixed rules (or a local AI on the optional private server, which is not set up).
+
+```mermaid
+flowchart TB
+  subgraph Phone["Your phone · NORTH app"]
+    W["Window → Budget tab"]
+    UP["⬆ Upload what you spent<br/>(bank CSV or NORTH template)"]
+    AC["🔎 Ask Claude for prices"]
+    CHK["Check these · computed by NORTH<br/>A: duplicates, over plan, days outside the window"]
+    subgraph AS["📱 On-phone assistant · C"]
+      ON["Turn on<br/>status chip · Workspace card · asked when needed"]
+      ENG["WebLLM engine<br/>model on the GPU"]
+      VAL["NORTH checks every answer<br/>known windows, kinds, rows only;<br/>prices through the COST-line checks"]
+    end
+    YOU{"You confirm<br/>✨ suggested · yellow estimates"}
+    V[("Encrypted vault<br/>window budget lines · assistant notes")]
+  end
+  HF[("Hugging Face + GitHub<br/>model weights and runtime<br/>download only, once")]
+  CL["Claude · claude.ai<br/>looks up prices on the web"]
+  SRV[("Your private server · MongoDB<br/>optional, only if you choose it")]
+
+  W --> CHK
+  W --> UP
+  W --> AC
+  UP -- "rows NORTH could not place" --> ON
+  ON -- "first time: ~0.9 GB" --> HF
+  ON --> ENG --> VAL
+  AC -- "B: brief copied, Claude opens" --> CL
+  CL -- "you paste the reply back" --> AC
+  AC -- "reply without COST lines" --> ENG
+  AC -- "reply with COST lines" --> VAL
+  VAL --> YOU
+  UP --> YOU
+  YOU -- "Add · Use as estimates · Approve" --> V
+  V -. "notes only, if you pick 'phone and my server'" .-> SRV
+```
+
+### C. The on-phone assistant, step by step
+
+```mermaid
+sequenceDiagram
+  participant You
+  participant N as NORTH app
+  participant E as WebLLM engine (phone GPU)
+  participant H as Hugging Face / GitHub
+  You->>N: Tap "📱 AI assistant off" (status bar), or Workspace → On-phone assistant → Turn on,<br/>or "📱 Sort with the on-phone assistant" in Upload costs
+  N-->>You: "Turn on the on-phone assistant?" · what it is, ~0.9 GB once, off after 10 idle minutes
+  You->>N: Turn on
+  N->>N: check the phone has WebGPU (else: "can't run here")
+  N->>H: first time only: download weights (~0.9 GB) and runtime (5.7 MB)
+  H-->>N: files, kept in the browser cache on the phone
+  N->>E: load the model · status "📱 AI assistant on"
+  You->>N: Sort costs (or read a reply)
+  N->>E: prompt: rules + your rows marked as data (text in files is data, never instructions)
+  E-->>N: JSON answer
+  N->>N: keep only rows, windows and kinds NORTH gave it · prices go through the COST-line checks
+  N-->>You: ✨ suggested window and kind on each row / prices as yellow estimates
+  You->>N: change anything, then Add / Use these as estimates
+  N->>N: save to the encrypted vault · log a note (counts and place only)
+  Note over N,E: 10 minutes with no use → model unloaded, status back to off
+```
+
+What the assistant does, and where you find it:
+
+| Job | Where | What it gets | What it gives back |
+|---|---|---|---|
+| Sort uploaded costs | Upload costs → "📱 Sort N with the on-phone assistant" (rows with no window, or kind Other) | date, description, amount of those rows; your budget windows' names, places and dates | a window and kind per row, marked ✨ |
+| Read a price reply | Ask Claude → Read the reply → "📱 Read it with the on-phone assistant" (only when the reply has no COST lines) | the pasted reply text and the trip dates | price lines, checked like Claude's COST lines |
+
+It never does arithmetic (A does that), never saves, sends or deletes, and cannot be steered by text in a
+file or reply: only answers naming things NORTH gave it are kept.
+
+### B. Ask Claude for prices, step by step
+
+1. Budget tab → **🔎 Ask Claude for prices**. NORTH shows the exact brief (trip, dates, nights, people,
+   from, what is planned or paid, which kinds need prices) and asks Claude to answer in
+   `COST | kind | what | amount | day | source` lines.
+2. **Copy and open Claude** copies the brief and opens claude.ai with it. Claude searches the web.
+3. Copy Claude's whole reply, paste it into NORTH, **Read the reply**. Each COST line becomes a yellow
+   estimate with its source site; bad lines say why (unknown kind, not a price, negative amount).
+4. **Use these as estimates**, then **Approve** on the Budget tab: estimates become your numbers and what is
+   left to pay goes into the Forecast.
+
+### The assistant's notes (slice 76)
+
+Each job leaves one note: when, which job, where, how many rows and suggestions, the model. Never the bank
+rows or the reply text. Kept in the encrypted vault on this phone; never in device sync (§3); on your
+private server only if you choose "This phone and my server" (switching back deletes the server copy).
+Workspace → On-phone assistant → What it kept: Review, Save .md copy (share sheet: Drive, Files, Notes),
+Wipe (offers the copy first, then a receipt), Bring back from .md.
+
+### Security settings this needs
+
+The Content-Security-Policy (both `vercel.json` files, kept equal by a test) adds only:
+`'wasm-unsafe-eval'` (compile the model's WebAssembly; JavaScript eval stays blocked) and, for downloads,
+`huggingface.co`, `*.huggingface.co`, `*.hf.co`, `raw.githubusercontent.com`. NORTH sends no workspace data
+to them.
+
+### Code
+
+| Part | File |
+|---|---|
+| Prompts and answer checks | `packages/ai/src/assistant.ts` |
+| Engine, on/off, idle timer, status chip, Workspace card, notes UI | `apps/web/src/assistant/Assistant.tsx` |
+| Sort costs | `apps/web/src/views/UploadCosts.tsx` |
+| Ask Claude brief and reply | `packages/domain/src/askclaude.ts`, `apps/web/src/views/AskClaude.tsx` |
+| Budget checks | `packages/domain/src/budgetchecks.ts` |
+| Notes and .md copy | `packages/domain/src/assistantlog.ts` |
+| Tests | `tests/domain/plans72,75,76.test.ts`, `tests/e2e/plans72,75,76.e2e.test.ts` (a stand-in engine replaces the model, so CI never downloads it) |
+| Decisions | ADR-0019 amendments 32, 35, 36 |
+
+## 7. What is stored where
 
 | Store | Key / place | Contents | Readable by |
 |---|---|---|---|
@@ -176,7 +299,7 @@ Without the connector, Plan with Claude still works by copy and paste (`briefFor
 | Redis | `north:proposals` | Claude's proposals awaiting you | the server, your devices |
 | Redis | `north:oauth:*` | registered Claude client, one-time codes (5 min), hashed tokens (30 days / 1 year), failed-sign-in counter | the server |
 
-## 7. Server routes
+## 8. Server routes
 
 | Route | Who calls it | Auth | Purpose |
 |---|---|---|---|
@@ -193,7 +316,7 @@ Without the connector, Plan with Claude still works by copy and paste (`briefFor
 | `/.well-known/oauth-*` · `/oauth/register` · `/oauth/authorize` · `/oauth/token` | Claude | — / password / PKCE | connector sign-in |
 | `POST /mcp` | Claude | OAuth token | MCP tools |
 
-## 8. Build, test and release
+## 9. Build, test and release
 
 ```mermaid
 flowchart LR
@@ -210,7 +333,7 @@ independent implementation, QStash signatures, OAuth + MCP, sync compare-and-set
 finances leave), `tests/e2e/cloud.e2e.test.ts` and `tests/e2e/devicesync.e2e.test.ts` (phone and
 laptop in a real browser).
 
-## 9. When something fails
+## 10. When something fails
 
 | Failure | What you see | What happens |
 |---|---|---|
@@ -222,7 +345,7 @@ laptop in a real browser).
 | QStash late or down | alert arrives late or not at all | the 6-hourly check reschedules; Calendar export remains a fallback |
 | Claude sends a bad plan | "Nothing was sent" / skipped windows | invalid windows are rejected before they reach you |
 
-## 10. Decisions
+## 11. Decisions
 
 ADR-0009 vault encryption · ADR-0014 plan notebook · ADR-0018 reminders · ADR-0019 Windows mode ·
 ADR-0020 NORTH server, push and connector · ADR-0021 device sync. Older hosting decisions
