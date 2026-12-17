@@ -204,8 +204,15 @@ function AssistantData() {
   );
 }
 
-/** Status strip chip. */
+/** Status strip chip: tap to turn the assistant on (asks first) or off. */
 export function AssistantChip() {
   const a = useAssistant();
-  return <span className={`chip ${a.status === "on" ? "ok" : a.status === "loading" ? "warn" : "off"}`} data-testid="assistant-chip"><span className="dot" />{a.status === "on" ? "📱 AI assistant on" : a.status === "loading" ? `📱 AI assistant ${Math.round(a.progress * 100)}%` : "📱 AI assistant off"}</span>;
+  const on = a.status === "on", busy = a.status === "loading";
+  const label = on ? "📱 AI assistant on" : busy ? `📱 AI assistant ${Math.round(a.progress * 100)}%` : "📱 AI assistant off";
+  return (
+    <button type="button" className={`chip chip-btn ${on ? "ok" : busy ? "warn" : "off"}`} data-testid="assistant-chip" aria-pressed={on}
+      aria-label={on ? "AI assistant on. Tap to turn it off" : busy ? "AI assistant starting" : "AI assistant off. Tap to turn it on"}
+      onClick={() => { if (on || busy) a.turnOff(); else void a.ensure("Turn on the on-phone assistant now? It sorts uploaded costs and reads price replies for you to confirm."); }}>
+      <span className="dot" />{label}</button>
+  );
 }

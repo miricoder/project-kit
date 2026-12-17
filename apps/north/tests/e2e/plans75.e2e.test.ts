@@ -119,6 +119,29 @@ for (const phone of [true, false]) {
       await close();
     });
 
+    it("Scenario: Turn the assistant on and off from the status bar", async () => {
+      const { page, errors, close } = await onDevice(phone);
+      await nav(page, phone, "Compass");
+      const c = page.getByTestId("assistant-chip");
+      await expect(c.innerText()).resolves.toBe("📱 AI assistant off");
+      await c.click();
+      const ask = page.getByTestId("assistant-ask");
+      await expect(ask.innerText()).resolves.toMatch(/Turn on the on-phone assistant now\?[\s\S]*about 0\.9 GB/);
+      await ask.getByTestId("assistant-no").click();
+      await expect(c.innerText()).resolves.toBe("📱 AI assistant off");
+      expect(await calls(page)).toBe(0);
+      await c.click();
+      await page.getByTestId("assistant-yes").click();
+      await expect.poll(() => c.innerText()).toBe("📱 AI assistant on");
+      expect(await c.getAttribute("aria-pressed")).toBe("true");
+      await shot(page, `p75-chip-${dev}`);
+      await c.click();
+      await expect.poll(() => c.innerText()).toBe("📱 AI assistant off");
+      expect(await c.boundingBox().then((b) => b!.height)).toBeGreaterThanOrEqual(44);
+      expect(errors).toEqual([]);
+      await close();
+    });
+
     it("Scenario: Sort uploaded costs with the on-phone assistant", async () => {
       const { page, errors, close } = await onDevice(phone);
       const wp = await makeWindow(page);

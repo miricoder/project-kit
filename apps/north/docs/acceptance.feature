@@ -1307,6 +1307,11 @@ Feature: The on-phone assistant (slice 75)
     When I tap "Sort with the on-phone assistant" and answer Not now
     Then nothing is run and the assistant stays off; turned on from Workspace it is on, and after 10 idle minutes it is off again
 
+  Scenario: Turn the assistant on and off from the status bar
+    Given the status bar shows "📱 AI assistant off"
+    When I tap it
+    Then NORTH asks first; Not now keeps it off, Turn on switches it on, and tapping "📱 AI assistant on" turns it off
+
   Scenario: Sort uploaded costs with the on-phone assistant
     Given a bank file with a hotel deposit and a purchase outside the window's days
     When the assistant sorts them

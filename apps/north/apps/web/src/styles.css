@@ -1181,3 +1181,4 @@ dialog.ahead-dialog { width: min(640px, calc(100vw - 16px)); min-height: min(720
 .focus-actions ul { margin: 0; padding-left: 18px; }
 .tl-actions { list-style: none; margin: 0; padding: 0; } .wp-actions { justify-self: start; margin: 4px 0; }
 .action-add textarea.input { line-height: 1.35; }
+.chip-btn { cursor: pointer; font: inherit; min-height: 44px; } .chip-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
