@@ -162,6 +162,18 @@ describe("Focus windows, clock in and the Timeline story", () => {
     await expect(page.getByTestId("windows-msg").innerText()).resolves.toMatch(/^Email the printer complete at 15:25\./);
     // The first plan is still running.
     await expect(page.getByTestId("win-plan").getByRole("button", { name: "Complete Draft the brief" }).count()).resolves.toBe(1);
+    // Plans can be hidden while one runs; the running plan stays in view to pause or finish (owner 2026-12-17).
+    const row = page.getByTestId("window-row").filter({ has: page.getByRole("button", { name: "Complete Draft the brief" }) });
+    const shown = () => row.locator("[data-plan-id]").count();
+    const all = await shown();
+    expect(all).toBeGreaterThan(1);
+    await expect(row.getByTestId("plans-toggle").innerText()).resolves.toBe("Hide plans");
+    await (await mid(row.getByTestId("plans-toggle"))).click();
+    await expect.poll(shown).toBe(1);
+    await expect(row.getByRole("button", { name: "Complete Draft the brief" }).count()).resolves.toBe(1);
+    await expect(row.getByTestId("plans-toggle").innerText()).resolves.toBe(`Show all ${all} plans`);
+    await row.getByTestId("plans-toggle").click();
+    await expect.poll(shown).toBe(all);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     expect(pageErrors(page)).toEqual([]);
     await close();

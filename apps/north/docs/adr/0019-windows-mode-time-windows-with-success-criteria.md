@@ -350,3 +350,10 @@ never enter the sealed blob on NORTH's server. For the private server (MongoDB) 
 `keep` is "server"; switching back to phone only sends a delete. A device that keeps notes on the phone ignores
 the server's copy. The .md copy is a readable table plus a JSON block; bringing it back checks every entry's
 exact shape and skips ids already kept, so an edited or foreign file adds nothing. At most 100 notes are kept.
+
+## Amendment 37 (2026-12-17): hide plans while one runs
+
+A window with a running plan opens by default, but "Hide plans" is always offered: hidden, the window keeps
+only the running plan in view (to pause or finish it) and offers "Show all N plans". Before this, a running
+plan forced the plans open and removed the button. The focus e2e test now hides and shows plans with a plan
+running, on the phone, so this cannot regress unnoticed.

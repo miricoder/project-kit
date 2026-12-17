@@ -365,7 +365,10 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
           const outsideIds = new Set(wl.outside.map((i) => i.id));
           // Slice 61: any window's plans can be hidden; a closed window starts folded.
           const openByDefault = !w.closed && (isLive || !liveTarget || outsideIds.size > 0);
-          const showPlans = w.closed ? openClosed.has(w.id) : mem.some(isClockedIn) || expanded.has(w.id) || (openByDefault && !collapsed.has(w.id));
+          // A running plan opens its window, but the owner can still hide the rest: the running plan stays in view (fix 2026-12-17).
+          const running = w.closed ? [] : mem.filter(isClockedIn);
+          const showPlans = w.closed ? openClosed.has(w.id) : expanded.has(w.id) || ((openByDefault || running.length > 0) && !collapsed.has(w.id));
+          const shownPlans = showPlans ? mem : running;
           const flip = (x: Set<string>, on: boolean) => { const n = new Set(x); if (on) n.add(w.id); else n.delete(w.id); return n; };
           const togglePlans = () => {
             if (w.closed) { setOpenClosed((x) => flip(x, !showPlans)); return; }
@@ -397,8 +400,8 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
                   const names = wl.outside.length === 0 ? "" : wl.outside.length === 1 ? `${nm(wl.outside[0]!)} runs` : wl.outside.length === 2 ? `${nm(wl.outside[0]!)} and ${nm(wl.outside[1]!)} run`
                     : `${nm(wl.outside[0]!)}, ${nm(wl.outside[1]!)} and ${wl.outside.length - 2} more run`;
                   return (<>
-                    {mem.length > 0 && showPlans && <ul className="win-plans" aria-label={`Plans in ${w.title}`}>
-                      {windowOrder(mem).map((i, k, list) => (
+                    {shownPlans.length > 0 && <ul className="win-plans" aria-label={`Plans in ${w.title}`}>
+                      {windowOrder(shownPlans).map((i, k, list) => (
                         <li key={i.id} className={`win-plan${statusOf(i) === "done" ? " done" : ""}${pdrag?.id === i.id ? " dragging" : ""}${pdrag?.over === i.id && pdrag.id !== i.id ? ` drop-${pdrag.after ? "after" : "before"}` : ""}`} data-testid="win-plan" data-plan-id={i.id}>
                           {!w.closed && list.length > 1 && <span className="plan-grip" data-testid="plan-grip" aria-hidden="true" title="Drag to change the order"
                             onPointerDown={(e) => { e.stopPropagation(); e.currentTarget.setPointerCapture(e.pointerId); setPdrag({ id: i.id, over: null, after: false }); }}
@@ -445,7 +448,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
                       <span className="small muted win-load">{done} of {mem.length} done</span>
                     </div>}
                     {!w.closed && <div className="win-foot">
-                      {mem.length > 0 && !mem.some(isClockedIn) && <button type="button" className="chip" data-testid="plans-toggle" aria-expanded={showPlans} onClick={togglePlans}>{showPlans ? "Hide plans" : `Show ${mem.length} plan${mem.length === 1 ? "" : "s"}`}</button>}
+                      {mem.length > running.length && <button type="button" className="chip" data-testid="plans-toggle" aria-expanded={showPlans} onClick={togglePlans}>{showPlans ? "Hide plans" : running.length ? `Show all ${mem.length} plans` : `Show ${mem.length} plan${mem.length === 1 ? "" : "s"}`}</button>}
                       <span className={`small win-load${over ? " over" : ""}`} data-testid="win-load">{load ? `${formatMin(load)} of ${formatMin(cap)} planned${load > cap ? " · over" : ""}${wl.outside.length ? ` · ${names} outside the window` : ""}` : "Nothing planned yet"}</span>
                       <button type="button" className="chip" onClick={() => { setAddTo(w.id); setAddFor(null); focusComposer(); }} aria-label={`Add a plan to ${w.title}`}>+ Plan</button>
                     </div>}
