@@ -812,7 +812,8 @@ span.crumb.here { cursor: default; }
 .win-plan > input[type="checkbox"] { grid-area: check; justify-self: center; }
 .win-plan > .prio-dot { grid-area: dot; justify-self: center; min-height: 36px; }
 .win-plan > .win-plan-main { grid-area: main; }
-.win-plan > .win-plan-acts { grid-area: acts; display: flex; gap: 6px; justify-self: end; }
+.win-plan > .win-plan-acts { grid-area: acts; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; justify-self: end; min-width: 0; max-width: 100%; }
+/* The buttons wrap inside their own column, so they never slide under the ● priority dot (owner screenshot 2026-12-18). */
 .win-plan-acts:empty { display: none; }
 @media (min-width: 560px) {
   .win-plan { grid-template-columns: auto 36px minmax(0, 1fr) auto; grid-template-areas: "grip check main acts" "grip dot main acts"; }

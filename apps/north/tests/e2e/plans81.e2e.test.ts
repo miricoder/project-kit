@@ -116,6 +116,43 @@ for (const phone of [true, false]) {
       await close();
     });
 
+    it("Scenario: Add a cost to a plan in a window · the priority dot never covers the row's buttons", async () => {
+      // Owner screenshot 2026-12-18: on a phone the ● priority dot sat on top of the "$9.38" cost chip.
+      const { page, errors, close } = await onDevice(phone);
+      await meetingWindow(page, "Workout");
+      await (await mid(page.getByTestId("win-plan").locator(".win-plan-main", { hasText: "Workout" }))).click();
+      const sh = page.getByTestId("sheet-actions");
+      await sh.getByTestId("action-add-text").fill("Warm up");
+      await sh.getByTestId("action-add").click();
+      await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
+      await (await mid(row(page, "Workout").getByTestId("row-cost"))).click();
+      const q = page.getByTestId("costs-quick");
+      await q.getByTestId("cost-what").fill("Gym day pass");
+      await q.getByTestId("cost-amount").fill("1234.38");
+      await q.getByTestId("cost-save").click();
+      await page.keyboard.press("Escape");
+      const r = row(page, "Workout");
+      if (await r.getByTestId("row-clock-in").count()) await r.getByTestId("row-clock-in").click();
+      await r.getByTestId("row-complete").waitFor();
+      await expect(r.getByTestId("row-cost").innerText()).resolves.toBe("$1,234.38");
+      await mid(r);
+      await shot(page, `p81-row-${dev}`);
+      const boxes = await r.evaluate((li) => {
+        const b = (e: Element) => { const x = e.getBoundingClientRect(); return { l: x.left, r: x.right, t: x.top, b: x.bottom }; };
+        return { row: b(li), dot: b(li.querySelector(".prio-dot")!), main: b(li.querySelector(".win-plan-main")!), btns: [...li.querySelectorAll(".win-plan-acts > button")].map(b) };
+      });
+      const hit = (a: typeof boxes.dot, c: typeof boxes.dot) => a.l < c.r - 0.5 && c.l < a.r - 0.5 && a.t < c.b - 0.5 && c.t < a.b - 0.5;
+      expect(boxes.btns.length).toBeGreaterThanOrEqual(5);
+      for (const btn of boxes.btns) {
+        expect(hit(boxes.dot, btn)).toBe(false);
+        expect(hit(boxes.main, btn)).toBe(false);
+        expect(btn.l).toBeGreaterThanOrEqual(boxes.row.l);
+        expect(btn.r).toBeLessThanOrEqual(boxes.row.r + 0.5);
+      }
+      if (phone) expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+      expect(errors).toEqual([]);
+      await close();
+    });
     it("Scenario: Plan costs add up on Timeline and in Compass", async () => {
       const { page, errors, close } = await onDevice(phone);
       await meetingWindow(page, "Eat");
