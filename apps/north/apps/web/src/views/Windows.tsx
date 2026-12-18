@@ -441,7 +441,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
                           </button>
                           <span className="win-plan-acts">
                           {(() => { const cs = planCostSum(i); return <button type="button" className={`btn ghost win-plan-clock cost-chip${cs.count ? " has" : ""}`} data-testid="row-cost" onClick={() => setCostsOf(i.id)}
-                            aria-label={cs.count ? `Costs for ${i.text}: ${costLabel(cs, usdC)}` : `Add a cost to ${i.text}`} title={cs.count ? "Costs" : "Add a cost"}>{cs.count ? usdC(cs.spent || cs.planned).replace(/\.00$/, "") : "+$"}</button>; })()}
+                            aria-label={cs.count ? `Costs for ${i.text}: ${costLabel(cs, usdC)}` : `Add a cost to ${i.text}`} title={cs.count ? "Costs" : "Add a cost"}>{cs.count ? usdC(cs.total).replace(/\.00$/, "") : "+$"}</button>; })()}
                           {(i.actions?.length ?? 0) > 0 && <button type="button" className="btn ghost win-plan-clock actions-chip" data-testid="row-actions" onClick={() => setActionsOf({ kind: "plan", id: i.id })}
                             aria-label={`Action items for ${i.text}: ${actionCount(i.actions).open} of ${actionCount(i.actions).total} open`} title="Action items">📝 {actionCount(i.actions).open}</button>}
                           {!w.closed && statusOf(i) !== "done" && date === today && (isClockedIn(i)

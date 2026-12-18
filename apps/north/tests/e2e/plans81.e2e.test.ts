@@ -100,15 +100,15 @@ for (const phone of [true, false]) {
       await q.getByTestId("cost-planned").click();
       await q.getByTestId("cost-amount").fill("16");
       await q.getByTestId("cost-save").click();
-      await expect(q.getByTestId("cost-sum").innerText()).resolves.toBe("$14.50 spent of $16.00");
+      await expect(q.getByTestId("cost-sum").innerText()).resolves.toBe("$14.50 spent + $16.00 planned = $30.50");
       await page.keyboard.press("Escape");
-      // The window shows its money: spent of planned, and what makes it up.
+      // The window shows its money: spent + still planned = total, and what makes it up.
       const wc = win.getByTestId("win-costs");
-      await expect(wc.innerText()).resolves.toBe("💵 $18.70 spent of $20.20");
+      await expect(wc.innerText()).resolves.toBe("💵 $18.70 spent + $16.00 planned = $34.70");
       await (await mid(wc)).click();
       const sheet = page.getByTestId("window-costs");
-      await expect(sheet.getByTestId("window-costs-sum").innerText()).resolves.toBe("$18.70 spent of $20.20 planned · $1.50 left");
-      await expect(sheet.getByTestId("window-cost-plan").allInnerTexts()).resolves.toEqual([expect.stringMatching(/Eat\s*Lunch, Food\s*\$14\.50 spent of \$16\.00/), expect.stringMatching(/Work\s*Coffee\s*\$4\.20 spent/)]);
+      await expect(sheet.getByTestId("window-costs-sum").innerText()).resolves.toBe("$18.70 spent + $16.00 planned = $34.70");
+      await expect(sheet.getByTestId("window-cost-plan").allInnerTexts()).resolves.toEqual([expect.stringMatching(/Eat\s*Lunch, Food\s*\$14\.50 spent \+ \$16\.00 planned = \$30\.50/), expect.stringMatching(/Work\s*Coffee\s*\$4\.20 spent/)]);
       await shot(page, `p81-window-${dev}`);
       await page.keyboard.press("Escape");
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);

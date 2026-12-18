@@ -408,7 +408,7 @@ against spending, what needs you, income streams and spending from most to least
 
 A plan carries its own costs (`PlanItem.costs`: spent or planned, with a kind). They are stored once, on the
 plan, and only added up elsewhere: a window's money is the sum over its plans; Timeline sums plans by day,
-week or month; Compass counts each plan once (spent once anything is logged, else planned). In Compass an
+week or month; Compass counts each plan once (spent once anything is logged, else planned; changed by amendment 44). In Compass an
 everyday plan cost is part of that day's daily living, not on top of it; on a trip window's days it is a trip
 cost; when the trip window's budget is approved, the budget already counts the trip, so its plan costs are
 shown on the window but not added to Compass again. Window budgets (slice 70) stay as they are.
@@ -419,3 +419,13 @@ The slice 78 tip boxes took room on every page. The owner asked for an indicator
 ⓘ marker (44 px to tap), optionally with a short question, whose text opens in a fixed bubble on tap and
 closes on a second tap, a tap elsewhere or Escape. Nothing is stored, so "Got it" and "Show tips again" are
 removed; an old `north.tips.hidden` key is simply ignored.
+
+## Amendment 44 (2026-12-18): cost lines add up (slice 83)
+
+Owner bug: a plan with Breakfast $25 planned and Taxi $4.06 spent read "$4.06 spent of $25.00", and Compass
+counted only the $4.06. Amendment 42 read a plan's planned lines as its budget and its spent lines as spending
+against it, but the lines are separate costs and nothing links them. Now each line is its own cost: a plan's
+cost is spent + still planned (`CostSum.total`), shown as "$X spent + $Y planned = $Z", used for the row's $,
+window and Timeline sums, and counted in Compass. Marking a planned line spent asks what it really cost, and any
+line can be reopened to change its amount or switch Spent / Planned (`editPlanCost`). Stored data is unchanged
+(`PlanCost.status` and `amountMinor`); only how lines are added up changed, so no migration is needed.

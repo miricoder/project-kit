@@ -160,13 +160,13 @@ export function spendItems(input: MoneyInput, from: string, to: string): { items
     const e = expenseOf(t);
     if (e) { const cls = classOf({ category: t.category, name: t.payee }); items.push({ label: t.payee ?? t.category ?? "Spending", amountMinor: e, date: t.date, group: cls === "Trips & events" ? "Trip bookings" : t.payee ?? t.category ?? "Spending", optional: false, cls }); }
   }
-  // Slice 81: plan costs, once each — what was spent once logged, else what was planned.
+  // Slice 81/83: plan costs, once each — every line, spent or still planned.
   const everyday = new Map<string, number>();
   for (const p of input.plans ?? []) {
     if (p.dropped || !p.costs?.length) continue;
     const day = costDay(p, p.costs[0]!);
     if (day < from || day > to) continue;
-    const s = planCostSum(p), amountMinor = s.spent > 0 ? s.spent : s.planned;
+    const amountMinor = planCostSum(p).total;
     if (!amountMinor) continue;
     const span = input.spans?.find((w) => day >= w.from && day <= w.to);
     if (span?.budgeted) continue;   // the window's approved budget already counts this trip's spending

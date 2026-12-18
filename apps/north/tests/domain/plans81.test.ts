@@ -16,16 +16,16 @@ describe("Costs on plans (slice 81)", () => {
     const planned = newPlanCost({ id: "c2", text: "", amountMinor: 1_600, kind: "food", status: "planned", at });
     expect(planned.text).toBe("Food");
     const costs = addPlanCost([lunch], planned);
-    expect(planCostSum({ costs })).toEqual({ spent: 1_450, planned: 1_600, count: 2 });
-    expect(costLabel(planCostSum({ costs }), fmt)).toBe("$14.50 spent of $16.00");
-    expect(costLabel(planCostSum({ costs: [lunch] }), fmt)).toBe("$14.50 spent");      // nothing planned: spent is the plan
+    expect(planCostSum({ costs })).toEqual({ spent: 1_450, planned: 1_600, total: 3_050, count: 2 });
+    expect(costLabel(planCostSum({ costs }), fmt)).toBe("$14.50 spent + $16.00 planned = $30.50");   // slice 83: each line adds
+    expect(costLabel(planCostSum({ costs: [lunch] }), fmt)).toBe("$14.50 spent");
     expect(costLabel(planCostSum({ costs: [planned] }), fmt)).toBe("$16.00 planned");
     expect(planCostCounted({ costs: [planned] })).toBe(1_600);
-    expect(planCostCounted({ costs })).toBe(1_450);                                     // once spent is logged, it counts
+    expect(planCostCounted({ costs })).toBe(3_050);                                     // slice 83: spent and still planned both count
     expect(setPlanCostStatus([planned], "c2", "spent")[0]!.status).toBe("spent");
     // A window adds up its plans.
     const work = plan("w", "Work", "2027-03-03", [newPlanCost({ id: "c3", text: "Coffee", amountMinor: 420, kind: "work", status: "spent", at })]);
-    expect(sumCosts([plan("e", "Eat", "2027-03-03"), work])).toEqual({ spent: 1_870, planned: 1_870, count: 2 });
+    expect(sumCosts([plan("e", "Eat", "2027-03-03"), work])).toEqual({ spent: 1_870, planned: 0, total: 1_870, count: 2 });
   });
 
   it("Scenario: Plan costs add up on Timeline and in Compass", () => {

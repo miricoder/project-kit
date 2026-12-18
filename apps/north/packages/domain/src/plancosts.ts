@@ -38,23 +38,29 @@ export const removePlanCost = (list: readonly PlanCost[], id: string) => list.fi
 /** Planned → spent (what it really cost), or back. */
 export const setPlanCostStatus = (list: readonly PlanCost[], id: string, status: "spent" | "planned", amountMinor?: number) =>
   list.map((c) => (c.id === id ? { ...c, status, ...(amountMinor && amountMinor > 0 ? { amountMinor } : {}) } : c));
+/** Fix one line: its amount and whether it is spent or still planned (slice 83). */
+export function editPlanCost(list: readonly PlanCost[], id: string, o: { amountMinor: number; status: "spent" | "planned" }): PlanCost[] {
+  if (!Number.isSafeInteger(o.amountMinor) || o.amountMinor <= 0) throw new Error("Enter an amount above zero");
+  return list.map((c) => (c.id === id ? { ...c, amountMinor: o.amountMinor, status: o.status } : c));
+}
 
-export interface CostSum { spent: number; planned: number; count: number }
 /**
- * One plan: what was spent, and what it was planned to cost. A plan with nothing planned counts its
- * spending as its plan, so "spent of planned" never reads "$14 of $0".
+ * Slice 83 (owner bug 2026-12-18): every line is its own cost. Spent lines are paid; planned lines
+ * are still to pay. A plan's cost is both together, so Breakfast $25 planned and Taxi $4.06 spent
+ * is $4.06 spent + $25.00 planned = $29.06, never "$4.06 spent of $25.00".
  */
+export interface CostSum { spent: number; planned: number; total: number; count: number }
 export function planCostSum(i: Pick<PlanItem, "costs">): CostSum {
   const cs = i.costs ?? [];
   const spent = cs.filter((c) => c.status === "spent").reduce((s, c) => s + c.amountMinor, 0);
   const planned = cs.filter((c) => c.status === "planned").reduce((s, c) => s + c.amountMinor, 0);
-  return { spent, planned: planned || spent, count: cs.length };
+  return { spent, planned, total: spent + planned, count: cs.length };
 }
-/** What counts as the plan's cost in totals: what was spent once anything is logged, else what was planned. */
-export const planCostCounted = (i: Pick<PlanItem, "costs">): number => { const s = planCostSum(i); return s.spent > 0 ? s.spent : s.planned; };
+/** What counts as the plan's cost in totals: every line, spent or still planned. */
+export const planCostCounted = (i: Pick<PlanItem, "costs">): number => planCostSum(i).total;
 
 export function sumCosts(items: readonly Pick<PlanItem, "costs">[]): CostSum {
-  return items.reduce((a, i) => { const s = planCostSum(i); return { spent: a.spent + s.spent, planned: a.planned + s.planned, count: a.count + s.count }; }, { spent: 0, planned: 0, count: 0 });
+  return items.reduce((a, i) => { const s = planCostSum(i); return { spent: a.spent + s.spent, planned: a.planned + s.planned, total: a.total + s.total, count: a.count + s.count }; }, { spent: 0, planned: 0, total: 0, count: 0 });
 }
 /** The day a plan's cost belongs to: the plan's day, else the day the cost was logged. */
 export const costDay = (i: Pick<PlanItem, "due">, c: Pick<PlanCost, "at">) => i.due ?? c.at.slice(0, 10);
@@ -65,9 +71,9 @@ export function costsBetween(items: readonly PlanItem[], from: string, to: strin
   return { ...sumCosts(plans), plans };
 }
 
-/** "$14.50 spent · $16 planned", "$16 planned" or "$14.50 spent". */
+/** "$4.06 spent + $25.00 planned = $29.06", "$14.50 spent" or "$16.00 planned". */
 export function costLabel(s: CostSum, fmt: (minor: number) => string): string {
   if (!s.count) return "";
-  if (s.spent && s.planned !== s.spent) return `${fmt(s.spent)} spent of ${fmt(s.planned)}`;
+  if (s.spent && s.planned) return `${fmt(s.spent)} spent + ${fmt(s.planned)} planned = ${fmt(s.total)}`;
   return s.spent ? `${fmt(s.spent)} spent` : `${fmt(s.planned)} planned`;
 }

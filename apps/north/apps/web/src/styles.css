@@ -1292,3 +1292,12 @@ dialog.ahead-dialog { width: min(640px, calc(100vw - 16px)); min-height: min(720
 .story-money { display: grid; gap: 2px; }
 .story-money .budget-big { color: var(--success-text); }
 .chapter-cost { color: var(--success-text); font-weight: 700; font-variant-numeric: tabular-nums; }
+/* Slice 83: tap a cost line to fix its amount or switch Spent / Planned. */
+.plan-costs .cost-open { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; min-height: 44px; padding: 0; background: transparent; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.plan-costs .cost-row.cost-editing { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 7rem); align-items: center; gap: 6px; }
+.plan-costs .cost-editing .cost-what { grid-column: 1 / -1; }
+.plan-costs .cost-editing .input { min-height: 44px; grid-column: 2; grid-row: 2; }
+.plan-costs .cost-editing .cost-status { grid-column: 1; grid-row: 2; }
+.plan-costs .cost-editing .cost-status button { min-height: 44px; padding: 6px 12px; }
+.plan-costs .cost-edit-acts { grid-column: 1 / -1; display: flex; gap: 6px; justify-content: flex-end; }
+.plan-costs .cost-edit-acts .btn { min-height: 44px; }

@@ -1413,8 +1413,8 @@ Feature: Costs on plans (slice 81)
   Scenario: Add a cost to a plan in a window
     Given a window with the plans Eat and Work
     When I tap $ on Eat and add Lunch $14.50 spent, add Coffee $4.20 from Work's sheet and $16 planned on Eat
-    Then Eat's row shows $14.50 and the window shows 💵 $18.70 spent of $20.20
-    And the window's costs list each plan, spent against planned, and $1.50 left
+    Then Eat's row shows $14.50 and the window shows 💵 $18.70 spent + $16.00 planned = $34.70
+    And the window's costs list each plan and the same total
 
   Scenario: Plan costs add up on Timeline and in Compass
     Given Lunch $14.50 spent on Eat today
@@ -1429,3 +1429,16 @@ Feature: Hints as markers (slice 82)
     When I tap the spending marker and then the story marker
     Then only the story hint is open, inside the screen
     And tapping its marker again closes it
+
+Feature: Cost lines add up (slice 83)
+  Scenario: Each cost line adds to the plan's total
+    Given a plan with Brunch $18 planned and Bus there $3.50 spent
+    Then its costs read $3.50 spent + $18.00 planned = $21.50
+    And its row shows $21.50, its window shows the same, and Compass counts $22 for it
+
+  Scenario: Mark a planned cost spent with what it really cost
+    Given Brunch $18 planned and Bus there $3.50 spent on a plan
+    When I tap Spent ✓ on Brunch, change 18.00 to 16.40 and save
+    Then Brunch is Spent $16.40 and the plan reads $19.90 spent
+    When I open Bus there and switch it to Planned
+    Then the plan reads $16.40 spent + $3.50 planned = $19.90, and it is still so after closing and opening again

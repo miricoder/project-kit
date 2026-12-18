@@ -231,7 +231,7 @@ export function WindowPage({ w, items, today, now, onToggle, onAddTask, onUpdate
         <div className="wp-kpis">
           <div><b data-testid="wp-tasks">{done} / {plans.length}</b><span>tasks done</span></div>
           {hasBudget && <div><b data-testid="wp-budget">{usd(budgetTotal(w))}</b><span>budget</span></div>}
-          {(() => { const m = costsBetween(items, w.start.slice(0, 10), lastDayOf(w)); return m.count ? <div><b data-testid="wp-plan-costs">{fmtMinor(m.spent || m.planned)}</b><span>{m.spent ? "spent on plans" : "planned on plans"}</span></div> : null; })()}
+          {(() => { const m = costsBetween(items, w.start.slice(0, 10), lastDayOf(w)); return m.count ? <div><b data-testid="wp-plan-costs">{fmtMinor(m.total)}</b><span>{m.spent && m.planned ? `on plans · ${fmtMinor(m.spent)} spent` : m.spent ? "spent on plans" : "planned on plans"}</span></div> : null; })()}
           <div><b>{days.length}</b><span>day{days.length === 1 ? "" : "s"}</span></div>
         </div>
         <button type="button" className="chip actions-chip wp-actions" data-testid="wp-actions" onClick={() => setShowActions(true)} aria-label={`Action items for ${w.title}`}>

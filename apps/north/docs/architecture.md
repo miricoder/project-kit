@@ -306,8 +306,9 @@ to them.
 | $ on plan rows, window money, plan sheet section | `apps/web/src/components/PlanCosts.tsx`, `views/Windows.tsx`, `views/PlanParts.tsx` |
 | Timeline money, chapter costs | `apps/web/src/views/Focus.tsx` (`StoryView`) |
 | Counted in Compass | `packages/domain/src/moneystory.ts` (`plans`, `spans` in `MoneyInput`) |
-| Tests | `tests/domain/plans81.test.ts`, `tests/e2e/plans81.e2e.test.ts` |
-| Decision | ADR-0019 amendment 42 |
+| Each line adds: spent + planned = total; fix a line (slice 83) | `planCostSum`, `editPlanCost` in `plancosts.ts`; `CostEdit` in `PlanCosts.tsx` |
+| Tests | `tests/domain/plans81.test.ts`, `tests/e2e/plans81.e2e.test.ts`, `tests/domain/plans83.test.ts`, `tests/e2e/plans83.e2e.test.ts` |
+| Decision | ADR-0019 amendments 42 and 44 |
 
 ## 7. What is stored where
 
