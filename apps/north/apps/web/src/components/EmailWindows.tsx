@@ -100,7 +100,7 @@ export function EmailSheet({ ws, today, windowId, range: startRange, onClose, on
   const { dispatch } = useStore();
   const key = ws.cloud?.key;
   const { st } = useEmailStatus(key);
-  const [range, setRange] = useState<EmailRange>(windowId ? "window" : startRange ?? "week");
+  const [range, setRange] = useState<EmailRange>(windowId ? "window" : startRange ?? "past7");
   const [costs, setCosts] = useState(false);
   const [attach, setAttach] = useState(true);
   const [pass, setPass] = useState(ws.cloud?.emailPass ?? "");
@@ -142,7 +142,7 @@ export function EmailSheet({ ws, today, windowId, range: startRange, onClose, on
   return (
     <Modal open onClose={onClose} title={windowId ? "Email this window" : "Email your windows"} className="email-sheet-dialog">
       <div className="email-sheet" data-testid="email-sheet">
-        <div className="seg email-ranges" role="group" aria-label="Which windows">
+        <div className={`seg email-ranges${windowId ? "" : " no-window"}`} role="group" aria-label="Which windows">
           {ranges.map((r) => <button key={r.id} type="button" aria-pressed={range === r.id} data-testid={`email-range-${r.id}`} onClick={() => setRange(r.id)}>{r.label}</button>)}
         </div>
         <p className="small muted" data-testid="email-summary">{empty ? "No windows in this range" : emailSummary(sel)}</p>

@@ -97,6 +97,9 @@ for (const phone of [true, false]) {
       await windowWithCost(page);
       await (await mid(page.getByTestId("email-windows-open"))).click();
       const sh = page.getByTestId("email-sheet");
+      // Slice 88: the sheet opens on Past 7 days; the owner picks Next 7 days.
+      await expect(sh.getByTestId("email-range-past7").getAttribute("aria-pressed")).resolves.toBe("true");
+      await sh.getByTestId("email-range-week").click();
       await expect(sh.getByTestId("email-range-week").getAttribute("aria-pressed")).resolves.toBe("true");
       await expect(sh.getByTestId("email-range-window").count()).resolves.toBe(0);
       await expect(sh.getByTestId("email-subject").innerText()).resolves.toBe("NORTH windows · Wed 3 Mar – Tue 9 Mar");
@@ -156,7 +159,7 @@ for (const phone of [true, false]) {
       await (await mid(page.getByTestId("email-windows-open"))).click();
       const sh = page.getByTestId("email-sheet");
       await sh.getByTestId("email-pass").fill("synthetic restore pw");
-      for (const r of ["today", "week", "month"]) {
+      for (const r of ["today", "past7", "week", "past30", "month"]) {
         await sh.getByTestId(`email-range-${r}`).click();
         await expect(sh.getByTestId("email-summary").innerText()).resolves.toBe("No windows in this range");
         await expect(sh.getByTestId("email-preview").count()).resolves.toBe(0);

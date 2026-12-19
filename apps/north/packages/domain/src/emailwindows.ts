@@ -10,9 +10,12 @@ import { addDays } from "./plaindate.ts";
 import { costLabel, planCostSum } from "./plancosts.ts";
 import { usd } from "./budget.ts";
 
-export type EmailRange = "window" | "today" | "week" | "month";
+/** Slice 88: "week" and "month" look ahead from today; "past7" and "past30" look back and end today. */
+export type EmailRange = "window" | "today" | "past7" | "week" | "past30" | "month";
 export const EMAIL_RANGES: Array<{ id: EmailRange; label: string }> = [
-  { id: "window", label: "Window" }, { id: "today", label: "Today" }, { id: "week", label: "7 days" }, { id: "month", label: "30 days" },
+  { id: "window", label: "Window" }, { id: "today", label: "Today" },
+  { id: "past7", label: "Past 7 days" }, { id: "week", label: "Next 7 days" },
+  { id: "past30", label: "Past 30 days" }, { id: "month", label: "Next 30 days" },
 ];
 export interface EmailPick { range: EmailRange; today: string; windowId?: string; includeCosts?: boolean }
 export interface EmailSelection { from: string; to: string; windows: TimeWindow[]; items: PlanItem[]; includeCosts: boolean }
@@ -40,6 +43,8 @@ export function emailSelection(windows: readonly TimeWindow[], items: readonly P
   let from = pick.today, to = pick.today;
   if (pick.range === "week") to = addDays(pick.today, 6);
   if (pick.range === "month") to = addDays(pick.today, 29);
+  if (pick.range === "past7") from = addDays(pick.today, -6);
+  if (pick.range === "past30") from = addDays(pick.today, -29);
   let chosen: TimeWindow[];
   if (pick.range === "window") {
     const w = windows.find((x) => x.id === pick.windowId);

@@ -54,7 +54,7 @@ flowchart LR
 | NORTH server | Vercel function | `api/north.mjs` → `apps/north/api/_lib/*` | stateless; uses Redis and QStash (ADR-0020) |
 | Redis | Upstash | — | see §7 |
 | QStash | Upstash | — | timed deliveries of reminders |
-| Email | Resend (`RESEND_API_KEY`, `EMAIL_FROM`) | `api/_lib/email.js` | sends your windows to the address you confirmed (ADR-0019 am. 45); scheduled emails are timed by QStash (am. 47) |
+| Email | Resend (`RESEND_API_KEY`, `EMAIL_FROM`) | `api/_lib/email.js` | sends your windows (today, the past or next 7 or 30 days, or one window; am. 49) to the address you confirmed (ADR-0019 am. 45); scheduled emails are timed by QStash (am. 47) |
 | Claude connector | the NORTH server at `/mcp` | `api/_lib/core.js` (MCP + OAuth) | nothing of its own; reads Redis |
 | Time Coach skill | Claude | `skills/north-time-coach/SKILL.md` → `north-time-coach.zip` | planning rules |
 | Private server (optional) | your own computer via Tailscale | `apps/api` (Fastify + MongoDB) | not set up; ADR-0011 |

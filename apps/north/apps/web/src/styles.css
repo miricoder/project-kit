@@ -1304,8 +1304,10 @@ dialog.ahead-dialog { width: min(640px, calc(100vw - 16px)); min-height: min(720
 
 /* Slice 84: email my windows (design Em1A) and Workspace → Email. Classes are email-* only. */
 .email-sheet { display: grid; gap: 10px; min-width: 0; }
-.email-sheet .email-ranges { display: flex; width: 100%; }
-.email-sheet .email-ranges button { flex: 1 1 0; }
+/* Slice 88: Today (and Window) on top, then Past | Next for 7 and 30 days. */
+.email-sheet .email-ranges { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+.email-sheet .email-ranges button { padding: 8px 6px; white-space: nowrap; }
+.email-sheet .email-ranges.no-window button:first-child { grid-column: 1 / -1; }
 .email-preview { display: grid; gap: 6px; min-width: 0; background: var(--inset); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
 .email-preview b { overflow-wrap: anywhere; }
 .email-preview pre { margin: 0; font: inherit; font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 220px; overflow: auto; }

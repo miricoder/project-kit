@@ -1576,3 +1576,15 @@ Feature: Confirm my email with a code (slice 87)
     Given I tapped the link in the email in another app
     When I come back to NORTH
     Then Workspace → Email shows the address confirmed without tapping Check
+
+Feature: Email the past 7 or 30 days (slice 88)
+  Scenario: Emailing the past 7 days includes the days before today
+    Given my windows on Mon 1 Mar and Tue 2 Mar have plans, and today is Wed 3 Mar
+    When I open Email windows
+    Then Past 7 days is picked and covers Thu 25 Feb to Wed 3 Mar
+    And the email lists the windows of 1, 2 and 3 Mar with their plans
+
+  Scenario: Next 7 days and scheduled emails still look ahead
+    When I pick Next 7 days
+    Then only today and the six days after it are sent
+    And a scheduled "Next 7 days" email covers the same days as before

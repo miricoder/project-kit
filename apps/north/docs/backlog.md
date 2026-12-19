@@ -615,3 +615,10 @@
 - **Scenarios:** A confirmation code works when the link in the email cannot be tapped; A wrong code is refused, and five wrong codes end it; Coming back to NORTH after tapping the link shows the address confirmed
 - **Touches:** api/_lib (email.js: code in email/start, email/verify; core.js route), apps/web (components/EmailWindows.tsx, styles.css), tests
 - **Decision:** ADR-0019 amendment 48
+
+## Slice 88: Email the past 7 or 30 days, not only the days ahead
+- **Delivers:** The Email windows sheet offers **Today**, **Past 7 days**, **Next 7 days**, **Past 30 days** and **Next 30 days** (plus **Window** from a window). It opens on Past 7 days, which ends today. The summary line shows the exact dates before sending. Scheduled emails keep "Next 7 days".
+- **Why:** owner bug 2026-12-19: on 19 Dec, picking **7 days** sent only 19 Dec; the windows of 17 and 18 Dec were left out. Root cause: `emailSelection` counted "7 days" and "30 days" forward from today (today to today + 6), so no day before today could ever be picked, and the label "7 days" did not say which way it counted.
+- **Scenarios:** Emailing the past 7 days includes the days before today; Next 7 days and scheduled emails still look ahead
+- **Touches:** packages/domain (emailwindows.ts), apps/web (components/EmailWindows.tsx, styles.css), tests
+- **Decision:** ADR-0019 amendment 49

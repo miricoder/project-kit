@@ -577,13 +577,13 @@ sequenceDiagram
 | | |
 |---|---|
 | **Systems** | [NORTH app (React)](#north-app-react) → [NORTH function](#north-function) → [Redis](#redis) → [Resend (email)](#resend-email) → [QStash](#qstash) |
-| **Inputs** | The windows in the range you pick; A password for the restore file; Scheduled times and routines (Workspace → Scheduled emails) |
+| **Inputs** | The windows in the range you pick: today, the past or next 7 days, the past or next 30 days, or one window; A password for the restore file; Scheduled times and routines (Workspace → Scheduled emails) |
 | **Outputs** | One email to your confirmed address; Scheduled emails at the times you chose |
 | **End result** | Your windows in your inbox, with north-windows-<date>.north that Restore windows from an email reads |
 | **Setup** | Workspace → Email → confirm your address with the link, or the 6-digit code in the email. Scheduled emails: Workspace → Scheduled emails, with a saved password. |
-| **Built in** | slices 84, 85, 86, 87 ([backlog](../backlog.md)) |
+| **Built in** | slices 84, 85, 86, 87, 88 ([backlog](../backlog.md)) |
 | **Decisions** | [ADR-0019](../adr/0019-windows-mode-time-windows-with-success-criteria.md) |
-| **Proven by** | [`tests/domain/email84.test.ts`](../../tests/domain/email84.test.ts), [`tests/server/email84.test.ts`](../../tests/server/email84.test.ts), [`tests/e2e/email84.e2e.test.ts`](../../tests/e2e/email84.e2e.test.ts), [`tests/domain/restore85.test.ts`](../../tests/domain/restore85.test.ts), [`tests/e2e/restore85.e2e.test.ts`](../../tests/e2e/restore85.e2e.test.ts), [`tests/domain/schedule86.test.ts`](../../tests/domain/schedule86.test.ts), [`tests/server/schedule86.test.ts`](../../tests/server/schedule86.test.ts), [`tests/e2e/schedule86.e2e.test.ts`](../../tests/e2e/schedule86.e2e.test.ts), [`tests/server/confirm87.test.ts`](../../tests/server/confirm87.test.ts), [`tests/e2e/confirm87.e2e.test.ts`](../../tests/e2e/confirm87.e2e.test.ts) |
+| **Proven by** | [`tests/domain/email84.test.ts`](../../tests/domain/email84.test.ts), [`tests/server/email84.test.ts`](../../tests/server/email84.test.ts), [`tests/e2e/email84.e2e.test.ts`](../../tests/e2e/email84.e2e.test.ts), [`tests/domain/email88.test.ts`](../../tests/domain/email88.test.ts), [`tests/e2e/email88.e2e.test.ts`](../../tests/e2e/email88.e2e.test.ts), [`tests/domain/restore85.test.ts`](../../tests/domain/restore85.test.ts), [`tests/e2e/restore85.e2e.test.ts`](../../tests/e2e/restore85.e2e.test.ts), [`tests/domain/schedule86.test.ts`](../../tests/domain/schedule86.test.ts), [`tests/server/schedule86.test.ts`](../../tests/server/schedule86.test.ts), [`tests/e2e/schedule86.e2e.test.ts`](../../tests/e2e/schedule86.e2e.test.ts), [`tests/server/confirm87.test.ts`](../../tests/server/confirm87.test.ts), [`tests/e2e/confirm87.e2e.test.ts`](../../tests/e2e/confirm87.e2e.test.ts) |
 
 [↑ Process index](#process-index)
 

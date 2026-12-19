@@ -1059,7 +1059,7 @@
         ]
       ],
       "inputs": [
-        "The windows in the range you pick",
+        "The windows in the range you pick: today, the past or next 7 days, the past or next 30 days, or one window",
         "A password for the restore file",
         "Scheduled times and routines (Workspace → Scheduled emails)"
       ],
@@ -1073,7 +1073,8 @@
         84,
         85,
         86,
-        87
+        87,
+        88
       ],
       "adr": [
         "0019"
@@ -1082,6 +1083,8 @@
         "tests/domain/email84.test.ts",
         "tests/server/email84.test.ts",
         "tests/e2e/email84.e2e.test.ts",
+        "tests/domain/email88.test.ts",
+        "tests/e2e/email88.e2e.test.ts",
         "tests/domain/restore85.test.ts",
         "tests/e2e/restore85.e2e.test.ts",
         "tests/domain/schedule86.test.ts",

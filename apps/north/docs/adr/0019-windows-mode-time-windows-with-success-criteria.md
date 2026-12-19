@@ -496,3 +496,12 @@ so a guess has at most a 5 in 1,000,000 chance per email, and the key is needed 
 exactly as the link does. The app refreshes the email status when it becomes visible again while a confirmation is
 waiting. The lasting fix for Spam is a verified sending domain in Resend and `EMAIL_FROM`. Until then, the code and
 "mark it Not spam" cover it.
+
+## Amendment 49 (2026-12-19): the email sheet can look back as well as ahead (slice 88)
+
+Owner bug: emailing "7 days" on 19 Dec sent only 19 Dec and left out 17 and 18 Dec. `emailSelection` built "week"
+and "month" forward from today, so earlier days could not be picked, and the label "7 days" hid the direction. Two
+ranges are added: `past7` (today − 6 to today) and `past30` (today − 29 to today). `week` and `month` keep their
+meaning and are relabelled **Next 7 days** and **Next 30 days**, so scheduled emails (`slotPick` → `week`) and restore
+files are unchanged. The sheet opens on Past 7 days, because looking back at what was planned is what the owner
+expected "7 days" to mean; the summary line shows the exact dates either way.
