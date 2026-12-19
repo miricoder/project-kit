@@ -1035,21 +1035,44 @@
         [
           "app",
           "app",
+          "After a window change: ask once (Now / Later / Not now); Later or a routine adds a scheduled email"
+        ],
+        [
+          "app",
+          "fn",
+          "email/schedule: the next 6 days of emails, prepared on the device with the file locked"
+        ],
+        [
+          "fn",
+          "qstash",
+          "One message per email, delivered at its time"
+        ],
+        [
+          "qstash",
+          "fn",
+          "email/fire: send it if still current, log the result; a missed one waits in the app"
+        ],
+        [
+          "app",
+          "app",
           "Later, on any device: Restore windows from an email unlocks the file, previews it and adds only windows and plans"
         ]
       ],
       "inputs": [
         "The windows in the range you pick",
-        "A password for the restore file"
+        "A password for the restore file",
+        "Scheduled times and routines (Workspace → Scheduled emails)"
       ],
       "outputs": [
-        "One email to your confirmed address"
+        "One email to your confirmed address",
+        "Scheduled emails at the times you chose"
       ],
       "result": "Your windows in your inbox, with north-windows-<date>.north that Restore windows from an email reads",
-      "setup": "Workspace → Email → confirm your address.",
+      "setup": "Workspace → Email → confirm your address. Scheduled emails: Workspace → Scheduled emails, with a saved password.",
       "slices": [
         84,
-        85
+        85,
+        86
       ],
       "adr": [
         "0019"
@@ -1059,7 +1082,10 @@
         "tests/server/email84.test.ts",
         "tests/e2e/email84.e2e.test.ts",
         "tests/domain/restore85.test.ts",
-        "tests/e2e/restore85.e2e.test.ts"
+        "tests/e2e/restore85.e2e.test.ts",
+        "tests/domain/schedule86.test.ts",
+        "tests/server/schedule86.test.ts",
+        "tests/e2e/schedule86.e2e.test.ts"
       ]
     },
     {

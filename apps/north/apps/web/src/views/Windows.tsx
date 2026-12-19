@@ -40,6 +40,7 @@ import { acceptOffer, addAhead, aheadBy, aheadDate, canCombine, combineWindows, 
 import { Burndown, Crumbs, GiveSheet, LevelView, PacePill, SpanSheet, transition, zone } from "./Focus.tsx";
 import type { Proposal } from "@north/domain";
 import { EmailSheet } from "../components/EmailWindows.tsx";
+import { noteWindowFocus } from "../components/EmailFollowUp.tsx";
 import { scrollToWhenReady } from "../scrollTo.ts";
 
 const uid = () => crypto.randomUUID();
@@ -103,6 +104,10 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
   const [open, setOpen] = useState<{ id: string; isNew?: boolean } | null>(null);
   // Slice 66: a window over several days opens as one page of its days.
   const [page, setPage] = useState<string | null>(null);
+  // Slice 86: leaving a changed window is when NORTH asks whether to email it.
+  const focusId = page ?? open?.id ?? null;
+  useEffect(() => { noteWindowFocus(focusId); }, [focusId]);
+  useEffect(() => () => noteWindowFocus(null), []);
   const [closing, setClosing] = useState<string | null>(null);
   const [editRoutine, setEditRoutine] = useState(false);
   const [tab, setTab] = useState<"did" | "style" | "claude">("did");

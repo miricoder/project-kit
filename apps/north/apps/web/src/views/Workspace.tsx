@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { NotificationsCard } from "../components/Alerts.tsx";
 import { CloudCard } from "../components/Cloud.tsx";
 import { EmailCard } from "../components/EmailWindows.tsx";
+import { EmailSchedules } from "../components/EmailFollowUp.tsx";
 import { RestoreWindows } from "../components/EmailRestore.tsx";
 import { emptyWorkspace, type Workspace as WS } from "@north/test-fixtures";
 import { FIELD_TYPES, WIDGETS, tripCosts, type CustomModule, type FieldType, type Widget } from "@north/domain";
@@ -41,6 +42,7 @@ export function Workspace({ ws, focusId, onQuickAdd, go }: { ws: WS; focusId: st
     <div className="grid g3">
       <CloudCard ws={ws} />
       <EmailCard ws={ws} />
+      <EmailSchedules ws={ws} go={go} />
       {!empty && <Assistant ws={ws} />}
       <AssistantCard />
       <ImportCenter ws={ws} />

@@ -17,6 +17,7 @@ import { useCloudSync } from "./cloud.ts";
 import { useDeviceSync } from "./devicesync.ts";
 import { pendingPair, usePairLink, usePairStatus } from "./pairing.ts";
 import { DevicesButton, SyncBanner, SyncChip } from "./components/SyncPrompt.tsx";
+import { EmailFollowUp } from "./components/EmailFollowUp.tsx";
 import { snapshot } from "@north/domain";
 import { usd0 } from "./fmt.ts";
 
@@ -137,6 +138,7 @@ export function App() {
               : route === "forecast" ? <Forecast ws={ws} today={today} />
               : <Workspace ws={ws} focusId={focusId} onQuickAdd={() => setQuick(true)} go={goto} />}
           </main>
+          {phase === "ready" && ws && <EmailFollowUp ws={ws} today={today} go={goto} />}
         </div>
       </div>
       {nav("bottom")}

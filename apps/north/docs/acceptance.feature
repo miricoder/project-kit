@@ -1518,3 +1518,44 @@ Feature: Restore windows from an email (slice 85)
     Given a workspace with money data
     When I restore an emailed windows file
     Then Compass reads the same as before and only windows and plans changed
+
+Feature: Ask after a window change, and schedule emails (slice 86)
+  Scenario: After I change a window NORTH asks once, not after every change
+    Given a confirmed email address and a window I am editing
+    When I add two plans and then leave the window
+    Then one bar asks "Window updated. Email yourself a copy?" with Now, Later and Not now
+    And more changes in the same burst do not ask again, and a change across more than 2 windows does not ask
+
+  Scenario: Now opens the email for that window
+    When I tap Now on the bar
+    Then the email sheet opens with This window selected
+
+  Scenario: Later offers In 1 hour, Tonight and Tomorrow
+    Given it is 15:10
+    Then Later offers In 1 hour (16:10), Tonight (21:00) and Tomorrow (07:00), and Pick a time
+    And after 20:45 Tonight is not offered
+
+  Scenario: A Later email is listed and sent at its time with the latest plans
+    When I schedule this window for In 1 hour
+    Then Workspace → Scheduled emails lists it with Change and Cancel
+    And at its time the server sends the email NORTH prepared with the plans as of the last time NORTH was open
+
+  Scenario: A daily routine emails every day until cancelled
+    When I add a routine every day at 07:00 sending that day
+    Then the next 6 days are listed and each is sent at 07:00
+    When I cancel one day or remove the routine
+    Then that day, or every day, is no longer sent
+
+  Scenario: A scheduled email carries the locked file and the server never unlocks it
+    Given a scheduled email with the restore file locked by my password
+    Then the server stores and sends the locked file as is and never holds the password
+
+  Scenario: A scheduled email NORTH could not send waits for me
+    Given a scheduled email whose time passed and that was not sent
+    Then NORTH shows "1 scheduled email is waiting" with why, Send now and Dismiss
+
+  Scenario: Don't ask again stops the bar, and the setting turns it back on
+    When I tap Don't ask after changes again
+    Then changing a window no longer asks
+    When I turn Ask after changes back on in Workspace → Scheduled emails
+    Then the bar asks again after the next change

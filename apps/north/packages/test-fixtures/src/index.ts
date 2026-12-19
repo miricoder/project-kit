@@ -3,12 +3,12 @@
  * generated relative to `today`, so no real person's records can be represented. Used for
  * the demo mode, tests and screenshots. Never replace with real data (ADR-0001).
  */
-import { addDays, type Account, type CustomModule, type Rule, type Transaction, type Trip, type Presence, type PlanItem, type PlanPage, type Goal, type TimeWindow, type Routine, type AssistantEntry, type AssistantKeep, type IncomeStream } from "@north/domain";
+import { addDays, type Account, type CustomModule, type Rule, type Transaction, type Trip, type Presence, type PlanItem, type PlanPage, type Goal, type TimeWindow, type Routine, type AssistantEntry, type AssistantKeep, type IncomeStream, type EmailPlan } from "@north/domain";
 
 /** What the last file import added, kept until the owner marks it reviewed (stored encrypted with the workspace). */
 export interface ImportRecord { file: string; at: string; added: string[]; warnings: Array<{ row: number; reason: string }>; reviewed: boolean }
 
-export interface CloudLink { key: string; push?: boolean; share?: boolean; /** Set once this device syncs through NORTH's server (slice 34). */ syncId?: string; /** Slice 84: the restore-file password, kept on this device only (inside the locked vault) when the owner asks. */ emailPass?: string }
+export interface CloudLink { key: string; push?: boolean; share?: boolean; /** Set once this device syncs through NORTH's server (slice 34). */ syncId?: string; /** Slice 84: the restore-file password, kept on this device only (inside the locked vault) when the owner asks. */ emailPass?: string; /** Slice 86: scheduled emails and the ask after a window change (this device only). */ emailPlan?: EmailPlan }
 
 export interface Workspace {
   schemaVersion: 1;

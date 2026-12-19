@@ -40,3 +40,4 @@ export * from "./moneystory.ts";
 export * from "./plancosts.ts";
 export * from "./emailwindows.ts";
 export * from "./emailrestore.ts";
+export * from "./emailschedule.ts";

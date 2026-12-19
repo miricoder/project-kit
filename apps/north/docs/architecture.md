@@ -54,7 +54,7 @@ flowchart LR
 | NORTH server | Vercel function | `api/north.mjs` → `apps/north/api/_lib/*` | stateless; uses Redis and QStash (ADR-0020) |
 | Redis | Upstash | — | see §7 |
 | QStash | Upstash | — | timed deliveries of reminders |
-| Email | Resend (`RESEND_API_KEY`, `EMAIL_FROM`) | `api/_lib/email.js` | sends your windows to the address you confirmed (ADR-0019 am. 45) |
+| Email | Resend (`RESEND_API_KEY`, `EMAIL_FROM`) | `api/_lib/email.js` | sends your windows to the address you confirmed (ADR-0019 am. 45); scheduled emails are timed by QStash (am. 47) |
 | Claude connector | the NORTH server at `/mcp` | `api/_lib/core.js` (MCP + OAuth) | nothing of its own; reads Redis |
 | Time Coach skill | Claude | `skills/north-time-coach/SKILL.md` → `north-time-coach.zip` | planning rules |
 | Private server (optional) | your own computer via Tailscale | `apps/api` (Fastify + MongoDB) | not set up; ADR-0011 |
@@ -74,6 +74,7 @@ flowchart TB
 - Keys are generated on the device (WebCrypto) and pasted by you into Vercel; they never pass through chat or the repo.
 - Upstash sees only ciphertext for the sync copy. It does see the **plan snapshot** and **reminder titles** in plain text (that is what Claude and the push sender need) — never amounts, accounts, transactions or trips.
 - Resend sees the emails you send (subject, body, the locked restore file) and your confirmed address; Redis keeps the address and the day's count.
+- Scheduled emails (slice 86): the device prepares each email for the next 6 days (subject, body, file locked with your password) and uploads them; Redis keeps each one until it is sent (`north:email:job:*`, index `north:email:jobs`, last 40 results in `north:email:log`), and QStash calls `/n/email/fire` at its time. The server never holds the password.
 - Whoever controls your Vercel account could read the NORTH key, and so the sync copy. Protect it with two-factor sign-in.
 
 ## 3. Flow: the same data on phone and laptop (slice 34, ADR-0021)
@@ -321,6 +322,7 @@ to them.
 | Redis | `north:sync:blob`, `north:sync:rev` | the encrypted workspace copy + revision | nobody without the NORTH key |
 | Redis | `north:plan` | plan snapshot for Claude | the server, Claude (signed in) |
 | Redis | `north:nudges`, `north:sched`, `north:tick` | reminder titles/times, QStash message ids | the server |
+| Redis | `north:email:jobs`, `north:email:job:*`, `north:email:log` | prepared scheduled emails until sent (body plain, file locked), QStash ids, last 40 send results | the server |
 | Redis | `north:subs` | push addresses of your devices | the server |
 | Redis | `north:proposals` | Claude's proposals awaiting you | the server, your devices |
 | Redis | `north:oauth:*` | registered Claude client, one-time codes (5 min), hashed tokens (30 days / 1 year), failed-sign-in counter | the server |
@@ -339,6 +341,8 @@ to them.
 | `GET /n/plan/proposals` · `POST /n/plan/dismiss` | the app | NORTH key | Claude's proposals |
 | `GET /n/sync/pull` · `POST /n/sync/push` | the app | NORTH key | device sync (ciphertext, compare-and-set) |
 | `POST /n/pair/start` · `POST /n/pair/claim` | set-up device · new device | NORTH key · none (one-time code) | add a device without copying keys |
+| `POST /n/email/schedule` | the app | NORTH key | replace the prepared scheduled emails (≤20, ≤7 days ahead), reschedule on QStash |
+| `POST /n/email/fire` | QStash | QStash signature | send one scheduled email if it is still current, log the result |
 | `/.well-known/oauth-*` · `/oauth/register` · `/oauth/authorize` · `/oauth/token` | Claude | — / password / PKCE | connector sign-in |
 | `POST /mcp` | Claude | OAuth token | MCP tools |
 

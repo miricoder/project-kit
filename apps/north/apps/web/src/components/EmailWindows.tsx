@@ -11,9 +11,9 @@ import { cloudCall } from "../cloud.ts";
 import { useStore } from "../store.tsx";
 import { Modal } from "./ui.tsx";
 
-export interface EmailStatus { configured: boolean; address: string | null; pending: string | null; sentToday?: number; dayMax?: number }
+export interface EmailStatus { configured: boolean; address: string | null; pending: string | null; sentToday?: number; dayMax?: number; canSchedule?: boolean; scheduled?: Array<{ key: string; at: number }>; log?: Array<{ key: string; at: number; ok: boolean; error?: string; sentAt: number }> }
 
-function useEmailStatus(key: string | undefined) {
+export function useEmailStatus(key: string | undefined) {
   const [st, setSt] = useState<EmailStatus | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const refresh = async () => {
@@ -25,7 +25,7 @@ function useEmailStatus(key: string | undefined) {
   return { st, err, refresh, setSt };
 }
 
-const b64 = (u: Uint8Array) => { let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
+export const b64 = (u: Uint8Array) => { let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
 
 /** Workspace → Email: the one address NORTH emails, confirmed by a link. */
 export function EmailCard({ ws }: { ws: Workspace }) {
@@ -69,11 +69,11 @@ export function EmailCard({ ws }: { ws: Workspace }) {
 }
 
 /** The Email windows sheet: range, preview, costs, the locked restore file and Send. */
-export function EmailSheet({ ws, today, windowId, onClose, onSetup }: { ws: Workspace; today: string; windowId?: string; onClose: () => void; onSetup: () => void }) {
+export function EmailSheet({ ws, today, windowId, range: startRange, onClose, onSetup }: { ws: Workspace; today: string; windowId?: string; range?: EmailRange; onClose: () => void; onSetup: () => void }) {
   const { dispatch } = useStore();
   const key = ws.cloud?.key;
   const { st } = useEmailStatus(key);
-  const [range, setRange] = useState<EmailRange>(windowId ? "window" : "week");
+  const [range, setRange] = useState<EmailRange>(windowId ? "window" : startRange ?? "week");
   const [costs, setCosts] = useState(false);
   const [attach, setAttach] = useState(true);
   const [pass, setPass] = useState(ws.cloud?.emailPass ?? "");

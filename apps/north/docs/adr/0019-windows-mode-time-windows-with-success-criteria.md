@@ -454,3 +454,32 @@ already here is added to its `itemIds`); "replace" puts the file's windows and p
 a confirm. Ids are kept, so the same file twice adds nothing. Undo patches back the arrays held before the
 restore (in memory, until the card is left). AES-GCM cannot tell a wrong password from an edited file, so both read
 "Wrong password, or the file was changed after it was sent." A newer archive format now has its own reason.
+
+## Amendment 47 (2026-12-19): ask after a window change, and schedule emails (slice 86)
+
+**Asking.** A window's fingerprint is its start, end, title and each plan's id and status. A change starts (or
+extends) a burst; NORTH asks once per burst, when I leave that window (Windows reports the open window or page) or
+after 2 quiet minutes, and the burst ends after 2 quiet minutes. A change touching more than 2 windows at once (a
+sync, a restore, a bulk move) only moves the baseline and never asks. The bar shows only when this device has the
+NORTH key and email asking is on (`emailPlan.ask !== false`), and it hides itself after 45 seconds. **Don't ask after
+changes again** turns it off; **Workspace → Scheduled emails → Ask after changes** turns it back on.
+
+**Scheduling — a deviation from "build the email at send time".** The file must stay locked with a password the
+server never holds, and QStash holds a message for at most 7 days, so the server cannot build an email at send time.
+Instead the device builds each upcoming email (one-off Later jobs and the next 6 days of routines) while NORTH is
+open, locks its file with the saved password (`cloud.emailPass`, device-local), and uploads the whole set to
+`POST /n/email/schedule` (debounced, cached by content) whenever plans or schedules change. The server keeps each
+payload under `north:email:job:<key>` with an index `north:email:jobs` and publishes one QStash message per key to
+`/n/email/fire` with `notBefore` at its time; a changed time cancels and republishes, a removed key is cancelled.
+`email/fire` is QStash-signed, sends only if the index still has that key at that time, deletes the payload and
+appends `{key, at, ok, error?}` to `north:email:log` (last 40). Limits: 20 emails, files up to 400 KB, at most 7 days
+ahead. Consequences, stated in the UI and docs: the email holds plans **as of the last time NORTH was open**, and the
+plain subject and body sit on the server until sent (like the plan snapshot, amendment 20; the file stays locked).
+
+**Missed emails.** A slot whose time passed 10 minutes to 3 days ago, not logged as sent and not dismissed, shows
+"N scheduled email(s) is waiting" with the reason (or "NORTH was not open to prepare it"), **Send now** and
+**Dismiss**. Dismissed keys are kept in `emailPlan.seen`.
+
+**Where it lives.** `emailPlan` (jobs, routines, ask, seen) is in `ws.cloud`, which is device-local and never
+device-synced. Only a device that has a plan, or has uploaded before, uploads, so a second device with no plan never
+wipes the first device's schedule; a second device with its own plan replaces it (last upload wins).

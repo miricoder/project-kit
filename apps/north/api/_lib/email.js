@@ -1,11 +1,18 @@
 // Slice 84: NORTH emails your windows to the address you confirmed, through Resend (ADR-0019 amendment 45).
 // Only a confirmed address is ever sent to; the restore file arrives already locked on the device.
+// Slice 86 (amendment 47): scheduled emails. The device prepares each one (body and locked file) and
+// replaces the set whenever plans change; QStash calls /n/email/fire at the time and the server sends it.
 import { createHash, randomBytes } from "node:crypto";
+import { verifyQstash } from "./stores.js";
 
 export const EMAIL_DAY_MAX = 10, START_DAY_MAX = 5;
 const CONFIRM_TTL = 86_400, MAX_FILE_B64 = 2_800_000, MAX_TEXT = 100_000;
 const RESEND = "https://api.resend.com/emails";
-const K = { addr: "north:email:addr", pending: "north:email:pending", sent: (d) => `north:email:sent:${d}`, starts: (d) => `north:email:starts:${d}` };
+const K = { addr: "north:email:addr", pending: "north:email:pending", sent: (d) => `north:email:sent:${d}`, starts: (d) => `north:email:starts:${d}`,
+  jobs: "north:email:jobs", job: (k) => `north:email:job:${k}`, log: "north:email:log" };
+/** QStash's free plan delays a message at most 7 days. */
+export const SCHEDULE_AHEAD_MS = 7 * 86_400_000, MAX_SCHEDULED = 20;
+const MAX_SCHEDULE_BODY = 4_000_000, MAX_SCHEDULED_FILE_B64 = 400_000, LOG_MAX = 40;
 
 const hash = (s) => createHash("sha256").update(String(s)).digest("hex");
 const token = () => randomBytes(24).toString("base64url");
@@ -43,11 +50,55 @@ async function resend(ctx, msg) {
   return { ok: false, error: "The email service did not send it. Try again in a minute." };
 }
 
+/** Checks an email the app asks to send; returns a reason it cannot, or the clean email. */
+function cleanMail({ subject, text, file } = {}, maxFile = MAX_FILE_B64) {
+  if (typeof subject !== "string" || !subject.trim() || subject.length > 200 || typeof text !== "string" || text.length > MAX_TEXT) return "The email is empty or too long.";
+  if (file !== undefined && file !== null && (typeof file?.name !== "string" || !/^north-windows-[\d-]{10}\.north$/.test(file.name) || typeof file.base64 !== "string" || file.base64.length > maxFile || !/^[A-Za-z0-9+/=]+$/.test(file.base64)))
+    return "The restore file is not one NORTH made, or it is too large.";
+  return { subject: subject.trim(), text, ...(file ? { file: { name: file.name, base64: file.base64 } } : {}) };
+}
+
+/** Sends one email to the confirmed address, within the daily limit, with the Stop link. */
+async function deliver(ctx, addr, { subject, text, file }) {
+  if (await count(ctx, K.sent(day(ctx))) > EMAIL_DAY_MAX) return { ok: false, status: 429, error: `NORTH sends at most ${EMAIL_DAY_MAX} emails a day. Try again tomorrow.` };
+  const stop = `${ctx.origin}/n/email/stop?t=${addr.stop}`;
+  return resend(ctx, {
+    to: [addr.address], subject,
+    text: `${text}\n\n—\nYou get this because you asked NORTH to email you. Stop these emails: ${stop}`,
+    html: `<pre style="font-family:system-ui,sans-serif;white-space:pre-wrap;font-size:15px;line-height:1.5">${esc(text)}</pre><p style="color:#666;font-size:12px">You get this because you asked NORTH to email you. <a href="${esc(stop)}">Stop these emails</a></p>`,
+    headers: { "List-Unsubscribe": `<${stop}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
+    ...(file ? { attachments: [{ filename: file.name, content: file.base64 }] } : {}),
+  });
+}
+
+/** QStash calls this at a scheduled email's time; only a signed call for the current time of that email sends. */
+export async function emailFire(req, ctx, { json }) {
+  const raw = await req.text();
+  if (!ctx.q || !verifyQstash(ctx.env, raw, req.headers.get("upstash-signature"), Math.floor(ctx.now() / 1000))) return json({ error: "signature" }, 401);
+  const { key, at } = raw ? JSON.parse(raw) : {};
+  const index = (await ctx.r.get(K.jobs)) ?? {};
+  // A cancelled or moved email is not sent.
+  if (typeof key !== "string" || !index[key] || index[key].at !== at) return json({ ok: true, sent: 0 });
+  delete index[key];
+  await ctx.r.set(K.jobs, index);
+  const mail = await ctx.r.get(K.job(key));
+  await ctx.r.del(K.job(key));
+  const addr = await ctx.r.get(K.addr);
+  const sent = !mail ? { ok: false, error: "The prepared email was not found." }
+    : !emailConfigured(ctx.env) ? { ok: false, error: "Email is not set up on NORTH's server." }
+    : !addr?.address ? { ok: false, error: "No confirmed email address." }
+    : await deliver(ctx, addr, mail);
+  const log = [...((await ctx.r.get(K.log)) ?? []), { key, at, ok: !!sent.ok, ...(sent.ok ? {} : { error: sent.error }), sentAt: ctx.now() }].slice(-LOG_MAX);
+  await ctx.r.set(K.log, log);
+  return json({ ok: true, sent: sent.ok ? 1 : 0 });
+}
+
 /** The NORTH app's email routes (signed in with the NORTH key). */
 export async function emailRoute(route, req, ctx, { json, body }) {
   if (route === "email/status") {
     const [addr, pending] = await Promise.all([ctx.r.get(K.addr), ctx.r.get(K.pending)]);
-    return json({ configured: emailConfigured(ctx.env), address: addr?.address ?? null, pending: pending && pending.exp > ctx.now() ? pending.address : null, sentToday: Number((await ctx.r.cmd("GET", K.sent(day(ctx)))) ?? 0), dayMax: EMAIL_DAY_MAX });
+    return json({ configured: emailConfigured(ctx.env), address: addr?.address ?? null, pending: pending && pending.exp > ctx.now() ? pending.address : null, sentToday: Number((await ctx.r.cmd("GET", K.sent(day(ctx)))) ?? 0), dayMax: EMAIL_DAY_MAX,
+      canSchedule: !!ctx.q, scheduled: Object.entries((await ctx.r.get(K.jobs)) ?? {}).map(([key, v]) => ({ key, at: v.at })), log: (await ctx.r.get(K.log)) ?? [] });
   }
   if (route === "email/remove") { await ctx.r.del(K.addr); await ctx.r.del(K.pending); return json({ ok: true }); }
   if (!emailConfigured(ctx.env)) return json({ error: "Email is not set up on NORTH's server yet: add RESEND_API_KEY in Vercel." }, 503);
@@ -69,21 +120,42 @@ export async function emailRoute(route, req, ctx, { json, body }) {
   if (route === "email/send") {
     const addr = await ctx.r.get(K.addr);
     if (!addr?.address) return json({ error: "Confirm your email address first (Workspace → Email)." }, 409);
-    const { subject, text, file } = await body(req, 3_000_000);
-    if (typeof subject !== "string" || !subject.trim() || subject.length > 200 || typeof text !== "string" || text.length > MAX_TEXT) return json({ error: "The email is empty or too long." }, 400);
-    if (file !== undefined && (typeof file?.name !== "string" || !/^north-windows-[\d-]{10}\.north$/.test(file.name) || typeof file.base64 !== "string" || file.base64.length > MAX_FILE_B64 || !/^[A-Za-z0-9+/=]+$/.test(file.base64)))
-      return json({ error: "The restore file is not one NORTH made, or it is too large." }, 400);
-    if (await count(ctx, K.sent(day(ctx))) > EMAIL_DAY_MAX) return json({ error: `NORTH sends at most ${EMAIL_DAY_MAX} emails a day. Try again tomorrow.` }, 429);
-    const stop = `${ctx.origin}/n/email/stop?t=${addr.stop}`;
-    const sent = await resend(ctx, {
-      to: [addr.address], subject: subject.trim(),
-      text: `${text}\n\n—\nYou get this because you asked NORTH to email you. Stop these emails: ${stop}`,
-      html: `<pre style="font-family:system-ui,sans-serif;white-space:pre-wrap;font-size:15px;line-height:1.5">${esc(text)}</pre><p style="color:#666;font-size:12px">You get this because you asked NORTH to email you. <a href="${esc(stop)}">Stop these emails</a></p>`,
-      headers: { "List-Unsubscribe": `<${stop}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
-      ...(file ? { attachments: [{ filename: file.name, content: file.base64 }] } : {}),
-    });
-    if (!sent.ok) return json({ error: sent.error }, 502);
+    const mail = cleanMail(await body(req, 3_000_000));
+    if (typeof mail === "string") return json({ error: mail }, 400);
+    const sent = await deliver(ctx, addr, mail);
+    if (!sent.ok) return json({ error: sent.error }, sent.status ?? 502);
     return json({ ok: true, to: addr.address, id: sent.id });
+  }
+  if (route === "email/schedule") {
+    if (!ctx.q) return json({ error: "Scheduled emails need QStash, which is not connected to this project." }, 503);
+    const { items } = await body(req, MAX_SCHEDULE_BODY);
+    if (!Array.isArray(items) || items.length > MAX_SCHEDULED) return json({ error: `NORTH schedules at most ${MAX_SCHEDULED} emails at a time.` }, 400);
+    const t = ctx.now(), want = new Map();
+    for (const it of items) {
+      const at = Number(it?.at);
+      if (typeof it?.key !== "string" || !/^[\w:.\-]{1,80}$/.test(it.key) || !Number.isFinite(at) || at < t - 5 * 60_000 || at > t + SCHEDULE_AHEAD_MS) return json({ error: "A scheduled email has a time NORTH cannot use." }, 400);
+      const mail = cleanMail(it, MAX_SCHEDULED_FILE_B64);
+      if (typeof mail === "string") return json({ error: mail }, 400);
+      want.set(it.key, { at, mail });
+    }
+    const index = (await ctx.r.get(K.jobs)) ?? {};
+    let published = 0, cancelled = 0;
+    for (const [key, v] of Object.entries(index)) {
+      if (want.get(key)?.at === v.at) continue;
+      await ctx.q.cancel(v.msg).catch(() => {}); cancelled++;
+      if (!want.has(key)) await ctx.r.del(K.job(key));
+      delete index[key];
+    }
+    const dest = `${ctx.origin}/n/email/fire`;
+    for (const [key, { at, mail }] of want) {
+      // The newest copy always replaces the stored one, so the email holds the latest plans.
+      await ctx.r.set(K.job(key), mail, Math.ceil((at - t) / 1000) + 2 * 86_400);
+      if (index[key]) continue;
+      index[key] = { at, msg: await ctx.q.publish(dest, { key, at }, Math.floor(at / 1000)) };
+      published++;
+    }
+    await ctx.r.set(K.jobs, index);
+    return json({ ok: true, scheduled: want.size, published, cancelled });
   }
   return null;
 }

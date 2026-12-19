@@ -4,7 +4,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { sendPush, validSubscription } from "./push.js";
 import { qstash, qstashConfigured, redis, redisConfigured, sameSecret, verifyQstash } from "./stores.js";
 import { GUIDE } from "./guide.js";
-import { emailLink, emailRoute } from "./email.js";
+import { emailFire, emailLink, emailRoute } from "./email.js";
 
 const DAY = 86_400_000;
 /** QStash's free plan delays a message at most 7 days; nudges further out wait for a later reconcile. */
@@ -69,6 +69,7 @@ export async function handle(req, deps = {}) {
     if (route === "push/fire") return await fire(req, ctx);
     if (route === "pair/claim") return await pairClaim(req, ctx);
     if (route === "email/confirm" || route === "email/stop") return await emailLink(route, req, ctx);
+    if (route === "email/fire") return await emailFire(req, ctx, { json });
     // Everything else is the NORTH app on the owner's devices, signed in with the NORTH key.
     if (!env.NORTH_CONNECTOR_PASSWORD) return json({ error: "The NORTH keys are not in Vercel yet." }, 503);
     if (!sameSecret(bearer(req), env.NORTH_CONNECTOR_PASSWORD)) return json({ error: "The NORTH key on this device does not match Vercel." }, 401);
@@ -85,7 +86,7 @@ export async function handle(req, deps = {}) {
       case "sync/pull": return await syncPull(ctx);
       case "sync/push": return await syncPush(req, ctx);
       case "pair/start": return await pairStart(req, ctx);
-      case "email/status": case "email/start": case "email/send": case "email/remove": return await emailRoute(route, req, ctx, { json, body });
+      case "email/status": case "email/start": case "email/send": case "email/schedule": case "email/remove": return await emailRoute(route, req, ctx, { json, body });
       default: return json({ error: "not found" }, 404);
     }
   } catch (e) {

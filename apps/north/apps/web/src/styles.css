@@ -1331,3 +1331,28 @@ dialog.ahead-dialog { width: min(640px, calc(100vw - 16px)); min-height: min(720
 .restore-rows li > span:last-child { white-space: nowrap; flex-shrink: 0; }
 .restore-confirm { display: grid; gap: 8px; }
 .restore-done { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+
+/* Slice 86: ask after a window change, Later times, scheduled emails */
+.email-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: 20px; z-index: 30; width: min(560px, calc(100vw - 24px)); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 97%, transparent); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35); backdrop-filter: blur(10px); }
+.email-bar > span { flex: 1 1 180px; min-width: 0; }
+.email-bar .btn { min-height: 44px; }
+.email-bar.done { border-color: color-mix(in srgb, var(--pace-green) 45%, transparent); }
+@media (max-width: 760px) { .email-bar { bottom: calc(78px + env(safe-area-inset-bottom)); } }
+.later-sheet { display: grid; gap: 12px; }
+.later-times { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.later-times button { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 48px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-2, transparent); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.later-times button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.email-sched { display: grid; gap: 10px; align-content: start; }
+.email-sched h3 { margin: 6px 0 0; font-size: 0.95rem; }
+.email-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.email-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.email-list li > span:first-child { min-width: 0; }
+.email-list .row-actions, .email-routine-form .row-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.email-list .btn { min-height: 44px; }
+.email-routine-form { display: grid; gap: 10px; }
+@media (max-width: 760px) {
+  .email-bar > span { flex-basis: 100%; }
+  .email-bar .btn:not(.icon) { flex: 1 1 0; }
+}
+.later-sheet .seg { display: grid; grid-template-columns: repeat(3, 1fr); }
+.later-sheet .seg button { min-height: 44px; }
