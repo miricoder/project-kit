@@ -42,7 +42,7 @@ async function onDevice(phone: boolean, address: string | null = ADDR) {
   await page.getByTestId("hero-story").waitFor({ timeout: 30_000 });
   // NORTH offers to sync this device right after the passphrase; the owner says Not now.
   const offer = page.getByTestId("sync-sheet");
-  if (await offer.waitFor({ timeout: 8_000 }).then(() => true, () => false)) { await offer.getByRole("button", { name: "Not now" }).click(); await offer.waitFor({ state: "detached" }); }
+  if (await offer.waitFor({ timeout: 8_000 }).then(() => true, () => false)) { await offer.getByRole("button", { name: "Not now" }).click({ timeout: 3_000 }).catch(() => undefined); await offer.waitFor({ state: "detached" }); }
   // Sign this device in to NORTH's server with the NORTH key.
   await page.evaluate(() => { location.hash = "#/workspace"; });
   const card = page.getByTestId("cloud-card");
