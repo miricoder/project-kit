@@ -1315,3 +1315,19 @@ dialog.ahead-dialog { width: min(640px, calc(100vw - 16px)); min-height: min(720
 .email-card .email-row { display: grid; gap: 8px; min-width: 0; }
 .email-card p { margin: 0; overflow-wrap: anywhere; }
 .ahead-actions .email-open { min-height: 44px; }
+
+/* Slice 85: restore windows from an email (design Em2A). Classes are restore-* only. */
+.restore-email { display: grid; gap: 8px; margin: 10px 0 14px; padding-bottom: 14px; border-bottom: 1px solid var(--line); min-width: 0; }
+.restore-email h3 { margin: 0; }
+.restore-email p { margin: 0; overflow-wrap: anywhere; }
+.restore-email .btn { min-height: 44px; }
+.restore-preview { display: grid; gap: 8px; min-width: 0; background: var(--inset); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.restore-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.restore-counts > div { display: grid; gap: 2px; text-align: center; padding: 8px 4px; border: 1px solid var(--line); border-radius: 10px; }
+.restore-counts b { font-size: 22px; }
+.restore-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.restore-rows li { display: flex; justify-content: space-between; gap: 8px; min-width: 0; }
+.restore-rows li > span:first-child { overflow-wrap: anywhere; min-width: 0; }
+.restore-rows li > span:last-child { white-space: nowrap; flex-shrink: 0; }
+.restore-confirm { display: grid; gap: 8px; }
+.restore-done { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }

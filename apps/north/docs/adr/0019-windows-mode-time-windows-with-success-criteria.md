@@ -441,3 +441,16 @@ headers; Stop asks for a tap (POST) because mail scanners open links. The body i
 password the server never sees, so the existing Restore reads it. Plan costs are left out unless included. The
 Mail app fallback (share sheet, or download plus `mailto:`) needs no server. Not done yet: bounce and spam
 webhooks, which come with a verified sending domain at public launch.
+
+## Amendment 46 (2026-12-19): restore windows from an email (slice 85)
+
+The emailed file (amendment 45) is a `.north` archive whose data has `kind: "north-windows"` and only
+`windows` and `planItems`. Restoring it through the full-backup Restore in Replace mode would have swapped the
+whole workspace for one with no accounts or transactions, so that Restore now refuses such a file and points to
+**Restore windows from an email**. That flow unlocks the file on the device (`readArchive`), checks it
+(`readWindowsFile`), previews counts (`previewWindowsFile`) and then patches only `windows` and `planItems`
+(`applyWindowsFile`): "add" keeps every id already here unchanged and adds the rest (a plan joining a window
+already here is added to its `itemIds`); "replace" puts the file's windows and plans back over the same ids, after
+a confirm. Ids are kept, so the same file twice adds nothing. Undo patches back the arrays held before the
+restore (in memory, until the card is left). AES-GCM cannot tell a wrong password from an edited file, so both read
+"Wrong password, or the file was changed after it was sent." A newer archive format now has its own reason.

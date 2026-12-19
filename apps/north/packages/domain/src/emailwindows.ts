@@ -96,7 +96,7 @@ export function emailBody(s: EmailSelection): string {
     if (d !== day) { if (day) lines.push(""); lines.push(dayLabel(d)); day = d; }
     lines.push(...windowLines(w, s));
   }
-  lines.push("", "The attached file restores these windows in NORTH: Workspace → Data & privacy → Restore, with the password you chose when you sent it.");
+  lines.push("", "The attached file restores these windows in NORTH: Workspace → Data & privacy → Restore windows from an email, with the password you chose when you sent it.");
   return lines.join("\n");
 }
 
@@ -104,7 +104,7 @@ export function emailBody(s: EmailSelection): string {
 export function emailFileDoc(s: EmailSelection, currency = "USD"): Record<string, unknown> {
   return { schemaVersion: 1, currency, kind: "north-windows", range: { from: s.from, to: s.to }, windows: s.windows, planItems: s.items };
 }
-/** A .north file, so Workspace → Data & privacy → Restore reads it today. */
+/** A .north file: Workspace → Data & privacy → Restore windows from an email reads it (slice 85). */
 export const emailFileName = (today: string) => `north-windows-${today}.north`;
 
 /** A plain check of an email address (the server checks again and sends a confirmation link). */

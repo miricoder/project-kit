@@ -1479,3 +1479,42 @@ Feature: Email my windows (slice 84)
   Scenario: Email that cannot go out says why in one line
     Given the email service refuses the address, the key or is busy
     Then NORTH says why in one line and nothing is counted as sent
+
+Feature: Restore windows from an email (slice 85)
+  Scenario: Restore every window and plan from an emailed file into an empty workspace
+    Given a new device with an empty workspace and the emailed north-windows-2027-03-03.north
+    When I tap Restore windows from an email, enter its password and pick the file
+    Then the preview says 3 windows to add, 4 plans to add, 0 already here, before anything changes
+    When I tap Add what's missing
+    Then NORTH says Back: 3 windows, 4 plans, and every window, plan and action item is back on its day and time
+
+  Scenario: The preview counts what will be added and what is already here
+    Given this device still has one of the windows and one of its plans, both changed since
+    Then the preview counts 2 windows and 3 plans to add and 1 window already here
+    And Add what's missing leaves that window and plan as they are
+
+  Scenario: Restoring the same file twice adds nothing
+    Given I restored the file
+    When I pick it again
+    Then NORTH says Everything in this file is already here and there is nothing to add
+
+  Scenario: A changed, foreign or newer file changes nothing and says why
+    Given a wrong password or a file changed after it was sent, another app's file, or a newer NORTH's file
+    Then nothing changes and NORTH says why in one line
+    And the full-backup Restore refuses an emailed windows file
+
+  Scenario: Replace with the emailed version, then Undo
+    Given the file's windows are already here
+    When I tap Replace with the emailed version and confirm
+    Then those windows and plans are as emailed, and nothing outside the file changes
+    When I tap Undo
+    Then my windows and plans are as they were before
+
+  Scenario: Plan costs come back with their plans
+    Given the email included plan costs
+    Then the restored plans have their costs
+
+  Scenario: Restore never touches Compass, Forecast or settings
+    Given a workspace with money data
+    When I restore an emailed windows file
+    Then Compass reads the same as before and only windows and plans changed

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { NotificationsCard } from "../components/Alerts.tsx";
 import { CloudCard } from "../components/Cloud.tsx";
 import { EmailCard } from "../components/EmailWindows.tsx";
+import { RestoreWindows } from "../components/EmailRestore.tsx";
 import { emptyWorkspace, type Workspace as WS } from "@north/test-fixtures";
 import { FIELD_TYPES, WIDGETS, tripCosts, type CustomModule, type FieldType, type Widget } from "@north/domain";
 import { useStore } from "../store.tsx";
@@ -46,6 +47,7 @@ export function Workspace({ ws, focusId, onQuickAdd, go }: { ws: WS; focusId: st
       <NotificationsCard />
       <section className="card" aria-labelledby="priv-h"><h2 id="priv-h">Data &amp; privacy</h2>
         <p className="muted">Everything is encrypted on this device. Sync is off.</p>
+        <RestoreWindows ws={ws} />
         <BackupRestore ws={ws} />
         <WipeLocal ws={ws} />
       </section>
@@ -147,6 +149,8 @@ function BackupRestore({ ws }: { ws: WS }) {
           if (!f || !mode) return;
           const r = await readArchive(new Uint8Array(await f.arrayBuffer()), pass);
           if (!r.ok) { setMsg({ ok: false, text: r.reason }); return; }
+          // Slice 85: an emailed windows file holds only windows and plans; restoring it here could replace the whole workspace.
+          if ((r.data as { kind?: unknown }).kind === "north-windows") { setMsg({ ok: false, text: "This is an emailed windows file. Use Restore windows from an email above: it only adds windows and plans." }); return; }
           try {
             const next = await restoreWorkspace(ws as never, r, { mode, backup });
             dispatch({ type: "replace-workspace", ws: next as unknown as WS });

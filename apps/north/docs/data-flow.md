@@ -89,6 +89,8 @@ provider, not from someone who controls your Vercel account.
 - **Wipe:** deletes the vault on that device and its sync link. The server copy stays for your
   other devices.
 
+- **Restore windows from an email** (slice 85): the emailed file is unlocked on the device with the password chosen when sending, previewed, then only windows and plans are added (or put back as emailed, after a confirm). Undo puts them back. Nothing reaches the server. The full-backup Restore refuses this file.
+
 ## 7. Where to look in the code
 
 | Step | Code |

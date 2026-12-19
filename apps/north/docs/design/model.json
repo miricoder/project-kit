@@ -1031,6 +1031,11 @@
           "fn",
           "resend",
           "Send to the confirmed address with a Stop link"
+        ],
+        [
+          "app",
+          "app",
+          "Later, on any device: Restore windows from an email unlocks the file, previews it and adds only windows and plans"
         ]
       ],
       "inputs": [
@@ -1040,10 +1045,11 @@
       "outputs": [
         "One email to your confirmed address"
       ],
-      "result": "Your windows in your inbox, with north-windows-<date>.north that Restore reads",
+      "result": "Your windows in your inbox, with north-windows-<date>.north that Restore windows from an email reads",
       "setup": "Workspace → Email → confirm your address.",
       "slices": [
-        84
+        84,
+        85
       ],
       "adr": [
         "0019"
@@ -1051,7 +1057,9 @@
       "tests": [
         "tests/domain/email84.test.ts",
         "tests/server/email84.test.ts",
-        "tests/e2e/email84.e2e.test.ts"
+        "tests/e2e/email84.e2e.test.ts",
+        "tests/domain/restore85.test.ts",
+        "tests/e2e/restore85.e2e.test.ts"
       ]
     },
     {

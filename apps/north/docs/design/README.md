@@ -566,6 +566,7 @@ sequenceDiagram
   app->>fn: email/send: subject, text, locked file
   fn->>redis: Check the confirmed address and today's count (10 a day)
   fn->>resend: Send to the confirmed address with a Stop link
+  app->>app: Later, on any device: Restore windows from an email unlocks the file, previews it and adds only windows and plans
 ```
 
 | | |
@@ -573,11 +574,11 @@ sequenceDiagram
 | **Systems** | [NORTH app (React)](#north-app-react) → [NORTH function](#north-function) → [Redis](#redis) → [Resend (email)](#resend-email) |
 | **Inputs** | The windows in the range you pick; A password for the restore file |
 | **Outputs** | One email to your confirmed address |
-| **End result** | Your windows in your inbox, with north-windows-<date>.north that Restore reads |
+| **End result** | Your windows in your inbox, with north-windows-<date>.north that Restore windows from an email reads |
 | **Setup** | Workspace → Email → confirm your address. |
-| **Built in** | slice 84 ([backlog](../backlog.md)) |
+| **Built in** | slices 84, 85 ([backlog](../backlog.md)) |
 | **Decisions** | [ADR-0019](../adr/0019-windows-mode-time-windows-with-success-criteria.md) |
-| **Proven by** | [`tests/domain/email84.test.ts`](../../tests/domain/email84.test.ts), [`tests/server/email84.test.ts`](../../tests/server/email84.test.ts), [`tests/e2e/email84.e2e.test.ts`](../../tests/e2e/email84.e2e.test.ts) |
+| **Proven by** | [`tests/domain/email84.test.ts`](../../tests/domain/email84.test.ts), [`tests/server/email84.test.ts`](../../tests/server/email84.test.ts), [`tests/e2e/email84.e2e.test.ts`](../../tests/e2e/email84.e2e.test.ts), [`tests/domain/restore85.test.ts`](../../tests/domain/restore85.test.ts), [`tests/e2e/restore85.e2e.test.ts`](../../tests/e2e/restore85.e2e.test.ts) |
 
 [↑ Process index](#process-index)
 

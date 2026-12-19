@@ -39,6 +39,8 @@ export async function readArchive(bytes: Uint8Array, passphrase: string): Promis
   if (bytes.length > MAX_ARCHIVE_BYTES) return { ok: false, reason: "Archive is too large" };
   let outer: Record<string, unknown>;
   try { outer = JSON.parse(dec.decode(bytes)); } catch { return { ok: false, reason: "Not a NORTH archive (unreadable or corrupt)" }; }
+  if (outer.format === ARCHIVE_FORMAT && typeof outer.formatVersion === "number" && outer.formatVersion > ARCHIVE_VERSION)
+    return { ok: false, reason: "Archive was made by a newer NORTH; update NORTH to read it" };
   const kdf = outer.kdf as { name?: unknown; salt?: unknown; iterations?: unknown } | undefined;
   if (outer.format !== ARCHIVE_FORMAT || outer.formatVersion !== ARCHIVE_VERSION || !kdf || kdf.name !== "PBKDF2-SHA256" || typeof kdf.salt !== "string"
     || typeof kdf.iterations !== "number" || kdf.iterations < KDF_ITERATIONS || typeof outer.iv !== "string" || typeof outer.ct !== "string")
