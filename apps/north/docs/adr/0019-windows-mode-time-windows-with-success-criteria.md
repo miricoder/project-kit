@@ -505,3 +505,12 @@ ranges are added: `past7` (today − 6 to today) and `past30` (today − 29 to t
 meaning and are relabelled **Next 7 days** and **Next 30 days**, so scheduled emails (`slotPick` → `week`) and restore
 files are unchanged. The sheet opens on Past 7 days, because looking back at what was planned is what the owner
 expected "7 days" to mean; the summary line shows the exact dates either way.
+
+## Amendment 50 (2026-12-19): Velocity vs time as currency follows the hint pattern (slice 89)
+
+Owner bug: the Velocity vs time as currency card was hard to read and in the way. Slice 82 moved every hint to an ⓘ
+marker that opens a bubble, but the slice 79 card stayed a 💡 box, open by default, with its help text and live
+numbers in two fixed columns. Each measure is now one compact row (name, ⓘ, scope, number now); the explanation lives
+in the ⓘ bubble. The grid uses `auto-fit, minmax(210px, 1fr)`, so the rows stack on a phone and sit side by side in a
+window sheet or on a desktop. The fold and its `north.measures.folded` setting are dropped: with nothing to hide,
+there is nothing to fold. The slice 79 scenario is updated to match.

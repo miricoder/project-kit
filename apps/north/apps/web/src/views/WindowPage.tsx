@@ -175,7 +175,7 @@ export function WindowPage({ w, items, today, now, onEmail, onToggle, onAddTask,
     const tone = v.status === "behind" ? "warn" : v.status === "ahead" || v.status === "on track" ? "ok" : "";
     return (
       <section className="wp-velocity" data-testid="velocity-tab">
-        {(() => { const s = measuresOfWindow(v); return <Measures here="velocity" velocity={s.velocity} currency={s.currency} velocityScope="This window" currencyScope="This window's plans (Timeline shows all)" />; })()}
+        {(() => { const s = measuresOfWindow(v); return <Measures here="velocity" velocity={s.velocity} currency={s.currency} velocityScope="This window" currencyScope="This window's plans" />; })()}
         <p className={`velocity-advice ${tone}`} data-testid="velocity-advice"><b>{v.status[0]!.toUpperCase() + v.status.slice(1)}.</b> {v.advice}</p>
         <figure className="vel-chart" data-testid="velocity-tasks">
           <figcaption><b>Tasks {v.tasks.doneNow} of {v.tasks.total}</b><span className="small muted"> · plan by today {v.tasks.planNow}</span></figcaption>

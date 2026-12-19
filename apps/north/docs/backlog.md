@@ -622,3 +622,10 @@
 - **Scenarios:** Emailing the past 7 days includes the days before today; Next 7 days and scheduled emails still look ahead
 - **Touches:** packages/domain (emailwindows.ts), apps/web (components/EmailWindows.tsx, styles.css), tests
 - **Decision:** ADR-0019 amendment 49
+
+## Slice 89: Velocity vs time as currency as compact rows with ⓘ hints
+- **Delivers:** On Timeline and a window's Velocity tab, Velocity and Time as currency are two compact rows: the name, an ⓘ marker, what it covers and its number now. What each counts and the question it answers open from the ⓘ marker in a bubble, like every other hint. Rows stack on a phone and sit side by side when there is room. The 💡 box and its fold are gone.
+- **Why:** owner bug 2026-12-19: the way the Velocity vs time as currency hint is displayed and reached. Root cause: slice 82 turned every hint into an ⓘ marker, but the slice 79 card was never moved to that pattern. It stayed a 💡 box, open by default, mixing help text with the live numbers in two fixed columns that wrap every few words on a phone.
+- **Scenarios:** Velocity and time as currency show their numbers with the explanation behind a hint marker; Tapping a measure's hint marker opens its explanation and tapping away closes it
+- **Touches:** apps/web (components/Measures.tsx, views/Focus.tsx, views/WindowPage.tsx, styles.css), tests (slice 79 test follows the new layout)
+- **Decision:** ADR-0019 amendment 50

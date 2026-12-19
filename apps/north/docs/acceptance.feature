@@ -1381,11 +1381,11 @@ Feature: Velocity and time as currency side by side (slice 79)
   Scenario: Velocity and time as currency side by side
     Given a window with a budget
     When I open its Velocity tab
-    Then Velocity and Time as currency show side by side with what each counts, the question it answers and its number now
+    Then Velocity and Time as currency show with their number now, and their ⓘ markers say what each counts and the question it answers
     And Velocity is outlined
-    When I fold the card and open Timeline
-    Then the card is folded there too
-    And unfolded, Time as currency is outlined and shows the story's headline
+    When I open Timeline
+    Then Time as currency is outlined and shows the story's headline
+    # Slice 89: side by side when there is room, stacked on a phone; the fold is gone.
 
 Feature: Compass money story (slice 80)
   Scenario: The money story says what you keep this year
@@ -1588,3 +1588,15 @@ Feature: Email the past 7 or 30 days (slice 88)
     When I pick Next 7 days
     Then only today and the six days after it are sent
     And a scheduled "Next 7 days" email covers the same days as before
+
+Feature: Velocity vs time as currency hints (slice 89)
+  Scenario: Velocity and time as currency show their numbers with the explanation behind a hint marker
+    When I open Timeline on a phone
+    Then Velocity and Time as currency are two compact rows with their name, an ⓘ marker, what each covers and its number
+    And no explanation text or 💡 box takes room until I ask
+    And each name stays on one line and nothing scrolls sideways
+
+  Scenario: Tapping a measure's hint marker opens its explanation and tapping away closes it
+    When I tap ⓘ beside Time as currency
+    Then a bubble says it counts planned minutes and answers "am I using my time well?"
+    And tapping anywhere else closes it

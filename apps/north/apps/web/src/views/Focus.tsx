@@ -366,7 +366,7 @@ export function StoryView({ ws, today, onOpenDay, onOpenWindows }: { ws: Workspa
           <span className="small muted">{m.count ? `${m.plans.length} plan${m.plans.length === 1 ? "" : "s"} with costs · tap $ on a plan in Windows to add one` : "Tap $ on a plan in Windows to add what it cost (Eat, Work…)."}</span>
         </div>); })()}
       <Measures here="currency" currency={story.headline} currencyScope={`All windows · ${title}`}
-        velocity={velocitySummary(windows, items, today)} velocityScope="Trip and event windows (open one for its Velocity tab)" />
+        velocity={velocitySummary(windows, items, today)} velocityScope="Trip and event windows" />
       {story.chapters.length === 0 ? (
         <button type="button" className="lane-empty" onClick={onOpenWindows}>No windows {scale === "day" ? "this day" : "here"} yet. Open Windows to start one.</button>
       ) : (

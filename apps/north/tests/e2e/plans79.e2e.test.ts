@@ -69,15 +69,13 @@ async function makeWindow(page: Page) {
 
 const nav = async (page: Page, phone: boolean, name: string) => (phone ? page.locator(".bottomnav").getByRole("link", { name }) : page.getByRole("link", { name, exact: true }).first()).click();
 
-/** Both measures sit side by side inside the screen, each wide enough to read. */
-async function sideBySide(m: Locator) {
+/** Slice 89: both measures fit the screen; side by side on a desktop, stacked on a phone. */
+async function bothShown(m: Locator, phone: boolean) {
   const vw = m.page().viewportSize()!.width;
   const a = (await m.getByTestId("measure-velocity").boundingBox())!, b = (await m.getByTestId("measure-currency").boundingBox())!;
-  expect(Math.abs(a.y - b.y)).toBeLessThan(2);
-  expect(b.x).toBeGreaterThan(a.x + a.width - 1);
-  expect(b.x + b.width).toBeLessThanOrEqual(vw + 1);
-  expect(a.width).toBeGreaterThan(140); expect(b.width).toBeGreaterThan(140);
-  expect((await m.getByTestId("measures-toggle").boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  if (phone) expect(b.y).toBeGreaterThanOrEqual(a.y + a.height - 1);
+  else { expect(Math.abs(a.y - b.y)).toBeLessThan(2); expect(b.x).toBeGreaterThan(a.x + a.width - 1); }
+  expect(Math.max(a.x + a.width, b.x + b.width)).toBeLessThanOrEqual(vw + 1);
 }
 
 for (const phone of [true, false]) {
@@ -88,28 +86,30 @@ for (const phone of [true, false]) {
       const wp = await makeWindow(page);
       await wp.getByTestId("wp-tab-velocity").click();
       const m = wp.getByTestId("velocity-tab").getByTestId("measures");
-      await expect(m.getByTestId("measure-velocity").innerText()).resolves.toMatch(/Velocity[\s\S]*This window[\s\S]*each counts 1[\s\S]*on track for this trip or event/);
-      await expect(m.getByTestId("measure-currency").innerText()).resolves.toMatch(/Time as currency[\s\S]*Planned minutes[\s\S]*using my time well/);
+      await expect(m.getByTestId("measure-velocity").innerText()).resolves.toMatch(/Velocity[\s\S]*This window/);
+      await expect(m.getByTestId("measure-currency").innerText()).resolves.toMatch(/Time as currency/);
+      // Slice 89: what each counts and the question it answers sit behind its ⓘ marker.
+      await m.getByTestId("measure-velocity").getByTestId("tip-open").click();
+      await expect(page.getByTestId("tip-pop").innerText()).resolves.toMatch(/each counts 1[\s\S]*on track for this trip or event/);
+      await m.getByTestId("measure-velocity").getByTestId("tip-open").click();
+      await m.getByTestId("measure-currency").getByTestId("tip-open").click();
+      await expect(page.getByTestId("tip-pop").innerText()).resolves.toMatch(/planned minutes[\s\S]*using my time well/);
+      await m.getByTestId("measure-currency").getByTestId("tip-open").click();
       await expect(m.getByTestId("measure-velocity-now").innerText()).resolves.toBe("Not started · 0 of 0 tasks");
       await expect(m.getByTestId("measure-currency-now").innerText()).resolves.toBe("No planned minutes in this window yet");
       await expect(m.locator(".measure.here").getAttribute("data-testid")).resolves.toBe("measure-velocity");
-      await sideBySide(m);
+      await bothShown(m, phone);
       await shot(page, `p79-velocity-${dev}`);
-      // Folding is remembered: Timeline opens folded too.
-      await m.getByTestId("measures-toggle").click();
-      await expect(m.getByTestId("measure-velocity").count()).resolves.toBe(0);
       await page.keyboard.press("Escape");
       await wp.waitFor({ state: "detached" });
       await nav(page, phone, "Plan");
       await page.getByRole("group", { name: "Plan mode" }).getByRole("button", { name: "Timeline" }).click();
       const t = page.getByTestId("tl-story").getByTestId("measures");
-      await expect(t.getByTestId("measures-toggle").getAttribute("aria-expanded")).resolves.toBe("false");
-      await t.getByTestId("measures-toggle").click();
       await expect(t.locator(".measure.here").getAttribute("data-testid")).resolves.toBe("measure-currency");
       await expect(t.getByTestId("measure-currency").innerText()).resolves.toMatch(/All windows · Today/);
       await expect(t.getByTestId("measure-currency-now").innerText()).resolves.toBe(await page.getByTestId("story-budget").locator(".budget-big").innerText());
       await expect(t.getByTestId("measure-velocity-now").innerText()).resolves.toMatch(/^\d+ windows?: .*1 not started/);
-      await sideBySide(t);
+      await bothShown(t, phone);
       await shot(page, `p79-timeline-${dev}`);
       expect(errors).toEqual([]);
       await close();
