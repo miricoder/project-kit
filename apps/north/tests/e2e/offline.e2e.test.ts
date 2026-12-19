@@ -97,7 +97,7 @@ describe("offline encrypted store", () => {
     const page = await ctx.newPage();
     await page.goto(baseURL() + "/");
     await loadDemo(page);
-    await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Workspace" }).click();
+    await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Settings" }).click();
     await page.getByRole("button", { name: "Clear data…" }).click();
     const dlg = page.getByRole("dialog", { name: /clear north data/i });
     await dlg.getByLabel(/Everything on this device, including plans/).check();

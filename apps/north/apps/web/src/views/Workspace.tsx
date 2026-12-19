@@ -1,11 +1,5 @@
 import { Tip } from "../components/Tip.tsx";
-import { AssistantCard } from "../assistant/Assistant.tsx";
 import { useEffect, useState } from "react";
-import { NotificationsCard } from "../components/Alerts.tsx";
-import { CloudCard } from "../components/Cloud.tsx";
-import { EmailCard } from "../components/EmailWindows.tsx";
-import { EmailSchedules } from "../components/EmailFollowUp.tsx";
-import { RestoreWindows } from "../components/EmailRestore.tsx";
 import { emptyWorkspace, type Workspace as WS } from "@north/test-fixtures";
 import { FIELD_TYPES, WIDGETS, tripCosts, type CustomModule, type FieldType, type Widget } from "@north/domain";
 import { useStore } from "../store.tsx";
@@ -15,7 +9,6 @@ import { Modal } from "../components/ui.tsx";
 import { ImportCenter } from "../components/ImportCenter.tsx";
 import { ReconcileCard } from "../components/Reconcile.tsx";
 import { AccountsEditor, CommitmentsEditor, PresenceEditor, TripsEditor } from "../components/editors.tsx";
-import { ConflictsCard, ServerCard } from "../components/server.tsx";
 import { api } from "../sync.ts";
 import { fnv64 } from "@north/domain";
 import { AiAnswer } from "../components/AiAnswer.tsx";
@@ -30,7 +23,7 @@ import { isEmptyWorkspace, scrollToWhenReady } from "../scrollTo.ts";
 const amountOf = (postings: Array<{ amountMinor: number }>) => postings.reduce((s, p) => s + p.amountMinor, 0) || postings[0]?.amountMinor || 0;
 
 export function Workspace({ ws, focusId, onQuickAdd, go }: { ws: WS; focusId: string | null; onQuickAdd: () => void; go: (r: "today" | "forecast" | "workspace") => void }) {
-  const { dispatch, serverAvailable, server } = useStore();
+  const { dispatch } = useStore();
   const [newModule, setNewModule] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   useEffect(() => { if (focusId) document.getElementById(`rec-${focusId}`)?.scrollIntoView({ block: "center" }); }, [focusId]);
@@ -39,21 +32,9 @@ export function Workspace({ ws, focusId, onQuickAdd, go }: { ws: WS; focusId: st
   const empty = isEmptyWorkspace(ws);
   // Import and restore come first while the workspace is empty, so bringing data in is the obvious first step.
   const dataRow = (
-    <div className="grid g3">
-      <CloudCard ws={ws} />
-      <EmailCard ws={ws} />
-      <EmailSchedules ws={ws} go={go} />
-      {!empty && <Assistant ws={ws} />}
-      <AssistantCard />
+    <div className="grid g2">
       <ImportCenter ws={ws} />
-      <NotificationsCard />
-      <section className="card" aria-labelledby="priv-h"><h2 id="priv-h">Data &amp; privacy</h2>
-        <p className="muted">Everything is encrypted on this device. Sync is off.</p>
-        <RestoreWindows ws={ws} />
-        <BackupRestore ws={ws} />
-        <WipeLocal ws={ws} />
-      </section>
-      {empty && <Assistant ws={ws} />}
+      <Assistant ws={ws} />
     </div>
   );
   return (
@@ -68,7 +49,6 @@ export function Workspace({ ws, focusId, onQuickAdd, go }: { ws: WS; focusId: st
               {txns.length} transactions · {ws.rules.length} commitments · {ws.trips.length} trips · {ws.modules.length} modules
             </p>
             {ws.demo && <p className="small muted">Synthetic demo workspace — every name and amount is invented.</p>}
-            <p className="small muted" data-testid="build-id">NORTH version {__NORTH_BUILD__}</p>
             {ws.lastImport?.reviewed && <p className="small muted">Last import: {ws.lastImport.file} on {new Date(ws.lastImport.at).toLocaleString()} · reviewed</p>}
           </div>
           <div className="controls">
@@ -98,7 +78,6 @@ export function Workspace({ ws, focusId, onQuickAdd, go }: { ws: WS; focusId: st
       </div>
 
       <TripsEditor ws={ws} focusId={focusId} />
-      <ConflictsCard />
       <div className="grid g2">
         <AccountsEditor key={ws.accounts.map((a) => a.id).join() + ws.transactions.filter((t) => t.type === "opening-balance").map((t) => t.id + t.postings[0]?.amountMinor).join()} ws={ws} />
         <PresenceEditor ws={ws} />
@@ -111,7 +90,6 @@ export function Workspace({ ws, focusId, onQuickAdd, go }: { ws: WS; focusId: st
       </section>
 
       <ReconcileCard ws={ws} />
-      {(serverAvailable || server.link) && <ServerCard />}
       {!empty && dataRow}
 
       <Modal open={confirmDelete !== null} onClose={() => setConfirmDelete(null)} title="Delete this transaction?">
@@ -131,7 +109,7 @@ function download(bytes: BlobPart, name: string, type: string) {
   a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function BackupRestore({ ws }: { ws: WS }) {
+export function BackupRestore({ ws }: { ws: WS }) {
   const { dispatch } = useStore();
   const [pass, setPass] = useState("");
   const [mode, setMode] = useState<"merge" | "replace" | "">("");
@@ -170,7 +148,7 @@ function BackupRestore({ ws }: { ws: WS }) {
  * reset the finance workspace and keep the plans. Erasing everything says exactly what is lost
  * and asks for a backup (or a deliberate "I don't need them") before it runs.
  */
-function WipeLocal({ ws }: { ws: WS }) {
+export function WipeLocal({ ws }: { ws: WS }) {
   const { wipeLocal, dispatch } = useStore();
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<"finance" | "all">("finance");

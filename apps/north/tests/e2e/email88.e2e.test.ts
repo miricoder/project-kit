@@ -44,7 +44,7 @@ async function onDevice(phone: boolean, address: string | null = ADDR) {
   const offer = page.getByTestId("sync-sheet");
   if (await offer.waitFor({ timeout: 8_000 }).then(() => true, () => false)) { await offer.getByRole("button", { name: "Not now" }).click({ timeout: 3_000 }).catch(() => undefined); await offer.waitFor({ state: "detached" }); }
   // Sign this device in to NORTH's server with the NORTH key.
-  await page.evaluate(() => { location.hash = "#/workspace"; });
+  await page.evaluate(() => { location.hash = "#/settings"; });
   const card = page.getByTestId("cloud-card");
   await (await mid(card.getByText("Or sign in with the NORTH key"))).click();
   await card.getByTestId("cloud-key").fill(KEY);

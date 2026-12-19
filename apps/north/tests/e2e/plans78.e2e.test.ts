@@ -109,9 +109,11 @@ for (const phone of [true, false]) {
       await wp.getByTestId("budget-claude").click();
       await hintSays(page, tip(page, "ai-claude"), /Claude finds the prices[\s\S]*on-phone assistant can turn it into cost lines/, "Claude or the on-phone assistant?");
       await page.keyboard.press("Escape"); await page.keyboard.press("Escape");
-      await nav(page, phone, "Workspace");
+      await nav(page, phone, "Settings");
       await page.getByTestId("assistant-card").waitFor();
       await hintSays(page, tip(page, "ai-sees"), /only sees what you upload or paste[\s\S]*does not read Compass/);
+      await page.keyboard.press("Escape");
+      await nav(page, phone, "Workspace");
       await expect(page.getByRole("region", { name: /^ask north$/i }).isVisible()).resolves.toBe(true);
       await hintSays(page, tip(page, "ask-north"), /For prices use Ask Claude/);
       await shot(page, `p82-workspace-${dev}`);

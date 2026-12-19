@@ -103,7 +103,7 @@ for (const phone of [true, false]) {
       expect(await chip(page)).toBe("📱 AI assistant off");
       await page.keyboard.press("Escape"); await page.keyboard.press("Escape");
       await expect.poll(() => page.getByTestId("window-page").count()).toBe(0);
-      await nav(page, phone, "Workspace");
+      await nav(page, phone, "Settings");
       const card = page.getByTestId("assistant-card");
       await expect(card.innerText()).resolves.toMatch(/Apache-2\.0[\s\S]*Off/);
       await card.getByTestId("assistant-on").click();

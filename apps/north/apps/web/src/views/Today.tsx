@@ -14,7 +14,7 @@ import { PlanReminders } from "../components/PlanReminders.tsx";
 import { isEmptyWorkspace, scrollToWhenReady } from "../scrollTo.ts";
 import { MoneyStory } from "../components/MoneyStory.tsx";
 
-export function Today({ ws, today, onQuickAdd, go }: { ws: Workspace; today: string; onQuickAdd: () => void; go: (r: "forecast" | "workspace" | "plan" | "goals") => void }) {
+export function Today({ ws, today, onQuickAdd, go }: { ws: Workspace; today: string; onQuickAdd: () => void; go: (r: "forecast" | "workspace" | "plan" | "goals" | "settings") => void }) {
   const s = useMemo(() => story(ws, today), [ws, today]);
   const root = useRef<HTMLDivElement>(null);
   const [shot, setShot] = useState(false);
@@ -43,8 +43,8 @@ export function Today({ ws, today, onQuickAdd, go }: { ws: Workspace; today: str
           <p className="muted">This workspace is empty. Import a file you already have instead of typing everything in, or restore an encrypted backup.</p>
           <div className="controls" style={{ marginTop: 10 }}>
             <button className="btn primary" type="button" onClick={() => { go("workspace"); scrollToWhenReady("imp-h"); }}>Import a file</button>
-            <button className="btn" type="button" onClick={() => { go("workspace"); scrollToWhenReady("priv-h"); }}>Restore a backup</button>
-            <button className="btn" type="button" data-testid="start-restore-email" onClick={() => { go("workspace"); scrollToWhenReady("restore-email-h"); }}>Restore windows from an email</button>
+            <button className="btn" type="button" onClick={() => { go("settings"); scrollToWhenReady("priv-h"); }}>Restore a backup</button>
+            <button className="btn" type="button" data-testid="start-restore-email" onClick={() => { go("settings"); scrollToWhenReady("restore-email-h"); }}>Restore windows from an email</button>
             <button className="btn" type="button" onClick={() => { go("workspace"); scrollToWhenReady("acct-h"); }}>Add accounts</button>
             <button className="btn ghost" type="button" onClick={onQuickAdd}>Add a transaction</button>
           </div>

@@ -20,7 +20,7 @@ const Check = ({ ok, children }: { ok: boolean; children: React.ReactNode }) => 
 );
 
 /**
- * Workspace → Notifications & Claude (slice 33, ADR-0020): sets up NORTH's server on Vercel step by
+ * Settings → Sync, devices and Claude (slice 33; moved to Settings in slice 90, ADR-0020): sets up NORTH's server on Vercel step by
  * step — keys made on this device, notifications that arrive with NORTH closed, and the Claude connector.
  */
 export function CloudCard({ ws }: { ws: Workspace }) {
@@ -47,7 +47,7 @@ export function CloudCard({ ws }: { ws: Workspace }) {
   return (
     <section className="card cloud-card" aria-labelledby="cloud-h" data-testid="cloud-card">
       <div className="controls" style={{ justifyContent: "space-between" }}>
-        <h2 id="cloud-h" style={{ margin: 0 }}>Notifications &amp; Claude</h2>
+        <h2 id="cloud-h" style={{ margin: 0 }}>Sync, devices and Claude</h2>
         <span className={`badge ${signedIn ? "st-ok" : "st-warning"}`} data-testid="cloud-state">{st === "loading" ? "Checking…" : signedIn ? "Ready" : "Setup"}</span>
       </div>
       <p className="small muted" style={{ margin: "6px 0" }}>NORTH's own server on Vercel sends window and plan alerts with NORTH closed, and lets Claude read your plans and send windows for you to approve. Plans only — never finances.</p>

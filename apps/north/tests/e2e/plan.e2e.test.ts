@@ -103,7 +103,7 @@ describe("Planning in Windows", () => {
     // Owner bug report 2026-12-07: clearing the device also erased every plan, with no warning about plans.
     const { page, close } = await planOnPhone();
     await quick(page, "Daily plan that must survive");
-    await page.locator(".bottomnav").getByRole("link", { name: "Workspace" }).click();
+    await page.locator(".bottomnav").getByRole("link", { name: "Settings" }).click();
     await page.getByRole("button", { name: "Clear data…" }).click();
     const dlg = page.getByRole("dialog", { name: "Clear NORTH data" });
     // The safe choice is the default, and erasing everything says how many plans would go.

@@ -237,8 +237,8 @@ dialog .dlg header { display: flex; justify-content: space-between; align-items:
   .sidebar { display: none; }
   .main { padding: 12px 16px 120px; gap: 14px; }
   .hero, .split, .g2 { grid-template-columns: minmax(0, 1fr); }
-  .bottomnav { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: color-mix(in srgb, var(--panel) 96%, transparent); border-top: 1px solid var(--line); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); backdrop-filter: blur(10px); }
-  .bottomnav .navlink { flex-direction: column; gap: 2px; justify-content: center; min-height: 56px; font-size: 12px; padding: 6px; }
+  .bottomnav { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: color-mix(in srgb, var(--panel) 96%, transparent); border-top: 1px solid var(--line); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); backdrop-filter: blur(10px); }
+  .bottomnav .navlink { flex-direction: column; gap: 2px; justify-content: center; min-height: 56px; font-size: 11px; padding: 6px 2px; min-width: 0; letter-spacing: -0.01em; white-space: nowrap; }
   .fab { display: inline-flex; position: fixed; right: 16px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 21; min-height: 56px; min-width: 56px; border-radius: 999px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); }
   .desk-only { display: none !important; }
   .mobile-summary { display: block; }
@@ -1362,3 +1362,10 @@ dialog.ahead-dialog { width: min(640px, calc(100vw - 16px)); min-height: min(720
 }
 .later-sheet .seg { display: grid; grid-template-columns: repeat(3, 1fr); }
 .later-sheet .seg button { min-height: 44px; }
+
+/* Slice 90: Settings — one place for what the rest of NORTH uses. */
+.settings-jump { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.settings-jump::-webkit-scrollbar { display: none; }
+.settings-jump .chip { flex: none; cursor: pointer; min-height: 36px; font-weight: 600; color: var(--text); }
+.keys-list li { display: flex; align-items: center; gap: 10px; }
+.keys-list .chip { flex: none; }

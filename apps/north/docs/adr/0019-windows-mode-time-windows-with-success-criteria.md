@@ -514,3 +514,15 @@ numbers in two fixed columns. Each measure is now one compact row (name, ⓘ, sc
 in the ⓘ bubble. The grid uses `auto-fit, minmax(210px, 1fr)`, so the rows stack on a phone and sit side by side in a
 window sheet or on a desktop. The fold and its `north.measures.folded` setting are dropped: with nothing to hide,
 there is nothing to fold. The slice 79 scenario is updated to match.
+
+## Amendment 51 (2026-12-19): A Settings tab for what the rest of NORTH uses (slice 90)
+
+Owner bug: app-wide settings (email, scheduled emails, keys, syncing) sat at the bottom of Workspace among the records,
+because each feature since slice 33 added its setup card there. A sixth route, `#/settings`, now holds Email, Scheduled
+emails, Sync, devices and Claude, Keys and connections, Notifications, the On-phone assistant, Data & privacy and
+Appearance and about, plus the private server and sync conflicts cards. Workspace keeps the records and import. The
+cards themselves are unchanged and are only moved, so their behaviour and stored data stay as they were; every setup
+link (`go("settings")` plus `scrollToWhenReady(<heading id>)`) is retargeted. Keys and connections does not store
+anything new: the NORTH key already lives once in `ws.cloud.key` inside the locked vault and every feature reads it
+from there; the card makes that visible and never shows the key. A tab was chosen over a gear in the top bar because the
+owner asked for a tab; six bottom tabs fit at 390px with 11px labels.

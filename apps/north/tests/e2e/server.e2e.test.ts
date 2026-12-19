@@ -20,7 +20,7 @@ async function device(width = 1280): Promise<{ ctx: BrowserContext; page: Page }
 const nav = (page: Page, to: string) => page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: to }).click();
 const serverCard = (page: Page) => page.getByRole("region", { name: /private server/i });
 async function signIn(page: Page, token = TOKEN()) {
-  await nav(page, "Workspace");
+  await nav(page, "Settings");
   await serverCard(page).getByLabel("Enrollment token").fill(token);
   await serverCard(page).getByRole("button", { name: /^sign in$/i }).click();
 }
@@ -34,7 +34,7 @@ async function link(page: Page, choice: "server" | "merge" = "server") {
   await serverCard(page).getByText(/sync on/i).waitFor();
 }
 async function syncNow(page: Page) {
-  await nav(page, "Workspace");
+  await nav(page, "Settings");
   const card = page.locator("section[data-syncs]");
   const before = Number(await card.getAttribute("data-syncs"));
   await serverCard(page).getByRole("button", { name: /sync now/i }).click();
@@ -70,10 +70,12 @@ describe("connected to the private server", () => {
     await syncNow(phone.page);
     const laptop = await device();
     await link(laptop.page, "server");
+    await nav(laptop.page, "Workspace");   // records live in Workspace; sync is in Settings (slice 90)
     await laptop.page.getByText("Phone Synthetic Lunch").first().waitFor();
     await addExpense(laptop.page, "Laptop Synthetic Taxi", "18.00");
     await syncNow(laptop.page);
     await syncNow(phone.page);
+    await nav(phone.page, "Workspace");
     await phone.page.getByText("Laptop Synthetic Taxi").first().waitFor();
     await phone.ctx.close(); await laptop.ctx.close();
   });
@@ -105,10 +107,11 @@ describe("connected to the private server", () => {
     };
     await setRent(a.page, "1500", true); await syncNow(a.page);
     await syncNow(b.page);
+    await nav(b.page, "Workspace");
     await b.page.getByRole("region", { name: /recurring commitments/i }).getByText("Rent", { exact: true }).first().waitFor();
     await setRent(a.page, "1600"); await syncNow(a.page);
     await setRent(b.page, "1700");
-    await nav(b.page, "Workspace");
+    await nav(b.page, "Settings");
     await serverCard(b.page).getByRole("button", { name: /sync now/i }).click();
     const conflicts = b.page.getByRole("region", { name: /sync conflicts/i });
     await conflicts.getByText(/Rent/).first().waitFor();

@@ -144,8 +144,8 @@ describe("Goals", () => {
     await page.getByRole("button", { name: "Send a test notification" }).click();
     await page.getByText("Test sent.").waitFor();
     await expect(page.evaluate(() => (window as unknown as { __shown?: string[] }).__shown)).resolves.toEqual(["⚑ NORTH test · in 1 week"]);
-    // Workspace has the same control.
-    await page.locator(".bottomnav").getByRole("link", { name: "Workspace" }).click();
+    // Settings has the same control.
+    await page.locator(".bottomnav").getByRole("link", { name: "Settings" }).click();
     await expect(page.getByTestId("notify-state").textContent()).resolves.toBe("On");
     expect(pageErrors(page)).toEqual([]);
     await close();

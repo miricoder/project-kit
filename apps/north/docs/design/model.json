@@ -98,7 +98,7 @@
       "zone": "device",
       "name": "NORTH app (React)",
       "status": "live",
-      "what": "React 19 + Vite. Screens: Today, Goals, Plan (Timeline, Windows), Forecast, Workspace. Hash routes, store with patch / remote / replace actions.",
+      "what": "React 19 + Vite. Screens: Today, Goals, Plan (Timeline, Windows), Forecast, Workspace (records), Settings (email, sync, keys, notifications, assistant, data; slice 90). Hash routes, store with patch / remote / replace actions.",
       "code": "apps/web/src",
       "holds": "The unlocked workspace, in memory only",
       "setup": "None"
@@ -201,7 +201,7 @@
       "what": "Web Push service. NORTH encrypts each message (RFC 8291) and signs it with VAPID (RFC 8292). Delivers even when NORTH is closed.",
       "code": "apps/north/api/_lib/push.js",
       "holds": "Your device's push address",
-      "setup": "Per device: Workspace → Notifications & Claude → Turn on notifications"
+      "setup": "Per device: Settings → Sync, devices and Claude → Turn on notifications"
     },
     {
       "id": "resend",
@@ -211,7 +211,7 @@
       "what": "Email service. NORTH's function sends your windows through it, only to the one address you confirmed by a link, at most 10 a day, each with a Stop link.",
       "code": "apps/north/api/_lib/email.js",
       "holds": "The emails sent (subject, body, the locked restore file)",
-      "setup": "Done (env: RESEND_API_KEY; EMAIL_FROM once a domain is verified). Workspace → Email → confirm your address"
+      "setup": "Done (env: RESEND_API_KEY; EMAIL_FROM once a domain is verified). Settings → Email → confirm your address"
     },
     {
       "id": "claude",
@@ -231,7 +231,7 @@
       "what": "A Claude skill with NORTH's planning rules: windows, success criteria, carry-over limits.",
       "code": "skills/north-time-coach/SKILL.md → north-time-coach.zip",
       "holds": "Rules only",
-      "setup": "Download from Workspace → Notifications & Claude, then Claude → Customize → Skills → upload"
+      "setup": "Download from Settings → Sync, devices and Claude, then Claude → Customize → Skills → upload"
     },
     {
       "id": "calendar",
@@ -993,7 +993,7 @@
         "A notification on the device"
       ],
       "result": "The alert arrives even when NORTH is closed. Calendar export stays as the fallback.",
-      "setup": "Per device: Workspace → Notifications & Claude → Turn on notifications.",
+      "setup": "Per device: Settings → Sync, devices and Claude → Turn on notifications.",
       "slices": [
         33
       ],
@@ -1061,20 +1061,21 @@
       "inputs": [
         "The windows in the range you pick: today, the past or next 7 days, the past or next 30 days, or one window",
         "A password for the restore file",
-        "Scheduled times and routines (Workspace → Scheduled emails)"
+        "Scheduled times and routines (Settings → Scheduled emails)"
       ],
       "outputs": [
         "One email to your confirmed address",
         "Scheduled emails at the times you chose"
       ],
       "result": "Your windows in your inbox, with north-windows-<date>.north that Restore windows from an email reads",
-      "setup": "Workspace → Email → confirm your address with the link, or the 6-digit code in the email. Scheduled emails: Workspace → Scheduled emails, with a saved password.",
+      "setup": "Settings → Email → confirm your address with the link, or the 6-digit code in the email. Scheduled emails: Settings → Scheduled emails, with a saved password.",
       "slices": [
         84,
         85,
         86,
         87,
-        88
+        88,
+        90
       ],
       "adr": [
         "0019"
@@ -1091,7 +1092,8 @@
         "tests/server/schedule86.test.ts",
         "tests/e2e/schedule86.e2e.test.ts",
         "tests/server/confirm87.test.ts",
-        "tests/e2e/confirm87.e2e.test.ts"
+        "tests/e2e/confirm87.e2e.test.ts",
+        "tests/e2e/settings90.e2e.test.ts"
       ]
     },
     {
@@ -1311,7 +1313,7 @@
         "Claude plans the NORTH way"
       ],
       "result": "Consistent windows, criteria and carry-over advice.",
-      "setup": "Workspace → Notifications & Claude → download; Claude → Customize → Skills → upload.",
+      "setup": "Settings → Sync, devices and Claude → download; Claude → Customize → Skills → upload.",
       "slices": [
         33
       ],

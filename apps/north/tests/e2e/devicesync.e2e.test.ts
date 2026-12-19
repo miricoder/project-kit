@@ -50,7 +50,7 @@ async function device(opts: { phone: boolean; demo: boolean }): Promise<Page> {
 }
 const go = async (page: Page, r: string) => { await page.evaluate((h) => { location.hash = h; }, `#/${r}`); };
 async function signIn(page: Page) {
-  await go(page, "workspace");
+  await go(page, "settings");
   const card = page.getByTestId("cloud-card");
   await (await mid(card.getByText("Or sign in with the NORTH key"))).click();
   await card.getByTestId("cloud-key").fill(KEY);

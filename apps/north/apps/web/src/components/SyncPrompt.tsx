@@ -158,7 +158,7 @@ function DevicesSheet({ ws, open, onClose }: { ws: Workspace; open: boolean; onC
         </>) : (<>
           <p className="small">Add this device with a link or code from your phone.</p>
           <JoinWithCode ws={ws} />
-          <a className="btn ghost" href="#/workspace" onClick={onClose}>First device? Set up in Workspace</a>
+          <a className="btn ghost" href="#/settings" onClick={onClose}>First device? Set up in Settings</a>
         </>)}
       </div>
     </Modal>

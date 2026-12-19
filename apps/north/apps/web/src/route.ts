@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 
-export type Route = "today" | "goals" | "plan" | "forecast" | "workspace";
-export const ROUTES: Route[] = ["today", "goals", "plan", "forecast", "workspace"];
+export type Route = "today" | "goals" | "plan" | "forecast" | "workspace" | "settings";
+export const ROUTES: Route[] = ["today", "goals", "plan", "forecast", "workspace", "settings"];
 const parse = (): Route => { const r = location.hash.replace(/^#\//, "").split("?")[0] as Route; return ROUTES.includes(r) ? r : "today"; };
 
 /**

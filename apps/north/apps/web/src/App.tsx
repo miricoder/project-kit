@@ -9,6 +9,7 @@ import { CommandPalette, QuickAdd } from "./components/overlays.tsx";
 import { Today } from "./views/Today.tsx";
 import { Forecast } from "./views/Forecast.tsx";
 import { Workspace } from "./views/Workspace.tsx";
+import { Settings } from "./views/Settings.tsx";
 import { AssistantChip } from "./assistant/Assistant.tsx";
 import { Plan } from "./views/Plan.tsx";
 import { Goals } from "./views/Goals.tsx";
@@ -27,8 +28,9 @@ const NAV: Array<{ r: Route; label: string; icon: () => ReactElement }> = [
   { r: "plan", label: "Plan", icon: Icon.plan },
   { r: "forecast", label: "Forecast", icon: Icon.forecast },
   { r: "workspace", label: "Workspace", icon: Icon.workspace },
+  { r: "settings", label: "Settings", icon: Icon.settings },
 ];
-const TITLES: Record<Route, string> = { today: "Compass", goals: "Goals", plan: "Plan", forecast: "Forecast", workspace: "Workspace" };
+const TITLES: Record<Route, string> = { today: "Compass", goals: "Goals", plan: "Plan", forecast: "Forecast", workspace: "Workspace", settings: "Settings" };
 
 function readTheme(): "dark" | "light" {
   try { const t = localStorage.getItem("north.theme"); if (t === "light" || t === "dark") return t; } catch { /* storage unavailable */ }
@@ -136,6 +138,7 @@ export function App() {
               : route === "goals" ? <Goals ws={ws} today={today} />
               : route === "plan" ? <Plan ws={ws} today={today} />
               : route === "forecast" ? <Forecast ws={ws} today={today} />
+              : route === "settings" ? <Settings ws={ws} go={goto} theme={theme} toggleTheme={toggleTheme} />
               : <Workspace ws={ws} focusId={focusId} onQuickAdd={() => setQuick(true)} go={goto} />}
           </main>
           {phase === "ready" && ws && <EmailFollowUp ws={ws} today={today} go={goto} />}
@@ -190,7 +193,7 @@ function Onboarding() {
           <button className="btn" type="button" disabled={busy} onClick={() => void start(false)}>Start an empty workspace</button></>}
         </div>
       </form>
-      <p className="small muted">The demo uses invented names and amounts generated from today’s date. Clear it any time in Workspace → Data &amp; privacy.</p>
+      <p className="small muted">The demo uses invented names and amounts generated from today’s date. Clear it any time in Settings → Data &amp; privacy.</p>
     </section>
   );
 }

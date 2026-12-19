@@ -54,7 +54,7 @@ flowchart LR
 | NORTH server | Vercel function | `api/north.mjs` → `apps/north/api/_lib/*` | stateless; uses Redis and QStash (ADR-0020) |
 | Redis | Upstash | — | see §7 |
 | QStash | Upstash | — | timed deliveries of reminders |
-| Email | Resend (`RESEND_API_KEY`, `EMAIL_FROM`) | `api/_lib/email.js` | sends your windows (today, the past or next 7 or 30 days, or one window; am. 49) to the address you confirmed (ADR-0019 am. 45); scheduled emails are timed by QStash (am. 47) |
+| Email | Resend (`RESEND_API_KEY`, `EMAIL_FROM`) | `api/_lib/email.js` | sends your windows (today, the past or next 7 or 30 days, or one window; am. 49) to the address you confirmed (ADR-0019 am. 45); scheduled emails are timed by QStash (am. 47); set up in **Settings** (am. 51) |
 | Claude connector | the NORTH server at `/mcp` | `api/_lib/core.js` (MCP + OAuth) | nothing of its own; reads Redis |
 | Time Coach skill | Claude | `skills/north-time-coach/SKILL.md` → `north-time-coach.zip` | planning rules |
 | Private server (optional) | your own computer via Tailscale | `apps/api` (Fastify + MongoDB) | not set up; ADR-0011 |
@@ -188,7 +188,7 @@ flowchart TB
     AC["🔎 Ask Claude for prices"]
     CHK["Check these · computed by NORTH<br/>A: duplicates, over plan, days outside the window"]
     subgraph AS["📱 On-phone assistant · C"]
-      ON["Turn on<br/>status chip · Workspace card · asked when needed"]
+      ON["Turn on<br/>status chip · Settings card · asked when needed"]
       ENG["WebLLM engine<br/>model on the GPU"]
       VAL["NORTH checks every answer<br/>known windows, kinds, rows only;<br/>prices through the COST-line checks"]
     end
@@ -223,7 +223,7 @@ sequenceDiagram
   participant N as NORTH app
   participant E as WebLLM engine (phone GPU)
   participant H as Hugging Face / GitHub
-  You->>N: Tap "📱 AI assistant off" (status bar), or Workspace → On-phone assistant → Turn on,<br/>or "📱 Sort with the on-phone assistant" in Upload costs
+  You->>N: Tap "📱 AI assistant off" (status bar), or Settings → On-phone assistant → Turn on,<br/>or "📱 Sort with the on-phone assistant" in Upload costs
   N-->>You: "Turn on the on-phone assistant?" · what it is, ~0.9 GB once, off after 10 idle minutes
   You->>N: Turn on
   N->>N: check the phone has WebGPU (else: "can't run here")
@@ -266,7 +266,7 @@ file or reply: only answers naming things NORTH gave it are kept.
 Each job leaves one note: when, which job, where, how many rows and suggestions, the model. Never the bank
 rows or the reply text. Kept in the encrypted vault on this phone; never in device sync (§3); on your
 private server only if you choose "This phone and my server" (switching back deletes the server copy).
-Workspace → On-phone assistant → What it kept: Review, Save .md copy (share sheet: Drive, Files, Notes),
+Settings → On-phone assistant → What it kept: Review, Save .md copy (share sheet: Drive, Files, Notes),
 Wipe (offers the copy first, then a receipt), Bring back from .md.
 
 ### Security settings this needs
@@ -281,7 +281,7 @@ to them.
 | Part | File |
 |---|---|
 | Prompts and answer checks | `packages/ai/src/assistant.ts` |
-| Engine, on/off, idle timer, status chip, Workspace card, notes UI | `apps/web/src/assistant/Assistant.tsx` |
+| Engine, on/off, idle timer, status chip, Settings card, notes UI | `apps/web/src/assistant/Assistant.tsx` |
 | Sort costs | `apps/web/src/views/UploadCosts.tsx` |
 | Ask Claude brief and reply | `packages/domain/src/askclaude.ts`, `apps/web/src/views/AskClaude.tsx` |
 | Budget checks | `packages/domain/src/budgetchecks.ts` |

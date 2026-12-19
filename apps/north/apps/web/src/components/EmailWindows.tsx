@@ -27,7 +27,7 @@ export function useEmailStatus(key: string | undefined) {
 
 export const b64 = (u: Uint8Array) => { let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
 
-/** Workspace → Email: the one address NORTH emails, confirmed by a link. */
+/** Settings → Email: the one address NORTH emails, confirmed by a link. */
 export function EmailCard({ ws }: { ws: Workspace }) {
   const key = ws.cloud?.key;
   const { st, err, refresh, setSt } = useEmailStatus(key);
@@ -61,7 +61,7 @@ export function EmailCard({ ws }: { ws: Workspace }) {
   return (
     <section className="card email-card" aria-labelledby="email-h" data-testid="email-card">
       <h2 id="email-h">Email</h2>
-      {!key ? <p className="small muted" data-testid="email-needs-server">Connect NORTH&apos;s server first (Notifications &amp; Claude, above). NORTH sends your windows from there.</p>
+      {!key ? <p className="small muted" data-testid="email-needs-server">Connect NORTH&apos;s server first (Sync, devices and Claude, below). NORTH sends your windows from there.</p>
         : err ? <p className="error" role="alert">{err}</p>
         : !st ? <p className="small muted">Checking…</p>
         : !st.configured ? <p className="small muted" data-testid="email-not-configured">Email is not set up on NORTH&apos;s server yet. Add <code>RESEND_API_KEY</code> in Vercel → north → Settings → Environment Variables.</p>

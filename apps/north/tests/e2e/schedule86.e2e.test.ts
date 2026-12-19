@@ -43,7 +43,7 @@ async function onDevice(phone: boolean) {
   await page.getByTestId("hero-story").waitFor({ timeout: 30_000 });
   const offer = page.getByTestId("sync-sheet");
   if (await offer.waitFor({ timeout: 8_000 }).then(() => true, () => false)) { await offer.getByRole("button", { name: "Not now" }).click({ timeout: 3_000 }).catch(() => undefined); await offer.waitFor({ state: "detached" }); }
-  await page.evaluate(() => { location.hash = "#/workspace"; });
+  await page.evaluate(() => { location.hash = "#/settings"; });
   const card = page.getByTestId("cloud-card");
   await (await mid(card.getByText("Or sign in with the NORTH key"))).click();
   await card.getByTestId("cloud-key").fill(KEY);
@@ -91,7 +91,7 @@ const upload = async (s: { uploads: Item[][] }, pred: (u: Item[]) => boolean) =>
   throw new Error(`no matching upload in ${JSON.stringify(s.uploads.map((u) => u.map((x) => [x.key, x.at])))}`);
 };
 const toSchedules = async (page: Page) => {
-  await page.evaluate(() => { location.hash = "#/workspace"; });
+  await page.evaluate(() => { location.hash = "#/settings"; });
   const c = page.getByTestId("email-schedules");
   await (await mid(c)).waitFor();
   return c;
@@ -155,7 +155,7 @@ for (const phone of [true, false]) {
       await noSideways(page, phone);
       await shot(page, `s86-later-${dev}`);
       await go.click();
-      await expect(page.getByTestId("email-ask-done").innerText()).resolves.toBe("Scheduled for Tomorrow 07:00. Workspace → Scheduled emails lists it.");
+      await expect(page.getByTestId("email-ask-done").innerText()).resolves.toBe("Scheduled for Tomorrow 07:00. Settings → Scheduled emails lists it.");
       // The device hands the server one ready email for 07:00 tomorrow, with the locked restore file.
       const at = await page.evaluate(() => new Date("2027-03-04T07:00").getTime());
       const first = await upload(server, (u) => u.length === 1 && u[0]!.at === at);
@@ -170,7 +170,7 @@ for (const phone of [true, false]) {
       await addPlan(page, "Synthetic call moved");
       const latest = await upload(server, (u) => u.length === 1 && u[0]!.text.includes("Synthetic call moved"));
       expect(latest[0]!.key).toBe(first[0]!.key);
-      // Workspace → Scheduled emails lists it, ready on the server; Cancel stops it.
+      // Settings → Scheduled emails lists it, ready on the server; Cancel stops it.
       const c = await toSchedules(page);
       const r = c.getByTestId("email-upcoming-row");
       await expect(r.count()).resolves.toBe(1);
@@ -264,7 +264,7 @@ for (const phone of [true, false]) {
       await openAndClose(page);
       await page.getByTestId("email-ask-later").click();
       await page.getByTestId("later-noask").click();
-      await expect(page.getByTestId("email-ask-done").innerText()).resolves.toBe("NORTH won't ask after changes. Turn it back on in Workspace → Scheduled emails.");
+      await expect(page.getByTestId("email-ask-done").innerText()).resolves.toBe("NORTH won't ask after changes. Turn it back on in Settings → Scheduled emails.");
       // Later changes, past 2 quiet minutes: no bar.
       await page.clock.fastForward("03:00");
       await addPlan(page, "Synthetic outline");

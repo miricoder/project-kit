@@ -34,7 +34,7 @@ async function onDevice(phone: boolean, demo: boolean) {
   for (let i = 0; i < 3 && await page.getByRole("dialog").count(); i++) await page.keyboard.press("Escape");
   return { page, errors, close: () => ctx.close() };
 }
-const toWorkspace = async (page: Page) => { await page.evaluate(() => { location.hash = "#/workspace"; }); await page.getByTestId("restore-email").waitFor(); };
+const toWorkspace = async (page: Page) => { await page.evaluate(() => { location.hash = "#/settings"; }); await page.getByTestId("restore-email").waitFor(); };
 const windowTitles = async (page: Page) => {
   await page.evaluate(() => { location.hash = "#/plan"; });
   await page.getByRole("group", { name: "Plan mode" }).getByRole("button", { name: "Windows" }).click();

@@ -744,7 +744,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
         onDelete={() => { save({ windows: windows.filter((w) => w.id !== openW.id), items: items.map((i) => (i.windowId === openW.id ? { ...i, windowId: undefined } : i)) }); setOpen(null); }}
         onCloseOut={() => { setOpen(null); setClosing(openW.id); }} />}
       {emailFor && <EmailSheet ws={ws} today={today} windowId={emailFor.windowId} onClose={() => setEmailFor(null)}
-        onSetup={() => { setEmailFor(null); location.hash = "#/workspace"; scrollToWhenReady("email-h"); }} />}
+        onSetup={() => { setEmailFor(null); location.hash = "#/settings"; scrollToWhenReady("email-h"); }} />}
       {quick && (() => { const qw = quick.windowId ? windows.find((x) => x.id === quick.windowId) : undefined; return (
         <QuickUpdate window={qw} planId={quick.planId} windows={windows} items={items} now={localStamp(new Date())}
           onApply={(patch, m) => { save(patch); setMsg(m); }}
@@ -1151,7 +1151,7 @@ function ClaudeRoundTrip({ ws, routine, today, onApply }: { ws: Workspace; routi
   return (
     <section className="card" aria-labelledby="claude-h" data-testid="windows-claude">
       <h2 id="claude-h">Plan with Claude</h2>
-      <p className="small muted">Talk your windows through in the Claude app. Only your must-haves, windows, scores and open plans are shared — never your finances. With the NORTH connector (Workspace → Notifications &amp; Claude) Claude reads your plans and sends windows straight here for you to approve; without it, copy and paste.</p>
+      <p className="small muted">Talk your windows through in the Claude app. Only your must-haves, windows, scores and open plans are shared — never your finances. With the NORTH connector (Settings → Sync, devices and Claude) Claude reads your plans and sends windows straight here for you to approve; without it, copy and paste.</p>
       <ol className="claude-steps">
         <li><strong>Copy my week for Claude</strong>
           <button type="button" className="btn primary" data-testid="claude-copy" onClick={async () => {

@@ -57,7 +57,7 @@ async function phone() {
 describe("Notifications & Claude", () => {
   it("Scenario: Set up notifications from NORTH and Claude on my phone", async () => {
     const { page, server, close } = await phone();
-    await page.locator(".bottomnav").getByRole("link", { name: "Workspace" }).click();
+    await page.locator(".bottomnav").getByRole("link", { name: "Settings" }).click();
     const card = page.getByTestId("cloud-card");
     await (await mid(card)).waitFor();
     await expect(card.getByTestId("cloud-checks").innerText()).resolves.toMatch(/✓ Upstash Redis connected[\s\S]*✓ Upstash QStash connected[\s\S]*○ NORTH keys added/);

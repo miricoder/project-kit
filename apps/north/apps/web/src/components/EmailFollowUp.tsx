@@ -1,6 +1,6 @@
 /**
  * Slice 86 (designs Em3A + Em3C): after a window changes NORTH asks once, "Email yourself a copy?",
- * with Now, Later and ×; Later sets a time and what to send. Workspace → Scheduled emails holds the
+ * with Now, Later and ×; Later sets a time and what to send. Settings → Scheduled emails holds the
  * routines (every day, or one weekday) and lists what is coming up. NORTH's server sends each one at
  * its time from a copy this device prepares and refreshes whenever plans change; the restore file is
  * locked here with the owner's password, so the server never unlocks it.
@@ -137,7 +137,7 @@ export function EmailFollowUp({ ws, today, go }: { ws: Workspace; today: string;
     return () => { stop = true; clearInterval(t); };
   }, [key, planSig]); // eslint-disable-line react-hooks/exhaustive-deps
   const seeAll = () => patch({ ...plan, seen: [...(plan.seen ?? []), ...waiting.map((s) => s.key)] });
-  const setup = () => { setLater(null); setNow(null); go("workspace"); scrollToWhenReady("email-h"); };
+  const setup = () => { setLater(null); setNow(null); go("settings"); scrollToWhenReady("email-h"); };
 
   const first = waiting[0];
   return (
@@ -160,7 +160,7 @@ export function EmailFollowUp({ ws, today, go }: { ws: Workspace; today: string;
       )}
       {done && <p className="email-bar done" role="status" data-testid="email-ask-done">{done}</p>}
       {later && <LaterSheet ws={ws} windowId={later} fromAsk onClose={() => setLater(null)} onSetup={setup} onDone={(m) => { setLater(null); setDone(m); }}
-        onNoAsk={() => { patch({ ...plan, ask: false }); setLater(null); setDone("NORTH won't ask after changes. Turn it back on in Workspace → Scheduled emails."); }} />}
+        onNoAsk={() => { patch({ ...plan, ask: false }); setLater(null); setDone("NORTH won't ask after changes. Turn it back on in Settings → Scheduled emails."); }} />}
       {now && <EmailSheet ws={ws} today={now.today} windowId={now.windowId} range={now.range} onClose={() => setNow(null)} onSetup={setup} />}
     </>
   );
@@ -191,7 +191,7 @@ export function LaterSheet({ ws, windowId, job, fromAsk, onClose, onSetup, onDon
     if (what === "day") delete next.windowId;
     const jobs = [...(plan.jobs ?? []).filter((j) => j.id !== next.id), next];
     patch({ ...plan, jobs }, savedPass.length >= 10 ? {} : { emailPass: pass });
-    onDone(`Scheduled for ${whenLabel(at, now)}. Workspace → Scheduled emails lists it.`);
+    onDone(`Scheduled for ${whenLabel(at, now)}. Settings → Scheduled emails lists it.`);
   };
   return (
     <Modal open onClose={onClose} title={job ? "Change this email" : "Email it later"} className="later-dialog">
@@ -224,8 +224,8 @@ export function LaterSheet({ ws, windowId, job, fromAsk, onClose, onSetup, onDon
   );
 }
 
-/** Workspace → Scheduled emails: the ask switch, routines, and what is coming up. */
-export function EmailSchedules({ ws, go }: { ws: Workspace; go: (r: "workspace") => void }) {
+/** Settings → Scheduled emails: the ask switch, routines, and what is coming up. */
+export function EmailSchedules({ ws, go }: { ws: Workspace; go: (r: "settings") => void }) {
   const patch = usePlanPatch(ws);
   const { st } = useEmailStatus(ws.cloud?.key);
   const plan = ws.cloud?.emailPlan ?? {};
@@ -236,7 +236,13 @@ export function EmailSchedules({ ws, go }: { ws: Workspace; go: (r: "workspace")
   const [pass, setPass] = useState("");
   const [change, setChange] = useState<EmailJob | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
-  if (!ws.cloud?.key || !st?.address) return null;
+  // Slice 90: Settings always shows the section, saying what it needs first.
+  if (!ws.cloud?.key || !st?.address) return (
+    <section className="card email-sched" aria-labelledby="email-sched-h" data-testid="email-schedules">
+      <h2 id="email-sched-h">Scheduled emails</h2>
+      <p className="small muted" data-testid="email-sched-needs">{!ws.cloud?.key ? "Sign in with the NORTH key (Sync and devices), then confirm your email address, to schedule emails." : "Confirm your email address above to schedule emails."}</p>
+    </section>
+  );
   const now = nowStamp(), coming = upcomingEmails(plan, now);
   const ready = new Set((st.scheduled ?? []).map((x) => x.key));
   const savedPass = ws.cloud.emailPass ?? "";
@@ -304,7 +310,7 @@ export function EmailSchedules({ ws, go }: { ws: Workspace; go: (r: "workspace")
         </ul>)}
       <p className="small muted">NORTH&apos;s server sends each one at its time, even with NORTH closed. It holds your plans as of the last time NORTH was open.</p>
       {msg && <p role="status" className="pos small" data-testid="email-sched-msg">{msg}</p>}
-      {change && <LaterSheet ws={ws} job={change} onClose={() => setChange(null)} onSetup={() => { setChange(null); go("workspace"); scrollToWhenReady("email-h"); }} onDone={(m) => { setChange(null); setMsg(m); }} />}
+      {change && <LaterSheet ws={ws} job={change} onClose={() => setChange(null)} onSetup={() => { setChange(null); go("settings"); scrollToWhenReady("email-h"); }} onDone={(m) => { setChange(null); setMsg(m); }} />}
     </section>
   );
 }

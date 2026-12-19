@@ -114,12 +114,12 @@ flowchart TB
 | [Reminders without a server](#reminders-without-a-server) | 🟢 Live | Domain engine, NORTH app (React), Calendar / Reminders | None. |
 | [Plan with Claude by copy and paste](#plan-with-claude-by-copy-and-paste) | 🟢 Live | NORTH app (React), Claude, Domain engine, Encrypted vault | None. |
 | **Server, sync and Claude** | | | |
-| [Notifications with NORTH closed](#notifications-with-north-closed) | 🟢 Live | NORTH app (React), Apple / browser push, NORTH function, Redis, QStash, Service worker | Per device: Workspace → Notifications & Claude → Turn on notifications. |
-| [Email my windows](#email-my-windows) | 🟢 Live | NORTH app (React), NORTH function, Redis, Resend (email), QStash | Workspace → Email → confirm your address with the link, or the 6-digit code in the email. Scheduled emails: Workspace → Scheduled emails, with a saved password. |
+| [Notifications with NORTH closed](#notifications-with-north-closed) | 🟢 Live | NORTH app (React), Apple / browser push, NORTH function, Redis, QStash, Service worker | Per device: Settings → Sync, devices and Claude → Turn on notifications. |
+| [Email my windows](#email-my-windows) | 🟢 Live | NORTH app (React), NORTH function, Redis, Resend (email), QStash | Settings → Email → confirm your address with the link, or the 6-digit code in the email. Scheduled emails: Settings → Scheduled emails, with a saved password. |
 | [Same data on phone and laptop](#same-data-on-phone-and-laptop) | 🟢 Live | Encrypted vault, Sync engine, NORTH function, Redis | Devices → Turn on sync on the first device; add others with a link. |
 | [Add a device with a link](#add-a-device-with-a-link) | 🟢 Live | iPhone app, NORTH app (React), NORTH function, Redis, Share sheet, Laptop browser, Sync engine | None beyond sync on the first device. |
 | [Plan with Claude through the connector](#plan-with-claude-through-the-connector) | 🟡 Ready, needs you | NORTH app (React), NORTH function, Redis, Claude, Claude connector (MCP + OAuth), Encrypted vault | In Claude: Settings → Connectors → Add custom connector → https://north-blush.vercel.app/mcp. Sign in with the NORTH key. |
-| [Time Coach skill](#time-coach-skill) | 🟡 Ready, needs you | NORTH app (React), Your files, Time Coach skill, Claude connector (MCP + OAuth) | Workspace → Notifications & Claude → download; Claude → Customize → Skills → upload. |
+| [Time Coach skill](#time-coach-skill) | 🟡 Ready, needs you | NORTH app (React), Your files, Time Coach skill, Claude connector (MCP + OAuth) | Settings → Sync, devices and Claude → download; Claude → Customize → Skills → upload. |
 | **Building and delivering** | | | |
 | [Deliver a change to your phone](#deliver-a-change-to-your-phone) | 🟢 Live | Project Kit, GitHub repository, Test suite, Vercel build, Static hosting, iPhone app | None. |
 | [CI on GitHub](#ci-on-github) | 🟠 Written, not installed | GitHub repository, GitHub Actions CI, Test suite | Approve copying apps/north/ci/north-ci.yml into .github/workflows. |
@@ -544,7 +544,7 @@ sequenceDiagram
 | **Inputs** | Reminder titles and times; Push address |
 | **Outputs** | A notification on the device |
 | **End result** | The alert arrives even when NORTH is closed. Calendar export stays as the fallback. |
-| **Setup** | Per device: Workspace → Notifications & Claude → Turn on notifications. |
+| **Setup** | Per device: Settings → Sync, devices and Claude → Turn on notifications. |
 | **Built in** | slice 33 ([backlog](../backlog.md)) |
 | **Decisions** | [ADR-0020](../adr/0020-north-server-on-vercel-for-push-and-the-claude-connector.md) |
 | **Proven by** | [`tests/server/server.test.ts`](../../tests/server/server.test.ts), [`tests/e2e/cloud.e2e.test.ts`](../../tests/e2e/cloud.e2e.test.ts) |
@@ -577,13 +577,13 @@ sequenceDiagram
 | | |
 |---|---|
 | **Systems** | [NORTH app (React)](#north-app-react) → [NORTH function](#north-function) → [Redis](#redis) → [Resend (email)](#resend-email) → [QStash](#qstash) |
-| **Inputs** | The windows in the range you pick: today, the past or next 7 days, the past or next 30 days, or one window; A password for the restore file; Scheduled times and routines (Workspace → Scheduled emails) |
+| **Inputs** | The windows in the range you pick: today, the past or next 7 days, the past or next 30 days, or one window; A password for the restore file; Scheduled times and routines (Settings → Scheduled emails) |
 | **Outputs** | One email to your confirmed address; Scheduled emails at the times you chose |
 | **End result** | Your windows in your inbox, with north-windows-<date>.north that Restore windows from an email reads |
-| **Setup** | Workspace → Email → confirm your address with the link, or the 6-digit code in the email. Scheduled emails: Workspace → Scheduled emails, with a saved password. |
-| **Built in** | slices 84, 85, 86, 87, 88 ([backlog](../backlog.md)) |
+| **Setup** | Settings → Email → confirm your address with the link, or the 6-digit code in the email. Scheduled emails: Settings → Scheduled emails, with a saved password. |
+| **Built in** | slices 84, 85, 86, 87, 88, 90 ([backlog](../backlog.md)) |
 | **Decisions** | [ADR-0019](../adr/0019-windows-mode-time-windows-with-success-criteria.md) |
-| **Proven by** | [`tests/domain/email84.test.ts`](../../tests/domain/email84.test.ts), [`tests/server/email84.test.ts`](../../tests/server/email84.test.ts), [`tests/e2e/email84.e2e.test.ts`](../../tests/e2e/email84.e2e.test.ts), [`tests/domain/email88.test.ts`](../../tests/domain/email88.test.ts), [`tests/e2e/email88.e2e.test.ts`](../../tests/e2e/email88.e2e.test.ts), [`tests/domain/restore85.test.ts`](../../tests/domain/restore85.test.ts), [`tests/e2e/restore85.e2e.test.ts`](../../tests/e2e/restore85.e2e.test.ts), [`tests/domain/schedule86.test.ts`](../../tests/domain/schedule86.test.ts), [`tests/server/schedule86.test.ts`](../../tests/server/schedule86.test.ts), [`tests/e2e/schedule86.e2e.test.ts`](../../tests/e2e/schedule86.e2e.test.ts), [`tests/server/confirm87.test.ts`](../../tests/server/confirm87.test.ts), [`tests/e2e/confirm87.e2e.test.ts`](../../tests/e2e/confirm87.e2e.test.ts) |
+| **Proven by** | [`tests/domain/email84.test.ts`](../../tests/domain/email84.test.ts), [`tests/server/email84.test.ts`](../../tests/server/email84.test.ts), [`tests/e2e/email84.e2e.test.ts`](../../tests/e2e/email84.e2e.test.ts), [`tests/domain/email88.test.ts`](../../tests/domain/email88.test.ts), [`tests/e2e/email88.e2e.test.ts`](../../tests/e2e/email88.e2e.test.ts), [`tests/domain/restore85.test.ts`](../../tests/domain/restore85.test.ts), [`tests/e2e/restore85.e2e.test.ts`](../../tests/e2e/restore85.e2e.test.ts), [`tests/domain/schedule86.test.ts`](../../tests/domain/schedule86.test.ts), [`tests/server/schedule86.test.ts`](../../tests/server/schedule86.test.ts), [`tests/e2e/schedule86.e2e.test.ts`](../../tests/e2e/schedule86.e2e.test.ts), [`tests/server/confirm87.test.ts`](../../tests/server/confirm87.test.ts), [`tests/e2e/confirm87.e2e.test.ts`](../../tests/e2e/confirm87.e2e.test.ts), [`tests/e2e/settings90.e2e.test.ts`](../../tests/e2e/settings90.e2e.test.ts) |
 
 [↑ Process index](#process-index)
 
@@ -712,7 +712,7 @@ sequenceDiagram
 | **Inputs** | The skill file |
 | **Outputs** | Claude plans the NORTH way |
 | **End result** | Consistent windows, criteria and carry-over advice. |
-| **Setup** | Workspace → Notifications & Claude → download; Claude → Customize → Skills → upload. |
+| **Setup** | Settings → Sync, devices and Claude → download; Claude → Customize → Skills → upload. |
 | **Built in** | slice 33 ([backlog](../backlog.md)) |
 | **Decisions** | [ADR-0020](../adr/0020-north-server-on-vercel-for-push-and-the-claude-connector.md) |
 
@@ -901,7 +901,7 @@ The same app in any modern browser. Can be installed as an app from the address 
 
 **Status:** 🟢 Live
 
-React 19 + Vite. Screens: Today, Goals, Plan (Timeline, Windows), Forecast, Workspace. Hash routes, store with patch / remote / replace actions.
+React 19 + Vite. Screens: Today, Goals, Plan (Timeline, Windows), Forecast, Workspace (records), Settings (email, sync, keys, notifications, assistant, data; slice 90). Hash routes, store with patch / remote / replace actions.
 
 <details><summary>Code, data, setup and the processes that use it</summary>
 
@@ -1069,7 +1069,7 @@ Web Push service. NORTH encrypts each message (RFC 8291) and signs it with VAPID
 
 - **Code:** `apps/north/api/_lib/push.js`
 - **Holds:** Your device's push address
-- **Setup:** Per device: Workspace → Notifications & Claude → Turn on notifications
+- **Setup:** Per device: Settings → Sync, devices and Claude → Turn on notifications
 - **Used by:** [Notifications with NORTH closed](#notifications-with-north-closed)
 
 </details>
@@ -1084,7 +1084,7 @@ Email service. NORTH's function sends your windows through it, only to the one a
 
 - **Code:** `apps/north/api/_lib/email.js`
 - **Holds:** The emails sent (subject, body, the locked restore file)
-- **Setup:** Done (env: RESEND_API_KEY; EMAIL_FROM once a domain is verified). Workspace → Email → confirm your address
+- **Setup:** Done (env: RESEND_API_KEY; EMAIL_FROM once a domain is verified). Settings → Email → confirm your address
 - **Used by:** [Email my windows](#email-my-windows)
 
 </details>
@@ -1114,7 +1114,7 @@ A Claude skill with NORTH's planning rules: windows, success criteria, carry-ove
 
 - **Code:** `skills/north-time-coach/SKILL.md → north-time-coach.zip`
 - **Holds:** Rules only
-- **Setup:** Download from Workspace → Notifications & Claude, then Claude → Customize → Skills → upload
+- **Setup:** Download from Settings → Sync, devices and Claude, then Claude → Customize → Skills → upload
 - **Used by:** [Time Coach skill](#time-coach-skill)
 
 </details>

@@ -306,7 +306,7 @@ describe("entering real data", () => {
 
   it("shows the build version and hides the server card where no NORTH API exists (static hosting)", async () => {
     const { page, close } = await emptyWorkspace();
-    await nav(page, "Workspace");
+    await nav(page, "Settings");
     await expect(page.getByTestId("build-id").innerText()).resolves.toMatch(/NORTH version [0-9a-f]{7}|NORTH version dev/);
     await page.waitForTimeout(500);
     await expect(page.getByRole("region", { name: /private server/i }).count()).resolves.toBe(0);

@@ -1600,3 +1600,20 @@ Feature: Velocity vs time as currency hints (slice 89)
     When I tap ⓘ beside Time as currency
     Then a bubble says it counts planned minutes and answers "am I using my time well?"
     And tapping anywhere else closes it
+
+Feature: Settings tab (slice 90)
+  Scenario: Settings holds email, scheduled emails, sync, keys, notifications, assistant, data and appearance
+    When I tap Settings in the navigation
+    Then I see Email, Scheduled emails, Sync and devices, Keys and connections, Notifications, the assistant, Data and privacy, and Appearance
+    And the section chips jump to each one
+    And Workspace no longer shows any of these setup cards, only my records
+
+  Scenario: A key entered once in Settings is used by email and scheduled emails
+    Given this device has no NORTH key
+    When I sign in with the NORTH key once in Settings
+    Then Email shows my confirmed address without entering anything else
+    And Keys and connections shows the NORTH key, Email, Scheduled emails and Phone alerts and Claude as Ready, without showing the key
+
+  Scenario: Setting up email from a window opens Settings at the email section
+    When I tap the email setup button in the Email windows sheet
+    Then Settings opens at Email
