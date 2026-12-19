@@ -1301,3 +1301,17 @@ dialog.ahead-dialog { width: min(640px, calc(100vw - 16px)); min-height: min(720
 .plan-costs .cost-editing .cost-status button { min-height: 44px; padding: 6px 12px; }
 .plan-costs .cost-edit-acts { grid-column: 1 / -1; display: flex; gap: 6px; justify-content: flex-end; }
 .plan-costs .cost-edit-acts .btn { min-height: 44px; }
+
+/* Slice 84: email my windows (design Em1A) and Workspace → Email. Classes are email-* only. */
+.email-sheet { display: grid; gap: 10px; min-width: 0; }
+.email-sheet .email-ranges { display: flex; width: 100%; }
+.email-sheet .email-ranges button { flex: 1 1 0; }
+.email-preview { display: grid; gap: 6px; min-width: 0; background: var(--inset); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.email-preview b { overflow-wrap: anywhere; }
+.email-preview pre { margin: 0; font: inherit; font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 220px; overflow: auto; }
+.email-file { color: var(--muted); }
+.email-send { width: 100%; min-height: 48px; overflow-wrap: anywhere; }
+.email-sheet .btn { min-height: 44px; }
+.email-card .email-row { display: grid; gap: 8px; min-width: 0; }
+.email-card p { margin: 0; overflow-wrap: anywhere; }
+.ahead-actions .email-open { min-height: 44px; }

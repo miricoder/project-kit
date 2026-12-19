@@ -158,8 +158,8 @@
       "zone": "vercel",
       "name": "NORTH function",
       "status": "live",
-      "what": "One Vercel function, plain JavaScript. Routes /n/* for the app (status, check, push, plan, sync, pair). Stateless: every call reads or writes Upstash.",
-      "code": "api/north.mjs → apps/north/api/_lib/core.js · push.js · stores.js",
+      "what": "One Vercel function, plain JavaScript. Routes /n/* for the app (status, check, push, plan, sync, pair, email). Stateless: every call reads or writes Upstash.",
+      "code": "api/north.mjs → apps/north/api/_lib/core.js · push.js · stores.js · email.js",
       "holds": "Nothing between calls",
       "setup": "Done (env: NORTH_CONNECTOR_PASSWORD, VAPID keys, Upstash keys)"
     },
@@ -202,6 +202,16 @@
       "code": "apps/north/api/_lib/push.js",
       "holds": "Your device's push address",
       "setup": "Per device: Workspace → Notifications & Claude → Turn on notifications"
+    },
+    {
+      "id": "resend",
+      "zone": "external",
+      "name": "Resend (email)",
+      "status": "live",
+      "what": "Email service. NORTH's function sends your windows through it, only to the one address you confirmed by a link, at most 10 a day, each with a Stop link.",
+      "code": "apps/north/api/_lib/email.js",
+      "holds": "The emails sent (subject, body, the locked restore file)",
+      "setup": "Done (env: RESEND_API_KEY; EMAIL_FROM once a domain is verified). Workspace → Email → confirm your address"
     },
     {
       "id": "claude",
@@ -996,6 +1006,55 @@
       ]
     },
     {
+      "id": "emailflow",
+      "group": "cloud",
+      "name": "Email my windows",
+      "status": "live",
+      "why": "Your windows in your inbox, with a file that restores them.",
+      "steps": [
+        [
+          "app",
+          "app",
+          "Build the subject, body and the restore file locked with your password"
+        ],
+        [
+          "app",
+          "fn",
+          "email/send: subject, text, locked file"
+        ],
+        [
+          "fn",
+          "redis",
+          "Check the confirmed address and today's count (10 a day)"
+        ],
+        [
+          "fn",
+          "resend",
+          "Send to the confirmed address with a Stop link"
+        ]
+      ],
+      "inputs": [
+        "The windows in the range you pick",
+        "A password for the restore file"
+      ],
+      "outputs": [
+        "One email to your confirmed address"
+      ],
+      "result": "Your windows in your inbox, with north-windows-<date>.north that Restore reads",
+      "setup": "Workspace → Email → confirm your address.",
+      "slices": [
+        84
+      ],
+      "adr": [
+        "0019"
+      ],
+      "tests": [
+        "tests/domain/email84.test.ts",
+        "tests/server/email84.test.ts",
+        "tests/e2e/email84.e2e.test.ts"
+      ]
+    },
+    {
       "id": "devsync",
       "group": "cloud",
       "name": "Same data on phone and laptop",
@@ -1785,6 +1844,11 @@
       "phone",
       "not used",
       "dotted"
+    ],
+    [
+      "fn",
+      "resend",
+      "email"
     ]
   ]
 }

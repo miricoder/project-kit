@@ -21,8 +21,10 @@ type Editing = { what: "task" | "cost"; id: string } | null;
  * Slice 66: a window over several days, opened as one page. Every day it covers is listed with its own
  * tasks and, when the window has a budget, its own costs; things for no day sit under "Whole window".
  */
-export function WindowPage({ w, items, today, now, onToggle, onAddTask, onUpdateTask, onDeleteTask, onDeleteWindow, onUpload, stays, stayName, onSave, onEdit, onClose }: {
+export function WindowPage({ w, items, today, now, onEmail, onToggle, onAddTask, onUpdateTask, onDeleteTask, onDeleteWindow, onUpload, stays, stayName, onSave, onEdit, onClose }: {
   w: TimeWindow; items: PlanItem[]; today: string; now: string;
+  /** Slice 84: Email this window. */
+  onEmail?: () => void;
   onToggle: (id: string) => void; onAddTask: (text: string, day?: string) => void;
   /** Slice 68: change a task's words or day (undefined = the whole window), or drop it. */
   onUpdateTask: (id: string, text: string, day?: string) => void; onDeleteTask: (id: string) => void;
@@ -227,6 +229,7 @@ export function WindowPage({ w, items, today, now, onToggle, onAddTask, onUpdate
         <div className="wp-head">
           <span className="small muted" data-testid="wp-range">{spanRange(w)} · {days.length} day{days.length === 1 ? "" : "s"} · {when}{w.where ? ` · ${w.where}` : ""}</span>
           <PacePill tone={pace.tone} label={pace.label} testid="wp-pace" />
+          {onEmail && <button type="button" className="btn ghost" data-testid="wp-email" onClick={onEmail}>✉ Email this window</button>}
         </div>
         <div className="wp-kpis">
           <div><b data-testid="wp-tasks">{done} / {plans.length}</b><span>tasks done</span></div>

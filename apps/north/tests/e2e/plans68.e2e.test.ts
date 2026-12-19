@@ -136,7 +136,8 @@ for (const phone of [true, false]) {
       const { page, errors, close } = await onDevice(phone);
       await top(page);
       await expect(page.getByTestId("calendar-open").count()).resolves.toBe(0);
-      await expect(page.locator(".ahead-actions button").count()).resolves.toBe(1);
+      // One Plan ahead button (no separate calendar); slice 84 adds Email windows beside it.
+      await expect(page.locator(".ahead-actions button").evaluateAll((b) => b.map((e) => e.getAttribute("data-testid")))).resolves.toEqual(["plan-ahead-open", "email-windows-open"]);
       await page.getByTestId("plan-ahead-open").click();
       const up = page.getByRole("dialog", { name: "Plan ahead" });
       await expect(up.getByTestId("ahead-calendar").isVisible()).resolves.toBe(true);

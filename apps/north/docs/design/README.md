@@ -1,6 +1,6 @@
 # NORTH technical design
 
-> **Status as of 2026-12-11 (slices 1–77).** 23 processes across 26 systems: 17 live, 2 ready, needs you, 2 built, not set up, 1 written, not installed, 1 retired.
+> **Status as of 2026-12-11 (slices 1–77).** 24 processes across 27 systems: 18 live, 2 ready, needs you, 2 built, not set up, 1 written, not installed, 1 retired.
 > Generated from [`model.json`](model.json) by `scripts/design-doc.mjs`; a test fails if this page and the model disagree.
 
 **How to read this on GitHub:** pick a process in the index below to jump to its end-to-end flow (sequence diagram, systems, inputs, outputs, result, status and setup). Every system is in the [catalog](#systems-catalog). For the hover version, where pointing at a process or a system lights up its path on the map, open [`explorer.html`](explorer.html) (download it, or use the link in the pull request / chat).
@@ -42,6 +42,7 @@ flowchart TB
   end
   subgraph external["Outside services"]
     push["Apple / browser push"]:::live
+    resend["Resend (email)"]:::live
     claude["Claude"]:::ready
     skill["Time Coach skill"]:::ready
     calendar["Calendar / Reminders"]:::live
@@ -86,6 +87,7 @@ flowchart TB
   app -.->|not set up| api
   app -.->|not set up| ollama
   expo -.->|not used| phone
+  fn -->|email| resend
   classDef live fill:#e7f6ec,stroke:#1f8a4c,color:#0b2e19
   classDef ready fill:#fff6db,stroke:#b8860b,color:#3d2c00
   classDef optional fill:#f1f1f1,stroke:#9a9a9a,color:#444,stroke-dasharray:4 3
@@ -113,6 +115,7 @@ flowchart TB
 | [Plan with Claude by copy and paste](#plan-with-claude-by-copy-and-paste) | 🟢 Live | NORTH app (React), Claude, Domain engine, Encrypted vault | None. |
 | **Server, sync and Claude** | | | |
 | [Notifications with NORTH closed](#notifications-with-north-closed) | 🟢 Live | NORTH app (React), Apple / browser push, NORTH function, Redis, QStash, Service worker | Per device: Workspace → Notifications & Claude → Turn on notifications. |
+| [Email my windows](#email-my-windows) | 🟢 Live | NORTH app (React), NORTH function, Redis, Resend (email) | Workspace → Email → confirm your address. |
 | [Same data on phone and laptop](#same-data-on-phone-and-laptop) | 🟢 Live | Encrypted vault, Sync engine, NORTH function, Redis | Devices → Turn on sync on the first device; add others with a link. |
 | [Add a device with a link](#add-a-device-with-a-link) | 🟢 Live | iPhone app, NORTH app (React), NORTH function, Redis, Share sheet, Laptop browser, Sync engine | None beyond sync on the first device. |
 | [Plan with Claude through the connector](#plan-with-claude-through-the-connector) | 🟡 Ready, needs you | NORTH app (React), NORTH function, Redis, Claude, Claude connector (MCP + OAuth), Encrypted vault | In Claude: Settings → Connectors → Add custom connector → https://north-blush.vercel.app/mcp. Sign in with the NORTH key. |
@@ -548,6 +551,36 @@ sequenceDiagram
 
 [↑ Process index](#process-index)
 
+#### Email my windows
+
+**Status:** 🟢 Live · **Why:** Your windows in your inbox, with a file that restores them.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant app as NORTH app (React)
+  participant fn as NORTH function
+  participant redis as Redis
+  participant resend as Resend (email)
+  app->>app: Build the subject, body and the restore file locked with your password
+  app->>fn: email/send: subject, text, locked file
+  fn->>redis: Check the confirmed address and today's count (10 a day)
+  fn->>resend: Send to the confirmed address with a Stop link
+```
+
+| | |
+|---|---|
+| **Systems** | [NORTH app (React)](#north-app-react) → [NORTH function](#north-function) → [Redis](#redis) → [Resend (email)](#resend-email) |
+| **Inputs** | The windows in the range you pick; A password for the restore file |
+| **Outputs** | One email to your confirmed address |
+| **End result** | Your windows in your inbox, with north-windows-<date>.north that Restore reads |
+| **Setup** | Workspace → Email → confirm your address. |
+| **Built in** | slice 84 ([backlog](../backlog.md)) |
+| **Decisions** | [ADR-0019](../adr/0019-windows-mode-time-windows-with-success-criteria.md) |
+| **Proven by** | [`tests/domain/email84.test.ts`](../../tests/domain/email84.test.ts), [`tests/server/email84.test.ts`](../../tests/server/email84.test.ts), [`tests/e2e/email84.e2e.test.ts`](../../tests/e2e/email84.e2e.test.ts) |
+
+[↑ Process index](#process-index)
+
 #### Same data on phone and laptop
 
 **Status:** 🟢 Live · **Why:** Change it anywhere, see it everywhere.
@@ -869,7 +902,7 @@ React 19 + Vite. Screens: Today, Goals, Plan (Timeline, Windows), Forecast, Work
 - **Code:** `apps/web/src`
 - **Holds:** The unlocked workspace, in memory only
 - **Setup:** None
-- **Used by:** [Open and unlock](#open-and-unlock), [Import a file](#import-a-file), [Today's story and the forecast](#todays-story-and-the-forecast), [Trips and Schengen days](#trips-and-schengen-days), [Goals](#goals), [Backup, restore and wipe](#backup-restore-and-wipe), [Install and update](#install-and-update), [Plan Notebook](#plan-notebook), [Plan Timeline](#plan-timeline), [Windows: plan and run the day](#windows-plan-and-run-the-day), [Reminders without a server](#reminders-without-a-server), [Notifications with NORTH closed](#notifications-with-north-closed), [Add a device with a link](#add-a-device-with-a-link), [Plan with Claude through the connector](#plan-with-claude-through-the-connector), [Time Coach skill](#time-coach-skill), [Plan with Claude by copy and paste](#plan-with-claude-by-copy-and-paste), [Ask NORTH](#ask-north), [Private server and outbox sync](#private-server-and-outbox-sync)
+- **Used by:** [Open and unlock](#open-and-unlock), [Import a file](#import-a-file), [Today's story and the forecast](#todays-story-and-the-forecast), [Trips and Schengen days](#trips-and-schengen-days), [Goals](#goals), [Backup, restore and wipe](#backup-restore-and-wipe), [Install and update](#install-and-update), [Plan Notebook](#plan-notebook), [Plan Timeline](#plan-timeline), [Windows: plan and run the day](#windows-plan-and-run-the-day), [Reminders without a server](#reminders-without-a-server), [Notifications with NORTH closed](#notifications-with-north-closed), [Email my windows](#email-my-windows), [Add a device with a link](#add-a-device-with-a-link), [Plan with Claude through the connector](#plan-with-claude-through-the-connector), [Time Coach skill](#time-coach-skill), [Plan with Claude by copy and paste](#plan-with-claude-by-copy-and-paste), [Ask NORTH](#ask-north), [Private server and outbox sync](#private-server-and-outbox-sync)
 
 </details>
 
@@ -956,14 +989,14 @@ Serves the built app (apps/web/dist) with strict security headers (CSP, HSTS, no
 
 **Status:** 🟢 Live
 
-One Vercel function, plain JavaScript. Routes /n/* for the app (status, check, push, plan, sync, pair). Stateless: every call reads or writes Upstash.
+One Vercel function, plain JavaScript. Routes /n/* for the app (status, check, push, plan, sync, pair, email). Stateless: every call reads or writes Upstash.
 
 <details><summary>Code, data, setup and the processes that use it</summary>
 
-- **Code:** `api/north.mjs → apps/north/api/_lib/core.js · push.js · stores.js`
+- **Code:** `api/north.mjs → apps/north/api/_lib/core.js · push.js · stores.js · email.js`
 - **Holds:** Nothing between calls
 - **Setup:** Done (env: NORTH_CONNECTOR_PASSWORD, VAPID keys, Upstash keys)
-- **Used by:** [Notifications with NORTH closed](#notifications-with-north-closed), [Same data on phone and laptop](#same-data-on-phone-and-laptop), [Add a device with a link](#add-a-device-with-a-link), [Plan with Claude through the connector](#plan-with-claude-through-the-connector)
+- **Used by:** [Notifications with NORTH closed](#notifications-with-north-closed), [Email my windows](#email-my-windows), [Same data on phone and laptop](#same-data-on-phone-and-laptop), [Add a device with a link](#add-a-device-with-a-link), [Plan with Claude through the connector](#plan-with-claude-through-the-connector)
 
 </details>
 
@@ -997,7 +1030,7 @@ Key-value store over HTTPS. Holds the encrypted sync copy, the plan snapshot for
 - **Code:** `apps/north/api/_lib/stores.js`
 - **Holds:** Ciphertext sync copy; plan titles and times (no money)
 - **Setup:** Done (Vercel → Storage → Upstash)
-- **Used by:** [Notifications with NORTH closed](#notifications-with-north-closed), [Same data on phone and laptop](#same-data-on-phone-and-laptop), [Add a device with a link](#add-a-device-with-a-link), [Plan with Claude through the connector](#plan-with-claude-through-the-connector)
+- **Used by:** [Notifications with NORTH closed](#notifications-with-north-closed), [Email my windows](#email-my-windows), [Same data on phone and laptop](#same-data-on-phone-and-laptop), [Add a device with a link](#add-a-device-with-a-link), [Plan with Claude through the connector](#plan-with-claude-through-the-connector)
 
 </details>
 
@@ -1032,6 +1065,21 @@ Web Push service. NORTH encrypts each message (RFC 8291) and signs it with VAPID
 - **Holds:** Your device's push address
 - **Setup:** Per device: Workspace → Notifications & Claude → Turn on notifications
 - **Used by:** [Notifications with NORTH closed](#notifications-with-north-closed)
+
+</details>
+
+#### Resend (email)
+
+**Status:** 🟢 Live
+
+Email service. NORTH's function sends your windows through it, only to the one address you confirmed by a link, at most 10 a day, each with a Stop link.
+
+<details><summary>Code, data, setup and the processes that use it</summary>
+
+- **Code:** `apps/north/api/_lib/email.js`
+- **Holds:** The emails sent (subject, body, the locked restore file)
+- **Setup:** Done (env: RESEND_API_KEY; EMAIL_FROM once a domain is verified). Workspace → Email → confirm your address
+- **Used by:** [Email my windows](#email-my-windows)
 
 </details>
 

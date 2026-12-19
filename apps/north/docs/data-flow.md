@@ -78,7 +78,8 @@ provider, not from someone who controls your Vercel account.
 | Reminders | the next 30 days of reminder times and titles; goal costs and places removed | so the phone is woken by Web Push when NORTH is closed | 0018, 0020 |
 | Plan snapshot | routine, windows ±14 days, scores, open and stuck plans; **never finances** | so Claude can read your plan and propose changes, which wait for your approval | 0019, 0020 |
 | Device sync copy | the whole workspace, **encrypted on the device** | to keep phone and laptop the same | 0021 |
-| Never | your passphrase, the vault key, any unencrypted financial data | | |
+| Email of your windows (only when you tap Send) | the subject and plain-text body you see in the sheet, and the restore file **locked on the device** with your password; costs only if you include them. Passes through Resend to the one address you confirmed. The server keeps that address and today's send count. | so your windows reach your inbox | 0019 am. 45 |
+| Never | your passphrase, the vault key, the restore file password, any unencrypted financial data | | |
 
 ## 6. Backup, restore and wipe
 

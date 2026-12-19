@@ -1,0 +1,5 @@
+/* Slice 84: the pages behind the links in NORTH's emails (confirm an address, stop the emails). */
+body{margin:0;font-family:system-ui,sans-serif;background:#0f1720;color:#f2f5f8;display:grid;place-items:center;min-height:100vh;padding:16px;box-sizing:border-box}
+main{max-width:420px;width:100%;background:#16212b;border:1px solid #2c3c4a;border-radius:16px;padding:20px;box-sizing:border-box}
+h1{font-size:20px;margin:0 0 8px}a{color:#45bfff}
+button{min-height:44px;padding:0 18px;border-radius:12px;border:0;background:#45bfff;color:#0f1720;font:inherit;font-weight:700}

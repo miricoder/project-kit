@@ -1442,3 +1442,40 @@ Feature: Cost lines add up (slice 83)
     Then Brunch is Spent $16.40 and the plan reads $19.90 spent
     When I open Bus there and switch it to Planned
     Then the plan reads $16.40 spent + $3.50 planned = $19.90, and it is still so after closing and opening again
+
+Feature: Email my windows (slice 84)
+  Scenario: Email my windows for the next 7 days to my confirmed address
+    Given NORTH emails owner@example.com and a 15:00–16:00 window today with one plan
+    When I open Email windows, keep 7 days, set a restore file password and tap Send
+    Then the subject reads NORTH windows · Wed 3 Mar – Tue 9 Mar
+    And NORTH's server sends it to owner@example.com with north-windows-2027-03-03.north attached, locked
+
+  Scenario: The email lists plans in priority order with status and open action items
+    Given a window with plans of different priority, one done, with open action items
+    Then the email lists each day, each window with its time and d/n done, then its plans by priority with status and open action items
+
+  Scenario: Plan costs stay out of the email unless I include them
+    Given a plan with $18 planned
+    Then the email and its restore file have no costs
+    When I tick Include plan costs
+    Then the plan shows 💵 $18 planned
+
+  Scenario: No windows in the range means nothing to send
+    Given no windows today, in 7 days or in 30 days
+    Then each range says No windows in this range and Send is off
+
+  Scenario: The emailed restore file is locked and restores today
+    Given the attached file
+    Then it cannot be read without its password
+    And Workspace → Restore with that password brings the windows and plans back
+
+  Scenario: NORTH only emails an address I confirmed, at most 10 a day
+    Given no confirmed address
+    Then Email windows offers Set up email instead of Send
+    When I enter my address in Workspace → Email
+    Then a confirmation link is sent and NORTH waits until I tap it
+    And after 10 emails in a day NORTH says to try again tomorrow
+
+  Scenario: Email that cannot go out says why in one line
+    Given the email service refuses the address, the key or is busy
+    Then NORTH says why in one line and nothing is counted as sent

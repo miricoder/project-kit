@@ -54,6 +54,7 @@ flowchart LR
 | NORTH server | Vercel function | `api/north.mjs` → `apps/north/api/_lib/*` | stateless; uses Redis and QStash (ADR-0020) |
 | Redis | Upstash | — | see §7 |
 | QStash | Upstash | — | timed deliveries of reminders |
+| Email | Resend (`RESEND_API_KEY`, `EMAIL_FROM`) | `api/_lib/email.js` | sends your windows to the address you confirmed (ADR-0019 am. 45) |
 | Claude connector | the NORTH server at `/mcp` | `api/_lib/core.js` (MCP + OAuth) | nothing of its own; reads Redis |
 | Time Coach skill | Claude | `skills/north-time-coach/SKILL.md` → `north-time-coach.zip` | planning rules |
 | Private server (optional) | your own computer via Tailscale | `apps/api` (Fastify + MongoDB) | not set up; ADR-0011 |
@@ -67,11 +68,12 @@ flowchart TB
   NK --> A2["Your password on the Claude sign-in page"]
   NK --> SK["Sync key (PBKDF2, 210k rounds)"] --> SC[("Sync copy in Redis<br/>AES-256-GCM ciphertext")]
   VAPID["VAPID key pair<br/>made on your phone"] --> PUSH["Signs every push (RFC 8292)"]
-  ENV["Vercel environment variables:<br/>NORTH_CONNECTOR_PASSWORD · VAPID_PUBLIC_KEY · VAPID_PRIVATE_KEY<br/>KV_REST_API_* · QSTASH_* (added by the integration)"]
+  ENV["Vercel environment variables:<br/>NORTH_CONNECTOR_PASSWORD · VAPID_PUBLIC_KEY · VAPID_PRIVATE_KEY<br/>KV_REST_API_* · QSTASH_* (added by the integration) · RESEND_API_KEY · EMAIL_FROM (optional)"]
 ```
 
 - Keys are generated on the device (WebCrypto) and pasted by you into Vercel; they never pass through chat or the repo.
 - Upstash sees only ciphertext for the sync copy. It does see the **plan snapshot** and **reminder titles** in plain text (that is what Claude and the push sender need) — never amounts, accounts, transactions or trips.
+- Resend sees the emails you send (subject, body, the locked restore file) and your confirmed address; Redis keeps the address and the day's count.
 - Whoever controls your Vercel account could read the NORTH key, and so the sync copy. Protect it with two-factor sign-in.
 
 ## 3. Flow: the same data on phone and laptop (slice 34, ADR-0021)

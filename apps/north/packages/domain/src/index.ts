@@ -38,3 +38,4 @@ export * from "./assistantlog.ts";
 export * from "./actions.ts";
 export * from "./moneystory.ts";
 export * from "./plancosts.ts";
+export * from "./emailwindows.ts";

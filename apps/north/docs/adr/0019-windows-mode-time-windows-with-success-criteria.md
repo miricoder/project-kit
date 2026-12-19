@@ -429,3 +429,15 @@ cost is spent + still planned (`CostSum.total`), shown as "$X spent + $Y planned
 window and Timeline sums, and counted in Compass. Marking a planned line spent asks what it really cost, and any
 line can be reopened to change its amount or switch Spent / Planned (`editPlanCost`). Stored data is unchanged
 (`PlanCost.status` and `amountMinor`); only how lines are added up changed, so no migration is needed.
+
+## Amendment 45 (2026-12-19): email my windows (slice 84)
+
+Owner request: email windows directly to their inbox, in a way that would also work for public users. NORTH's
+server sends the email through Resend (`RESEND_API_KEY`; sender `EMAIL_FROM`, default Resend's test sender), and
+only to one address the owner confirmed by a link (`north:email:addr`; a pending link lives 24 h, stored as a
+hash). At most 10 emails and 5 confirmation links a day. Each email carries a Stop link and `List-Unsubscribe`
+headers; Stop asks for a tap (POST) because mail scanners open links. The body is plain text built on the device
+(`emailBody`); the attached restore file is a `.north` archive (`createArchive`) locked on the device with a
+password the server never sees, so the existing Restore reads it. Plan costs are left out unless included. The
+Mail app fallback (share sheet, or download plus `mailto:`) needs no server. Not done yet: bounce and spam
+webhooks, which come with a verified sending domain at public launch.

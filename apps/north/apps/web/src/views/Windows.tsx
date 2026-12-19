@@ -39,6 +39,8 @@ import { windowPresence } from "@north/domain";
 import { acceptOffer, addAhead, aheadBy, aheadDate, canCombine, combineWindows, dayOver, declineOffer, keepApart, ledger, spendBank, windowRelations } from "@north/domain";
 import { Burndown, Crumbs, GiveSheet, LevelView, PacePill, SpanSheet, transition, zone } from "./Focus.tsx";
 import type { Proposal } from "@north/domain";
+import { EmailSheet } from "../components/EmailWindows.tsx";
+import { scrollToWhenReady } from "../scrollTo.ts";
 
 const uid = () => crypto.randomUUID();
 const nowISO = () => new Date().toISOString();
@@ -133,6 +135,8 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const [showClosed, setShowClosed] = useState(true);
   const [ahead, setAhead] = useState(false);
+  /** Slice 84: the Email windows sheet (a window id when it opened from that window). */
+  const [emailFor, setEmailFor] = useState<{ windowId?: string } | null>(null);
   const [upload, setUpload] = useState(false);   // slice 71
   const [newWin, setNewWin] = useState<{ date: string; atMonth?: boolean } | null>(null);   // slice 67: the New window flow
   const [openClosed, setOpenClosed] = useState<Set<string>>(() => new Set());
@@ -497,6 +501,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
       </div>
       <div className="ahead-actions">
         <button type="button" className="btn primary ahead-open" data-testid="plan-ahead-open" onClick={() => setAhead(true)}><Icon.calendar /> Plan ahead</button>
+        <button type="button" className="btn email-open" data-testid="email-windows-open" onClick={() => setEmailFor({})}>✉ Email windows</button>
       </div>
       {/* Slice 64: windows over several days that cover this day, at the top of the day. */}
       {spansOn(windows, date).length > 0 && <div className="span-banners" data-testid="span-banners">
@@ -726,13 +731,15 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
           save({ windows: r.windows, items: r.items });
           return r.window ? `Added to ${r.window.title} (${time(r.window.start)}–${time(r.window.end)}).` : r.due ? `Added to ${aheadDate(r.due, today)}. Put it in a window when you are ready.` : "Added to Later.";
         }} />}
-      {openW && <WindowSheet w={openW} windows={windows} onCombine={(o) => setCombine({ a: openW.id, b: o })} items={items} autoLabel={autoName(openW, windows)} isNew={!!open?.isNew} live={live?.id === openW.id} now={now}
+      {openW && <WindowSheet onEmail={open?.isNew ? undefined : () => { const id = openW.id; setOpen(null); setEmailFor({ windowId: id }); }} w={openW} windows={windows} onCombine={(o) => setCombine({ a: openW.id, b: o })} items={items} autoLabel={autoName(openW, windows)} isNew={!!open?.isNew} live={live?.id === openW.id} now={now}
         onClose={() => setOpen(null)}
         onSave={(next, nextItems) => { save({ windows: windows.map((w) => (w.id === next.id ? next : w)), items: nextItems }); if (next.date !== openW.date) { setMsg(`${next.title} moved to ${new Date(`${next.date}T12:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })} with its plans.`); setDate(next.date); } }}
         onMove={(id) => { setOpen(null); setMoving(id); }}
         onDetails={(id) => { setOpen(null); setSheet({ id }); }}
         onDelete={() => { save({ windows: windows.filter((w) => w.id !== openW.id), items: items.map((i) => (i.windowId === openW.id ? { ...i, windowId: undefined } : i)) }); setOpen(null); }}
         onCloseOut={() => { setOpen(null); setClosing(openW.id); }} />}
+      {emailFor && <EmailSheet ws={ws} today={today} windowId={emailFor.windowId} onClose={() => setEmailFor(null)}
+        onSetup={() => { setEmailFor(null); location.hash = "#/workspace"; scrollToWhenReady("email-h"); }} />}
       {quick && (() => { const qw = quick.windowId ? windows.find((x) => x.id === quick.windowId) : undefined; return (
         <QuickUpdate window={qw} planId={quick.planId} windows={windows} items={items} now={localStamp(new Date())}
           onApply={(patch, m) => { save(patch); setMsg(m); }}
@@ -819,6 +826,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
           save({ windows: [...windows, w] }); setNewWin(null); goLevel(null, w.date); setOpen({ id: w.id, isNew: true });
         }} />}
       {page && (() => { const pw = windows.find((x) => x.id === page); return pw ? <WindowPage key={pw.id} w={pw} items={items} today={today} now={now}
+        onEmail={() => { setPage(null); setEmailFor({ windowId: pw.id }); }}
         onClose={() => setPage(null)} onToggle={toggle}
         onSave={(nw) => save({ windows: windows.map((x) => (x.id === nw.id ? nw : x)) })}
         onAddTask={(text, day) => save({ items: [...items, { id: uid(), kind: "task", text, ...(day ? { due: day } : {}), windowId: pw.id, status: "committed", createdAt: nowISO() }] })}
@@ -854,7 +862,9 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
 }
 
 // ---------------------------------------------------------------- one window: edit and live
-function WindowSheet({ w, windows, onCombine, items, autoLabel, isNew, live, now, onClose, onSave, onDelete, onCloseOut, onMove, onDetails }: {
+function WindowSheet({ w, windows, onCombine, items, autoLabel, isNew, live, now, onClose, onSave, onDelete, onCloseOut, onMove, onDetails, onEmail }: {
+  /** Slice 84: open Email this window. */
+  onEmail?: () => void;
   w: TimeWindow; windows: TimeWindow[]; onCombine: (otherId: string) => void; items: PlanItem[]; autoLabel: string; isNew: boolean; live: boolean; now: string;
   onClose: () => void; onSave: (w: TimeWindow, items: PlanItem[]) => void; onDelete: () => void; onCloseOut: () => void;
   onMove: (itemId: string) => void; onDetails: (itemId: string) => void;
@@ -984,6 +994,7 @@ function WindowSheet({ w, windows, onCombine, items, autoLabel, isNew, live, now
           <button type="button" className="btn primary" onClick={() => { commit(); onClose(); }}>Save</button>
           {live && !span && <button type="button" className="btn" onClick={() => setEnd(stampsPlus(w.date, end, 15))}>+15 min</button>}
           {started && !w.closed && !restW && !span && <button type="button" className="btn" data-testid="window-close-now" onClick={() => { commit(); onCloseOut(); }}>Close window now</button>}
+          {onEmail && <button type="button" className="btn" data-testid="window-email" onClick={() => { commit(); onEmail(); }}>✉ Email this window</button>}
           {!confirm ? <button type="button" className="btn ghost danger" onClick={() => setConfirm(true)}>Delete window</button>
             : <button type="button" className="btn danger" onClick={onDelete}>Delete “{draft.title}”</button>}
         </div>
