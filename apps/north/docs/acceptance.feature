@@ -1559,3 +1559,20 @@ Feature: Ask after a window change, and schedule emails (slice 86)
     Then changing a window no longer asks
     When I turn Ask after changes back on in Workspace → Scheduled emails
     Then the bar asks again after the next change
+
+Feature: Confirm my email with a code (slice 87)
+  Scenario: A confirmation code works when the link in the email cannot be tapped
+    Given NORTH sent a confirmation email to owner@example.com and Gmail turned its link off
+    When I type the 6-digit code from the email in Workspace → Email and tap Confirm
+    Then NORTH says Confirmed and emails my windows to that address
+    And the server keeps only a hash of the code, and a used code does not work again
+
+  Scenario: A wrong code is refused, and five wrong codes end it
+    When I type a wrong code
+    Then NORTH says "That code is not right. 4 tries left."
+    And after five wrong codes the code and the link stop working and NORTH offers a new link
+
+  Scenario: Coming back to NORTH after tapping the link shows the address confirmed
+    Given I tapped the link in the email in another app
+    When I come back to NORTH
+    Then Workspace → Email shows the address confirmed without tapping Check

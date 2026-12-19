@@ -341,6 +341,7 @@ to them.
 | `GET /n/plan/proposals` · `POST /n/plan/dismiss` | the app | NORTH key | Claude's proposals |
 | `GET /n/sync/pull` · `POST /n/sync/push` | the app | NORTH key | device sync (ciphertext, compare-and-set) |
 | `POST /n/pair/start` · `POST /n/pair/claim` | set-up device · new device | NORTH key · none (one-time code) | add a device without copying keys |
+| `POST /n/email/verify` | the app | NORTH key | confirm the waiting address with the 6-digit code from the email (5 tries) |
 | `POST /n/email/schedule` | the app | NORTH key | replace the prepared scheduled emails (≤20, ≤7 days ahead), reschedule on QStash |
 | `POST /n/email/fire` | QStash | QStash signature | send one scheduled email if it is still current, log the result |
 | `/.well-known/oauth-*` · `/oauth/register` · `/oauth/authorize` · `/oauth/token` | Claude | — / password / PKCE | connector sign-in |

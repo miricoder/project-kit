@@ -1313,6 +1313,8 @@ dialog.ahead-dialog { width: min(640px, calc(100vw - 16px)); min-height: min(720
 .email-send { width: 100%; min-height: 48px; overflow-wrap: anywhere; }
 .email-sheet .btn { min-height: 44px; }
 .email-card .email-row { display: grid; gap: 8px; min-width: 0; }
+.email-card .email-code { padding-bottom: 14px; margin-bottom: 6px; border-bottom: 1px solid var(--line); }
+.email-card .email-code input { font-size: 20px; letter-spacing: 4px; }
 .email-card p { margin: 0; overflow-wrap: anywhere; }
 .ahead-actions .email-open { min-height: 44px; }
 

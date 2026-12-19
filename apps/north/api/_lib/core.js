@@ -86,7 +86,7 @@ export async function handle(req, deps = {}) {
       case "sync/pull": return await syncPull(ctx);
       case "sync/push": return await syncPush(req, ctx);
       case "pair/start": return await pairStart(req, ctx);
-      case "email/status": case "email/start": case "email/send": case "email/schedule": case "email/remove": return await emailRoute(route, req, ctx, { json, body });
+      case "email/status": case "email/start": case "email/verify": case "email/send": case "email/schedule": case "email/remove": return await emailRoute(route, req, ctx, { json, body });
       default: return json({ error: "not found" }, 404);
     }
   } catch (e) {

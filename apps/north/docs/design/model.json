@@ -1068,11 +1068,12 @@
         "Scheduled emails at the times you chose"
       ],
       "result": "Your windows in your inbox, with north-windows-<date>.north that Restore windows from an email reads",
-      "setup": "Workspace → Email → confirm your address. Scheduled emails: Workspace → Scheduled emails, with a saved password.",
+      "setup": "Workspace → Email → confirm your address with the link, or the 6-digit code in the email. Scheduled emails: Workspace → Scheduled emails, with a saved password.",
       "slices": [
         84,
         85,
-        86
+        86,
+        87
       ],
       "adr": [
         "0019"
@@ -1085,7 +1086,9 @@
         "tests/e2e/restore85.e2e.test.ts",
         "tests/domain/schedule86.test.ts",
         "tests/server/schedule86.test.ts",
-        "tests/e2e/schedule86.e2e.test.ts"
+        "tests/e2e/schedule86.e2e.test.ts",
+        "tests/server/confirm87.test.ts",
+        "tests/e2e/confirm87.e2e.test.ts"
       ]
     },
     {

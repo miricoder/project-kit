@@ -34,6 +34,23 @@ export function EmailCard({ ws }: { ws: Workspace }) {
   const [address, setAddress] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [code, setCode] = useState("");
+  const pending = st?.pending ?? null;
+  // Slice 87: coming back to NORTH after tapping the link in the email shows the address confirmed.
+  useEffect(() => {
+    if (!pending) return;
+    const back = () => { if (document.visibilityState === "visible") void refresh(); };
+    document.addEventListener("visibilitychange", back);
+    window.addEventListener("focus", back);
+    return () => { document.removeEventListener("visibilitychange", back); window.removeEventListener("focus", back); };
+  }, [pending]); // eslint-disable-line react-hooks/exhaustive-deps
+  const verify = async () => {
+    setBusy(true); setMsg(null);
+    const r = await cloudCall<{ address?: string }>(key!, "email/verify", { code });
+    setBusy(false);
+    if (r.ok) { setCode(""); await refresh(); setMsg({ ok: true, text: `Confirmed: NORTH emails your windows to ${r.data.address ?? pending}.` }); }
+    else { if (r.status === 410 || r.status === 429) await refresh(); setMsg({ ok: false, text: r.data.error ?? "That did not work." }); }
+  };
   const start = async (to: string) => {
     setBusy(true); setMsg(null);
     const r = await cloudCall<{ pending?: string }>(key!, "email/start", { address: to.trim() });
@@ -55,13 +72,23 @@ export function EmailCard({ ws }: { ws: Workspace }) {
             <button type="button" className="btn ghost" data-testid="email-remove" onClick={async () => { await cloudCall(key, "email/remove", {}); await refresh(); setMsg({ ok: true, text: "Address removed from NORTH's server." }); }}>Remove address</button>
           </div>
         ) : (
+          <>
+          {st.pending && (
+            <form className="email-row email-code" data-testid="email-code-form" onSubmit={(e) => { e.preventDefault(); if (code.replace(/\D/g, "").length === 6) void verify(); }}>
+              <p className="small" data-testid="email-pending">Waiting for you to tap the link sent to <b>{st.pending}</b>. <button type="button" className="btn ghost" data-testid="email-check" onClick={() => void refresh()}>Check</button></p>
+              <label className="field">Link does nothing? Type the 6-digit code from the email
+                <input inputMode="numeric" autoComplete="one-time-code" maxLength={7} value={code} placeholder="123456" onChange={(e) => setCode(e.target.value.replace(/[^\d ]/g, ""))} data-testid="email-code" /></label>
+              <button type="submit" className="btn primary" disabled={busy || code.replace(/\D/g, "").length !== 6} data-testid="email-code-go">Confirm</button>
+              <p className="small muted" data-testid="email-spam-hint">Can&apos;t find the email? Look in Spam and mark it Not spam. Gmail turns links off there, so the button does nothing.</p>
+            </form>
+          )}
           <form className="email-row" onSubmit={(e) => { e.preventDefault(); if (validEmail(address)) void start(address); }}>
-            {st.pending && <p className="small" data-testid="email-pending">Waiting for you to tap the link sent to <b>{st.pending}</b>. <button type="button" className="btn ghost" data-testid="email-check" onClick={() => void refresh()}>Check</button></p>}
             <label className="field">Your email address
               <input type="email" inputMode="email" autoComplete="email" value={address} placeholder="you@example.com" onChange={(e) => setAddress(e.target.value)} data-testid="email-input" /></label>
             <button type="submit" className="btn primary" disabled={busy || !validEmail(address)} data-testid="email-start">{busy ? "Sending…" : st.pending ? "Send a new link" : "Send confirmation link"}</button>
             <p className="small muted">NORTH only ever emails an address you confirm. Your windows go to you, nobody else.</p>
           </form>
+          </>
         )}
       {msg && <p role={msg.ok ? "status" : "alert"} className={msg.ok ? "pos small" : "error"} data-testid="email-msg">{msg.text}</p>}
     </section>

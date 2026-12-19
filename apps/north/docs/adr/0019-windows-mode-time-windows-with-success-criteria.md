@@ -483,3 +483,16 @@ plain subject and body sit on the server until sent (like the plan snapshot, ame
 **Where it lives.** `emailPlan` (jobs, routines, ask, seen) is in `ws.cloud`, which is device-local and never
 device-synced. Only a device that has a plan, or has uploaded before, uploads, so a second device with no plan never
 wipes the first device's schedule; a second device with its own plan replaces it (last upload wins).
+
+## Amendment 48 (2026-12-19): confirm an address with a code as well as a link (slice 87)
+
+Owner bug: the **Confirm my email** button did nothing. The `/n/email/confirm` route works when opened (checked
+live). The email comes from Resend's shared test sender (`onboarding@resend.dev`, used while `EMAIL_FROM` is unset),
+so Gmail puts it in Spam or marks it untrusted, and Gmail turns off every link there. Confirming depended on that
+one link. `email/start` now also creates a 6-digit code (`crypto.randomInt`) and keeps only its SHA-256 next to the
+link's hash in `north:email:pending`. The email shows the code as text. `POST /n/email/verify {code}` needs the
+NORTH key and accepts the code with or without spaces. Five wrong tries delete the pending entry (code and link),
+so a guess has at most a 5 in 1,000,000 chance per email, and the key is needed to try at all. A right code confirms
+exactly as the link does. The app refreshes the email status when it becomes visible again while a confirmation is
+waiting. The lasting fix for Spam is a verified sending domain in Resend and `EMAIL_FROM`. Until then, the code and
+"mark it Not spam" cover it.

@@ -2,10 +2,10 @@
 // Only a confirmed address is ever sent to; the restore file arrives already locked on the device.
 // Slice 86 (amendment 47): scheduled emails. The device prepares each one (body and locked file) and
 // replaces the set whenever plans change; QStash calls /n/email/fire at the time and the server sends it.
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomInt } from "node:crypto";
 import { verifyQstash } from "./stores.js";
 
-export const EMAIL_DAY_MAX = 10, START_DAY_MAX = 5;
+export const EMAIL_DAY_MAX = 10, START_DAY_MAX = 5, CODE_TRIES = 5;
 const CONFIRM_TTL = 86_400, MAX_FILE_B64 = 2_800_000, MAX_TEXT = 100_000;
 const RESEND = "https://api.resend.com/emails";
 const K = { addr: "north:email:addr", pending: "north:email:pending", sent: (d) => `north:email:sent:${d}`, starts: (d) => `north:email:starts:${d}`,
@@ -106,16 +106,28 @@ export async function emailRoute(route, req, ctx, { json, body }) {
     const { address } = await body(req);
     if (!validEmail(address)) return json({ error: "That does not look like an email address." }, 400);
     if (await count(ctx, K.starts(day(ctx))) > START_DAY_MAX) return json({ error: "Too many confirmation emails today. Try again tomorrow." }, 429);
-    const t = token(), to = String(address).trim();
-    await ctx.r.set(K.pending, { address: to, tokenHash: hash(t), exp: ctx.now() + CONFIRM_TTL * 1000 }, CONFIRM_TTL);
+    // Slice 87: a 6-digit code as well as the link. Gmail turns links off in Spam and in messages it distrusts,
+    // and then the button does nothing; the code is typed into NORTH instead (email/verify).
+    const t = token(), to = String(address).trim(), code = String(randomInt(0, 1_000_000)).padStart(6, "0");
+    await ctx.r.set(K.pending, { address: to, tokenHash: hash(t), codeHash: hash(`code:${code}`), tries: 0, exp: ctx.now() + CONFIRM_TTL * 1000 }, CONFIRM_TTL);
     const link = `${ctx.origin}/n/email/confirm?t=${t}`;
     const sent = await resend(ctx, {
       to: [to], subject: "Confirm your email for NORTH",
-      text: `Tap this link to let NORTH email your windows to this address:\n${link}\n\nIt works for 24 hours. If you did not ask for this, ignore this email.`,
-      html: `<p>Tap the button to let NORTH email your windows to this address.</p><p><a href="${esc(link)}" style="display:inline-block;padding:12px 18px;border-radius:10px;background:#45bfff;color:#0f1720;text-decoration:none;font-weight:700">Confirm my email</a></p><p style="color:#666">It works for 24 hours. If you did not ask for this, ignore this email.</p>`,
+      text: `Tap this link to let NORTH email your windows to this address:\n${link}\n\nOr type this code in NORTH (Workspace → Email): ${code}\n\nIt works for 24 hours. If you did not ask for this, ignore this email.`,
+      html: `<p>Tap the button to let NORTH email your windows to this address.</p><p><a href="${esc(link)}" style="display:inline-block;padding:12px 18px;border-radius:10px;background:#45bfff;color:#0f1720;text-decoration:none;font-weight:700">Confirm my email</a></p><p>Button does nothing? Type this code in NORTH (Workspace → Email):</p><p style="font-size:28px;font-weight:700;letter-spacing:6px">${code}</p><p style="color:#666">It works for 24 hours. If you did not ask for this, ignore this email.</p>`,
     });
     if (!sent.ok) { await ctx.r.del(K.pending); return json({ error: sent.error }, 502); }
     return json({ ok: true, pending: to });
+  }
+  if (route === "email/verify") {
+    const code = String((await body(req))?.code ?? "").replace(/\D/g, "");
+    const pending = await ctx.r.get(K.pending);
+    if (!pending || pending.exp < ctx.now() || !pending.codeHash) return json({ error: "That code has expired. Send a new link." }, 410);
+    if (code.length === 6 && hash(`code:${code}`) === pending.codeHash) return json({ ok: true, address: await confirmAddress(ctx, pending) });
+    const tries = (pending.tries ?? 0) + 1;
+    if (tries >= CODE_TRIES) { await ctx.r.del(K.pending); return json({ error: "Too many wrong codes. Send a new link." }, 429); }
+    await ctx.r.set(K.pending, { ...pending, tries }, Math.max(1, Math.ceil((pending.exp - ctx.now()) / 1000)));
+    return json({ error: `That code is not right. ${CODE_TRIES - tries} ${CODE_TRIES - tries === 1 ? "try" : "tries"} left.` }, 400);
   }
   if (route === "email/send") {
     const addr = await ctx.r.get(K.addr);
@@ -160,14 +172,20 @@ export async function emailRoute(route, req, ctx, { json, body }) {
   return null;
 }
 
+/** Confirms the waiting address, from the link or the code. */
+async function confirmAddress(ctx, pending) {
+  await ctx.r.set(K.addr, { address: pending.address, confirmedAt: new Date(ctx.now()).toISOString(), stop: token() });
+  await ctx.r.del(K.pending);
+  return pending.address;
+}
+
 /** Links in emails, opened without the NORTH key: confirm an address, or stop the emails. */
 export async function emailLink(route, req, ctx) {
   const t = ctx.url.searchParams.get("t") ?? "";
   if (route === "email/confirm") {
     const pending = await ctx.r.get(K.pending);
     if (!t || !pending || pending.exp < ctx.now() || pending.tokenHash !== hash(t)) return page("That link has expired", "Ask NORTH for a new confirmation link in Workspace → Email.");
-    await ctx.r.set(K.addr, { address: pending.address, confirmedAt: new Date(ctx.now()).toISOString(), stop: token() });
-    await ctx.r.del(K.pending);
+    await confirmAddress(ctx, pending);
     return page("Email confirmed", `NORTH will email your windows to ${pending.address}. Go back to NORTH to send them.`);
   }
   if (route === "email/stop") {

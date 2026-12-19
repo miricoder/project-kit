@@ -608,3 +608,10 @@
 - **Scenarios:** After I change a window NORTH asks once, not after every change; Now opens the email for that window; Later offers In 1 hour, Tonight and Tomorrow; A Later email is listed and sent at its time with the latest plans; A daily routine emails every day until cancelled; A scheduled email carries the locked file and the server never unlocks it; A scheduled email NORTH could not send waits for me; Don't ask again stops the bar, and the setting turns it back on
 - **Touches:** packages/domain (emailschedule.ts), packages/test-fixtures (CloudLink.emailPlan), api/_lib (email.js: email/schedule, email/fire, status; core.js route), apps/web (components/EmailFollowUp.tsx, components/EmailWindows.tsx, App.tsx, views/Windows, views/Workspace, styles.css), tests
 - **Decision:** ADR-0019 amendment 47
+
+## Slice 87: Confirm my email with a code when the link cannot be tapped
+- **Delivers:** The confirmation email now carries a 6-digit code as well as the **Confirm my email** button. While NORTH waits, **Workspace → Email** shows "Link does nothing? Type the 6-digit code from the email", a **Confirm** button and a Spam hint. A wrong code says how many tries are left, and five wrong codes end that link and code. Coming back to NORTH after tapping the link shows the address confirmed without tapping Check.
+- **Why:** owner bug 2026-12-19: "the Confirm my email button in the confirmation email does nothing". Root cause: the email is sent from Resend's shared test sender (`onboarding@resend.dev`), so Gmail files it in Spam or marks it untrusted, and Gmail turns off every link there, so the button cannot be tapped. The server link itself works (checked live). Confirming used to depend only on that link.
+- **Scenarios:** A confirmation code works when the link in the email cannot be tapped; A wrong code is refused, and five wrong codes end it; Coming back to NORTH after tapping the link shows the address confirmed
+- **Touches:** api/_lib (email.js: code in email/start, email/verify; core.js route), apps/web (components/EmailWindows.tsx, styles.css), tests
+- **Decision:** ADR-0019 amendment 48
