@@ -3,7 +3,7 @@ import type { Workspace } from "@north/test-fixtures";
 import {
   GOAL_COSTS, GOAL_DECISIONS, countsInForecast, decisionOf, goalDays, goalTotal, goalWhen, isGoalsFile, mergeGoals, moveGoal, needsDecision,
   newGoal, parseCsv, parseGoals, sortGoals, updateGoal, addDays, diffDays, goalTargets, nudges, DEFAULT_GOAL_ALERTS, DEFAULT_DECIDE_ALERTS,
-  type Goal, type GoalCostKey, type GoalDecision, type GoalPriority, type GoalRow,
+  moneyGoals, isEffort, type Goal, type GoalCostKey, type GoalDecision, type GoalPriority, type GoalRow,
 } from "@north/domain";
 import { useStore } from "../store.tsx";
 import { Modal } from "../components/ui.tsx";
@@ -11,6 +11,7 @@ import { runForecast, scenarios } from "../derive.ts";
 import { usd, usd0 } from "../fmt.ts";
 import { prettyDate } from "../time.ts";
 import { AlertPicker, NotificationsCard, aheadCount, shareCalendar } from "../components/Alerts.tsx";
+import { EffortGoals } from "../components/OnePercent.tsx";
 
 const uid = () => crypto.randomUUID();
 const nowISO = () => new Date().toISOString();
@@ -30,14 +31,16 @@ const dates = (g: Goal) => !g.from ? "Date to be decided" : g.to && g.to !== g.f
  */
 export function Goals({ ws, today }: { ws: Workspace; today: string }) {
   const { dispatch } = useStore();
-  const goals = ws.goals ?? [];
+  // Slice 92: effort goals (the 1% rule) live in the same list but are shown and saved by their own card.
+  const goals = moneyGoals(ws.goals ?? []);
+  const effort = (ws.goals ?? []).filter(isEffort);
   const [filter, setFilter] = useState<Filter>("all");
   const [by, setBy] = useState<"mine" | "date">("mine");
   const [editing, setEditing] = useState<{ id: string; isNew: boolean } | null>(null);
   const [importing, setImporting] = useState<{ name: string; rows: GoalRow[] } | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
-  const save = (next: Goal[]) => dispatch({ type: "patch", patch: { goals: next } });
+  const save = (next: Goal[]) => dispatch({ type: "patch", patch: { goals: [...next, ...effort] } });
   const patchGoal = (id: string, patch: Parameters<typeof updateGoal>[1]) => save(goals.map((g) => (g.id === id ? updateGoal(g, patch, nowISO()) : g)));
 
   // Income per day and the forecast effect of deciding "yes" to every open goal, from the same forecast as Today.
@@ -81,6 +84,8 @@ export function Goals({ ws, today }: { ws: Workspace; today: string }) {
         </div>
         {money.open > 0 && <p className="small" data-testid="goals-what-if">If you said yes to the {money.open} open goal{money.open === 1 ? "" : "s"}, the 12-month forecast would change by <strong className={money.openEffect < 0 ? "neg" : "pos"}>{usd0(money.openEffect, true)}</strong>.</p>}
       </section>
+
+      <EffortGoals ws={ws} today={today} />
 
       <NotificationsCard compact />
 

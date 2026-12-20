@@ -45,6 +45,8 @@ export interface Goal {
   alerts?: number[];
   /** Alerts before the decide-by day, in minutes. Unset: 3 days before and on the day. */
   decideAlerts?: number[];
+  /** Slice 92: an effort goal or short-term label with the 1% rule (no costs, never in the forecast). */
+  effort?: import("./onepercent.ts").GoalEffort;
 }
 
 const isDate = (s: string | undefined): s is string => { if (!s) return false; try { parts(s); return true; } catch { return false; } };

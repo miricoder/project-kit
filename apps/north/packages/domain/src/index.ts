@@ -42,3 +42,4 @@ export * from "./emailwindows.ts";
 export * from "./emailrestore.ts";
 export * from "./emailschedule.ts";
 export * from "./timezones.ts";
+export * from "./onepercent.ts";

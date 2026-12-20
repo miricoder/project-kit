@@ -93,6 +93,7 @@ provider, not from someone who controls your Vercel account.
 - **Restore windows from an email** (slice 85): the emailed file is unlocked on the device with the password chosen when sending, previewed, then only windows and plans are added (or put back as emailed, after a confirm). Undo puts them back. Nothing reaches the server. The full-backup Restore refuses this file.
 - **Settings** (slice 90): backup, restore, restore windows from an email and wipe now live in Settings → Data & privacy, next to Email, Sync and Keys. Moving them changed no data: the NORTH key is still stored once in the locked vault and read from there by every feature.
 - **City time zones** (slice 91): a window's or plan's city is matched on the device against a built-in list; nothing is sent. The chosen zone is stored on the item (`tz`, and declined cities as `tzNo`) inside the locked vault, and its times are still stored in the device's clock, so reminders and email schedules read them as before.
+- **Goals and habits, 1% rule** (slice 92): effort goals and labels are stored on the existing goals list (`effort`) and plans link to them with `goalId`, inside the locked vault, so sync and backups carry them as before. Progress is worked out on the device from finished plans. Asking Claude for a target sends nothing from NORTH: the owner copies a message holding only the goal's name, dates and hours, and pastes the reply back; it is checked and previewed before it changes anything.
 
 ## 7. Where to look in the code
 

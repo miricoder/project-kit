@@ -1638,3 +1638,28 @@ Feature: City time zones (slice 91)
     Then Windows says Tokyo is 14 h ahead of me and offers Tokyo time
     When I tap Use Tokyo time
     Then NORTH says it now runs on Tokyo time and stops asking
+
+Feature: Goals and habits with the 1% rule (slice 92)
+  Scenario: A goal shows the 1% to move today, and only a finished plan counts
+    Given I add the goal "Learn quantum computing" by Aug 31 with 180 hours of effort
+    Then it shows "Today 0 min of 1 h 48 min (1%)" and the pace needed beside it
+    When I tap + for it in Plan's Goals today strip
+    Then a 110-minute plan for it is added for today, and nothing counts until it is finished
+    When I mark that plan done
+    Then today's 1% is met, the strip folds the goal behind "+1 more", and the week shows 7%
+
+  Scenario: Claude sets a goal's target from a pasted reply, and a bad paste changes nothing
+    Given I add the goal "Update my résumé" by next Monday with no target
+    When I tap Ask Claude for a target
+    Then NORTH shows a message with only the goal's name, dates and hours, and copies it
+    When I paste a reply with an unknown line
+    Then it is refused with the reason and nothing changes
+    When I paste a proper reply and approve it
+    Then the goal has a 6-hour target, its milestone, a first plan for today, and the pace it needs
+
+  Scenario: A short-term label counts its plans and can become a goal
+    Given I add the label "Mother's housing" with 20 hours of effort
+    When I tap + for it in Plan's Goals today strip
+    Then a plan for it is added for today
+    When I tap Make it a goal
+    Then it moves to my goals and keeps its done minutes, and money goals are untouched

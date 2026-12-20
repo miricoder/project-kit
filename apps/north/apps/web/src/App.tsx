@@ -30,7 +30,7 @@ const NAV: Array<{ r: Route; label: string; icon: () => ReactElement }> = [
   { r: "workspace", label: "Workspace", icon: Icon.workspace },
   { r: "settings", label: "Settings", icon: Icon.settings },
 ];
-const TITLES: Record<Route, string> = { today: "Compass", goals: "Goals", plan: "Plan", forecast: "Forecast", workspace: "Workspace", settings: "Settings" };
+const TITLES: Record<Route, string> = { today: "Compass", goals: "Goals and habits", plan: "Plan", forecast: "Forecast", workspace: "Workspace", settings: "Settings" };
 
 function readTheme(): "dark" | "light" {
   try { const t = localStorage.getItem("north.theme"); if (t === "light" || t === "dark") return t; } catch { /* storage unavailable */ }

@@ -76,6 +76,8 @@ export interface PlanItem {
   /** Slice 91: kept in this city's time (a plan in a window follows the window unless it has its own), and cities the owner said no to. */
   tz?: import("./timezones.ts").ItemZone;
   tzNo?: string[];
+  /** Slice 92: the goal or short-term label this plan works towards. */
+  goalId?: string;
   createdAt: string;
 }
 

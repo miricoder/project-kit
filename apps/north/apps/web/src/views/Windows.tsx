@@ -31,6 +31,7 @@ import { StopNoteSheet, stopLine } from "./StopNote.tsx";
 import { SpanBanner, spanRange } from "./SpanBanner.tsx";
 import { UploadCosts } from "./UploadCosts.tsx";
 import { WindowPage } from "./WindowPage.tsx";
+import { GoalStrip } from "../components/OnePercent.tsx";
 import { NewWindow } from "./NewWindow.tsx";
 import { PlanAhead } from "./PlanAhead.tsx";
 import type { OpenTarget } from "../route.ts";
@@ -495,6 +496,13 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
         return { days: r.days.length, plans: added.length };
       }} />}
       <Crumbs date={date} now={now} items={items} routine={routine} current={liveTarget?.title} level={level} onLevel={(l) => goLevel(l)} />
+      {!level && <GoalStrip ws={ws} today={today} onAdd={(it, g) => {
+        // Slice 92: one tap adds a plan for the goal today; it joins the window that is running, if any.
+        const next = [...items, it];
+        const into = liveTarget && !liveTarget.closed && !liveTarget.level ? liveTarget : undefined;
+        save(into ? assignToWindow(windows, next, it.id, into.id) : { items: next });
+        setMsg(`Added ${it.durationMin} min for ${short(g.name, 40)} today${into ? ` in ${into.title}` : ""}. Finish it to count toward the 1%.`);
+      }} />}
       {level && level !== "day" && <LevelView key={level} level={level} date={date} today={today} now={now} ws={ws} note={msg ?? undefined}
         onNav={(d) => { setDate(d); setMsg(null); }} onLevel={(l, d) => goLevel(l === "day" ? null : l, d)} onDay={(d) => goLevel(null, d)}
         onOpenSpan={(id) => (windows.find((x) => x.id === id)?.level === "span" ? setPage(id) : setSpan({ id }))} onNewWindow={(d) => setNewWin({ date: d, atMonth: level !== "year" })} onOpenPlan={(id) => setSheet({ id })}
@@ -826,6 +834,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
         onLater={() => { setStopFor(null); setMsg(`${short(it.text)}: tap it later to add a note.`); }} /> : null; })()}
       {sheetItem && <PlanSheet key={sheetItem.id} item={sheetItem} isNew={!!sheet?.isNew} today={today} windows={windows}
         categories={[...new Set(items.map((i) => i.category).filter((c): c is string => !!c))]}
+        goals={(ws.goals ?? []).filter((g) => g.effort && !g.effort.closed)}
         north={sheetItem.ref ? northCard(ws, sheetItem.ref, today, schengenLeft) : undefined}
         onClose={() => setSheet(null)}
         onSave={(next) => {

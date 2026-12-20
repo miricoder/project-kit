@@ -14,7 +14,7 @@ import { WorkLog } from "./StopNote.tsx";
 import { Modal } from "../components/ui.tsx";
 import { usd0 } from "../fmt.ts";
 import { prettyDate } from "../time.ts";
-import { suggestZone, type ItemZone } from "@north/domain";
+import { suggestZone, type ItemZone, type Goal } from "@north/domain";
 import { ZoneBar, homeZone, planInZone, planShown } from "../components/TimeZone.tsx";
 
 /** A length that matched the old start–finish keeps matching when either time changes (slice 54); a length typed by hand stays. */
@@ -64,8 +64,10 @@ export function northCard(ws: Workspace, ref: NorthRef, today: string, schengenL
   return { title: a.name, sub: `${usd0(bal)} now`, accent: "#87d4ff" };
 }
 
-export function PlanSheet({ item, isNew, windows, north, categories, today, onClose, onSave, onDelete, onMove }: {
+export function PlanSheet({ item, isNew, windows, north, categories, goals = [], today, onClose, onSave, onDelete, onMove }: {
   item: PlanItem; isNew: boolean; today: string; windows: TimeWindow[]; north?: { title: string; sub: string }; categories: string[];
+  /** Slice 92: effort goals and labels this plan can count toward. */
+  goals?: Goal[];
   onClose: () => void; onSave: (next: PlanItem) => void; onDelete: () => void; onMove?: (draft: PlanItem) => void;
 }) {
   const [text, setText] = useState(item.text);
@@ -87,6 +89,7 @@ export function PlanSheet({ item, isNew, windows, north, categories, today, onCl
   const [followUp, setFollowUp] = useState(item.followUp ?? "");
   const [duration, setDuration] = useState(item.durationMin ? String(item.durationMin) : "");
   const [category, setCategory] = useState(item.category ?? "");
+  const [goalId, setGoalId] = useState(item.goalId ?? "");
   const [notes, setNotes] = useState(item.notes ?? "");
   const [actions, setActions] = useState<ActionItem[]>(item.actions ?? []);
   const [costs, setCosts] = useState<PlanCost[]>(item.costs ?? []);
@@ -101,7 +104,7 @@ export function PlanSheet({ item, isNew, windows, north, categories, today, onCl
   const draft0: PlanItem = { ...item, ...(starter.trim() || item.habit ? { habit: { ...item.habit, starter: starter.trim() || undefined } } : {}), text: text.trim() || (north?.title ?? ""), kind, due: due || undefined, remindAt: remindAt || undefined, status, done: status === "done",
     priority, time: time || undefined, start: start || undefined, repeat: repeat || undefined, followUp: status === "waiting" ? followUp.trim() || undefined : undefined,
     ...(repeat !== (item.repeat ?? "") ? { repeatNext: undefined } : {}), durationMin: Number(duration) > 0 ? Math.round(Number(duration)) : undefined,
-    category: category.trim() || undefined, notes: notes.trim() || undefined, actions: actions.length ? actions : undefined, costs: costs.length ? costs : undefined, alerts, windowId: winOk ? windowId : undefined };
+    category: category.trim() || undefined, notes: notes.trim() || undefined, actions: actions.length ? actions : undefined, costs: costs.length ? costs : undefined, alerts, windowId: winOk ? windowId : undefined, goalId: goals.some((g) => g.id === goalId) ? goalId : undefined };
   const useZ = tz ?? (inWin && windowId === inWin.id ? inWin.tz : undefined);
   const draft: PlanItem = useZ ? { ...planInZone(draft0, useZ), tz, tzNo: tzNo.length ? tzNo : undefined } : { ...draft0, tz: undefined, tzNo: tzNo.length ? tzNo : undefined };
   const zoneHint = suggestZone({ tz, tzNo: [...tzNo, ...(inWin?.tz ? [inWin.tz.city] : [])] }, [text], homeZone(), draft.remindAt ?? `${draft.due ?? today}T${draft.start ?? "12:00"}`);
@@ -171,6 +174,8 @@ export function PlanSheet({ item, isNew, windows, north, categories, today, onCl
           <label className="field">Repeat<select value={repeat} data-testid="plan-repeat" onChange={(e) => setRepeat(e.target.value as Repeat | "")}>
             <option value="">Does not repeat</option>{REPEATS.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}</select></label>
           <label className="field">Category<input value={category} list="plan-categories" onChange={(e) => setCategory(e.target.value)} placeholder="e.g. Money, Travel, Health" maxLength={30} /></label>
+          {goals.length > 0 && <label className="field">Counts toward<select value={goalId} data-testid="plan-goal" onChange={(e) => setGoalId(e.target.value)}>
+            <option value="">No goal</option>{goals.map((g) => <option key={g.id} value={g.id}>{g.effort?.kind === "label" ? `Label: ${g.name}` : g.name}</option>)}</select></label>}
         </div>
         <AlertPicker value={alerts} onChange={setAlerts} target={target} label={draft.due ? (draft.time ? "Remind me before the deadline" : "Remind me before the day (09:00)") : "Remind me"} testid="plan-alerts" />
         <datalist id="plan-categories">{categories.map((c) => <option key={c} value={c} />)}</datalist>

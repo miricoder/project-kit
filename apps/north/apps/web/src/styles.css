@@ -1376,3 +1376,35 @@ dialog.ahead-dialog { width: min(640px, calc(100vw - 16px)); min-height: min(720
 .tz-badge { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; background: color-mix(in srgb, var(--accent, #4d8dff) 12%, transparent); font-size: 13px; }
 .tz-badge .grow { flex: 1 1 auto; min-width: 0; }
 .tz-line { display: block; color: var(--accent, #4d8dff); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Slice 92: goals and habits with the 1% rule */
+.effort-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px; }
+.effort-row { padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--inset); display: grid; gap: 6px; }
+.effort-top { display: flex; align-items: center; gap: 8px; }
+.effort-top strong { min-width: 0; overflow-wrap: anywhere; }
+.effort-chip { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); white-space: nowrap; }
+.effort-chip.pos { color: var(--success-text); border-color: color-mix(in srgb, var(--success) 45%, transparent); }
+.effort-chip.warn { color: var(--warn-text); border-color: color-mix(in srgb, var(--warn) 50%, transparent); }
+.effort-chip.neg { color: var(--danger-text); border-color: color-mix(in srgb, var(--danger) 50%, transparent); }
+.effort-chip.muted { color: var(--muted); }
+.effort-bar { height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.effort-bar span { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
+.effort-line { margin: 0; }
+.effort-sub { margin: 14px 0 0; text-transform: uppercase; letter-spacing: 0.05em; }
+.effort-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.effort-acts .btn { min-height: 40px; }
+.effort-hours { max-width: 180px; }
+.effort-habits li { align-items: center; }
+.effort-preview ul { margin: 6px 0; padding-left: 18px; }
+.goal-strip { display: flex; align-items: center; gap: 8px; overflow-x: auto; padding: 2px 0 4px; scrollbar-width: none; }
+.goal-strip::-webkit-scrollbar { display: none; }
+.goal-strip-h { white-space: nowrap; }
+.goal-chips { list-style: none; display: flex; gap: 8px; margin: 0; padding: 0; align-items: center; }
+.goal-chip { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel-2); white-space: nowrap; }
+.goal-chip.warn { border-color: color-mix(in srgb, var(--warn) 55%, transparent); }
+.goal-chip.neg { border-color: color-mix(in srgb, var(--danger) 55%, transparent); }
+.goal-chip-text { display: grid; line-height: 1.15; }
+.goal-chip-text strong { font-size: 13px; max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+.goal-chip-text .small { color: var(--muted); font-size: 11px; }
+.goal-chip-add { min-height: 36px; min-width: 36px; padding: 0; border-radius: 999px; font-size: 18px; }
+.claude-msg { width: 100%; background: var(--inset); color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; }

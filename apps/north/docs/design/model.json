@@ -567,7 +567,7 @@
       "group": "use",
       "name": "Goals",
       "status": "live",
-      "why": "Races, trips and plans you are still deciding on, with their costs.",
+      "why": "Races, trips and plans you are still deciding on, with their costs; and goals and habits that move at least 1% a day.",
       "steps": [
         [
           "app",
@@ -581,28 +581,44 @@
         ],
         [
           "app",
+          "domain",
+          "Effort goal or label: target effort by hand or from a pasted Claude reply (NORTH-TARGET v1), checked and previewed"
+        ],
+        [
+          "domain",
+          "app",
+          "1% a day from finished linked plans: met on the floor, pace needed beside it, streak; habits 1% better than last week; Plan strip shows today's goals"
+        ],
+        [
+          "app",
           "vault",
           "Saved"
         ]
       ],
       "inputs": [
-        "Goal details"
+        "Goal details",
+        "Target effort, deadline, Claude's reply"
       ],
       "outputs": [
         "Ordered goals",
-        "Costs in the forecast when decided"
+        "Costs in the forecast when decided",
+        "1% floor, pace and status per goal; Goals today strip in Plan"
       ],
       "result": "One list of what you want, what it costs and what is still open.",
       "setup": "None.",
       "slices": [
-        29
+        29,
+        92
       ],
       "adr": [
-        "0017"
+        "0017",
+        "0019"
       ],
       "tests": [
         "tests/domain/goals.test.ts",
-        "tests/e2e/goals.e2e.test.ts"
+        "tests/e2e/goals.e2e.test.ts",
+        "tests/domain/onepercent92.test.ts",
+        "tests/e2e/onepercent92.e2e.test.ts"
       ]
     },
     {

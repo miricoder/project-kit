@@ -539,3 +539,18 @@ email schedules) keeps working unchanged, and only the editors and the window ro
 converting on save. The alternative, storing city wall clock and converting everywhere it is read, would have touched
 every consumer of `start`/`end`; it was rejected for this slice. Known limit: if the device itself moves to another
 zone, existing stamps stay as they were stored, as before this slice.
+
+## Amendment 53 (2026-12-20): Goals and habits with the 1% rule (slice 92)
+
+Owner request: combine goals and habits with the 1% rule and keep them in view in Plan mode. Effort goals reuse the
+existing `Goal` record with a new `effort` field (`kind` goal or label, target minutes, hours per week, deadline,
+start, milestones, who set the target, closed day) instead of a new synced collection, so storage, sync, backup and
+email archives carry them unchanged; they have no costs and are never in the forecast, and money views filter them
+out with `moneyGoals`. A plan counts toward a goal through `PlanItem.goalId`, or, for a label, by its category; only
+finished plans count, by clocked time, else planned duration, else start to finish. The floor is 1% of the target
+effort per day (7% per 7 days, 30% per 30 days); "met" is decided by the floor alone (owner decision), and the pace
+needed to finish by the deadline is shown beside it, with a note when it is above 1%. Habits (repeating plans) aim
+1% more minutes than last week. Targets from Claude go through a copy-and-paste round trip with a fixed
+`NORTH-TARGET v1` block: NORTH sends nothing, the message holds only the goal's name, dates and hours, the reply is
+parsed strictly (unknown or malformed lines refuse the whole reply), and the owner previews and approves before
+anything changes. Plan → Windows shows a strip of goals still due today, the rest folded (owner decision).

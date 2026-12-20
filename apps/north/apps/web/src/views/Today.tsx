@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import type { Workspace } from "@north/test-fixtures";
-import { addDays, budgetRows, goalTotal, goalWhen, needsDecision, sortGoals, spanLastDay, usd as money, windowVelocity, windowWhenLabel } from "@north/domain";
+import { addDays, budgetRows, moneyGoals, goalTotal, goalWhen, needsDecision, sortGoals, spanLastDay, usd as money, windowVelocity, windowWhenLabel } from "@north/domain";
 import { useStore } from "../store.tsx";
 import { UploadCosts } from "./UploadCosts.tsx";
 import { DecisionBadge } from "./Goals.tsx";
@@ -59,8 +59,8 @@ export function Today({ ws, today, onQuickAdd, go }: { ws: Workspace; today: str
         </section>
       )}
       {!isEmptyWorkspace(ws) && <MoneyStory ws={ws} today={today} story={s} onAddCommitment={() => { go("workspace"); scrollToWhenReady("com-h"); }} />}
-      {(ws.goals ?? []).length > 0 && (() => {
-        const goals = ws.goals ?? [];
+      {moneyGoals(ws.goals ?? []).length > 0 && (() => {
+        const goals = moneyGoals(ws.goals ?? []);
         const next = sortGoals(goals.filter((g) => g.decision !== "dropped" && g.from && (g.to ?? g.from) >= today), "date")[0];
         const open = needsDecision(goals);
         return (

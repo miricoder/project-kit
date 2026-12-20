@@ -290,6 +290,7 @@ to them.
 | Hints (ⓘ markers that open on tap, slice 82) | `apps/web/src/components/Tip.tsx` |
 | Velocity vs time as currency rows (each with an ⓘ hint, slice 89) | `packages/domain/src/velocity.ts`, `apps/web/src/components/Measures.tsx` |
 | City time zones (find a city, offsets, convert; slice 91, ADR-0019 am. 52) | `packages/domain/src/timezones.ts`, `apps/web/src/components/TimeZone.tsx` |
+| Goals and habits with the 1% rule (effort, floor, pace, Claude target round trip, Plan strip; slice 92, ADR-0019 am. 53) | `packages/domain/src/onepercent.ts`, `apps/web/src/components/OnePercent.tsx` |
 | Decisions | ADR-0019 amendments 32, 35, 36, 39, 40 |
 
 ### Compass money story (slice 80)

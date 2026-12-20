@@ -249,7 +249,7 @@ sequenceDiagram
 
 #### Goals
 
-**Status:** 🟢 Live · **Why:** Races, trips and plans you are still deciding on, with their costs.
+**Status:** 🟢 Live · **Why:** Races, trips and plans you are still deciding on, with their costs; and goals and habits that move at least 1% a day.
 
 ```mermaid
 sequenceDiagram
@@ -259,19 +259,21 @@ sequenceDiagram
   participant vault as Encrypted vault
   app->>domain: Goal with costs, place, dates, decision
   domain->>app: Ordered list, decided goals join the forecast
+  app->>domain: Effort goal or label: target effort by hand or from a pasted Claude reply (NORTH-TARGET v1), checked and previewed
+  domain->>app: 1% a day from finished linked plans: met on the floor, pace needed beside it, streak, habits 1% better than last week, Plan strip shows today's goals
   app->>vault: Saved
 ```
 
 | | |
 |---|---|
 | **Systems** | [NORTH app (React)](#north-app-react) → [Domain engine](#domain-engine) → [Encrypted vault](#encrypted-vault) |
-| **Inputs** | Goal details |
-| **Outputs** | Ordered goals; Costs in the forecast when decided |
+| **Inputs** | Goal details; Target effort, deadline, Claude's reply |
+| **Outputs** | Ordered goals; Costs in the forecast when decided; 1% floor, pace and status per goal; Goals today strip in Plan |
 | **End result** | One list of what you want, what it costs and what is still open. |
 | **Setup** | None. |
-| **Built in** | slice 29 ([backlog](../backlog.md)) |
-| **Decisions** | [ADR-0017](../adr/0017-goals-are-owner-ordered-decisions-with-costs.md) |
-| **Proven by** | [`tests/domain/goals.test.ts`](../../tests/domain/goals.test.ts), [`tests/e2e/goals.e2e.test.ts`](../../tests/e2e/goals.e2e.test.ts) |
+| **Built in** | slices 29, 92 ([backlog](../backlog.md)) |
+| **Decisions** | [ADR-0017](../adr/0017-goals-are-owner-ordered-decisions-with-costs.md), [ADR-0019](../adr/0019-windows-mode-time-windows-with-success-criteria.md) |
+| **Proven by** | [`tests/domain/goals.test.ts`](../../tests/domain/goals.test.ts), [`tests/e2e/goals.e2e.test.ts`](../../tests/e2e/goals.e2e.test.ts), [`tests/domain/onepercent92.test.ts`](../../tests/domain/onepercent92.test.ts), [`tests/e2e/onepercent92.e2e.test.ts`](../../tests/e2e/onepercent92.e2e.test.ts) |
 
 [↑ Process index](#process-index)
 

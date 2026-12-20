@@ -6,7 +6,7 @@
  * topic (balances, Schengen, a trip, spending on something, bills, income, reserve, forecast) and
  * says plainly when it cannot answer, instead of repeating one fixed paragraph.
  */
-import { addDays, diffDays, snapshot, tripSpend, occurrences, goalTotal, goalWhen, decisionOf, countsInForecast, needsDecision, GOAL_COSTS, type Goal, type Rule, type Trip } from "@north/domain";
+import { addDays, diffDays, moneyGoals, snapshot, tripSpend, occurrences, goalTotal, goalWhen, decisionOf, countsInForecast, needsDecision, GOAL_COSTS, type Goal, type Rule, type Trip } from "@north/domain";
 import type { Workspace } from "@north/test-fixtures";
 import { reconciliation, story } from "./derive.ts";
 import { usd, usd0 } from "./fmt.ts";
@@ -74,7 +74,7 @@ export function answerLocally(ws: Workspace, today: string, question: string): L
       " Counted from your flights, stays and Schengen rows (180-day window, entry and exit days count). Planning aid, not legal advice." };
   }
 
-  const goals = ws.goals ?? [];
+  const goals = moneyGoals(ws.goals ?? []);
   const qg = new Set(words(question).filter((w) => !STOP.has(w) && w.length > 2));
   const goalHits = goals.map((g) => ({ g, n: [...words(g.name), ...words(g.place ?? "")].filter((w) => qg.has(w)).length })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n);
   const goalText = (g: Goal) => `${g.name}: ${decisionOf(g.decision).label}${g.waitingFor && g.decision === "waiting" ? ` (waiting for ${g.waitingFor})` : ""} · ${goalWhen(g, today)}. ` +
