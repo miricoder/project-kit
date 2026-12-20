@@ -5,6 +5,263 @@ Private, offline-first planning for money, travel and life. Live at https://nort
 Home Screen. All personal data stays encrypted on your devices; the repository holds code and
 synthetic examples only.
 
+## How NORTH works
+
+Tap a topic to jump to its flow and its table. Each topic shows a diagram first, then a table of
+what is **stored**, where it is **read** back, what **uses** it, and how you **remove** it.
+Examples use synthetic values only.
+
+| Topic | In one line |
+|---|---|
+| [Data](#data-lifecycle) | Every record, from typing it to deleting it: store → read → use → sync → back up → delete |
+| [Windows and plans](#windows-and-plans) | Time windows for the day and the plans inside them |
+| [Goals and habits](#goals-and-habits) | Effort goals with the 1% a day rule, habits and money goals |
+| [Money and forecast](#money-and-forecast) | Accounts, transactions, commitments and the forecast on Compass |
+| [Trips and Schengen](#trips-and-schengen) | Trips, stays, flights and the 90/180 Schengen days |
+| [Email](#email) | Emailing your windows now or on a schedule, with a locked restore file |
+| [Sync and devices](#sync-and-devices) | One encrypted copy keeps phone and laptop the same |
+| [Keys](#keys) | Passphrase, vault key, NORTH key and push keys: who holds what |
+| [Notifications](#notifications) | Reminders from the open app, and pushes from the server with NORTH closed |
+| [Assistant](#assistant) | Ask NORTH, Ask Claude and the Claude connector; nothing changes until you approve |
+| [Backup and restore](#backup-and-restore) | An encrypted file you keep, and restoring windows from an email |
+| [Wipe and delete](#wipe-and-delete) | Deleting one record, clearing finance data, or erasing the device |
+
+Where each topic lives in the app: [Screens](#screens).
+
+### Data lifecycle
+
+```mermaid
+flowchart LR
+  T["1 Store<br/>you type on a screen"] --> V[("Vault on the device<br/>IndexedDB north-vault<br/>AES-256-GCM per record")]
+  V --> R["2 Read<br/>unlock with your passphrase"]
+  R --> U["3 Use<br/>packages/domain works out<br/>forecast, pace, 1%, Schengen"]
+  V --> S["4 Sync<br/>sealed copy to the server<br/>(ciphertext only)"]
+  V --> B["5 Back up<br/>encrypted file you keep"]
+  V --> D["6 Delete<br/>one record, finance data,<br/>or the whole device"]
+```
+
+| Step | What happens | Code | More |
+|---|---|---|---|
+| 1. Store | A screen sends one change to the store; only the changed records are encrypted and rewritten | `apps/web/src/store.tsx`, `packages/storage/src/vault.ts` | [data-flow §2](docs/data-flow.md#2-stored-on-the-device-encrypted-adr-0009) |
+| 2. Read | Your passphrase gives the vault key (PBKDF2, 600,000 rounds); the key stays in memory only while unlocked | `packages/storage/src/crypto.ts` | [Keys](#keys) |
+| 3. Use | Pure functions take the workspace and today's date and return numbers and lists; they never store or send | `packages/domain/src/*.ts`, `apps/web/src/derive.ts` | [data-flow §3](docs/data-flow.md#3-used-to-work-things-out-packagesdomain) |
+| 4. Sync | The workspace is gzipped, sealed with a key from the NORTH key and merged record by record | `apps/web/src/devicesync.ts`, `packages/storage/src/devicesync.ts` | [Sync and devices](#sync-and-devices) |
+| 5. Back up | Settings → Data & privacy makes an archive locked with a passphrase you choose | `packages/storage/src/archive.ts` | [Backup and restore](#backup-and-restore) |
+| 6. Delete | Delete a record where it is shown, clear finance data, or erase the device | `apps/web/src/views/Money.tsx` (`WipeLocal`) | [Wipe and delete](#wipe-and-delete) |
+
+| Data | Stored | Read | Used | Remove |
+|---|---|---|---|---|
+| Everything you enter | the vault on each device, encrypted | after unlocking, by every screen | the rules in `packages/domain` | delete it on its screen, or [Wipe and delete](#wipe-and-delete) |
+| Screen choices (theme, plan mode, folded cards) | the browser's localStorage on that device | that device only | the layout only | clearing the browser's site data |
+| Sync copy | Upstash Redis behind NORTH's server, as ciphertext | your other devices, with the NORTH key | keeping devices the same | delete records or clear finance data, then sync (erasing one device leaves the copy for your others) |
+
+### Screens
+
+```mermaid
+flowchart LR
+  C["Compass<br/>key numbers + Money"] --- G["Goals and habits"]
+  G --- P["Plan<br/>Timeline · Windows · Trips"]
+  P --- F["Forecast"]
+  F --- S["Settings"]
+```
+
+| Screen | What it is for | Topics |
+|---|---|---|
+| Compass | Net liquidity, forecast savings, daily spend and Schengen days first (more numbers folded); the **Money** section with Transactions, Commitments, Accounts and Import, and one-tap **Add income or expense**; Ask NORTH and custom modules | [Money and forecast](#money-and-forecast), [Assistant](#assistant) |
+| Goals and habits | Money goals and the **1% a day** card for effort goals, labels and habits | [Goals and habits](#goals-and-habits) |
+| Plan | **Timeline** (time as currency), **Windows** (the day's windows and plans, with the Goals today strip), **Trips** (trips and past Schengen stays) | [Windows and plans](#windows-and-plans), [Trips and Schengen](#trips-and-schengen) |
+| Forecast | Cash by period, scenarios and the Schengen calendar | [Money and forecast](#money-and-forecast) |
+| Settings | Email, scheduled emails, sync and devices, keys, notifications, assistant, data and privacy, appearance | [Email](#email), [Sync and devices](#sync-and-devices), [Keys](#keys), [Notifications](#notifications), [Backup and restore](#backup-and-restore) |
+
+### Windows and plans
+
+```mermaid
+flowchart LR
+  A["Plan → Windows<br/>add a window or a plan"] --> V[("Vault: windows,<br/>planItems, routines")]
+  V --> D["packages/domain<br/>windows.ts · daywindows.ts · plan.ts"]
+  D --> S["Day view, pace, How I did,<br/>Timeline"]
+  V --> N["Reminders<br/>(titles and times only)"]
+  V --> X["Plan snapshot for Claude<br/>(windows ±14 days, never finances)"]
+```
+
+| What | Stored | Read | Used | Remove |
+|---|---|---|---|---|
+| Windows, plans, routines, action items, costs on plans | vault (`windows`, `planItems`, `routines`) | Plan → Windows and Timeline | pace, How I did, carry-over, costs on Compass | delete the plan or window in Plan; erase the device |
+| Reminder list | NORTH's server (`north:nudges`), next 30 days, titles and times only | the push sender | [Notifications](#notifications) | turn notifications off in Settings |
+| Plan snapshot | NORTH's server (`north:plan`) | Claude, after sign-in | proposals you approve or dismiss | overwritten on every change; sent only while this device is connected to NORTH's server |
+
+### Goals and habits
+
+```mermaid
+flowchart LR
+  A["Goals → 1% a day<br/>add a goal or label"] --> V[("Vault: goals<br/>with effort")]
+  P["Finished plans<br/>linked with goalId"] --> O
+  V --> O["onepercent.ts<br/>1% floor, pace, streak"]
+  O --> G["Goals card"]
+  O --> W["Plan → Windows<br/>Goals today strip"]
+  C["Claude reply pasted<br/>NORTH-TARGET v1"] --> K["checked + preview"] --> V
+```
+
+| What | Stored | Read | Used | Remove |
+|---|---|---|---|---|
+| Effort goals and labels (target, deadline, milestones) | vault (`goals[].effort`) | Goals and habits; Plan → Windows strip | the 1% floor and the pace needed, counted only from finished plans | Close, or delete the goal |
+| Link from a plan to a goal | vault (`planItems[].goalId`) | the plan editor's **Counts toward** | the goal's done minutes | choose no goal in the plan editor |
+| Money goals (costs and dates) | vault (`goals`) | Goals and habits, Compass | the forecast | delete the goal |
+
+### Money and forecast
+
+```mermaid
+flowchart LR
+  Q["Compass → Money<br/>Add income or expense"] --> V[("Vault: accounts,<br/>transactions, rules")]
+  I["Import tab<br/>bank CSV or NORTH template"] --> P["Preview + fix rows"] --> V
+  V --> F["forecast.ts · money.ts<br/>moneystory.ts"]
+  F --> C["Compass key numbers"]
+  F --> FC["Forecast screen"]
+```
+
+| What | Stored | Read | Used | Remove |
+|---|---|---|---|---|
+| Accounts and opening balances | vault (`accounts`, opening-balance transactions) | Compass → Money → Accounts | net liquidity, checking, cash, card debt | edit in Accounts; Clear data → finance data only |
+| Transactions | vault (`transactions`) | Compass → Money → Transactions | daily spend, money story | **Delete** on the row |
+| Commitments (recurring income and costs) | vault (`rules`) | Compass → Money → Commitments | forecast and scenarios | **Delete** in Commitments |
+| Imported files | not kept: only the rows you approve are stored | Compass → Money → Import | the records above | delete the rows; re-import replaces the previous import |
+
+### Trips and Schengen
+
+```mermaid
+flowchart LR
+  A["Plan → Trips<br/>add a trip, flight, stay"] --> V[("Vault: trips,<br/>presence")]
+  V --> T["travel.ts · schengen.ts"]
+  T --> F["Forecast costs and<br/>Schengen days left"]
+  T --> C["Compass: next travel,<br/>Schengen days"]
+```
+
+| What | Stored | Read | Used | Remove |
+|---|---|---|---|---|
+| Trips (flights, stays, prices) | vault (`trips`) | Plan → Trips; search | trip costs in the forecast, next travel on Compass | delete the trip in Plan → Trips |
+| Past Schengen stays | vault (`presence`) | Plan → Trips | 90/180 days left | **Remove** on the stay |
+
+### Email
+
+```mermaid
+sequenceDiagram
+  participant D as Your device
+  participant S as NORTH server
+  participant R as Resend
+  D->>S: confirm your address (6-digit code)
+  D->>D: build subject, body and a restore file locked with your password
+  D->>S: send now, or schedule (prepared for the next 6 days)
+  S->>R: deliver to your confirmed address only
+  R-->>D: the email in your inbox
+```
+
+| What | Stored | Read | Used | Remove |
+|---|---|---|---|---|
+| Your confirmed address and today's send count | NORTH's server (Redis) | the server, before each send | only your own address can receive | **Remove address** in Settings → Email |
+| Scheduled emails (body plain, file locked) | NORTH's server until sent, then deleted; last 40 results kept | QStash calls the server at the time | arriving with NORTH closed | **Remove** the schedule in Settings |
+| The restore file password | nowhere: you keep it | you, when restoring | unlocking the file | — |
+
+### Sync and devices
+
+```mermaid
+sequenceDiagram
+  participant P as Phone
+  participant S as NORTH server
+  participant L as Laptop
+  P->>P: seal the workspace (gzip + AES-256-GCM, key from the NORTH key)
+  P->>S: upload naming the revision it started from
+  L->>S: pull the sealed copy
+  L->>L: open it and merge record by record
+  Note over S: a stale upload is refused, so nothing is silently overwritten
+```
+
+| What | Stored | Read | Used | Remove |
+|---|---|---|---|---|
+| Sealed workspace copy and revision | Upstash Redis (`north:sync:blob`, `north:sync:rev`), ciphertext only | your devices with the NORTH key | keeping devices the same | delete records or clear finance data, then let it sync |
+| Last synced fingerprints | localStorage on each device | that device | three-way merge | erase the device |
+| One-time device code | NORTH's server, 10 minutes | the new device | adding a device without copying keys | expires by itself |
+
+### Keys
+
+```mermaid
+flowchart TB
+  PP["Passphrase<br/>(per device)"] --> VK["Vault key<br/>memory only"] --> V[("Vault")]
+  NK["NORTH key<br/>(in the vault and in Vercel)"] --> SK["Sync key"] --> SC[("Sealed sync copy")]
+  NK --> SI["Signs devices and Claude in"]
+  VP["VAPID key pair"] --> PU["Signs every push"]
+```
+
+| Key | Stored | Read | Used | Remove |
+|---|---|---|---|---|
+| Passphrase | nowhere: only you know it | you, to unlock | makes the vault key | — (no recovery copy) |
+| Vault key | memory only, while unlocked | the vault | encrypting each record | **Lock** drops it |
+| NORTH key | the locked vault, and Vercel's settings | device sync, server calls, Claude sign-in | sealing the sync copy, signing in | erase the device; change it in Vercel |
+| VAPID keys and server keys (Resend, Redis, QStash) | Vercel's settings, never the repository | the server | pushes, email, storage | remove them in Vercel |
+
+### Notifications
+
+```mermaid
+sequenceDiagram
+  participant D as Device
+  participant S as NORTH server
+  participant Q as QStash
+  D->>S: next 30 days of reminders (titles, times; no costs, no places)
+  S->>Q: one delivery per reminder
+  Q->>S: at the minute
+  S->>D: Web Push, even with NORTH closed
+```
+
+| What | Stored | Read | Used | Remove |
+|---|---|---|---|---|
+| Reminders while NORTH is open | nothing extra: worked out from the vault | the open app | window and plan alerts | change or delete the plan |
+| Push address of each device | NORTH's server (`north:subs`) | the push sender | delivering pushes | **Turn off** in Settings → Notifications |
+| Reminder list | NORTH's server (`north:nudges`) | the push sender | the right minute | **Turn off**; it is replaced on every change |
+
+### Assistant
+
+```mermaid
+flowchart LR
+  Q["Ask NORTH"] --> A["answer.ts<br/>answers from your data on the device"]
+  C["Ask Claude"] --> M["You copy a message<br/>with only what it needs"] --> R["You paste the reply"] --> PV["Checked + preview"] --> AP["You approve"]
+  CL["Claude connector"] --> SN["reads the plan snapshot"] --> PR["proposes changes"] --> AP
+```
+
+| What | Stored | Read | Used | Remove |
+|---|---|---|---|---|
+| Questions to Ask NORTH | not kept | the device | answers from balances, trips, forecast and plans | — |
+| Ask Claude messages and replies | nothing is sent by NORTH: you copy and paste | you and Claude | targets, prices, plans after your approval | don't approve; a bad reply changes nothing |
+| Claude's proposals | NORTH's server (`north:proposals`) | your devices | changes you approve | **Dismiss** |
+
+### Backup and restore
+
+```mermaid
+flowchart LR
+  V[("Vault")] --> B["Download encrypted backup<br/>locked with a passphrase you choose"] --> F["File you keep"]
+  F --> R["Restore: checked, then replaces the workspace"]
+  E["Email with a locked file"] --> RW["Restore windows: preview,<br/>add missing or replace, Undo"]
+```
+
+| What | Stored | Read | Used | Remove |
+|---|---|---|---|---|
+| Encrypted backup file | wherever you save it; NORTH never uploads it | Settings → Data & privacy → Restore | a full restore | delete the file |
+| Windows from an email | the locked file in your inbox | Settings → Data & privacy → Restore windows | adding windows and plans back | **Undo** after restoring |
+
+### Wipe and delete
+
+```mermaid
+flowchart LR
+  O["One record"] --> D1["Delete on its screen"]
+  F["Finance data"] --> D2["Clear data → Finance data only<br/>(plans, windows and goals stay)"]
+  E["This device"] --> D3["Clear data → Everything<br/>type DELETE"]
+  D3 --> L["Vault erased on this device"]
+```
+
+| What | Stored | Read | Used | Remove |
+|---|---|---|---|---|
+| A single record | vault (and the sync copy after sync) | its screen | as above | **Delete** on its screen; sync carries the deletion |
+| All finance data | vault | Compass, Forecast | money views | Settings → Data & privacy → **Clear data…** → Finance data only |
+| Everything on this device | vault and its settings | — | — | **Clear data…** → Everything; type DELETE (the sync copy stays for your other devices) |
+
 ## How NORTH is built: the Project Kit pipeline
 
 NORTH is built with Project Kit (this repository). Every change goes through the same phases, and

@@ -1686,3 +1686,18 @@ Feature: Compass money hub, Workspace retired (slice 93)
     Then I see the trip "Synthport conference" and past Schengen stays
     When I search for "Synthport conference" from Compass
     Then Plan opens on Trips with that trip
+
+Feature: README know-how (slice 94)
+  Scenario: Every topic in the README's top table opens its own section
+    Given the README
+    Then it starts with a How NORTH works table of 12 topics, Data first
+    And each topic links to a section with a flow diagram and a stored, read, used and remove table
+    And the Screens table lists Compass, Goals and habits, Plan, Forecast and Settings, and no Workspace
+
+  Scenario: A README link to a missing heading or file fails the build
+    Given the README links into its own sections and into docs/data-flow.md
+    Then every link points at a heading or file that exists
+
+  Scenario: The README uses synthetic examples only
+    Then the README says its examples are synthetic
+    And it holds no email address outside example.com and no key or connection string

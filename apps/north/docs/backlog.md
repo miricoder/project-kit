@@ -657,3 +657,10 @@
 - **Scenarios:** Compass keeps every money record in one Money section and adds income or an expense in one tap; An old Workspace link opens Money on Compass; Trips and Schengen stays live in Plan, and search opens them there
 - **Touches:** apps/web (views/Money.tsx (was views/Workspace.tsx), moneyNav.ts, views/Today.tsx, views/Plan.tsx, views/Settings.tsx, App.tsx, route.ts, components/overlays.tsx, components/MoneyStory.tsx, answer.ts, styles.css), tests (earlier tests open Compass → Money or Plan → Trips instead of Workspace)
 - **Decision:** ADR-0019 amendment 54
+
+## Slice 94: README with the full application know-how
+- **Delivers:** the README opens with **How NORTH works**: a table of 12 topics (Data, Windows and plans, Goals and habits, Money and forecast, Trips and Schengen, Email, Sync and devices, Keys, Notifications, Assistant, Backup and restore, Wipe and delete), each linking to its own section with a Mermaid flow diagram and a table of what is stored, where it is read, what uses it and how to remove it. **Data** opens the data lifecycle (store → read → use → sync → back up → delete) with the code file and the `docs/data-flow.md` section for each step. A **Screens** table lists Compass (with Money), Goals and habits, Plan (Timeline, Windows, Trips), Forecast and Settings. A test fails when a README link points at a missing heading or file, when a topic loses its diagram or table, or when an example holds a real-looking address or key.
+- **Why:** owner request 2026-12-19 (Task 3 in ADO/tasks-2026-12-19.md): full end-to-end know-how with tables of context, so tapping Data reaches the flow that explains how data is stored, read, used and removed; kept in step with Task 1 (slice 93).
+- **Scenarios:** Every topic in the README's top table opens its own section; A README link to a missing heading or file fails the build; The README uses synthetic examples only
+- **Touches:** README.md, tests/docs/readme94.test.ts
+- **Decision:** ADR-0019 amendment 55

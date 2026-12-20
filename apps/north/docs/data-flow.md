@@ -95,6 +95,7 @@ provider, not from someone who controls your Vercel account.
 - **City time zones** (slice 91): a window's or plan's city is matched on the device against a built-in list; nothing is sent. The chosen zone is stored on the item (`tz`, and declined cities as `tzNo`) inside the locked vault, and its times are still stored in the device's clock, so reminders and email schedules read them as before.
 - **Goals and habits, 1% rule** (slice 92): effort goals and labels are stored on the existing goals list (`effort`) and plans link to them with `goalId`, inside the locked vault, so sync and backups carry them as before. Progress is worked out on the device from finished plans. Asking Claude for a target sends nothing from NORTH: the owner copies a message holding only the goal's name, dates and hours, and pastes the reply back; it is checked and previewed before it changes anything.
 - **Compass money hub** (slice 93): the Workspace screen is retired. The same records are read and changed from Compass → Money (transactions, commitments, accounts, import) and Plan → Trips (trips, past Schengen stays). Nothing about where the data is stored, how it is locked or how it syncs changes.
+- **README know-how** (slice 94): the README's [How NORTH works](../README.md#how-north-works) table gives the short version of this page per topic (stored, read, used, removed), with a diagram for each; this page stays the detailed one.
 
 ## 7. Where to look in the code
 

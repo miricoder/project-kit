@@ -567,3 +567,12 @@ decision). Links that targeted Workspace go through a small helper (`moneyNav.ts
 Plan → Trips; an old `#/workspace` link is redirected to Money on Compass so bookmarks keep working. The workspace
 rename moves to Settings → Data and privacy. The Money tabs follow the WAI-ARIA tabs pattern (one Tab stop, arrow
 keys between tabs) so Compass does not gain Tab stops.
+
+## Amendment 55 (2026-12-20): README know-how is checked by a test (slice 94)
+
+Owner request: the README explains NORTH end to end, with a topic table whose rows open a flow diagram and a
+stored / read / used / remove table for each topic, and a data lifecycle that links each step to its code and to
+`docs/data-flow.md`. The diagrams are Mermaid so GitHub draws them on a phone without images to keep in step. A
+unit test (`tests/docs/readme94.test.ts`) works out GitHub's heading anchors and fails when a README link points
+at a missing heading or file, when a topic loses its diagram or table, when the Screens table falls behind the
+tabs, or when an example holds a real-looking address or key, so the README cannot go stale silently.
