@@ -1617,3 +1617,24 @@ Feature: Settings tab (slice 90)
   Scenario: Setting up email from a window opens Settings at the email section
     When I tap the email setup button in the Email windows sheet
     Then Settings opens at Email
+
+Feature: City time zones (slice 91)
+  Scenario: A window naming a city in another time zone asks and uses that city's time
+    Given my phone runs on New York time
+    When I label a 19:00–20:00 window "Dinner in Rome"
+    Then NORTH says Rome is 6 h ahead of me and asks whether to use Rome time
+    When I tap Use Rome time and save
+    Then the window shows "Rome 19:00–20:00 · your 13:00–14:00" and starts at 13:00 my time
+    And it is not asked again, and nothing is sent off the device
+
+  Scenario: Keep my time stays quiet, and a city in my own time zone never asks
+    When I label a window "Lunch in Boston"
+    Then nothing is asked
+    When I label it "Call the Tokyo team" and tap Keep my time
+    Then the window keeps my time and NORTH does not ask about it again
+
+  Scenario: Opening Windows notices a plan naming a city in another time zone
+    When I add the plan "Pitch call with Tokyo office"
+    Then Windows says Tokyo is 14 h ahead of me and offers Tokyo time
+    When I tap Use Tokyo time
+    Then NORTH says it now runs on Tokyo time and stops asking

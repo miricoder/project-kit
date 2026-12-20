@@ -74,6 +74,9 @@ export interface TimeWindow {
   budget?: import("./budget.ts").WindowBudget;
   /** Slice 74: Schengen or not, when the owner corrected what "where" says. */
   zone?: import("./schengen.ts").Zone;
+  /** Slice 91: kept in this city's time (times are still stored in the device's clock), and cities the owner said no to. */
+  tz?: import("./timezones.ts").ItemZone;
+  tzNo?: string[];
   createdAt: string;
 }
 /** Slice 52: finish the window's plans by `target` and earn minutes of free time. */

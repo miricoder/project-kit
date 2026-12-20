@@ -14,6 +14,8 @@ import { WorkLog } from "./StopNote.tsx";
 import { Modal } from "../components/ui.tsx";
 import { usd0 } from "../fmt.ts";
 import { prettyDate } from "../time.ts";
+import { suggestZone, type ItemZone } from "@north/domain";
+import { ZoneBar, homeZone, planInZone, planShown } from "../components/TimeZone.tsx";
 
 /** A length that matched the old start–finish keeps matching when either time changes (slice 54); a length typed by hand stays. */
 const spanOf = (s: string, t: string) => (s && t ? +t.slice(0, 2) * 60 + +t.slice(3, 5) - (+s.slice(0, 2) * 60 + +s.slice(3, 5)) : 0);
@@ -70,11 +72,17 @@ export function PlanSheet({ item, isNew, windows, north, categories, today, onCl
   const [starter, setStarterText] = useState(item.habit?.starter ?? "");
   const [kind, setKind] = useState(item.kind);
   const [due, setDue] = useState(item.due ?? "");
-  const [remindAt, setRemindAt] = useState(item.remindAt ?? "");
+  // Slice 91: a plan in a city's time (its own, or its window's) shows and edits that city's clock.
+  const [tz, setTz] = useState<ItemZone | undefined>(item.tz);
+  const [tzNo, setTzNo] = useState<string[]>(item.tzNo ?? []);
+  const inWin = windows.find((w) => w.id === item.windowId);
+  const shownZ = item.tz ?? inWin?.tz;
+  const shown = planShown(item, shownZ);
+  const [remindAt, setRemindAt] = useState(shown.remindAt ?? "");
   const [status, setStatus] = useState<PlanStatus>(statusOf(item));
   const [priority, setPriority] = useState<Priority>(item.priority ?? "medium");
-  const [time, setTime] = useState(item.time ?? "");
-  const [start, setStart] = useState(item.start ?? "");
+  const [time, setTime] = useState(shown.time ?? "");
+  const [start, setStart] = useState(shown.start ?? "");
   const [repeat, setRepeat] = useState<Repeat | "">(item.repeat ?? "");
   const [followUp, setFollowUp] = useState(item.followUp ?? "");
   const [duration, setDuration] = useState(item.durationMin ? String(item.durationMin) : "");
@@ -90,10 +98,13 @@ export function PlanSheet({ item, isNew, windows, north, categories, today, onCl
     .sort((a, b) => Number(!!a.level) - Number(!!b.level) || a.start.localeCompare(b.start)) : [];
   const winOk = dayWindows.some((w) => w.id === windowId);
   const [msg, setMsg] = useState<string | null>(null);
-  const draft: PlanItem = { ...item, ...(starter.trim() || item.habit ? { habit: { ...item.habit, starter: starter.trim() || undefined } } : {}), text: text.trim() || (north?.title ?? ""), kind, due: due || undefined, remindAt: remindAt || undefined, status, done: status === "done",
+  const draft0: PlanItem = { ...item, ...(starter.trim() || item.habit ? { habit: { ...item.habit, starter: starter.trim() || undefined } } : {}), text: text.trim() || (north?.title ?? ""), kind, due: due || undefined, remindAt: remindAt || undefined, status, done: status === "done",
     priority, time: time || undefined, start: start || undefined, repeat: repeat || undefined, followUp: status === "waiting" ? followUp.trim() || undefined : undefined,
     ...(repeat !== (item.repeat ?? "") ? { repeatNext: undefined } : {}), durationMin: Number(duration) > 0 ? Math.round(Number(duration)) : undefined,
     category: category.trim() || undefined, notes: notes.trim() || undefined, actions: actions.length ? actions : undefined, costs: costs.length ? costs : undefined, alerts, windowId: winOk ? windowId : undefined };
+  const useZ = tz ?? (inWin && windowId === inWin.id ? inWin.tz : undefined);
+  const draft: PlanItem = useZ ? { ...planInZone(draft0, useZ), tz, tzNo: tzNo.length ? tzNo : undefined } : { ...draft0, tz: undefined, tzNo: tzNo.length ? tzNo : undefined };
+  const zoneHint = suggestZone({ tz, tzNo: [...tzNo, ...(inWin?.tz ? [inWin.tz.city] : [])] }, [text], homeZone(), draft.remindAt ?? `${draft.due ?? today}T${draft.start ?? "12:00"}`);
   const empty = !draft.text;
   const close = () => { if (isNew && empty) onDelete(); else onClose(); };
 
@@ -137,6 +148,9 @@ export function PlanSheet({ item, isNew, windows, north, categories, today, onCl
             <label key={p.id} className="check"><input type="radio" name="priority" checked={priority === p.id} onChange={() => setPriority(p.id)} />
               <span className="dot" style={{ background: p.color }} /> {p.label}</label>))}
         </fieldset>
+        {!north && <ZoneBar what="plan" tz={tz} start={draft.remindAt ?? (draft.due && draft.start ? `${draft.due}T${draft.start}` : undefined)} suggestion={zoneHint}
+          onUse={setTz} onNo={(c) => setTzNo([...tzNo, c])} onClear={() => setTz(undefined)} />}
+        {!north && !tz && useZ && <p className="small muted" data-testid="tz-follows">🌐 Times here are {useZ.city} time, like its window.</p>}
         <div className="grid g2" style={{ gap: 12 }}>
           <div className="field">
             <label className="field">Day (change it to move the plan)<input type="date" value={due} onChange={(e) => setDue(e.target.value)} /></label>

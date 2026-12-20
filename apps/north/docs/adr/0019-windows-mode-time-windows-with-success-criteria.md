@@ -526,3 +526,16 @@ link (`go("settings")` plus `scrollToWhenReady(<heading id>)`) is retargeted. Ke
 anything new: the NORTH key already lives once in `ws.cloud.key` inside the locked vault and every feature reads it
 from there; the card makes that visible and never shows the key. A tab was chosen over a gear in the top bar because the
 owner asked for a tab; six bottom tabs fit at 390px with 11px labels.
+
+## Amendment 52 (2026-12-20): Windows and plans in a city's time (slice 91)
+
+Owner request: notice when a window or plan is tied to a city in another time zone, flag it, and use that zone. A
+built-in list of about 150 cities (`packages/domain/src/timezones.ts`, with other names such as Roma or NYC, and no
+names that are also common words) is matched on the device against a window's label, its "where", and its plans' text,
+longest name first. Offsets come from `Intl.DateTimeFormat`, so daylight saving is right for the item's own date. The
+chosen zone is kept as `tz: { city, zone }` on the window or plan, and cities the owner declined as `tzNo`. Stored
+times stay in the device's own wall clock: every existing calculation (overlaps, roll-over, alerts, reminders, scores,
+email schedules) keeps working unchanged, and only the editors and the window row show and take the city's clock,
+converting on save. The alternative, storing city wall clock and converting everywhere it is read, would have touched
+every consumer of `start`/`end`; it was rejected for this slice. Known limit: if the device itself moves to another
+zone, existing stamps stay as they were stored, as before this slice.

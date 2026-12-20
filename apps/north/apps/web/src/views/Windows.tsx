@@ -42,6 +42,8 @@ import type { Proposal } from "@north/domain";
 import { EmailSheet } from "../components/EmailWindows.tsx";
 import { noteWindowFocus } from "../components/EmailFollowUp.tsx";
 import { scrollToWhenReady } from "../scrollTo.ts";
+import { suggestZone, zoneLine, type ItemZone } from "@north/domain";
+import { ZoneBar, homeZone, planInZone, toCity, toHome, windowInZone } from "../components/TimeZone.tsx";
 
 const uid = () => crypto.randomUUID();
 const nowISO = () => new Date().toISOString();
@@ -403,6 +405,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
                   {isLive && <span className="badge window-now">NOW · {left(Math.max(0, mins))} left</span>}
                   <span className="window-title">{w.title}</span>
                   <span className="small muted">{time(w.start)}–{time(w.end)} · {hrs(windowMinutes(w))}{isRest(w) ? " · rest" : ` · ${done}/${mem.length} done`}{w.criteria.length ? ` · ${w.criteria.filter((c) => credit(c) >= 1).length}/${w.criteria.length} criteria` : ""}{w.source === "claude" ? " · from Claude" : ""}</span>
+                  {w.tz && <span className="small tz-line" data-testid="tz-line"><span aria-hidden="true">🌐 </span>{zoneLine(w.tz, homeZone(), w.start, w.end)}</span>}
                   {wp && <span className="win-line-mini"><Burndown burn={windowBurn(w, items, now)} tone={w.closed ? (s !== null && s >= 0.85 ? "green" : s !== null && s >= 0.5 ? "yellow" : "red") : wp.tone} label="" mini />
                     <span className={`pct ${wp.tone}`} title="Done, weighted by priority">{Math.round((weightedDone(mem) ?? 0) * 100)}%</span></span>}
                   {!isRest(w) && !isLive && (() => { const c = windowClock(w, items); return c.line ? <span className="small win-clock" data-testid="win-clock-row">{c.line}</span> : null; })()}
@@ -713,6 +716,35 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
           </span>
         </div>)}
       {msg && !level && <p className="small muted" role="status" data-testid="windows-msg">{msg}</p>}
+      {!level && (() => {
+        // Slice 91: opening Windows notices a window or plan from today on that names a city in another time zone.
+        const home = homeZone();
+        const ws1 = windows.filter((w) => !w.closed && !w.reward && !isRest(w) && w.end.slice(0, 10) >= today).sort((a, b) => a.start.localeCompare(b.start))
+          .map((w) => ({ w, z: suggestZone(w, [w.labelAuto ? "" : w.title, w.where, ...membersOf(w, items).filter((i) => !i.tz).map((i) => i.text)], home, w.start) })).find((x) => x.z);
+        const ps1 = ws1 ? undefined : items.filter((i) => !i.windowId && !i.dropped && statusOf(i) !== "done" && i.kind !== "north" && (i.due ?? today) >= today)
+          .map((i) => ({ i, z: suggestZone(i, [i.text], home, i.remindAt ?? `${i.due ?? today}T${i.start ?? "12:00"}`) })).find((x) => x.z);
+        const hit = ws1 ?? ps1;
+        if (!hit?.z) return null;
+        const name = ws1 ? ws1.w.title : ps1!.i.text;
+        return (
+          <div className="card callout tz-offer" role="status" data-testid="tz-notice">
+            <span><strong>{hit.z.text}</strong> “{name.length > 40 ? `${name.slice(0, 39)}…` : name}” names {hit.z.city}. Use {hit.z.city} time for this {ws1 ? "window" : "plan"}? Its times will be read as {hit.z.city} time.</span>
+            <span className="controls">
+              <button type="button" className="btn primary" onClick={() => {
+                const z = { city: hit.z!.city, zone: hit.z!.zone };
+                if (ws1) save({ windows: windows.map((w) => (w.id === ws1.w.id ? windowInZone(w, z) : w)) });
+                else save({ items: items.map((i) => (i.id === ps1!.i.id ? planInZone(i, z) : i)) });
+                setMsg(`${short(name)} now runs on ${z.city} time.`);
+              }}>Use {hit.z.city} time</button>
+              <button type="button" className="btn" onClick={() => {
+                const no = (x: { tzNo?: string[] }) => ({ tzNo: [...(x.tzNo ?? []), hit.z!.city] });
+                if (ws1) save({ windows: windows.map((w) => (w.id === ws1.w.id ? { ...w, ...no(w) } : w)) });
+                else save({ items: items.map((i) => (i.id === ps1!.i.id ? { ...i, ...no(i) } : i)) });
+              }}>Keep my time</button>
+              {ws1 && <button type="button" className="btn ghost" onClick={() => setOpen({ id: ws1.w.id })}>Review</button>}
+            </span>
+          </div>);
+      })()}
 
       {!level && <>
       <div className="plan-focus" role="tablist" aria-label="Windows sections" style={{ marginTop: 14 }}>
@@ -874,14 +906,18 @@ function WindowSheet({ w, windows, onCombine, items, autoLabel, isNew, live, now
   onClose: () => void; onSave: (w: TimeWindow, items: PlanItem[]) => void; onDelete: () => void; onCloseOut: () => void;
   onMove: (itemId: string) => void; onDetails: (itemId: string) => void;
 }) {
-  const [day, setDay] = useState(w.date);
+  // Slice 91: a window kept in a city's time shows and edits that city's clock; it is stored in the device's.
+  const [tz, setTz] = useState<ItemZone | undefined>(w.tz);
+  const [tzNo, setTzNo] = useState<string[]>(w.tzNo ?? []);
+  const wd: TimeWindow = w.tz ? { ...w, start: toCity(w.start, w.tz), end: toCity(w.end, w.tz), date: w.level ? w.date : toCity(w.start, w.tz).slice(0, 10) } : w;
+  const [day, setDay] = useState(wd.date);
   // Slice 64: one day, or several days with a last day (a span window that keeps its times).
   const canSpan = !w.closed && !w.reward && (!w.level || w.level === "span");
   const [multi, setMulti] = useState(w.level === "span");
-  const [lastDay, setLastDay] = useState(w.level === "span" ? spanLastDay(w) : addDays(w.date, 1));
+  const [lastDay, setLastDay] = useState(w.level === "span" ? spanLastDay(wd) : addDays(wd.date, 1));
   const [title, setTitle] = useState(w.labelAuto ? "" : w.title);
   const addPlan = useRef<HTMLButtonElement>(null);
-  const [start, setStart] = useState(w.level === "span" ? spanTimes(w)?.start ?? "00:00" : time(w.start)), [end, setEnd] = useState(w.level === "span" ? spanTimes(w)?.end ?? "00:00" : time(w.end));
+  const [start, setStart] = useState(w.level === "span" ? spanTimes(wd)?.start ?? "00:00" : time(wd.start)), [end, setEnd] = useState(w.level === "span" ? spanTimes(wd)?.end ?? "00:00" : time(wd.end));
   const [category, setCategory] = useState<WindowCategory>(w.category);
   const [restW, setRestW] = useState(isRest(w));
   const [criteria, setCriteria] = useState<Criterion[]>(w.criteria);
@@ -898,8 +934,13 @@ function WindowSheet({ w, windows, onCombine, items, autoLabel, isNew, live, now
   const spanOk = multi && lastDay > day;
   const span = spanOk ? { level: "span" as const, start: `${day}T${start || "00:00"}`, end: end && end !== "00:00" ? `${lastDay}T${end}` : `${addDays(lastDay, 1)}T00:00` } : null;
   const { level: _lv, ...noLevel } = w;
-  const draft: TimeWindow = { ...(span || w.level !== "span" ? w : noLevel), title: title.trim() || suggestion, labelAuto: !title.trim(), date: day, ...(span ?? stamps(day, start, end)), category: restW && category !== "sleep" ? "sleep" : !restW && category === "sleep" ? "growth" : category, rest: restW, criteria, alerts, itemIds: [...w.itemIds.filter((id) => !removed.includes(id)), ...itemIds.filter((id) => !w.itemIds.includes(id))] };
+  const at = span ?? stamps(day, start, end);
+  const homeAt = tz ? { start: toHome(at.start, tz), end: toHome(at.end, tz) } : at;
+  const draft: TimeWindow = { ...(span || w.level !== "span" ? w : noLevel), tz, tzNo: tzNo.length ? tzNo : undefined, title: title.trim() || suggestion, labelAuto: !title.trim(), date: tz && !span ? homeAt.start.slice(0, 10) : day, ...homeAt, category: restW && category !== "sleep" ? "sleep" : !restW && category === "sleep" ? "growth" : category, rest: restW, criteria, alerts, itemIds: [...w.itemIds.filter((id) => !removed.includes(id)), ...itemIds.filter((id) => !w.itemIds.includes(id))] };
   const open = trayFor(localItems, [], w.date).filter((i) => !itemIds.includes(i.id) && (!i.windowId || i.windowId === w.id));
+  // Slice 91: a plan's times show in its own city's clock, or its window's.
+  const pShow = (i: PlanItem, t?: string) => { const z = i.tz ?? tz; return t && z ? toCity(`${i.due ?? day}T${t}`, z).slice(11, 16) : t ?? ""; };
+  const pSave = (i: PlanItem, v: string) => { const z = i.tz ?? tz; return !v ? undefined : z ? toHome(`${i.due ?? day}T${v}`, z).slice(11, 16) : v; };
   const setTimes = (id: string, patch: Partial<PlanItem>) => setLocalItems(localItems.map((x) => (x.id === id ? { ...x, ...patch } : x)));
   // A plan added here keeps planned times it brought along only if they touch the window (slice 60); times set here stay.
   const fitNew = (i: PlanItem) => { const was = items.find((x) => x.id === i.id); return i.windowId !== w.id && was && was.start === i.start && was.time === i.time ? fitTimes(i, draft) : i; };
@@ -911,8 +952,11 @@ function WindowSheet({ w, windows, onCombine, items, autoLabel, isNew, live, now
   return (
     <Modal open onClose={() => { commit(); onClose(); }} title={live ? `Now: ${draft.title}` : isNew ? "New window" : draft.title}>
       <div className="grid" style={{ gap: 12 }} data-testid="window-sheet">
-        {live && !span && <p className="window-countdown" data-testid="window-countdown"><strong>{left(Math.max(0, minutesBetween(now, draft.end)))}</strong> left · closes {end}</p>}
+        {live && !span && <p className="window-countdown" data-testid="window-countdown"><strong>{left(Math.max(0, minutesBetween(now, draft.end)))}</strong> left · closes {end}{tz ? ` ${tz.city} time` : ""}</p>}
         <label className="field">Label<input data-autofocus value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} placeholder={`Leave blank: “${suggestion}”`} data-testid="window-title" /></label>
+        {!restW && <ZoneBar what="window" tz={tz} start={draft.start} end={span ? undefined : draft.end}
+          suggestion={suggestZone({ tz, tzNo }, [title.trim() || suggestion, w.where, ...mine.map((i) => i.text)], homeZone(), draft.start)}
+          onUse={setTz} onNo={(c) => setTzNo([...tzNo, c])} onClear={() => setTz(undefined)} />}
         {canSpan && !restW && <div className="seg-days" role="group" aria-label="How long" data-testid="window-days">
           <button type="button" aria-pressed={!multi} className={!multi ? "on" : ""} onClick={() => setMulti(false)}>One day</button>
           <button type="button" aria-pressed={multi} className={multi ? "on" : ""} onClick={() => { setMulti(true); if (lastDay <= day) setLastDay(addDays(day, 1)); }}>Several days</button>
@@ -927,8 +971,8 @@ function WindowSheet({ w, windows, onCombine, items, autoLabel, isNew, live, now
           <p className={`small ${spanOk ? "muted" : "over"}`} data-testid="window-span-sum">{spanOk ? `${spanDays(draft)} days · ${spanRange(draft)}` : "Pick a last day after the first one."}</p>
         </> : <div className="grid g3" style={{ gap: 10 }}>
           <label className="field">Day<input type="date" value={day} data-testid="window-day" onChange={(e) => e.target.value && setDay(e.target.value)} disabled={!!w.closed} /></label>
-          <label className="field">Starts<input type="time" value={start} onChange={(e) => setStart(e.target.value)} /></label>
-          <label className="field">Ends<input type="time" value={end} onChange={(e) => setEnd(e.target.value)} /></label>
+          <label className="field">Starts{tz ? ` (${tz.city})` : ""}<input type="time" value={start} onChange={(e) => setStart(e.target.value)} /></label>
+          <label className="field">Ends{tz ? ` (${tz.city})` : ""}<input type="time" value={end} onChange={(e) => setEnd(e.target.value)} /></label>
         </div>}
         {!w.reward && !span && (() => {
           // Slice 51: overlaps are named as you type the times; saving is never blocked.
@@ -969,9 +1013,9 @@ function WindowSheet({ w, windows, onCombine, items, autoLabel, isNew, live, now
               </div>
               <div className="sheet-plan-bottom">
                 <span className="item-times">
-                  <input type="time" aria-label={`${i.text} planned start`} value={i.start ?? ""} onChange={(e) => setTimes(i.id, { start: e.target.value || undefined })} />
+                  <input type="time" aria-label={`${i.text} planned start`} value={pShow(i, i.start)} onChange={(e) => setTimes(i.id, { start: pSave(i, e.target.value) })} />
                   <span aria-hidden="true">–</span>
-                  <input type="time" aria-label={`${i.text} planned finish`} value={i.time ?? ""} onChange={(e) => setTimes(i.id, { time: e.target.value || undefined })} />
+                  <input type="time" aria-label={`${i.text} planned finish`} value={pShow(i, i.time)} onChange={(e) => setTimes(i.id, { time: pSave(i, e.target.value) })} />
                 </span>
                 <span className="sheet-plan-acts">
                   <button type="button" className="btn" aria-label={`Move ${i.text}`} title="Another day or time, follow up" onClick={() => { commit(); onMove(i.id); }}>Move…</button>

@@ -1369,3 +1369,10 @@ dialog.ahead-dialog { width: min(640px, calc(100vw - 16px)); min-height: min(720
 .settings-jump .chip { flex: none; cursor: pointer; min-height: 36px; font-weight: 600; color: var(--text); }
 .keys-list li { display: flex; align-items: center; gap: 10px; }
 .keys-list .chip { flex: none; }
+
+/* Slice 91: a window or plan kept in a city's time. */
+.tz-offer { display: grid; gap: 8px; }
+.tz-offer .controls { flex-wrap: wrap; }
+.tz-badge { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; background: color-mix(in srgb, var(--accent, #4d8dff) 12%, transparent); font-size: 13px; }
+.tz-badge .grow { flex: 1 1 auto; min-width: 0; }
+.tz-line { display: block; color: var(--accent, #4d8dff); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -441,6 +441,7 @@ sequenceDiagram
   domain->>app: Plans for today with no window go into the next window or free slot when it starts
   app->>vault: Saved on the same plan record Notebook and Timeline use
   app->>vault: Move or follow up: any day and time, waiting on someone, a reminder, repeats and snooze
+  domain->>app: City time zones (slice 91): a window or plan naming a city in another zone is noticed on the device, use its time, keep mine or not a place, both clocks shown, stored in the device's clock
 ```
 
 | | |
@@ -450,9 +451,9 @@ sequenceDiagram
 | **Outputs** | Dashboard: live window, done, rolled over, earned; Day of windows and free slots; Closing record |
 | **End result** | Windows set around your day, plans that move themselves when late, one record across Notebook, Timeline and Windows. |
 | **Setup** | None. Plan → Windows. |
-| **Built in** | slices 32, 39, 40, 41, 42, 43 ([backlog](../backlog.md)) |
+| **Built in** | slices 32, 39, 40, 41, 42, 43, 91 ([backlog](../backlog.md)) |
 | **Decisions** | [ADR-0019](../adr/0019-windows-mode-time-windows-with-success-criteria.md) |
-| **Proven by** | [`tests/domain/daywindows.test.ts`](../../tests/domain/daywindows.test.ts), [`tests/domain/quickadd.test.ts`](../../tests/domain/quickadd.test.ts), [`tests/domain/windows.test.ts`](../../tests/domain/windows.test.ts), [`tests/e2e/plan.e2e.test.ts`](../../tests/e2e/plan.e2e.test.ts), [`tests/e2e/windows.e2e.test.ts`](../../tests/e2e/windows.e2e.test.ts), [`tests/domain/followup.test.ts`](../../tests/domain/followup.test.ts), [`tests/e2e/audit.e2e.test.ts`](../../tests/e2e/audit.e2e.test.ts) |
+| **Proven by** | [`tests/domain/daywindows.test.ts`](../../tests/domain/daywindows.test.ts), [`tests/domain/quickadd.test.ts`](../../tests/domain/quickadd.test.ts), [`tests/domain/windows.test.ts`](../../tests/domain/windows.test.ts), [`tests/e2e/plan.e2e.test.ts`](../../tests/e2e/plan.e2e.test.ts), [`tests/e2e/windows.e2e.test.ts`](../../tests/e2e/windows.e2e.test.ts), [`tests/domain/followup.test.ts`](../../tests/domain/followup.test.ts), [`tests/e2e/audit.e2e.test.ts`](../../tests/e2e/audit.e2e.test.ts), [`tests/domain/timezones91.test.ts`](../../tests/domain/timezones91.test.ts), [`tests/e2e/timezones91.e2e.test.ts`](../../tests/e2e/timezones91.e2e.test.ts) |
 
 [↑ Process index](#process-index)
 

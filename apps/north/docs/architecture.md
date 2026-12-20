@@ -289,6 +289,7 @@ to them.
 | Tests | `tests/domain/plans72,75,76.test.ts`, `tests/e2e/plans72,75,76.e2e.test.ts` (a stand-in engine replaces the model, so CI never downloads it) |
 | Hints (ⓘ markers that open on tap, slice 82) | `apps/web/src/components/Tip.tsx` |
 | Velocity vs time as currency rows (each with an ⓘ hint, slice 89) | `packages/domain/src/velocity.ts`, `apps/web/src/components/Measures.tsx` |
+| City time zones (find a city, offsets, convert; slice 91, ADR-0019 am. 52) | `packages/domain/src/timezones.ts`, `apps/web/src/components/TimeZone.tsx` |
 | Decisions | ADR-0019 amendments 32, 35, 36, 39, 40 |
 
 ### Compass money story (slice 80)

@@ -863,6 +863,11 @@
           "app",
           "vault",
           "Move or follow up: any day and time, waiting on someone, a reminder; repeats and snooze"
+        ],
+        [
+          "domain",
+          "app",
+          "City time zones (slice 91): a window or plan naming a city in another zone is noticed on the device; use its time, keep mine or not a place; both clocks shown, stored in the device's clock"
         ]
       ],
       "inputs": [
@@ -882,7 +887,8 @@
         40,
         41,
         42,
-        43
+        43,
+        91
       ],
       "adr": [
         "0019"
@@ -894,7 +900,9 @@
         "tests/e2e/plan.e2e.test.ts",
         "tests/e2e/windows.e2e.test.ts",
         "tests/domain/followup.test.ts",
-        "tests/e2e/audit.e2e.test.ts"
+        "tests/e2e/audit.e2e.test.ts",
+        "tests/domain/timezones91.test.ts",
+        "tests/e2e/timezones91.e2e.test.ts"
       ]
     },
     {

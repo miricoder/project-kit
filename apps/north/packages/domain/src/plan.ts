@@ -73,6 +73,9 @@ export interface PlanItem {
   stops?: StopNote[];
   /** Slice 46: the 2-minute start, show-ups and level (a repeating plan carries it to its next repeat). */
   habit?: import("./habits.ts").Habit;
+  /** Slice 91: kept in this city's time (a plan in a window follows the window unless it has its own), and cities the owner said no to. */
+  tz?: import("./timezones.ts").ItemZone;
+  tzNo?: string[];
   createdAt: string;
 }
 
