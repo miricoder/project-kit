@@ -120,7 +120,7 @@ export function answerLocally(ws: Workspace, today: string, question: string): L
       return { topic: "spending", text: out.join("\n") };
     }
     if (/daily|per day|a day|living/.test(q))
-      return { topic: "spending", text: `Total spending over the next 30 days averages ${usd(s.dailySpend)}/day (bills, one-time costs, trips and daily living). Daily living alone is set to ${usd(ws.livingPerDayMinor)}/day; change it in Workspace.` };
+      return { topic: "spending", text: `Total spending over the next 30 days averages ${usd(s.dailySpend)}/day (bills, one-time costs, trips and daily living). Daily living alone is set to ${usd(ws.livingPerDayMinor)}/day; it comes from your import (Compass → Money → Import).` };
   }
 
   if (/\b(bills?|due|upcoming|coming up|commitments?|subscriptions?|recurring|next week|next month)\b/.test(q)) {
@@ -133,7 +133,7 @@ export function answerLocally(ws: Workspace, today: string, question: string): L
 
   if (/\b(income|earn|earning|salary|paycheck|revenue)\b/.test(q)) {
     const inc = ws.rules.filter((r) => r.kind === "income" && r.status !== "paused");
-    if (!inc.length) return { topic: "income", text: "No income is entered yet, so the forecast has no income. Add it in Workspace → Commitments as an income rule." };
+    if (!inc.length) return { topic: "income", text: "No income is entered yet, so the forecast has no income. Add it in Compass → Money → Commitments as an income rule." };
     const per30 = inc.reduce((a, r) => a + occurrences(r, addDays(today, 1), addDays(today, 30)).length * r.amountMinor, 0);
     return { topic: "income", text: `Income in the forecast: ${usd(s.base.totals.incomeMinor)} to ${prettyDate(s.endDate, true)} (${usd(s.base.totals.incomePerDayMinor)}/day); ${usd(per30)} in the next 30 days.\n${inc.map((r) => `• ${r.name ?? r.category ?? "Income"}: ${usd(r.amountMinor)} ${r.schedule.type}`).join("\n")}` };
   }

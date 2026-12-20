@@ -554,3 +554,16 @@ needed to finish by the deadline is shown beside it, with a note when it is abov
 `NORTH-TARGET v1` block: NORTH sends nothing, the message holds only the goal's name, dates and hours, the reply is
 parsed strictly (unknown or malformed lines refuse the whole reply), and the owner previews and approves before
 anything changes. Plan → Windows shows a strip of goals still due today, the rest folded (owner decision).
+
+## Amendment 54 (2026-12-20): Workspace retired; Compass is the money hub (slice 93)
+
+Owner request: retire the Workspace tab safely and make Compass professional, with Plan mode central. Workspace only
+held views of records that are already in the vault (transactions, commitments, accounts, trips, Schengen stays,
+modules), so it is removed as a screen without any change to storage, sync, backup or the record shapes. Its money
+parts move into one Money section on Compass with tabs (Transactions, Commitments, Accounts, Import) and an Add
+income or expense button (owner decision: Compass as the money hub); trips and past Schengen stays move to a Trips
+mode in Plan, because they are plans in time. Compass shows the 4 key numbers first and folds the rest (owner
+decision). Links that targeted Workspace go through a small helper (`moneyNav.ts`) that opens the right Money tab or
+Plan → Trips; an old `#/workspace` link is redirected to Money on Compass so bookmarks keep working. The workspace
+rename moves to Settings → Data and privacy. The Money tabs follow the WAI-ARIA tabs pattern (one Tab stop, arrow
+keys between tabs) so Compass does not gain Tab stops.

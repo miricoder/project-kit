@@ -1663,3 +1663,26 @@ Feature: Goals and habits with the 1% rule (slice 92)
     Then a plan for it is added for today
     When I tap Make it a goal
     Then it moves to my goals and keeps its done minutes, and money goals are untouched
+
+Feature: Compass money hub, Workspace retired (slice 93)
+  Scenario: Compass keeps every money record in one Money section and adds income or an expense in one tap
+    Given the synthetic demo workspace
+    Then there is no Workspace tab, and Compass shows 4 key numbers with the rest under More numbers
+    And Money opens on Transactions
+    When I tap Add income or expense and add a $12.34 expense at Synthetic Bakery
+    Then it shows in Transactions and the count goes up by one
+    When I delete it
+    Then it is gone and the count is back
+    And Commitments, Accounts and Import each show their records
+
+  Scenario: An old Workspace link opens Money on Compass
+    When I open the old #/workspace link
+    Then Compass opens with Money on Transactions in view
+    And the Money tabs are one Tab stop that the arrow keys move between
+    And rename workspace is in Settings
+
+  Scenario: Trips and Schengen stays live in Plan, and search opens them there
+    When I open Plan → Trips
+    Then I see the trip "Synthport conference" and past Schengen stays
+    When I search for "Synthport conference" from Compass
+    Then Plan opens on Trips with that trip

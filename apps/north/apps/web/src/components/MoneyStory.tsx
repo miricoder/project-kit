@@ -45,7 +45,7 @@ export function MoneyStory({ ws, today, story, onAddCommitment }: { ws: Workspac
         </div>
       </div>
       {empty ? (
-        <p id="ms-h" className="muted" data-testid="ms-headline">No income or costs for {year} yet. Import your file or add income in Workspace.</p>
+        <p id="ms-h" className="muted" data-testid="ms-headline">No income or costs for {year} yet. Import your file or add income under Money below.</p>
       ) : (<>
         <h2 id="ms-h" className="mstory-head" data-testid="ms-headline">
           {y.keptMinor >= 0 ? <>You keep <span className="pos">{usd0(y.keptMinor)}</span>, about {usd0(y.keptPerDayMinor)} a day.</>

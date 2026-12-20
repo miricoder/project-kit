@@ -15,13 +15,25 @@ async function emptyWorkspace(): Promise<{ page: Page; close: () => Promise<void
   return { page, close: () => ctx.close() };
 }
 const nav = (page: Page, to: string) => page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: to }).click();
+// Slice 93: the money records live on Compass → Money (tabs), trips on Plan → Trips.
+const money = async (page: Page, tab: "Transactions" | "Commitments" | "Accounts" | "Import") => {
+  await nav(page, "Compass");
+  await page.getByTestId("money-hub").getByRole("tab", { name: tab }).click();
+};
+const trips = async (page: Page) => {
+  await nav(page, "Plan");
+  await page.getByRole("group", { name: "Plan mode" }).getByRole("button", { name: "Trips" }).click();
+  await page.getByTestId("plan-trips").waitFor();
+};
+const tripTotal = async (page: Page) => { await trips(page); const t = await page.getByTestId("trip-total").innerText(); await money(page, "Transactions"); return t; };
+const summary = (page: Page) => page.getByTestId("money-summary");
 const firstOfNextMonth = () => { const d = new Date(); const n = new Date(d.getFullYear(), d.getMonth() + 1, 1); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-01`; };
 const inDays = (k: number) => { const d = new Date(); d.setDate(d.getDate() + k); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
 describe("entering real data", () => {
   it("Scenario: Set opening balances for a new workspace", async () => {
     const { page, close } = await emptyWorkspace();
-    await nav(page, "Workspace");
+    await money(page, "Accounts");
     const card = page.getByRole("region", { name: /accounts & balances/i });
     await card.getByLabel("Opening balance for Checking").fill("5000");
     await card.getByLabel("Opening balance for Cash").fill("1000");
@@ -29,15 +41,15 @@ describe("entering real data", () => {
     await card.getByRole("button", { name: /save balances/i }).click();
     await nav(page, "Compass");
     await expect(page.getByTestId("net-liquidity-value").innerText()).resolves.toBe("$5,200.00");
+    await page.getByTestId("more-metrics").locator("summary").click();   // card debt is folded under More numbers
     await expect(page.getByTestId("metric-debt").innerText()).resolves.toMatch(/\$800\.00/);
-    await nav(page, "Workspace");
-    await page.getByTestId("primary-total-workspace").getByText(/^0 transactions/).waitFor();   // opening balances are not income or expense
+    await summary(page).getByText(/^0 transactions/).waitFor();   // opening balances are not income or expense
     await close();
   });
 
   it("Scenario: Create, edit and delete a recurring commitment", async () => {
     const { page, close } = await emptyWorkspace();
-    await nav(page, "Workspace");
+    await money(page, "Commitments");
     const com = page.getByRole("region", { name: /recurring commitments/i });
     await com.getByRole("button", { name: /add commitment/i }).click();
     const form = page.getByRole("form", { name: /commitment/i });
@@ -54,7 +66,7 @@ describe("entering real data", () => {
     const rows = page.locator(".period-table tbody tr:not(.partial)");
     await expect(rows.first().innerText()).resolves.toMatch(/\$1,600/);
     await expect(page.locator(".period-table tbody").innerText()).resolves.not.toMatch(/\$1,500/);
-    await nav(page, "Workspace");
+    await money(page, "Commitments");
     await com.getByRole("button", { name: /delete rent/i }).click();
     await page.getByRole("dialog", { name: /delete this commitment/i }).getByRole("button", { name: /^delete$/i }).click();
     await nav(page, "Forecast");
@@ -66,9 +78,9 @@ describe("entering real data", () => {
     const { page, close } = await emptyWorkspace();
     await nav(page, "Forecast");
     await expect(page.getByTestId("sch-low").innerText()).resolves.toMatch(/90 days/);
-    await nav(page, "Workspace");
-    const trips = page.getByRole("region", { name: /^trips$/i });
-    await trips.getByRole("button", { name: /add trip/i }).click();
+    await trips(page);
+    const tripsCard = page.getByRole("region", { name: /^trips$/i });
+    await tripsCard.getByRole("button", { name: /add trip/i }).click();
     const form = page.getByRole("form", { name: /new trip/i });
     await form.getByLabel("Trip name").fill("Spring loop");
     await form.getByLabel("Flight date").fill(inDays(20));
@@ -79,8 +91,8 @@ describe("entering real data", () => {
     await form.getByLabel("Check-out").fill(inDays(25));
     await form.getByLabel("Price per night (USD)").fill("80");
     await form.getByRole("button", { name: /save trip/i }).click();
-    await trips.getByText("Spring loop", { exact: true }).waitFor();
-    await expect(trips.innerText()).resolves.toMatch(/\$700\.00/);
+    await tripsCard.getByText("Spring loop", { exact: true }).waitFor();
+    await expect(tripsCard.innerText()).resolves.toMatch(/\$700\.00/);
     await nav(page, "Forecast");
     await expect(page.getByTestId("sch-low").innerText()).resolves.toMatch(/84 days/);
     const oneTime = await page.locator(".period-table tbody tr").evaluateAll((trs) => trs.reduce((s, tr) => s + Number((tr.children[3]?.textContent ?? "0").replace(/[$,]/g, "")), 0));
@@ -99,13 +111,14 @@ describe("entering real data", () => {
     const start = page.getByTestId("get-started");
     await start.waitFor();
     await start.getByRole("button", { name: "Import a file" }).click();
-    await page.getByTestId("view-workspace").waitFor();
-    // The import center is the first thing on Workspace and is scrolled into view.
+    // Compass → Money opens on the Import tab, scrolled into view (slice 93).
+    await page.getByTestId("view-today").waitFor();
+    await expect(page.getByTestId("money-hub").getByRole("tab", { name: "Import" }).getAttribute("aria-selected")).resolves.toBe("true");
     await expect.poll(() => page.getByLabel("Choose a file to import").evaluate((el) => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight; })).toBe(true);
     const { TEMPLATE_EXAMPLE } = await import("../../apps/web/src/template-text.ts");
     await page.getByLabel("Choose a file to import").setInputFiles({ name: "north.csv", mimeType: "text/csv", buffer: Buffer.from(TEMPLATE_EXAMPLE) });
     await page.getByRole("button", { name: /approve import/i }).click();
-    await page.getByTestId("primary-total-workspace").getByText(/2 transactions/).waitFor();
+    await summary(page).getByText(/2 transactions/).waitFor();
     // Once there is data, Today no longer shows the get-started card.
     await page.locator(".bottomnav").getByRole("link", { name: "Compass" }).click();
     await page.getByTestId("view-today").waitFor();
@@ -168,7 +181,9 @@ describe("entering real data", () => {
     expect(text).toContain("2027-02-01");
     expect(text).not.toContain("Synthetic test row");
     await page.getByRole("button", { name: /approve import/i }).click();
-    await page.getByTestId("primary-total-workspace").getByText(/0 transactions · 3 commitments · 1 trips/).waitFor();
+    await summary(page).getByText(/0 transactions · 3 commitments/).waitFor();
+    await trips(page);
+    await page.getByRole("region", { name: /^trips$/i }).getByText("Synthetic Autumn", { exact: true }).waitFor();
     await ctx.close();
   });
 
@@ -196,10 +211,9 @@ describe("entering real data", () => {
     await row3.getByRole("button", { name: "Same expense (count once)" }).click();
     await expect.poll(() => review.getByTestId("import-row").count()).toBe(0);
     await page.getByRole("button", { name: /approve import/i }).click();
-    await page.getByTestId("primary-total-workspace").getByText(/1 commitments · 1 trips/).waitFor();
-    // Counted once: $480 for Delta City (as the payment) + $270 for Epsilon Town.
-    const total = page.getByTestId("trip-total");
-    await expect(total.innerText()).resolves.toMatch(/\$750\.00/);
+    await summary(page).getByText(/1 commitments/).waitFor();
+    // Counted once: $480 for Delta City (as the payment) + $270 for Epsilon Town (Plan → Trips).
+    await expect(tripTotal(page)).resolves.toMatch(/\$750\.00/);
     const card = page.getByTestId("reconcile-card");
     await expect(card.getByTestId("reconcile-links").innerText()).resolves.toMatch(/Hotel Delta City[\s\S]*Pays for: .*Delta City/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
@@ -207,7 +221,7 @@ describe("entering real data", () => {
   });
 
   it("Scenario: Change a trip cost relationship after import", async () => {
-    // Post-import correction (case K): unlink, see the possible duplicate on Today, link again from Workspace.
+    // Post-import correction (case K): unlink, see the possible duplicate on Today, link again from Compass → Money.
     const ctx = await (await launch()).newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }); ctx.setDefaultTimeout(20_000);
     const page = await ctx.newPage();
     await page.goto(baseURL() + "/");
@@ -223,8 +237,8 @@ describe("entering real data", () => {
     // Approve without deciding: both are counted, and the question stays open after import.
     await page.getByTestId("import-review").locator('[data-row="3"]').getByRole("button", { name: "Keep both" }).waitFor();
     await page.getByRole("button", { name: /approve import/i }).click();
-    await page.getByTestId("primary-total-workspace").getByText(/1 trips/).waitFor();
-    await expect(page.getByTestId("trip-total").innerText()).resolves.toMatch(/\$960\.00/);
+    await summary(page).getByText(/1 commitments/).waitFor();
+    await expect(tripTotal(page)).resolves.toMatch(/\$960\.00/);
     await nav(page, "Compass");
     await page.getByTestId("reconcile-notice").getByRole("button", { name: "Review trip costs" }).click();
     const card = page.getByTestId("reconcile-card");
@@ -232,7 +246,7 @@ describe("entering real data", () => {
     await expect(sug.innerText()).resolves.toMatch(/Hotel Delta City[\s\S]*Delta City[\s\S]*Why: .*same city/);
     await sug.getByRole("button", { name: "Same expense (count once)" }).click();
     await card.getByTestId("reconcile-clear").waitFor();
-    await expect(page.getByTestId("trip-total").innerText()).resolves.toMatch(/\$480\.00/);
+    await expect(tripTotal(page)).resolves.toMatch(/\$480\.00/);
     // Change of mind: unlink, then link manually from the form.
     await card.getByRole("button", { name: "Unlink Hotel Delta City" }).click();
     await expect.poll(() => card.getByTestId("reconcile-suggestion").count()).toBe(1);
@@ -244,20 +258,20 @@ describe("entering real data", () => {
     const before = await page.getByTestId("saved-chip").getAttribute("data-saved");
     await form.getByRole("button", { name: "Save link" }).click();
     await card.getByTestId("reconcile-clear").waitFor();
-    await expect(page.getByTestId("trip-total").innerText()).resolves.toMatch(/\$480\.00/);
+    await expect(tripTotal(page)).resolves.toMatch(/\$480\.00/);
     // Kept after a reload, once the encrypted save has finished (reloading sooner loses the change).
     await expect.poll(() => page.getByTestId("saved-chip").getAttribute("data-saved")).not.toBe(before);
     await page.reload();
     await page.getByLabel("Local passphrase", { exact: true }).fill(PASSPHRASE);
     await page.getByRole("button", { name: /^unlock/i }).click();
-    await nav(page, "Workspace");
+    await money(page, "Transactions");
     await expect(page.getByTestId("reconcile-links").innerText()).resolves.toMatch(/Pays for: .*Delta City/);
     await ctx.close();
   });
 
   it("Scenario: Fix a bank CSV row before importing", async () => {
     const { page, close } = await emptyWorkspace();
-    await nav(page, "Workspace");
+    await money(page, "Import");
     const csv = ["Posted,Merchant,Value", "01/05/2027,Synthetic cafe,-4.50", "13/45/2027,Synthetic shop,-20.00"].join("\n");
     await page.getByLabel("Choose a file to import").setInputFiles({ name: "bank.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
     await page.getByRole("button", { name: /^Preview 2 rows/ }).click();
@@ -268,26 +282,26 @@ describe("entering real data", () => {
     await page.getByRole("button", { name: "Save row" }).click();
     await expect(page.getByTestId("csv-preview").innerText()).resolves.toMatch(/2 new · 0 transfers paired · 0 duplicates skipped · 0 quarantined/);
     await page.getByRole("button", { name: /approve import/i }).click();
-    await page.getByTestId("primary-total-workspace").getByText(/^2 transactions/).waitFor();
+    await summary(page).getByText(/^2 transactions/).waitFor();
     await close();
   });
 
   it("imports a NORTH template file through the import center", async () => {
     const { page, close } = await emptyWorkspace();
     const { TEMPLATE_EXAMPLE } = await import("../../apps/web/src/template-text.ts");
-    await nav(page, "Workspace");
+    await money(page, "Import");
     await page.getByLabel("Choose a file to import").setInputFiles({ name: "north.csv", mimeType: "text/csv", buffer: Buffer.from(TEMPLATE_EXAMPLE) });
     await page.getByTestId("template-preview").getByText(/3<\/?strong>|3 accounts|accounts/).first().waitFor();
     await expect(page.getByTestId("template-preview").innerText()).resolves.toMatch(/3\s*accounts.*2\s*transactions.*3\s*recurring.*1\s*trips.*0\s*quarantined/s);
     await page.getByRole("button", { name: /approve import/i }).click();
-    await page.getByTestId("primary-total-workspace").getByText(/2 transactions · 4 commitments · 1 trips/).waitFor();
+    await summary(page).getByText(/2 transactions · 4 commitments/).waitFor();
     await close();
   });
 
   it("replaces the previous import when an updated file is imported (Re-import an updated file without double counting)", async () => {
     const { page, close } = await emptyWorkspace();
     const { TEMPLATE_EXAMPLE } = await import("../../apps/web/src/template-text.ts");
-    await nav(page, "Workspace");
+    await money(page, "Import");
     const upload = async (csv: string) => {
       await page.getByLabel("Choose a file to import").setInputFiles({ name: "north.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
       await page.getByTestId("template-preview").waitFor();
@@ -297,10 +311,11 @@ describe("entering real data", () => {
     await upload(TEMPLATE_EXAMPLE.replace("Rent,-1500.00", "Rent,-1600.00"));
     await expect(page.getByLabel(/replace my previous import/i).isChecked()).resolves.toBe(true);
     await page.getByRole("button", { name: /approve import/i }).click();
+    await page.getByTestId("money-hub").getByRole("tab", { name: "Commitments" }).click();
     const com = page.getByRole("region", { name: /recurring commitments/i });
     await com.getByText("$1,600.00").waitFor();
     await expect(com.getByText("$1,500.00").count()).resolves.toBe(0);
-    await page.getByTestId("primary-total-workspace").getByText(/2 transactions · 4 commitments · 1 trips/).waitFor();
+    await summary(page).getByText(/2 transactions · 4 commitments/).waitFor();
     await close();
   });
 
@@ -316,7 +331,7 @@ describe("entering real data", () => {
   it("Scenario: Name and rename the workspace", async () => {
     const { page, close } = await emptyWorkspace();
     await expect(page.getByTestId("workspace-name").innerText()).resolves.toBe("My workspace");
-    await nav(page, "Workspace");
+    await nav(page, "Settings");   // rename moved to Settings → Privacy in slice 93
     await page.getByRole("button", { name: /rename workspace/i }).click();
     const form = page.getByRole("form", { name: /rename workspace/i });
     await form.getByLabel("Workspace name").fill("Plan 2027");
@@ -334,7 +349,7 @@ describe("entering real data", () => {
 
   it("Scenario: See when an import is complete and what to review", async () => {
     const { page, close } = await emptyWorkspace();
-    await nav(page, "Workspace");
+    await money(page, "Import");
     const { NORTH_TEMPLATE_HEADER } = await import("@north/domain");
     const csv = [NORTH_TEMPLATE_HEADER, "account,2027-01-01,,Main Checking,1000,,checking,,,,,,", "recurring,2027-04-19,,IAD–WAW flight,-600,Main Checking,,travel,once,,,,"].join("\n");
     await page.getByLabel("Choose a file to import").setInputFiles({ name: "plan.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
@@ -347,7 +362,7 @@ describe("entering real data", () => {
     expect(text).toMatch(/1 item to check/);
     await done.getByRole("button", { name: /review forecast/i }).click();
     await page.getByTestId("view-forecast").waitFor();
-    await nav(page, "Workspace");
+    await money(page, "Import");
     await done.getByRole("button", { name: /mark as reviewed/i }).click();
     await expect(page.getByRole("region", { name: /import complete/i }).count()).resolves.toBe(0);
     await page.getByText(/Last import: plan\.csv .*reviewed/i).waitFor();

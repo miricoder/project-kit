@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ReactElement } from "react";
 import { useStore } from "./store.tsx";
-import { useRoute, type Route } from "./route.ts";
+import { isOldWorkspaceLink, useRoute, type Route } from "./route.ts";
+import { openMoney } from "./moneyNav.ts";
 import { todayISO, prettyDate, prettyTime } from "./time.ts";
 import { Icon, Logo, Modal } from "./components/ui.tsx";
 import { InstallButton, UpdateBanner } from "./install.tsx";
@@ -8,7 +9,6 @@ import { ReceiptDialog } from "./components/server.tsx";
 import { CommandPalette, QuickAdd } from "./components/overlays.tsx";
 import { Today } from "./views/Today.tsx";
 import { Forecast } from "./views/Forecast.tsx";
-import { Workspace } from "./views/Workspace.tsx";
 import { Settings } from "./views/Settings.tsx";
 import { AssistantChip } from "./assistant/Assistant.tsx";
 import { Plan } from "./views/Plan.tsx";
@@ -27,10 +27,9 @@ const NAV: Array<{ r: Route; label: string; icon: () => ReactElement }> = [
   { r: "goals", label: "Goals", icon: Icon.goals },
   { r: "plan", label: "Plan", icon: Icon.plan },
   { r: "forecast", label: "Forecast", icon: Icon.forecast },
-  { r: "workspace", label: "Workspace", icon: Icon.workspace },
   { r: "settings", label: "Settings", icon: Icon.settings },
 ];
-const TITLES: Record<Route, string> = { today: "Compass", goals: "Goals and habits", plan: "Plan", forecast: "Forecast", workspace: "Workspace", settings: "Settings" };
+const TITLES: Record<Route, string> = { today: "Compass", goals: "Goals and habits", plan: "Plan", forecast: "Forecast", settings: "Settings" };
 
 function readTheme(): "dark" | "light" {
   try { const t = localStorage.getItem("north.theme"); if (t === "light" || t === "dark") return t; } catch { /* storage unavailable */ }
@@ -40,6 +39,11 @@ function readTheme(): "dark" | "light" {
 export function App() {
   const { ws, dispatch, online, savedAt, saveError, phase, queued, lock, server, receipt, clearReceipt, notice } = useStore();
   const [route, go] = useRoute();
+  // Slice 93: an old "#/workspace" link (bookmark, Home Screen, email) opens Compass's Money section.
+  useEffect(() => {
+    const f = () => { if (isOldWorkspaceLink()) { openMoney("transactions"); go("today"); } };
+    f(); addEventListener("hashchange", f); return () => removeEventListener("hashchange", f);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [palette, setPalette] = useState(false);
   const [quick, setQuick] = useState(false);
   const [theme, setTheme] = useState(readTheme);
@@ -92,7 +96,7 @@ export function App() {
           <div className="brand"><Logo /><div><b>NORTH</b><small>Personal Command Center</small></div></div>
           {nav("side")}
           {pinned.length > 0 && <><span className="sub">Pinned modules</span>
-            {pinned.map((m) => <a key={m.id} href="#/workspace" className="navlink" onClick={(e) => { e.preventDefault(); goto("workspace"); setFocusId(m.id); }}>{m.name}</a>)}</>}
+            {pinned.map((m) => <a key={m.id} href="#/today" className="navlink" onClick={(e) => { e.preventDefault(); goto("today"); setFocusId(m.id); }}>{m.name}</a>)}</>}
           {ws && <button type="button" className="btn ghost" style={{ justifyContent: "flex-start", marginTop: 8 }} onClick={() => setQuick(true)}><Icon.plus />Quick add</button>}
           <InstallButton className="btn ghost" />
           <p className="foot">Know where you’re headed.<br /><span className="mono">v {__NORTH_BUILD__}</span></p>
@@ -134,12 +138,11 @@ export function App() {
               : phase === "setup" ? <Onboarding />
               : phase === "locked" ? <Unlock />
               : !ws ? <StartChoice onStart={(demo) => dispatch({ type: "init", demo })} />
-              : route === "today" ? <Today ws={ws} today={today} onQuickAdd={() => setQuick(true)} go={goto} />
+              : route === "today" ? <Today ws={ws} today={today} onQuickAdd={() => setQuick(true)} go={goto} focusId={focusId} />
               : route === "goals" ? <Goals ws={ws} today={today} />
-              : route === "plan" ? <Plan ws={ws} today={today} />
+              : route === "plan" ? <Plan ws={ws} today={today} focusId={focusId} />
               : route === "forecast" ? <Forecast ws={ws} today={today} />
-              : route === "settings" ? <Settings ws={ws} go={goto} theme={theme} toggleTheme={toggleTheme} />
-              : <Workspace ws={ws} focusId={focusId} onQuickAdd={() => setQuick(true)} go={goto} />}
+              : <Settings ws={ws} go={goto} theme={theme} toggleTheme={toggleTheme} />}
           </main>
           {phase === "ready" && ws && <EmailFollowUp ws={ws} today={today} go={goto} />}
         </div>

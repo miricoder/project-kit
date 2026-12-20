@@ -5,6 +5,7 @@ import { usd } from "../fmt.ts";
 import { prettyDate, todayISO } from "../time.ts";
 import { Modal } from "./ui.tsx";
 import type { Route } from "../route.ts";
+import { openMoney, openTrips } from "../moneyNav.ts";
 
 interface Cmd { id: string; label: string; hint?: string; run: () => void }
 
@@ -24,7 +25,8 @@ export function CommandPalette({ open, onClose, go, openQuickAdd, toggleTheme, o
     const cmds: Cmd[] = [
       { id: "go-today", label: "Go to Today", hint: "G T", run: done(() => go("today")) },
       { id: "go-forecast", label: "Go to Forecast", hint: "G F", run: done(() => go("forecast")) },
-      { id: "go-workspace", label: "Go to Workspace", hint: "G W", run: done(() => go("workspace")) },
+      { id: "go-money", label: "Go to Money (Compass)", hint: "G M", run: done(() => { go("today"); openMoney("transactions"); }) },
+      { id: "go-trips", label: "Go to Trips (Plan)", run: done(() => { openTrips(); go("plan"); }) },
       { id: "quick-add", label: "Quick add an expense or income", run: done(openQuickAdd) },
       { id: "theme", label: "Switch light / dark theme", run: done(toggleTheme) },
     ];
@@ -35,14 +37,14 @@ export function CommandPalette({ open, onClose, go, openQuickAdd, toggleTheme, o
       for (const t of ws.transactions) {
         const amt = Math.abs(t.postings.reduce((s, p) => s + p.amountMinor, 0) || t.postings[0]?.amountMinor || 0);
         const text = `${t.payee ?? ""} ${t.category ?? ""} ${t.type} ${t.date} ${(amt / 100).toFixed(2)}`.toLowerCase();
-        if (text.includes(term)) hits.push({ id: `txn-${t.id}`, label: `${t.payee ?? t.type} · ${usd(amt)}`, hint: prettyDate(t.date), run: done(() => { go("workspace"); onFocusRecord(t.id); }) });
+        if (text.includes(term)) hits.push({ id: `txn-${t.id}`, label: `${t.payee ?? t.type} · ${usd(amt)}`, hint: prettyDate(t.date), run: done(() => { go("today"); onFocusRecord(t.id); }) });
       }
       for (const r of ws.rules) if (`${r.name ?? ""} ${r.category ?? ""}`.toLowerCase().includes(term))
-        hits.push({ id: `rule-${r.id}`, label: `${r.name ?? r.id} · ${usd(r.amountMinor)}`, hint: "commitment", run: done(() => { go("workspace"); onFocusRecord(r.id); }) });
+        hits.push({ id: `rule-${r.id}`, label: `${r.name ?? r.id} · ${usd(r.amountMinor)}`, hint: "commitment", run: done(() => { go("today"); onFocusRecord(r.id); }) });
       for (const t of ws.trips) if (`${t.name} ${t.stays.map((s) => s.city).join(" ")}`.toLowerCase().includes(term))
-        hits.push({ id: `trip-${t.id}`, label: t.name, hint: "trip", run: done(() => { go("workspace"); onFocusRecord(t.id); }) });
+        hits.push({ id: `trip-${t.id}`, label: t.name, hint: "trip", run: done(() => { openTrips(); go("plan"); onFocusRecord(t.id); }) });
       for (const m of ws.modules) if (m.name.toLowerCase().includes(term))
-        hits.push({ id: `mod-${m.id}`, label: m.name, hint: "module", run: done(() => { go("workspace"); onFocusRecord(m.id); }) });
+        hits.push({ id: `mod-${m.id}`, label: m.name, hint: "module", run: done(() => { go("today"); onFocusRecord(m.id); }) });
     }
     return [...hits, ...cmds.filter((c) => c.label.toLowerCase().includes(term))];
   }, [q, ws, go, onClose, openQuickAdd, toggleTheme, onFocusRecord]);
@@ -73,10 +75,10 @@ export function CommandPalette({ open, onClose, go, openQuickAdd, toggleTheme, o
 
 const TYPES = ["Expense", "Income", "Transfer", "Booking", "Stay", "Goal", "Note"] as const;
 const LATER: Partial<Record<(typeof TYPES)[number], string>> = {
-  Booking: "Add bookings from a trip in Workspace → Trips.",
-  Stay: "Add stays from a trip in Workspace → Trips.",
-  Goal: "Goals arrive with custom modules — create a Goals module in Workspace.",
-  Note: "Notes arrive with custom modules — create a Notes module in Workspace.",
+  Booking: "Add bookings from a trip in Plan → Trips.",
+  Stay: "Add stays from a trip in Plan → Trips.",
+  Goal: "Goals arrive with custom modules — create a Goals module under Custom modules on Compass.",
+  Note: "Notes arrive with custom modules — create a Notes module under Custom modules on Compass.",
 };
 
 export function QuickAdd({ open, onClose }: { open: boolean; onClose: () => void }) {

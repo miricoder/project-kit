@@ -5,10 +5,11 @@ import { FIELD_TYPES, WIDGETS, tripCosts, type CustomModule, type FieldType, typ
 import { useStore } from "../store.tsx";
 import { usd } from "../fmt.ts";
 import { prettyDate } from "../time.ts";
-import { Modal } from "../components/ui.tsx";
+import { Icon, Modal } from "../components/ui.tsx";
 import { ImportCenter } from "../components/ImportCenter.tsx";
 import { ReconcileCard } from "../components/Reconcile.tsx";
-import { AccountsEditor, CommitmentsEditor, PresenceEditor, TripsEditor } from "../components/editors.tsx";
+import { AccountsEditor, CommitmentsEditor } from "../components/editors.tsx";
+import { openMoney, takeMoney, type MoneyTab } from "../moneyNav.ts";
 import { api } from "../sync.ts";
 import { fnv64 } from "@north/domain";
 import { AiAnswer } from "../components/AiAnswer.tsx";
@@ -22,76 +23,83 @@ import { isEmptyWorkspace, scrollToWhenReady } from "../scrollTo.ts";
 
 const amountOf = (postings: Array<{ amountMinor: number }>) => postings.reduce((s, p) => s + p.amountMinor, 0) || postings[0]?.amountMinor || 0;
 
-export function Workspace({ ws, focusId, onQuickAdd, go }: { ws: WS; focusId: string | null; onQuickAdd: () => void; go: (r: "today" | "forecast" | "workspace") => void }) {
+const TABS: Array<{ id: MoneyTab; label: string }> = [
+  { id: "transactions", label: "Transactions" }, { id: "commitments", label: "Commitments" }, { id: "accounts", label: "Accounts" }, { id: "import", label: "Import" },
+];
+
+/**
+ * Compass's Money section (slice 93, Task 1): the money records that lived in Workspace, in four tabs —
+ * transactions, recurring commitments and income, accounts and balances, import and export. Adding income
+ * or an expense is one tap from the top. Trips and Schengen stays moved to Plan → Trips.
+ */
+export function MoneyHub({ ws, focusId, onQuickAdd }: { ws: WS; focusId: string | null; onQuickAdd: () => void }) {
   const { dispatch } = useStore();
-  const [newModule, setNewModule] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
-  useEffect(() => { if (focusId) document.getElementById(`rec-${focusId}`)?.scrollIntoView({ block: "center" }); }, [focusId]);
-  const txns = [...ws.transactions].filter((t) => t.type !== "opening-balance").sort((a, b) => (a.date < b.date ? 1 : -1));
-
   const empty = isEmptyWorkspace(ws);
-  // Import and restore come first while the workspace is empty, so bringing data in is the obvious first step.
-  const dataRow = (
-    <div className="grid g2">
-      <ImportCenter ws={ws} />
-      <Assistant ws={ws} />
-    </div>
-  );
+  const [tab, setTab] = useState<MoneyTab>(empty ? "import" : "transactions");
+  const [all, setAll] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const txns = [...ws.transactions].filter((t) => t.type !== "opening-balance").sort((a, b) => (a.date < b.date ? 1 : -1));
+  // A link from elsewhere (Get started, Review trip costs, search) picks the tab and the heading to show.
+  useEffect(() => {
+    const take = () => { const p = takeMoney(); if (!p) return; setTab(p.tab); scrollToWhenReady(p.anchor ?? "money-h"); };
+    take();
+    addEventListener("north-money", take);
+    return () => removeEventListener("north-money", take);
+  }, []);
+  useEffect(() => {
+    if (!focusId) return;
+    const i = txns.findIndex((t) => t.id === focusId);
+    if (i >= 0) { setTab("transactions"); if (i >= 12) setAll(true); }
+    else if (ws.rules.some((r) => r.id === focusId)) setTab("commitments");
+    else return;
+    scrollToWhenReady(`rec-${focusId}`);
+  }, [focusId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const shown = all ? txns : txns.slice(0, 12);
+  const income = txns.filter((t) => t.type === "income").length;
   return (
-    <div className="grid" data-testid="view-workspace">
-      <ImportSummary ws={ws} go={go} />
-      {empty && dataRow}
-      <section className="card" aria-label="Workspace summary">
-        <div className="controls" style={{ justifyContent: "space-between" }}>
-          <div>
-            <span className="kicker">Workspace</span>
-            <p data-testid="primary-total-workspace" style={{ fontSize: 20, fontWeight: 700 }}>
-              {txns.length} transactions · {ws.rules.length} commitments · {ws.trips.length} trips · {ws.modules.length} modules
-            </p>
-            {ws.demo && <p className="small muted">Synthetic demo workspace — every name and amount is invented.</p>}
-            {ws.lastImport?.reviewed && <p className="small muted">Last import: {ws.lastImport.file} on {new Date(ws.lastImport.at).toLocaleString()} · reviewed</p>}
-          </div>
-          <div className="controls">
-            <button className="btn primary" type="button" onClick={onQuickAdd}>Add transaction</button>
-            <button className="btn" type="button" onClick={() => scrollToWhenReady("imp-h")}>Import data</button>
-            <button className="btn" type="button" onClick={() => setNewModule(true)}>New module</button>
-            <RenameWorkspace ws={ws} />
-          </div>
+    <section className="card money-hub" aria-labelledby="money-h" data-testid="money-hub">
+      <div className="money-hub-top">
+        <div>
+          <h2 id="money-h" style={{ margin: 0 }}>Money</h2>
+          <p className="small muted" data-testid="money-summary" style={{ margin: "2px 0 0" }}>{txns.length} transactions · {ws.rules.length} commitments · {ws.accounts.length} accounts</p>
+          {ws.lastImport?.reviewed && <p className="small muted">Last import: {ws.lastImport.file} on {new Date(ws.lastImport.at).toLocaleString()} · reviewed</p>}
         </div>
-      </section>
-
-      <div className="grid g2">
-        <section className="card" aria-labelledby="exp-h">
-          <h2 id="exp-h">Expense manager</h2>
-          <ul className="list">
-            {txns.slice(0, 12).map((t) => (
-              <li key={t.id} id={`rec-${t.id}`} className={focusId === t.id ? "highlight" : undefined}>
-                <span className="grow"><strong>{t.payee ?? t.type}</strong><br /><span className="small muted">{prettyDate(t.date, true)} · {t.type}{t.category ? ` · ${t.category}` : ""}</span></span>
-                <span className={`num ${t.type === "income" ? "pos" : ""}`}>{usd(Math.abs(amountOf(t.postings)))}</span>
-                <button type="button" className="btn ghost danger" aria-label={`Delete ${t.payee ?? t.type} on ${prettyDate(t.date)}`} onClick={() => setConfirmDelete(t.id)}>Delete</button>
-              </li>))}
-            {!txns.length && <li className="muted">No transactions yet. Use Add transaction.</li>}
-          </ul>
-        </section>
-
-        <CommitmentsEditor ws={ws} focusId={focusId} />
+        <button className="btn primary" type="button" onClick={onQuickAdd} data-testid="money-add"><Icon.plus />Add income or expense</button>
       </div>
-
-      <TripsEditor ws={ws} focusId={focusId} />
-      <div className="grid g2">
-        <AccountsEditor key={ws.accounts.map((a) => a.id).join() + ws.transactions.filter((t) => t.type === "opening-balance").map((t) => t.id + t.postings[0]?.amountMinor).join()} ws={ws} />
-        <PresenceEditor ws={ws} />
+      {ws.demo && <p className="small muted" style={{ margin: "6px 0 0" }}>Synthetic demo workspace — every name and amount is invented.</p>}
+      <div className="money-tabs" role="tablist" aria-label="Money records">
+        {TABS.map((t, i) => <button key={t.id} type="button" role="tab" id={`money-tab-${t.id}`} aria-selected={tab === t.id} aria-controls={`money-panel-${t.id}`} tabIndex={tab === t.id ? 0 : -1}
+          onClick={() => setTab(t.id)}
+          onKeyDown={(e) => {   // one Tab stop; arrows, Home and End move between tabs (WAI-ARIA tabs pattern)
+            const k = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? TABS.length - 1 : null;
+            if (k === null) return;
+            e.preventDefault();
+            const next = TABS[(k + TABS.length) % TABS.length]!;
+            setTab(next.id);
+            document.getElementById(`money-tab-${next.id}`)?.focus();
+          }}>{t.label}</button>)}
       </div>
-
-      <section aria-labelledby="mod-h" className="grid">
-        <h2 id="mod-h" style={{ fontSize: 17 }}>Custom modules</h2>
-        {ws.modules.length === 0 && <p className="muted">No custom modules yet. Modules are typed fields and widgets — never scripts.</p>}
-        <div className="grid g2">{ws.modules.map((m) => <ModuleCard key={m.id} m={m} highlight={focusId === m.id} />)}</div>
-      </section>
-
-      <ReconcileCard ws={ws} />
-      {!empty && dataRow}
-
+      <div role="tabpanel" id={`money-panel-${tab}`} aria-labelledby={`money-tab-${tab}`} className="money-panel">
+        {tab === "transactions" && <>
+          <section aria-labelledby="exp-h">
+            <h3 id="exp-h" className="money-sub">Transactions <span className="small muted">· {income} income</span></h3>
+            <ul className="list">
+              {shown.map((t) => (
+                <li key={t.id} id={`rec-${t.id}`} className={focusId === t.id ? "highlight" : undefined}>
+                  <span className="grow"><strong>{t.payee ?? t.type}</strong><br /><span className="small muted">{prettyDate(t.date, true)} · {t.type}{t.category ? ` · ${t.category}` : ""}</span></span>
+                  <span className={`num ${t.type === "income" ? "pos" : ""}`}>{usd(Math.abs(amountOf(t.postings)))}</span>
+                  <button type="button" className="btn ghost danger" aria-label={`Delete ${t.payee ?? t.type} on ${prettyDate(t.date)}`} onClick={() => setConfirmDelete(t.id)}>Delete</button>
+                </li>))}
+              {!txns.length && <li className="muted">No transactions yet. Tap Add income or expense, or import a file.</li>}
+            </ul>
+            {txns.length > 12 && <button type="button" className="btn ghost" onClick={() => setAll((x) => !x)}>{all ? "Show the latest 12" : `Show all ${txns.length}`}</button>}
+          </section>
+          <ReconcileCard ws={ws} />
+        </>}
+        {tab === "commitments" && <CommitmentsEditor ws={ws} focusId={focusId} />}
+        {tab === "accounts" && <AccountsEditor key={ws.accounts.map((a) => a.id).join() + ws.transactions.filter((t) => t.type === "opening-balance").map((t) => t.id + t.postings[0]?.amountMinor).join()} ws={ws} />}
+        {tab === "import" && <><ImportSummary ws={ws} onDone={() => setTab("transactions")} /><ImportCenter ws={ws} /></>}
+      </div>
       <Modal open={confirmDelete !== null} onClose={() => setConfirmDelete(null)} title="Delete this transaction?">
         <p>This removes it from the ledger and every forecast. It cannot be undone.</p>
         <div className="controls">
@@ -99,9 +107,25 @@ export function Workspace({ ws, focusId, onQuickAdd, go }: { ws: WS; focusId: st
           <button className="btn" type="button" onClick={() => setConfirmDelete(null)}>Cancel</button>
         </div>
       </Modal>
-      <NewModule open={newModule} onClose={() => setNewModule(false)} />
-    </div>
+    </section>
   );
+}
+
+/** Ask NORTH and custom modules, under Money on Compass (they lived on Workspace). */
+export function MoneyExtras({ ws, focusId }: { ws: WS; focusId: string | null }) {
+  const [newModule, setNewModule] = useState(false);
+  const focusMod = !!focusId && ws.modules.some((m) => m.id === focusId);
+  useEffect(() => { if (focusMod) scrollToWhenReady(`rec-${focusId}`); }, [focusId, focusMod]);
+  return (<>
+    <Assistant ws={ws} />
+    <details className="card money-modules" open={focusMod || ws.modules.length > 0 || undefined} data-testid="money-modules">
+      <summary><span id="mod-h" className="money-sub">Custom modules</span> <span className="small muted">· {ws.modules.length}</span></summary>
+      {ws.modules.length === 0 && <p className="muted">No custom modules yet. Modules are typed fields and widgets — never scripts.</p>}
+      <div className="grid g2">{ws.modules.map((m) => <ModuleCard key={m.id} m={m} highlight={focusId === m.id} />)}</div>
+      <button className="btn" type="button" style={{ marginTop: 10 }} onClick={() => setNewModule(true)}>New module</button>
+      <NewModule open={newModule} onClose={() => setNewModule(false)} />
+    </details>
+  </>);
 }
 
 function download(bytes: BlobPart, name: string, type: string) {
@@ -324,7 +348,7 @@ function Assistant({ ws }: { ws: WS }) {
   );
 }
 
-function RenameWorkspace({ ws }: { ws: WS }) {
+export function RenameWorkspace({ ws }: { ws: WS }) {
   const { dispatch } = useStore();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(ws.name ?? "My workspace");
@@ -348,7 +372,7 @@ function RenameWorkspace({ ws }: { ws: WS }) {
 }
 
 /** After an import: what came in, what to check, and where to review, until the owner marks it reviewed. */
-function ImportSummary({ ws, go }: { ws: WS; go: (r: "today" | "forecast" | "workspace") => void }) {
+function ImportSummary({ ws, onDone }: { ws: WS; onDone: () => void }) {
   const { dispatch } = useStore();
   const li = ws.lastImport;
   if (!li || li.reviewed) return null;
@@ -360,10 +384,10 @@ function ImportSummary({ ws, go }: { ws: WS; go: (r: "today" | "forecast" | "wor
       <p className="small">Added: {li.added.join(" · ") || "nothing new"}</p>
       <p className={n ? "warn-t" : "pos"} style={{ marginTop: 6 }}>{n ? `${n} item${n === 1 ? "" : "s"} to check` : "Nothing to check"}</p>
       {n > 0 && <details><summary>Show items to check</summary><ul className="small warn-t">{li.warnings.slice(0, 50).map((w) => <li key={w.row}>Row {w.row}: {w.reason}</li>)}</ul></details>}
-      <p className="small muted" style={{ marginTop: 6 }}>Review your balances on Today, then commitments, trips and Schengen days on Forecast. Edit anything below in Workspace.</p>
+      <p className="small muted" style={{ marginTop: 6 }}>Review your balances at the top of Compass, then commitments here and trips and Schengen days in Plan → Trips and Forecast.</p>
       <div className="controls" style={{ marginTop: 10 }}>
-        <button className="btn" type="button" onClick={() => go("today")}>Review Today</button>
-        <button className="btn" type="button" onClick={() => go("forecast")}>Review Forecast</button>
+        <button className="btn" type="button" onClick={() => { onDone(); scrollToWhenReady("story-h"); }}>Review balances</button>
+        <button className="btn" type="button" onClick={() => { location.hash = "/forecast"; }}>Review Forecast</button>
         <button className="btn primary" type="button" onClick={() => dispatch({ type: "patch", patch: { lastImport: { ...li, reviewed: true } } })}>Mark as reviewed</button>
       </div>
     </section>

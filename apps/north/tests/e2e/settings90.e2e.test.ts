@@ -73,13 +73,16 @@ for (const phone of [true, false]) {
         await noSideways(page, phone);
         await page.evaluate(() => scrollTo(0, 0));
         await shot(page, `s90-settings-${dev}`);
-        // Workspace keeps only the records: no setup cards remain there.
-        await navTo(page, phone, "Workspace");
-        await page.getByTestId("view-workspace").waitFor();
+        // The records (Compass → Money since slice 93) show no setup cards.
+        await navTo(page, phone, "Compass");
+        await page.getByTestId("money-hub").waitFor();
         for (const id of ["email-card", "email-schedules", "cloud-card", "notify-card", "assistant-card", "build-id"])
-          expect(await page.getByTestId(id).count(), `Workspace still shows ${id}`).toBe(0);
+          expect(await page.getByTestId(id).count(), `Compass still shows ${id}`).toBe(0);
         expect(await page.locator("#priv-h").count()).toBe(0);
-        for (const h of ["exp-h", "imp-h", "acct-h"]) expect(await page.locator(`#${h}`).count(), h).toBe(1);
+        for (const [tab, h] of [["Transactions", "exp-h"], ["Import", "imp-h"], ["Accounts", "acct-h"]] as const) {
+          await page.getByRole("tab", { name: tab }).click();
+          expect(await page.locator(`#${h}`).count(), h).toBe(1);
+        }
         await noSideways(page, phone);
         await shot(page, `s90-nav-${dev}`);
         expect(errors).toEqual([]);

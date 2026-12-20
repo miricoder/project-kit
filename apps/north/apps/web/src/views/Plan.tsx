@@ -5,6 +5,8 @@ import { WindowsView } from "./Windows.tsx";
 import { Timeline } from "./Timeline.tsx";
 import { useStore } from "../store.tsx";
 import { clearOpen, readOpen, type OpenTarget } from "../route.ts";
+import { PresenceEditor, TripsEditor } from "../components/editors.tsx";
+import { scrollToWhenReady } from "../scrollTo.ts";
 
 /**
  * The plan clock (slices 39–40), on in both Plan tabs: every 20 s a plan unfinished at its planned finish rolls
@@ -47,11 +49,15 @@ function usePlanClock(ws: Workspace): { text: string; at: number } | null {
  * Windows, where a day is planned: plans are typed straight into the day or a window. The Notebook's pages were
  * folded in; plans saved there are unchanged. The last tab used is remembered on this device.
  */
-type PlanMode = "timeline" | "windows";
-const MODES: Array<[PlanMode, string]> = [["timeline", "Timeline"], ["windows", "Windows"]];
-export function Plan({ ws, today }: { ws: Workspace; today: string }) {
+type PlanMode = "timeline" | "windows" | "trips";
+const MODES: Array<[PlanMode, string]> = [["timeline", "Timeline"], ["windows", "Windows"], ["trips", "Trips"]];
+const savedMode = (): PlanMode => { try { const m = localStorage.getItem("north.plan.mode"); return m === "timeline" || m === "trips" ? m : "windows"; } catch { return "windows"; } };
+export function Plan({ ws, today, focusId = null }: { ws: Workspace; today: string; focusId?: string | null }) {
   const notice = usePlanClock(ws);
-  const [mode, setMode] = useState<PlanMode>(() => { try { return localStorage.getItem("north.plan.mode") === "timeline" ? "timeline" : "windows"; } catch { return "windows"; } });
+  const [mode, setMode] = useState<PlanMode>(savedMode);
+  // Slice 93: Compass and search open Trips here (it moved from Workspace).
+  useEffect(() => { const f = () => setMode(savedMode()); addEventListener("north-plan-mode", f); return () => removeEventListener("north-plan-mode", f); }, []);
+  useEffect(() => { if (focusId && mode === "trips" && ws.trips.some((t) => t.id === focusId)) scrollToWhenReady(`rec-${focusId}`); }, [focusId, mode]); // eslint-disable-line react-hooks/exhaustive-deps
   const [openDay, setOpenDay] = useState<string | undefined>();
   const pick = (m: PlanMode) => { setMode(m); setOpenDay(undefined); try { localStorage.setItem("north.plan.mode", m); } catch { /* per-device convenience */ } };
   // Slice 57: a tapped notification opens Windows on its window's (or plan's) day, with that window or plan open.
@@ -68,7 +74,12 @@ export function Plan({ ws, today }: { ws: Workspace; today: string }) {
       <div className="plan-mode" role="group" aria-label="Plan mode">
         {MODES.map(([m, label]) => <button key={m} type="button" aria-pressed={mode === m} onClick={() => pick(m)}>{label}</button>)}
       </div>
-      {mode === "windows"
+      {mode === "trips" ? (
+        <div className="grid" data-testid="plan-trips">
+          <TripsEditor ws={ws} focusId={focusId} />
+          <PresenceEditor ws={ws} />
+        </div>
+      ) : mode === "windows"
         ? <WindowsView key={openDay ?? "today"} ws={ws} today={today} notice={notice} initialDate={openDay} open={target} onOpened={() => setTarget(null)} />
         : <Timeline ws={ws} today={today} notice={notice} onOpenDay={(d) => { pick("windows"); setOpenDay(d); }} onOpenWindows={() => pick("windows")} />}
     </>

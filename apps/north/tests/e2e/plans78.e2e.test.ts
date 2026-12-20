@@ -113,7 +113,8 @@ for (const phone of [true, false]) {
       await page.getByTestId("assistant-card").waitFor();
       await hintSays(page, tip(page, "ai-sees"), /only sees what you upload or paste[\s\S]*does not read Compass/);
       await page.keyboard.press("Escape");
-      await nav(page, phone, "Workspace");
+      await nav(page, phone, "Compass");   // Ask NORTH moved to Compass with the money records (slice 93)
+      await (await page.getByRole("region", { name: /^ask north$/i })).scrollIntoViewIfNeeded();
       await expect(page.getByRole("region", { name: /^ask north$/i }).isVisible()).resolves.toBe(true);
       await hintSays(page, tip(page, "ask-north"), /For prices use Ask Claude/);
       await shot(page, `p82-workspace-${dev}`);

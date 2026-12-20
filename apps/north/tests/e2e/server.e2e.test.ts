@@ -70,12 +70,12 @@ describe("connected to the private server", () => {
     await syncNow(phone.page);
     const laptop = await device();
     await link(laptop.page, "server");
-    await nav(laptop.page, "Workspace");   // records live in Workspace; sync is in Settings (slice 90)
+    await nav(laptop.page, "Compass");   // records live in Compass → Money (slice 93); sync is in Settings (slice 90)
     await laptop.page.getByText("Phone Synthetic Lunch").first().waitFor();
     await addExpense(laptop.page, "Laptop Synthetic Taxi", "18.00");
     await syncNow(laptop.page);
     await syncNow(phone.page);
-    await nav(phone.page, "Workspace");
+    await nav(phone.page, "Compass");
     await phone.page.getByText("Laptop Synthetic Taxi").first().waitFor();
     await phone.ctx.close(); await laptop.ctx.close();
   });
@@ -97,7 +97,7 @@ describe("connected to the private server", () => {
     const a = await device(), b = await device();
     await link(a.page, "server"); await link(b.page, "server");
     const setRent = async (page: Page, amount: string, create = false) => {
-      await nav(page, "Workspace");
+      await nav(page, "Compass"); await page.getByRole("tab", { name: "Commitments" }).click();
       const com = page.getByRole("region", { name: /recurring commitments/i });
       await com.getByRole("button", { name: create ? /add commitment/i : /edit rent/i }).click();
       const form = page.getByRole("form", { name: /commitment/i });
@@ -107,7 +107,7 @@ describe("connected to the private server", () => {
     };
     await setRent(a.page, "1500", true); await syncNow(a.page);
     await syncNow(b.page);
-    await nav(b.page, "Workspace");
+    await nav(b.page, "Compass"); await b.page.getByRole("tab", { name: "Commitments" }).click();
     await b.page.getByRole("region", { name: /recurring commitments/i }).getByText("Rent", { exact: true }).first().waitFor();
     await setRent(a.page, "1600"); await syncNow(a.page);
     await setRent(b.page, "1700");
@@ -126,7 +126,7 @@ describe("connected to the private server", () => {
   it("Scenario: Ask the local AI through the server and approve its proposal", async () => {
     const { ctx, page } = await device();
     await link(page, "server");
-    await nav(page, "Workspace");
+    await nav(page, "Compass"); await page.getByRole("tab", { name: "Commitments" }).click();
     const com = page.getByRole("region", { name: /recurring commitments/i });
     await com.getByText("$1,700.00").waitFor();
     const ai = page.getByRole("region", { name: /^ask north$/i });

@@ -34,7 +34,7 @@ describe("NORTH web shell", () => {
       const { ctx, page } = await open({ width: 320, height: 720, theme });
       await loadDemo(page);
       await page.evaluate(await Promise.resolve(axeSource));
-      for (const tab of ["Compass", "Forecast", "Workspace"]) {
+      for (const tab of ["Compass", "Forecast"]) {   // Workspace was retired in slice 93; its records are on Compass
         await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: tab }).click();
         const id = tab === "Compass" ? "today" : tab.toLowerCase();   // Compass keeps the today route and ids
         await page.getByTestId(`view-${id}`).waitFor();
@@ -67,11 +67,11 @@ describe("NORTH web shell", () => {
     await loadDemo(page);
     const names: string[] = [];
     await page.locator("body").focus();
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 60; i++) {   // Compass holds the Money hub since slice 93
       await page.keyboard.press("Tab");
       names.push(await page.evaluate(() => { const e = document.activeElement as HTMLElement | null; return (e?.getAttribute("aria-label") ?? e?.innerText ?? "").trim(); }));
     }
-    for (const want of [/^Compass/, /^Forecast/, /^Workspace/, /quick add/i, /search/i]) expect(names.some((n) => want.test(n)), String(want)).toBe(true);
+    for (const want of [/^Compass/, /^Forecast/, /^Settings/, /quick add/i, /search/i]) expect(names.some((n) => want.test(n)), String(want)).toBe(true);
     await page.keyboard.press("Control+k");
     const palette = page.getByRole("dialog", { name: /command palette/i });
     await palette.waitFor();
@@ -83,9 +83,9 @@ describe("NORTH web shell", () => {
     await palette.getByRole("combobox").pressSequentially("Cafe Synthetic");
     await page.getByRole("option", { name: /Cafe Synthetic/ }).first().waitFor();
     await page.keyboard.press("Enter");
-    await page.getByTestId("view-workspace").waitFor();
+    await page.getByTestId("money-hub").locator(".highlight").filter({ hasText: "Cafe Synthetic" }).first().waitFor();
     const url = page.url();
-    expect(url).toMatch(/#\/(today|forecast|workspace)$/);
+    expect(url).toMatch(/#\/(today|forecast)$/);
     expect(decodeURIComponent(url)).not.toMatch(/cafe|synthetic|\d+\.\d{2}|\$/i);
     expect(pageErrors(page)).toEqual([]);
     await ctx.close();
@@ -94,8 +94,9 @@ describe("NORTH web shell", () => {
   it("Scenario: Add a bounded custom module", async () => {
     const { ctx, page } = await open({ width: 1280, height: 800 });
     await loadDemo(page);
-    await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Workspace" }).click();
+    await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Compass" }).click();   // custom modules are on Compass (slice 93)
     await expect(page.getByTestId("custom-module-card").count()).resolves.toBe(0);
+    await page.getByTestId("money-modules").locator("summary").click();
     await page.getByRole("button", { name: /new module/i }).click();
     const form = page.getByRole("form", { name: /new module/i });
     await form.getByLabel("Module name").fill("<script>alert(1)</script>");
@@ -117,13 +118,13 @@ describe("NORTH web shell", () => {
     await card.getByText("Intervals").waitFor();
     expect(await page.evaluate(() => document.querySelectorAll("script:not([src])").length)).toBe(0);
     await ctx.setOffline(true);
+    await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Forecast" }).click();
     await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Compass" }).click();
-    await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Workspace" }).click();
     await card.getByText("Intervals").waitFor();
     await ctx.setOffline(false);
     await page.reload();
     await unlock(page);
-    await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Workspace" }).click();
+    await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Compass" }).click();
     await page.getByTestId("custom-module-card").filter({ hasText: "Fitness" }).getByText("Intervals").waitFor();
     expect(pageErrors(page)).toEqual([]);
     await ctx.close();

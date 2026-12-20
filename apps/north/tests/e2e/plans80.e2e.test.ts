@@ -65,7 +65,7 @@ describe("Compass money story (slice 80)", () => {
       await page.getByTestId("view-today").waitFor();
       await expect(page.getByTestId("money-story").count()).resolves.toBe(0);   // an empty workspace shows Get started instead
       const nav = async (to: string) => { await (phone ? page.locator(".bottomnav").getByRole("link", { name: to }) : page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: to })).click(); };
-      await nav("Workspace");
+      await page.getByRole("tab", { name: "Accounts" }).click();   // Compass → Money → Accounts (slice 93)
       const card = page.getByRole("region", { name: /accounts & balances/i });
       await card.getByLabel("Opening balance for Checking").fill("5000");
       await card.getByRole("button", { name: /save balances/i }).click();
@@ -78,7 +78,7 @@ describe("Compass money story (slice 80)", () => {
       await expect(page.getByTestId("ms-headline").textContent()).resolves.toBe("You spend $30,300 more than comes in, about $83 a day.");
       await expect(page.getByTestId("ms-living").count()).resolves.toBe(0);
       await page.getByTestId("ms-add-rent").click();
-      await page.getByTestId("view-workspace").waitFor();
+      await page.getByRole("tab", { name: "Commitments", selected: true }).waitFor();
       await expect.poll(() => page.locator("#com-h").evaluate((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.top < window.innerHeight; })).toBe(true);
       expect(errors).toEqual([]);
       await ctx.close();

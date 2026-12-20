@@ -33,7 +33,7 @@ export async function loadDemo(page: Page) {
 export async function unlock(page: Page) {
   await page.getByLabel("Local passphrase", { exact: true }).fill(PASSPHRASE);
   await page.getByRole("button", { name: /^unlock/i }).click();
-  await page.getByTestId("view-today").or(page.getByTestId("view-forecast")).or(page.getByTestId("view-workspace")).first().waitFor({ timeout: 30_000 });
+  await page.getByTestId("view-today").or(page.getByTestId("view-forecast")).first().waitFor({ timeout: 30_000 });
 }
 
 export const pageErrors = (page: Page): string[] => (page as Page & { errors: string[] }).errors ?? [];

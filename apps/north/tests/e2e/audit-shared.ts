@@ -35,7 +35,6 @@ const SCREENS: Screen[] = [
   { name: "Plan · Windows · Claude", go: planTab("Windows", "Plan with Claude"), group: "Windows", scope: "[role=tabpanel]" },
   { name: "Plan · Timeline", go: planTab("Timeline") },
   { name: "Forecast", go: nav("Forecast") },
-  { name: "Workspace", go: nav("Workspace") },
 ];
 
 const state = (p: Page) => p.evaluate(() => [
@@ -137,7 +136,7 @@ export async function auditButtons(screens: string[]) {
       const i = names.findIndex((name) => name && !seen.has(`${where} › ${name}`));
       return i < 0 ? null : { b: scope.nth(i), name: names[i]! };
     };
-    // AUDIT_SCREENS=Workspace,Goals limits the run while investigating.
+    // AUDIT_SCREENS=Compass,Goals limits the run while investigating.
     const only = process.env.AUDIT_SCREENS?.split(",") ?? screens;
     for (const s of SCREENS.filter((x) => only.some((o) => x.name === o || (o.endsWith("*") && x.name.startsWith(o.slice(0, -1)))))) {
       for (let guard = 0; guard < 150; guard++) {

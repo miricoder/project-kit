@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 
-export type Route = "today" | "goals" | "plan" | "forecast" | "workspace" | "settings";
-export const ROUTES: Route[] = ["today", "goals", "plan", "forecast", "workspace", "settings"];
+export type Route = "today" | "goals" | "plan" | "forecast" | "settings";
+export const ROUTES: Route[] = ["today", "goals", "plan", "forecast", "settings"];
+/** Slice 93: Workspace was retired; an old "#/workspace" link opens Compass, where the money records now live. */
 const parse = (): Route => { const r = location.hash.replace(/^#\//, "").split("?")[0] as Route; return ROUTES.includes(r) ? r : "today"; };
+export const isOldWorkspaceLink = (): boolean => typeof location !== "undefined" && /^#\/workspace\b/.test(location.hash);
 
 /**
  * What a tapped notification asks to open (slice 57): "#/plan?open=window:<id>" or "plan:<id>". Ids are

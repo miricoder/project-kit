@@ -52,7 +52,7 @@ describe("Planning in Windows", () => {
   it("Scenario: Plan my day inside windows without a Notebook", async () => {
     const { page, close } = await planOnPhone();
     // Two tabs only.
-    await expect(page.getByRole("group", { name: "Plan mode" }).getByRole("button").allInnerTexts()).resolves.toEqual(["Timeline", "Windows"]);
+    await expect(page.getByRole("group", { name: "Plan mode" }).getByRole("button").allInnerTexts()).resolves.toEqual(["Timeline", "Windows", "Trips"]);   // Trips joined in slice 93
     // One line, read as it is typed.
     await page.getByLabel("New plan").fill("Call landlord 10:00 30m !high #money");
     await expect(page.getByTestId("qa-preview").innerText()).resolves.toMatch(/Call landlord[\s\S]*10:00–10:30[\s\S]*30 min[\s\S]*High[\s\S]*#money/);

@@ -29,8 +29,8 @@ describe("offline encrypted store", () => {
     await expect(page.getByTestId("status-strip").innerText()).resolves.toMatch(/1 change queued/);
     const after = await page.getByTestId("primary-total-today").innerText();
     expect(after).not.toBe(before);                       // forecast recalculated offline
-    await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Workspace" }).click();
-    await page.getByText("Offline Synthetic Diner").waitFor();
+    await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Compass" }).click();   // money records live in Compass → Money (slice 93)
+    await page.getByTestId("money-hub").getByText("Offline Synthetic Diner").waitFor();
     expect(pageErrors(page)).toEqual([]);
     await ctx.close();
   });
@@ -120,8 +120,8 @@ describe("offline encrypted store", () => {
     await page.getByRole("button", { name: "Leave demo" }).click();
     const leave = page.getByRole("dialog", { name: /leave the demo/i });
     await leave.getByRole("button", { name: /start my own workspace/i }).click();
-    await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Workspace" }).click();
-    await page.getByTestId("primary-total-workspace").getByText(/0 transactions · 0 commitments · 0 trips/).waitFor();
+    await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Compass" }).click();
+    await page.getByTestId("money-summary").getByText(/0 transactions · 0 commitments/).waitFor();
     await expect(page.getByText(/Demo data \(synthetic\)/).count()).resolves.toBe(0);
     // lock, then start over without knowing the passphrase
     await page.getByRole("button", { name: /lock/i }).click();

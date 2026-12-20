@@ -904,7 +904,7 @@ The same app in any modern browser. Can be installed as an app from the address 
 
 **Status:** 🟢 Live
 
-React 19 + Vite. Screens: Today, Goals, Plan (Timeline, Windows), Forecast, Workspace (records), Settings (email, sync, keys, notifications, assistant, data; slice 90). Hash routes, store with patch / remote / replace actions.
+React 19 + Vite. Screens: Compass (with Money: transactions, commitments, accounts, import; slice 93), Goals, Plan (Timeline, Windows, Trips), Forecast, Settings (email, sync, keys, notifications, assistant, data; slice 90). Hash routes, store with patch / remote / replace actions.
 
 <details><summary>Code, data, setup and the processes that use it</summary>
 

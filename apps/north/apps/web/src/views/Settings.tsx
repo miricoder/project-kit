@@ -7,7 +7,7 @@ import { RestoreWindows } from "../components/EmailRestore.tsx";
 import { NotificationsCard } from "../components/Alerts.tsx";
 import { AssistantCard } from "../assistant/Assistant.tsx";
 import { ConflictsCard, ServerCard } from "../components/server.tsx";
-import { BackupRestore, WipeLocal } from "./Workspace.tsx";
+import { BackupRestore, RenameWorkspace, WipeLocal } from "./Money.tsx";
 import { scrollToWhenReady } from "../scrollTo.ts";
 
 /**
@@ -46,6 +46,7 @@ export function Settings({ ws, go, theme, toggleTheme }: {
         <AssistantCard />
         <section className="card" aria-labelledby="priv-h" data-testid="privacy-card"><h2 id="priv-h">Data &amp; privacy</h2>
           <p className="muted">Everything is encrypted on this device.</p>
+          <div className="controls" data-testid="rename-row"><span className="small muted">Workspace name: <strong>{ws.name ?? "My workspace"}</strong></span><RenameWorkspace ws={ws} /></div>
           <RestoreWindows ws={ws} />
           <BackupRestore ws={ws} />
           <WipeLocal ws={ws} />

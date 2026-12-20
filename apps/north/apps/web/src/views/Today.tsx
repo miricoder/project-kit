@@ -13,8 +13,10 @@ import { exportScreenshot, UNREDACTED_OPT_IN } from "../capture.ts";
 import { PlanReminders } from "../components/PlanReminders.tsx";
 import { isEmptyWorkspace, scrollToWhenReady } from "../scrollTo.ts";
 import { MoneyStory } from "../components/MoneyStory.tsx";
+import { MoneyExtras, MoneyHub } from "./Money.tsx";
+import { openMoney, openTrips } from "../moneyNav.ts";
 
-export function Today({ ws, today, onQuickAdd, go }: { ws: Workspace; today: string; onQuickAdd: () => void; go: (r: "forecast" | "workspace" | "plan" | "goals" | "settings") => void }) {
+export function Today({ ws, today, onQuickAdd, go, focusId = null }: { ws: Workspace; today: string; onQuickAdd: () => void; go: (r: "forecast" | "plan" | "goals" | "settings") => void; focusId?: string | null }) {
   const s = useMemo(() => story(ws, today), [ws, today]);
   const root = useRef<HTMLDivElement>(null);
   const [shot, setShot] = useState(false);
@@ -42,10 +44,10 @@ export function Today({ ws, today, onQuickAdd, go }: { ws: Workspace; today: str
           <h2 id="start-h" style={{ margin: "6px 0" }}>Bring in your data</h2>
           <p className="muted">This workspace is empty. Import a file you already have instead of typing everything in, or restore an encrypted backup.</p>
           <div className="controls" style={{ marginTop: 10 }}>
-            <button className="btn primary" type="button" onClick={() => { go("workspace"); scrollToWhenReady("imp-h"); }}>Import a file</button>
+            <button className="btn primary" type="button" onClick={() => openMoney("import", "imp-h")}>Import a file</button>
             <button className="btn" type="button" onClick={() => { go("settings"); scrollToWhenReady("priv-h"); }}>Restore a backup</button>
             <button className="btn" type="button" data-testid="start-restore-email" onClick={() => { go("settings"); scrollToWhenReady("restore-email-h"); }}>Restore windows from an email</button>
-            <button className="btn" type="button" onClick={() => { go("workspace"); scrollToWhenReady("acct-h"); }}>Add accounts</button>
+            <button className="btn" type="button" onClick={() => openMoney("accounts", "acct-h")}>Add accounts</button>
             <button className="btn ghost" type="button" onClick={onQuickAdd}>Add a transaction</button>
           </div>
           <p className="small muted" style={{ marginTop: 8 }}>Import takes bank CSV exports, the NORTH spreadsheet template, and NORTH v8 backups. You see a preview first; nothing changes until you approve it.</p>
@@ -55,10 +57,10 @@ export function Today({ ws, today, onQuickAdd, go }: { ws: Workspace; today: str
         <section className="card callout" data-testid="reconcile-notice">
           <strong>{reconciliation(ws).suggestions.length === 1 ? "A trip cost may be counted twice" : `${reconciliation(ws).suggestions.length} trip costs may be counted twice`}</strong>
           <p className="small muted" style={{ margin: "4px 0 8px" }}>A payment looks like a stay or flight already priced on the trip. Both are counted until you decide.</p>
-          <button className="btn" type="button" onClick={() => { go("workspace"); scrollToWhenReady("rec-h"); }}>Review trip costs</button>
+          <button className="btn" type="button" onClick={() => openMoney("transactions", "rec-h")}>Review trip costs</button>
         </section>
       )}
-      {!isEmptyWorkspace(ws) && <MoneyStory ws={ws} today={today} story={s} onAddCommitment={() => { go("workspace"); scrollToWhenReady("com-h"); }} />}
+      {!isEmptyWorkspace(ws) && <MoneyStory ws={ws} today={today} story={s} onAddCommitment={() => openMoney("commitments", "com-h")} />}
       {moneyGoals(ws.goals ?? []).length > 0 && (() => {
         const goals = moneyGoals(ws.goals ?? []);
         const next = sortGoals(goals.filter((g) => g.decision !== "dropped" && g.from && (g.to ?? g.from) >= today), "date")[0];
@@ -110,16 +112,23 @@ export function Today({ ws, today, onQuickAdd, go }: { ws: Workspace; today: str
       </section>
 
       <section aria-label="Key metrics" className="grid g4">
-        <Metric id="metric-checking" label="Checking" value={usd(s.checking)} badge="actual" why={s.formulas.checking} note={checkingName ? <span data-sensitive="account">{checkingName}</span> : undefined} />
-        <Metric id="metric-cash" label="Physical cash" value={usd(s.cash)} badge="actual" />
-        <Metric id="metric-debt" label="Card debt" value={usd(s.debt)} tone={s.debt > 0 ? "warn-t" : undefined} badge="actual" why={s.formulas.debt} />
         <Metric id="metric-net-liquidity" valueTestId="net-liquidity-value" label="Net liquidity" value={usd(s.netLiquidity)} badge="actual" why={s.formulas.netLiquidity} />
         <Metric id="metric-projected" label={s.projectedNet >= 0 ? "Forecast new savings" : "Forecast loss"} value={usd0(s.projectedNet, true)} tone={s.projectedNet >= 0 ? "pos" : "neg"} badge="estimate" note={`to ${prettyDate(s.endDate)}`} why={s.formulas.projected} />
         <Metric id="metric-daily" label="Total daily spend now" value={`${usd(s.dailySpend)}/day`} badge="estimate" note="next 30 days" why={s.formulas.daily} />
         <Metric id="metric-schengen" label="Schengen days left" value={`${s.schengenRemaining} / 90`} tone={s.schengenRemaining < 15 ? "warn-t" : undefined}
           note={s.schengenLowest ? `lowest ${s.schengenLowest.remaining} on ${prettyDate(s.schengenLowest.date)}` : undefined} why={s.formulas.schengen} />
-        <Metric id="metric-liq-end" label="Projected liquidity" value={usd0(s.projectedEndLiquidity)} badge="estimate" note={prettyDate(s.endDate, true)} />
       </section>
+      <details className="more-metrics" data-testid="more-metrics">
+        <summary>More numbers · checking, cash, card debt, projected liquidity</summary>
+        <section aria-label="More metrics" className="grid g4">
+        <Metric id="metric-checking" label="Checking" value={usd(s.checking)} badge="actual" why={s.formulas.checking} note={checkingName ? <span data-sensitive="account">{checkingName}</span> : undefined} />
+        <Metric id="metric-cash" label="Physical cash" value={usd(s.cash)} badge="actual" />
+        <Metric id="metric-debt" label="Card debt" value={usd(s.debt)} tone={s.debt > 0 ? "warn-t" : undefined} badge="actual" why={s.formulas.debt} />
+        <Metric id="metric-liq-end" label="Projected liquidity" value={usd0(s.projectedEndLiquidity)} badge="estimate" note={prettyDate(s.endDate, true)} />
+        </section>
+      </details>
+
+      <MoneyHub ws={ws} focusId={focusId} onQuickAdd={onQuickAdd} />
 
       <section className="grid g3" aria-label="Risk and next move">
         <article className={`card callout ${risk.tone}`} data-testid="risk-card">
@@ -140,7 +149,7 @@ export function Today({ ws, today, onQuickAdd, go }: { ws: Workspace; today: str
             <p className="muted">{prettyDate(s.nextTrip.date, true)} · {s.nextTrip.detail}</p>
             {lodging?.confirmation && <p className="small muted">Hotel ref <span className="mono" data-sensitive="booking">{lodging.confirmation}</span></p>}
             <p className="small"><span className={`badge ${s.nextTrip.status === "optional" ? "optional" : s.nextTrip.status === "committed" ? "committed" : "estimate"}`}>{s.nextTrip.status}</span></p>
-          </>) : <p className="muted" style={{ marginTop: 6 }}>No trips planned. Add one in Workspace.</p>}
+          </>) : <p className="muted" style={{ marginTop: 6 }}>No trips planned. Add one in Plan → Trips.</p>}
         </article>
       </section>
 
@@ -159,12 +168,14 @@ export function Today({ ws, today, onQuickAdd, go }: { ws: Workspace; today: str
         <article className="card"><h2>Quick actions</h2>
           <div className="grid" style={{ gap: 10 }}>
             <button className="btn primary" type="button" onClick={onQuickAdd}>Add expense or income</button>
-            <button className="btn" type="button" onClick={() => go("workspace")}>Plan a trip or edit commitments</button>
+            <button className="btn" type="button" onClick={() => { openTrips(); go("plan"); }}>Plan a trip</button>
+            <button className="btn" type="button" onClick={() => openMoney("commitments", "com-h")}>Edit commitments</button>
             <button className="btn" type="button" onClick={() => go("forecast")}>Open the forecast</button>
             <button className="btn" type="button" onClick={() => setShot(true)}>Save screenshot</button>
           </div>
         </article>
       </section>
+      <MoneyExtras ws={ws} focusId={focusId} />
       <Modal open={shot} onClose={() => { setShot(false); setUnredacted(false); setShotError(null); }} title="Save a screenshot of Today">
         <p className="muted">Saved to this device as a PNG. Account names and booking references are hidden unless you choose otherwise. Screenshots are not backups.</p>
         <label className="check"><input type="checkbox" checked={unredacted} onChange={(e) => setUnredacted(e.target.checked)} /> {UNREDACTED_OPT_IN}</label>

@@ -98,7 +98,7 @@
       "zone": "device",
       "name": "NORTH app (React)",
       "status": "live",
-      "what": "React 19 + Vite. Screens: Today, Goals, Plan (Timeline, Windows), Forecast, Workspace (records), Settings (email, sync, keys, notifications, assistant, data; slice 90). Hash routes, store with patch / remote / replace actions.",
+      "what": "React 19 + Vite. Screens: Compass (with Money: transactions, commitments, accounts, import; slice 93), Goals, Plan (Timeline, Windows, Trips), Forecast, Settings (email, sync, keys, notifications, assistant, data; slice 90). Hash routes, store with patch / remote / replace actions.",
       "code": "apps/web/src",
       "holds": "The unlocked workspace, in memory only",
       "setup": "None"
