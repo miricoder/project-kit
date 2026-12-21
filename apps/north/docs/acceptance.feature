@@ -1732,3 +1732,33 @@ Feature: Daily limit on Timeline (slice 96)
     When I open Week
     Then it says Saved $50.00 with 2 of 3 days within the limit and a square per day
     And a week before the limit started says No limit set
+
+Feature: Storage on this device (slice 97)
+  Scenario: Settings shows how much NORTH stores on this device and where
+    Given NORTH is unlocked on an iPhone in Safari, or on a computer
+    When I open Settings, Data & privacy
+    Then it shows the size of my data and how many encrypted records there are
+    And it names the device, the north-vault browser database and AES-256-GCM
+    And it says the data is not yet safe from clean-up until I tap Protect my data from clean-up
+    When I add a plan
+    Then the record count goes up by one
+
+Feature: Open my data (slice 98)
+  Scenario: Open my data shows each record readable and as it is stored
+    Given the demo data with 7 transactions
+    When I open my data and choose Transactions
+    Then I see 7 records
+    When I open Cafe Synthetic
+    Then the readable view shows its payee
+    And the stored view shows its id, IV and ciphertext without the payee
+
+Feature: Keep or remove by date (slice 99)
+  Scenario: Keep or remove records by date, with a preview, today kept safe and undo
+    Given a plan for today and the demo transactions
+    When I choose transactions from 19 to 28 February and remove that period
+    Then the preview says 3 records would be removed with an example
+    And after removing, Undo puts the 3 back
+    When I choose plans and keep only 2020
+    Then nothing would be removed and today's plan is held back
+    When I remove the February transactions for real
+    Then my data shows 4 transactions

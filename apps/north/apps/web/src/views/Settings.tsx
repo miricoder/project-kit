@@ -9,6 +9,7 @@ import { AssistantCard } from "../assistant/Assistant.tsx";
 import { ConflictsCard, ServerCard } from "../components/server.tsx";
 import { BackupRestore, RenameWorkspace, WipeLocal } from "./Money.tsx";
 import { scrollToWhenReady } from "../scrollTo.ts";
+import { StorageCard } from "../components/MyData.tsx";
 
 /**
  * Settings (slice 90, bug 3): everything the rest of NORTH uses, in one place — email, scheduled
@@ -46,6 +47,7 @@ export function Settings({ ws, go, theme, toggleTheme }: {
         <AssistantCard />
         <section className="card" aria-labelledby="priv-h" data-testid="privacy-card"><h2 id="priv-h">Data &amp; privacy</h2>
           <p className="muted">Everything is encrypted on this device.</p>
+          <StorageCard ws={ws} />
           <div className="controls" data-testid="rename-row"><span className="small muted">Workspace name: <strong>{ws.name ?? "My workspace"}</strong></span><RenameWorkspace ws={ws} /></div>
           <RestoreWindows ws={ws} />
           <BackupRestore ws={ws} />

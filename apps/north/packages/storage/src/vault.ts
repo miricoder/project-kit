@@ -11,6 +11,7 @@ const RECORDS = "records", OUTBOX = "outbox", META = "meta";
 export const RECORD_SCHEMA = 1;
 
 export interface OutboxOp { opId: string; entityId: string; entityType: string; baseVersion: number; op: "put" | "delete"; deviceId: string; epoch: number; at: string }
+export interface VaultInspect { records: Array<{ id: string; bytes: number }>; outbox: number; outboxBytes: number }
 interface DeviceMeta { deviceId: string; epoch: number; enrolled: boolean }
 
 function open(): Promise<IDBDatabase> {
@@ -126,6 +127,24 @@ export class Vault {
     for (const id of del) this.versions.delete(id);
     this.last = next;
     return ops.length;
+  }
+
+  /** Slice 97: what this device holds, without decrypting anything: each record's id and stored size. */
+  async inspect(): Promise<VaultInspect> {
+    const db = await open();
+    try {
+      const t = db.transaction([RECORDS, OUTBOX]);
+      const rows = await req(t.objectStore(RECORDS).getAll()) as Array<EncryptedRecord & { ver?: number }>;
+      const out = await req(t.objectStore(OUTBOX).getAll()) as EncryptedRecord[];
+      const size = (r: unknown) => new Blob([JSON.stringify(r)]).size;
+      return { records: rows.map((r) => ({ id: r.id, bytes: size(r) })).sort((a, b) => a.id.localeCompare(b.id)), outbox: out.length, outboxBytes: out.reduce((s, r) => s + size(r), 0) };
+    } finally { db.close(); }
+  }
+
+  /** Slice 98: one record exactly as it sits on this device (still encrypted), or null. */
+  async stored(id: string): Promise<(EncryptedRecord & { ver?: number }) | null> {
+    const db = await open();
+    try { return (await req(db.transaction(RECORDS).objectStore(RECORDS).get(id)) as (EncryptedRecord & { ver?: number }) | undefined) ?? null; } finally { db.close(); }
   }
 
   /** A new workspace is the local baseline: stored, but not queued as individual changes. */

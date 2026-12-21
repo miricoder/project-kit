@@ -678,3 +678,24 @@
 - **Scenarios:** Timeline shows whether each day kept to the daily limit and how much was saved or overspent
 - **Touches:** packages/domain/src/daybudget.ts, apps/web/src/views/Focus.tsx, apps/web/src/styles.css, tests/domain/daybudget95.test.ts, tests/e2e/summary95.e2e.test.ts
 - **Decision:** ADR-0019 amendment 57
+
+## Slice 97: Settings shows how much is stored on this device and where
+- **Delivers:** Settings → Data & privacy gets a **Storage on this device** card: the size of your encrypted data and the number of records, what the browser holds for NORTH in all (with the offline app) and how much it allows, the biggest kinds of data, the device (iPhone Home Screen, iPhone Safari, Android or computer), where the data lives (the browser database `north-vault` for this site), how it is locked (AES-256-GCM with your passphrase), what removes it, and whether the device may clear it when space runs very low, with **Protect my data from clean-up** to ask the browser not to.
+- **Why:** owner request 2026-12-21 (ADO/tasks-2026-12-21.md, Task 6): an indicator of how much data is stored and where.
+- **Scenarios:** Settings shows how much NORTH stores on this device and where
+- **Touches:** packages/storage/src/vault.ts (`inspect`), packages/domain/src/mydata.ts, apps/web/src/components/MyData.tsx (`StorageCard`), apps/web/src/store.tsx, apps/web/src/views/Settings.tsx, apps/web/src/styles.css, tests/domain/mydata97.test.ts, tests/e2e/mydata97.e2e.test.ts
+- **Decision:** ADR-0019 amendment 58
+
+## Slice 98: Open my data: every record, readable and as stored
+- **Delivers:** **Open my data** lists the data by kind with counts and sizes; a kind lists its records, and a record shows **Readable** (the decrypted fields, secrets such as keys and passwords hidden) or **As stored on this device** (the record id, version, IV and ciphertext exactly as the vault holds them). Read only.
+- **Why:** owner request 2026-12-21 (Task 7): click through to where the data is and see it myself. A web app cannot open the phone's own storage folder, so the app shows the same records itself.
+- **Scenarios:** Open my data shows each record readable and as it is stored
+- **Touches:** packages/storage/src/vault.ts (`stored`), apps/web/src/components/MyData.tsx (`DataBrowser`), apps/web/src/store.tsx, tests/e2e/mydata97.e2e.test.ts
+- **Decision:** ADR-0019 amendment 59
+
+## Slice 99: Keep or remove records by date
+- **Delivers:** **Keep or remove by date** picks the kinds (plans, windows, plan costs, transactions, goals and habits, Schengen stays, assistant notes) and a period (older than 1 year, 6 months, 30 days, or two dates), then **Remove what is in this period** or **Keep only this period**. A live preview counts what would go per kind with examples; records dated today or later stay unless that is ticked; links stay whole (a removed plan leaves its window, a removed window frees its plans); a warning names device sync when it is on, with a link to the encrypted backup; **Undo** puts everything back.
+- **Why:** owner request 2026-12-21 (Task 8): pick and choose what to keep or remove for a given time period.
+- **Scenarios:** Keep or remove records by date, with a preview, today kept safe and undo
+- **Touches:** packages/domain/src/mydata.ts (`planClean`), apps/web/src/components/MyData.tsx (`CleanSheet`), apps/web/src/views/Money.tsx (backup anchor), tests/domain/mydata97.test.ts, tests/e2e/mydata97.e2e.test.ts
+- **Decision:** ADR-0019 amendment 60

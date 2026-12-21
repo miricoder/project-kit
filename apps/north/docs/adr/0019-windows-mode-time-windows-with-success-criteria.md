@@ -596,3 +596,27 @@ remembered per device so it does not repeat.
 Timeline counts each day that had a limit, up to today (days to come are not judged), and shows the days kept,
 the streak of kept days up to the latest one, and the limits minus what was spent as **Saved** (green) or
 **Overspent** (red). It reads the same `budgetStats` the tests check, so Windows and Timeline cannot disagree.
+
+## Amendment 58 (2026-12-21): storage on this device in Settings (slice 97)
+
+The size and record count come from the vault itself (`Vault.inspect`, encrypted bytes, no decryption), so the
+card counts what is really on the device, not an estimate from the workspace. The browser's own figures
+(`navigator.storage.estimate`, `persisted`) are shown beside them when the browser gives them. **Protect my data from clean-up**
+calls `navigator.storage.persist()` only when tapped; NORTH did not ask for it before and does not ask on its own.
+The "where" text is written per device (iPhone Home Screen, iPhone Safari, Android, computer) because a web app
+cannot open or link to the phone's storage folder.
+
+## Amendment 59 (2026-12-21): a read-only data browser (slice 98)
+
+**Open my data** reads the workspace already decrypted in memory for the readable view, and the raw stored
+record (`Vault.stored`) for the as-stored view, so the owner sees both the data and what the device holds.
+Fields named key, password, passphrase, token, csrf or emailPass are hidden in the readable view. The browser
+never writes.
+
+## Amendment 60 (2026-12-21): keep or remove by date (slice 99)
+
+`planClean` in the domain works out the patch and the counts before anything changes; the sheet shows that preview
+and applies the same patch through the store, so what is shown is what happens. Records dated today or later are
+held unless the owner ticks to include them. Links are repaired in the same patch. Undo restores the previous value
+of each changed key. Removal syncs to linked devices like any change, so the sheet says so and links to the
+encrypted backup first.

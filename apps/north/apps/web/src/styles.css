@@ -1453,3 +1453,29 @@ dialog.ahead-dialog { width: min(640px, calc(100vw - 16px)); min-height: min(720
 .limit-days li::before { display: none; }
 .limit-days li.kept { background: var(--success); }
 .limit-days li.over { background: var(--danger); }
+
+/* Slices 97–99: storage on this device, my data, keep or remove by date. */
+.storage-card { display: grid; gap: 10px; padding: 12px; margin: 10px 0; border-radius: 14px; background: var(--inset); border: 1px solid var(--line); min-width: 0; }
+.storage-card h3 { margin: 0; font-size: 16px; }
+.storage-big { display: grid; gap: 2px; }
+.storage-big b { font-size: 24px; }
+.storage-kinds { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 14px; }
+.storage-kinds li { display: flex; justify-content: space-between; gap: 8px; }
+.storage-where { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; margin: 0; font-size: 14px; }
+.storage-where dt { color: var(--muted); }
+.storage-where dd { margin: 0; overflow-wrap: anywhere; }
+.storage-card .pos { color: var(--success-text); }
+.mydata { display: grid; gap: 10px; min-width: 0; }
+.mydata-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.mydata-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 8px 12px; text-align: left; font: inherit; color: var(--text); background: var(--panel-2, var(--inset)); border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
+.mydata-row .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.mydata-pre { margin: 0; padding: 10px; max-height: 50vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; background: var(--inset); border: 1px solid var(--line); border-radius: 10px; }
+.clean { display: grid; gap: 10px; min-width: 0; }
+.clean-kinds { display: grid; gap: 2px; margin: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; min-width: 0; }
+.clean-kinds .check { align-items: flex-start; min-height: 40px; padding: 4px 0; }
+.clean-kinds .check input { flex: 0 0 22px; margin: 1px 0 0; }
+.clean-kind-text { display: grid; gap: 1px; min-width: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
+.chips .chip[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.clean-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.clean-preview { display: grid; gap: 4px; padding: 10px; border-radius: 12px; background: var(--inset); border: 1px solid var(--line); }

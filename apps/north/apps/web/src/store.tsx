@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 import { validateModule, validateRecord, type CustomModule, type LegacyPreview, type ModuleDraft, type Transaction, type Trip } from "@north/domain";
 import { demoWorkspace, emptyWorkspace, type Workspace } from "@north/test-fixtures";
-import { Vault, vaultExists, destroyVault } from "@north/storage";
+import { Vault, vaultExists, destroyVault, type EncryptedRecord, type VaultInspect } from "@north/storage";
 import { api, ApiError, applyRecord, eraseEverything, linkDevice, resolveConflict, signIn, syncOnce, type Link, type Receipt } from "./sync.ts";
 import { todayISO, nowISO } from "./time.ts";
 
@@ -73,6 +73,9 @@ interface Ctx {
   createModule: (d: ModuleDraft) => string[] | null;
   addModuleRecord: (m: CustomModule, input: Record<string, unknown>) => string[] | null;
   wipeLocal: () => Promise<void>;
+  /** Slice 97–98: what the encrypted vault on this device holds, and one record as stored. */
+  inspectVault: () => Promise<VaultInspect | null>;
+  storedRecord: (id: string) => Promise<(EncryptedRecord & { ver?: number }) | null>;
   server: { link: Link | null; syncing: boolean; error: string | null; count: number };
   signInServer: (token: string) => Promise<string | null>;
   serverHasData: () => Promise<boolean>;
@@ -167,6 +170,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const wipeLocal = useCallback(async () => { vault.current = null; setLink(null); await destroyVault(); dispatch({ type: "reset" }); setQueued(0); setPhase("setup"); }, []);
 
   // ---- Private server
+  const inspectVault = useCallback(async () => (vault.current ? vault.current.inspect() : null), []);
+  const storedRecord = useCallback(async (id: string) => (vault.current ? vault.current.stored(id) : null), []);
   const saveLink = useCallback(async (l: Link) => { await vault.current?.saveLink(l); setLink(l); }, []);
   const applyRemote = useCallback((ws: Workspace, records: string[] | "all") => { remoteSkip.current = records; dispatch({ type: "remote", ws }); }, []);
   const handleError = useCallback(async (e: unknown) => {
@@ -257,10 +262,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return () => clearInterval(t);
   }, [link?.linked, phase, syncNow]);
 
-  const value = useMemo<Ctx>(() => ({ ...state, dispatch, phase, online, savedAt, saveError, queued, createVault, unlock, lock, createModule, addModuleRecord, wipeLocal,
+  const value = useMemo<Ctx>(() => ({ ...state, dispatch, phase, online, savedAt, saveError, queued, createVault, unlock, lock, createModule, addModuleRecord, wipeLocal, inspectVault, storedRecord,
     server: { link, syncing, error: serverError, count: syncCount }, signInServer, serverHasData, linkThisDevice, syncNow, resolve, eraseAll,
     receipt, clearReceipt: () => setReceipt(null), notice, serverAvailable }),
-    [state, phase, online, savedAt, saveError, queued, createVault, unlock, lock, createModule, addModuleRecord, wipeLocal,
+    [state, phase, online, savedAt, saveError, queued, createVault, unlock, lock, createModule, addModuleRecord, wipeLocal, inspectVault, storedRecord,
       link, syncing, syncCount, serverError, signInServer, serverHasData, linkThisDevice, syncNow, resolve, eraseAll, receipt, notice]);
   return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>;
 }

@@ -295,6 +295,9 @@ to them.
 | README know-how: topic table, flow per topic, data lifecycle, screens, link check (slice 94, ADR-0019 am. 55) | `README.md`, `tests/docs/readme94.test.ts` |
 | Today at a glance and daily spending limit: time + money summary, limit every day or one day, heads-up and over alert, phone notice (slice 95, ADR-0019 am. 56) | `packages/domain/src/daybudget.ts`, `apps/web/src/components/DaySummary.tsx`, `apps/web/src/views/Windows.tsx`, `tests/domain/daybudget95.test.ts`, `tests/e2e/summary95.e2e.test.ts` |
 | Daily limit on Timeline: saved or overspent, days kept, streak, a square per day (slice 96, ADR-0019 am. 57) | `apps/web/src/views/Focus.tsx` (`LimitStats`), `packages/domain/src/daybudget.ts` (`budgetStats`) |
+| Storage on this device: size, records, where, safe from clean-up (slice 97, ADR-0019 am. 58) | `apps/web/src/components/MyData.tsx` (`StorageCard`), `packages/storage/src/vault.ts` (`inspect`), `packages/domain/src/mydata.ts` |
+| Open my data: records by kind, readable and as stored (slice 98, ADR-0019 am. 59) | `apps/web/src/components/MyData.tsx` (`DataBrowser`), `packages/storage/src/vault.ts` (`stored`) |
+| Keep or remove by date: preview, today held, links kept, undo (slice 99, ADR-0019 am. 60) | `packages/domain/src/mydata.ts` (`planClean`), `apps/web/src/components/MyData.tsx` (`CleanSheet`), `tests/domain/mydata97.test.ts`, `tests/e2e/mydata97.e2e.test.ts` |
 | Decisions | ADR-0019 amendments 32, 35, 36, 39, 40 |
 
 ### Compass money story (slice 80)

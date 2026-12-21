@@ -140,7 +140,7 @@ export function BackupRestore({ ws }: { ws: WS }) {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const backup = async () => download((await createArchive(ws as never, pass, { engineVersion: ENGINE_VERSION })) as BlobPart, `north-backup-${todayISO()}.north`, "application/octet-stream");
   return (
-    <div className="grid" style={{ gap: 8, margin: "10px 0" }}>
+    <div className="grid" id="backup-box" style={{ gap: 8, margin: "10px 0" }}>
       <label className="field">Backup passphrase<input type="password" autoComplete="new-password" value={pass} onChange={(e) => setPass(e.target.value)} /></label>
       <button className="btn" type="button" disabled={pass.length < 10} onClick={() => backup().then(() => setMsg({ ok: true, text: "Encrypted backup saved to this device." }), (e: Error) => setMsg({ ok: false, text: e.message }))}>Download encrypted backup</button>
       <fieldset style={{ border: 0, padding: 0, margin: 0 }}><legend className="small muted">Restore mode</legend>
