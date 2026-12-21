@@ -664,3 +664,17 @@
 - **Scenarios:** Every topic in the README's top table opens its own section; A README link to a missing heading or file fails the build; The README uses synthetic examples only
 - **Touches:** README.md, tests/docs/readme94.test.ts
 - **Decision:** ADR-0019 amendment 55
+
+## Slice 95: Today at a glance and a daily spending limit
+- **Delivers:** a **Today at a glance** card at the top of Plan → Windows (above Plan ahead) sums up the day: **Time** (minutes done of planned, how efficient the day is as a share, time banked and left) and **Money** (plan costs spent on the day, plus what is still planned). The owner sets a **daily spending limit** from the card: every day from a date on, or one day only; Remove limit takes it off. The money side shows what is left of the limit, turns amber with a heads-up when spent + planned would go over, and red with an alert when spending goes over; the phone gets one notification a day when today goes over (when notifications are on). The limit is one optional field (`dayBudget`) on the encrypted workspace, so nothing already stored changes or is lost, and it syncs and backs up like the rest.
+- **Why:** owner request 2026-12-21 (ADO/tasks-2026-12-21.md, Tasks 1–3): costs on windows and plans showed only as separate totals; one summary up top for time and money, with a daily budget limit and an alert when the day goes over it.
+- **Scenarios:** The day at a glance sums up time and money at the top of Windows; A daily spending limit warns before and alerts when the day goes over it; Setting a daily limit keeps every plan, window and cost already there
+- **Touches:** packages/domain/src/daybudget.ts, apps/web/src/components/DaySummary.tsx, apps/web/src/views/Windows.tsx, apps/web/src/store.tsx, packages/test-fixtures/src/index.ts, apps/web/src/styles.css, tests/domain/daybudget95.test.ts, tests/e2e/summary95.e2e.test.ts
+- **Decision:** ADR-0019 amendment 56
+
+## Slice 96: Timeline shows whether the days kept to the daily limit
+- **Delivers:** Timeline (Day, Week, Month) gets a **Daily spending limit** card under Money: **Saved $X** in green or **Overspent $X** in red (the limits minus what was spent over the days counted), how many days stayed within the limit, the streak of days kept in a row, and a square per day (green kept, red over). Days still to come are not counted; a period with no limit says so and where to set one.
+- **Why:** owner request 2026-12-21 (ADO/tasks-2026-12-21.md, Task 4): the timeline stats show whether the daily budget limit was kept and how much was saved or not.
+- **Scenarios:** Timeline shows whether each day kept to the daily limit and how much was saved or overspent
+- **Touches:** packages/domain/src/daybudget.ts, apps/web/src/views/Focus.tsx, apps/web/src/styles.css, tests/domain/daybudget95.test.ts, tests/e2e/summary95.e2e.test.ts
+- **Decision:** ADR-0019 amendment 57

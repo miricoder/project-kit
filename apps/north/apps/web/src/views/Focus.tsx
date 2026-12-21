@@ -1,5 +1,5 @@
 import { Measures } from "../components/Measures.tsx";
-import { costLabel, costsBetween, sumCosts, windowPlans as plansInWindow } from "@north/domain";
+import { budgetStats, costLabel, costsBetween, sumCosts, windowPlans as plansInWindow } from "@north/domain";
 import { usd as usdC } from "../fmt.ts";
 import { useEffect, useMemo, useState } from "react";
 import type { Workspace } from "@north/test-fixtures";
@@ -365,6 +365,8 @@ export function StoryView({ ws, today, onOpenDay, onOpenWindows }: { ws: Workspa
           <strong className="budget-big">{m.count ? costLabel(m, usdC) : "No costs yet"}</strong>
           <span className="small muted">{m.count ? `${m.plans.length} plan${m.plans.length === 1 ? "" : "s"} with costs · tap $ on a plan in Windows to add one` : "Tap $ on a plan in Windows to add what it cost (Eat, Work…)."}</span>
         </div>); })()}
+      {/* Slice 96: did the days keep to the daily spending limit, and how much was saved or overspent. */}
+      <LimitStats ws={ws} from={p.from} to={p.to} today={today} scale={scale} />
       <Measures here="currency" currency={story.headline} currencyScope={`All windows · ${title}`}
         velocity={velocitySummary(windows, items, today)} velocityScope="Trip and event windows" />
       {story.chapters.length === 0 ? (
@@ -471,4 +473,29 @@ export function UnlockCard({ item, onUp, onStay }: { item: PlanItem; onUp: () =>
       <button type="button" className="btn" data-testid="level-stay" onClick={onStay}>Stay at {LEVEL_NAMES[lvl - 1]} for now</button>
     </div>
   );
+}
+
+function LimitStats({ ws, from, to, today, scale }: { ws: Workspace; from: string; to: string; today: string; scale: StoryScale }) {
+  const st = budgetStats(ws.dayBudget, ws.planItems ?? [], from, to, today);
+  const soFar = from <= today && today <= to ? " so far" : "";
+  if (!st.days.length) return (
+    <div className="budget story-limit" data-testid="story-limit">
+      <span className="small muted">Daily spending limit</span>
+      <strong className="budget-big" data-testid="story-limit-head">{from > today ? "Not started yet" : "No limit set"}</strong>
+      <span className="small muted">{from > today ? "Days still to come are counted once they happen." : "Set one in Windows → Today at a glance → Set daily limit."}</span>
+    </div>);
+  const saved = st.saved >= 0;
+  const one = scale === "day";
+  return (
+    <div className={`budget story-limit ${saved ? "kept" : "over"}`} data-testid="story-limit">
+      <span className="small muted">Daily spending limit{soFar}</span>
+      <strong className={`budget-big ${saved ? "pos" : "over-text"}`} data-testid="story-limit-head">{saved ? `Saved ${usdC(st.saved)}` : `Overspent ${usdC(-st.saved)}`}</strong>
+      <span className="small" data-testid="story-limit-line">{one
+        ? (st.within ? `Within the ${usdC(st.limitTotal)} limit · spent ${usdC(st.spent)}` : `Over the ${usdC(st.limitTotal)} limit · spent ${usdC(st.spent)}`)
+        : <><b>{st.within} of {st.days.length}</b> days within the limit · <b>{st.streak}</b>-day streak · spent {usdC(st.spent)} of {usdC(st.limitTotal)}</>}</span>
+      {!one && <ol className="limit-days" aria-label="Each day against its limit">
+        {st.days.map((d) => <li key={d.day} className={d.kept ? "kept" : "over"} data-testid="story-limit-day" data-kept={d.kept ? "yes" : "no"}
+          title={`${d.day}: ${usdC(d.spent)} of ${usdC(d.limit)}`} aria-label={`${d.day}: ${usdC(d.spent)} of ${usdC(d.limit)}, ${d.kept ? "within" : "over"}`} />)}
+      </ol>}
+    </div>);
 }

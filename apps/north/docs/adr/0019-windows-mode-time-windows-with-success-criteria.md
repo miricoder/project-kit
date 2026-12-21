@@ -576,3 +576,23 @@ stored / read / used / remove table for each topic, and a data lifecycle that li
 unit test (`tests/docs/readme94.test.ts`) works out GitHub's heading anchors and fails when a README link points
 at a missing heading or file, when a topic loses its diagram or table, when the Screens table falls behind the
 tabs, or when an example holds a real-looking address or key, so the README cannot go stale silently.
+
+## Amendment 56 (2026-12-21): one summary up top and a daily spending limit (slice 95)
+
+Owner request: costs on windows and plans showed only as separate totals. A **Today at a glance** card now sits
+at the top of Plan → Windows, above the existing dashboard, which stays as it was (the owner asked for a redesign
+that does not upset the app). It reuses the day's time ledger (`ledger`) and adds up plan costs line by line on the
+day each belongs to (`costDay`); window trip budgets are left out so the same spend is not counted twice. The
+daily limit is stored as one optional top-level field, `dayBudget: { limits: {from, minor}[], days?: {day, minor}[] }`:
+an everyday limit with its start date (so changing it later keeps the old limit on the days before) and one-day
+changes. Because the vault saves top-level values as their own record and device sync merges them whole, no
+migration is needed and no existing record is rewritten: a workspace without the field reads exactly as before.
+Only **spent** lines count against the limit; **planned** ones give a heads-up when they would take the day over.
+The over-limit alert is on screen (role="alert") and, when notifications are on, one phone notification a day,
+remembered per device so it does not repeat.
+
+## Amendment 57 (2026-12-21): the daily limit over a day, week or month on Timeline (slice 96)
+
+Timeline counts each day that had a limit, up to today (days to come are not judged), and shows the days kept,
+the streak of kept days up to the latest one, and the limits minus what was spent as **Saved** (green) or
+**Overspent** (red). It reads the same `budgetStats` the tests check, so Windows and Timeline cannot disagree.

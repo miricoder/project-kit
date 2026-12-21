@@ -293,6 +293,8 @@ to them.
 | Goals and habits with the 1% rule (effort, floor, pace, Claude target round trip, Plan strip; slice 92, ADR-0019 am. 53) | `packages/domain/src/onepercent.ts`, `apps/web/src/components/OnePercent.tsx` |
 | Compass money hub: Money tabs (Transactions, Commitments, Accounts, Import), Plan → Trips, old Workspace links redirected (slice 93, ADR-0019 am. 54) | `apps/web/src/views/Money.tsx`, `apps/web/src/moneyNav.ts`, `apps/web/src/views/Plan.tsx` |
 | README know-how: topic table, flow per topic, data lifecycle, screens, link check (slice 94, ADR-0019 am. 55) | `README.md`, `tests/docs/readme94.test.ts` |
+| Today at a glance and daily spending limit: time + money summary, limit every day or one day, heads-up and over alert, phone notice (slice 95, ADR-0019 am. 56) | `packages/domain/src/daybudget.ts`, `apps/web/src/components/DaySummary.tsx`, `apps/web/src/views/Windows.tsx`, `tests/domain/daybudget95.test.ts`, `tests/e2e/summary95.e2e.test.ts` |
+| Daily limit on Timeline: saved or overspent, days kept, streak, a square per day (slice 96, ADR-0019 am. 57) | `apps/web/src/views/Focus.tsx` (`LimitStats`), `packages/domain/src/daybudget.ts` (`budgetStats`) |
 | Decisions | ADR-0019 amendments 32, 35, 36, 39, 40 |
 
 ### Compass money story (slice 80)

@@ -1701,3 +1701,34 @@ Feature: README know-how (slice 94)
   Scenario: The README uses synthetic examples only
     Then the README says its examples are synthetic
     And it holds no email address outside example.com and no key or connection string
+
+Feature: Today at a glance and a daily spending limit (slice 95)
+  Scenario: The day at a glance sums up time and money at the top of Windows
+    Given I open Plan → Windows on a phone or a desktop
+    Then a Today at a glance card sits above Plan ahead
+    And it shows the time done of the time planned with how efficient the day is
+    And it shows what plan costs were spent today and what is still planned
+
+  Scenario: A daily spending limit warns before and alerts when the day goes over it
+    Given I set a daily limit of $30.00 every day from today on
+    When I spend $12.00 on a plan today
+    Then the card shows $18.00 left of $30.00
+    When I plan $25.00 more
+    Then a heads-up says today would end $7.00 over the limit
+    When I spend $20.00 more
+    Then an alert says I am over the daily limit by $2.00
+    And tomorrow has the same limit, and a one-day change holds for that day only
+
+  Scenario: Setting a daily limit keeps every plan, window and cost already there
+    Given a window with a plan and a $40.00 cost
+    When I set a daily limit and open NORTH again
+    Then the limit is kept and every plan, window and cost is still there
+
+Feature: Daily limit on Timeline (slice 96)
+  Scenario: Timeline shows whether each day kept to the daily limit and how much was saved or overspent
+    Given a daily limit of $30.00 from Monday and $40.00 spent on Wednesday
+    When I open Timeline on Day
+    Then it says Overspent $10.00
+    When I open Week
+    Then it says Saved $50.00 with 2 of 3 days within the limit and a square per day
+    And a week before the limit started says No limit set

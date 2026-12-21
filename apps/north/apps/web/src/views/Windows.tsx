@@ -32,6 +32,7 @@ import { SpanBanner, spanRange } from "./SpanBanner.tsx";
 import { UploadCosts } from "./UploadCosts.tsx";
 import { WindowPage } from "./WindowPage.tsx";
 import { GoalStrip } from "../components/OnePercent.tsx";
+import { DaySummary } from "../components/DaySummary.tsx";
 import { NewWindow } from "./NewWindow.tsx";
 import { PlanAhead } from "./PlanAhead.tsx";
 import type { OpenTarget } from "../route.ts";
@@ -515,6 +516,9 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
         {date !== today && <button type="button" className="chip" onClick={() => setDate(today)}>Today</button>}
         <button type="button" className="btn ghost" data-testid="windows-settings-open" aria-label="Windows settings" onClick={() => setSettings(true)} style={{ marginLeft: "auto" }}><Icon.settings /></button>
       </div>
+      {/* Slice 95: the day at a glance: time and money, with the daily spending limit. */}
+      <DaySummary items={items} budget={ws.dayBudget} date={date} today={today} book={book}
+        onBudget={(b, note) => { dispatch({ type: "patch", patch: { dayBudget: b } }); setMsg(note); }} />
       <div className="ahead-actions">
         <button type="button" className="btn primary ahead-open" data-testid="plan-ahead-open" onClick={() => setAhead(true)}><Icon.calendar /> Plan ahead</button>
         <button type="button" className="btn email-open" data-testid="email-windows-open" onClick={() => setEmailFor({})}>✉ Email windows</button>

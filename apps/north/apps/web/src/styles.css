@@ -1423,3 +1423,33 @@ dialog.ahead-dialog { width: min(640px, calc(100vw - 16px)); min-height: min(720
 .money-sub { font-size: 15px; margin: 0 0 6px; }
 .more-metrics > summary, .money-modules > summary { cursor: pointer; color: var(--muted); font-weight: 600; min-height: 44px; display: flex; align-items: center; gap: 6px; }
 .more-metrics[open] > summary { margin-bottom: 8px; }
+
+/* Slice 95: the day at a glance (time + money, daily spending limit). */
+.day-sum { display: grid; gap: 10px; padding: 12px 14px; margin-bottom: 10px; }
+.day-sum-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.day-sum-limit { min-height: 44px; }
+.day-sum-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.day-sum-col { display: grid; gap: 4px; align-content: start; min-width: 0; padding: 10px; border-radius: 12px; background: var(--inset); border: 1px solid var(--line); }
+.day-sum-big { font-size: 20px; }
+.day-sum-bar { height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.day-sum-bar i { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
+.day-sum-bar.ok i { background: var(--success); }
+.day-sum-bar.warn i { background: var(--warn); }
+.day-sum-bar.over i { background: var(--danger); }
+.day-sum-col.money-over { border-color: var(--danger); }
+.day-sum .pos { color: var(--success-text); }
+.over-text { color: var(--danger-text); }
+.day-sum-alert { margin: 0; padding: 8px 10px; border-radius: 10px; font-size: 14px; }
+.day-sum-alert.over { background: var(--pace-red-bg); color: var(--text); border-left: 4px solid var(--danger); }
+.day-sum-alert.warn { background: var(--pace-yellow-bg); color: var(--text); border-left: 4px solid var(--warn); }
+.day-sum-scope { display: grid; gap: 6px; margin: 8px 0; }
+@media (max-width: 360px) { .day-sum-grid { grid-template-columns: 1fr; } }
+/* Slice 96: the daily limit over a day, week or month on Timeline. */
+.story-limit.kept { border: 1px solid var(--success); }
+.story-limit.over { border: 1px solid var(--danger); }
+.story-limit .pos { color: var(--success-text); }
+.story .limit-days, .limit-days { display: flex; padding-left: 0; border-left: 0; flex-wrap: wrap; gap: 4px; margin: 2px 0 0; padding: 0; list-style: none; }
+.limit-days li { width: 16px; height: 16px; border-radius: 4px; position: relative; padding: 0; margin: 0; border: 0; }
+.limit-days li::before { display: none; }
+.limit-days li.kept { background: var(--success); }
+.limit-days li.over { background: var(--danger); }
