@@ -42,8 +42,14 @@ const addPlanToday = async (page: Page, phone: boolean, text: string) => {
   await page.getByTestId("view-windows").waitFor();
   if (await page.getByRole("dialog").count()) await page.keyboard.press("Escape");
   const f = page.getByRole("form", { name: "Add a plan" });
-  await f.getByLabel("New plan").fill(text);
-  await f.getByRole("button", { name: "Add", exact: true }).click();
+  const add = f.getByRole("button", { name: "Add", exact: true });
+  // A prompt that opens while typing (the live site's sync offer) can clear the box; type again if so.
+  for (let i = 0; i < 5; i++) {
+    await f.getByLabel("New plan").fill(text);
+    await page.waitForTimeout(300);
+    if (await add.isEnabled()) break;
+  }
+  await add.click();
   await page.getByText(text).first().waitFor();
 };
 
