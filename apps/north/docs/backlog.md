@@ -699,3 +699,10 @@
 - **Scenarios:** Keep or remove records by date, with a preview, today kept safe and undo
 - **Touches:** packages/domain/src/mydata.ts (`planClean`), apps/web/src/components/MyData.tsx (`CleanSheet`), apps/web/src/views/Money.tsx (backup anchor), tests/domain/mydata97.test.ts, tests/e2e/mydata97.e2e.test.ts
 - **Decision:** ADR-0019 amendment 60
+
+## Slice 100: The phone tab bar stays on the bottom edge
+- **Delivers:** on the iPhone the bottom tab bar (and the + button) stay on the bottom edge of the screen while scrolling up and down. When the phone lays them out against a stale, shorter screen (seen after the keyboard closes), NORTH measures the gap and moves them back down. While typing or zoomed in nothing is moved.
+- **Why:** owner bug report 2026-12-22 (ADO/tasks-2026-12-22.md, Bug 1): the tab bar floated mid-screen and moved with scrolling.
+- **Scenarios:** The tab bar stays on the bottom edge while scrolling up and down; The tab bar goes back to the bottom edge when the phone lays it out too high
+- **Touches:** apps/web/src/viewportPin.ts, apps/web/src/App.tsx, apps/web/src/styles.css, tests/domain/viewportpin100.test.ts, tests/e2e/tabbar100.e2e.test.ts
+- **Decision:** ADR-0019 amendment 61

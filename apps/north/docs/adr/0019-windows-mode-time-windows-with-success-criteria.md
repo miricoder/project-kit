@@ -620,3 +620,11 @@ and applies the same patch through the store, so what is shown is what happens. 
 held unless the owner ticks to include them. Links are repaired in the same patch. Undo restores the previous value
 of each changed key. Removal syncs to linked devices like any change, so the sheet says so and links to the
 encrypted backup first.
+
+## Amendment 61 (2026-12-22): keep the phone tab bar on the bottom edge (slice 100)
+
+The tab bar stays `position: fixed; bottom: 0`. iOS can place fixed elements against a stale, shorter layout
+viewport (after the keyboard closes), so the bar floats and moves with scrolling. A hidden fixed probe shows the
+bottom the browser uses; `visualViewport` shows the real one; the difference is written to `--vv-shift` and the bar
+and + button are translated by it. It is 0 where the browser is right, while typing (the keyboard covers the bar, as
+before) and while zoomed. Moving the page into an inner scroller was rejected: it changes scrolling for every view.

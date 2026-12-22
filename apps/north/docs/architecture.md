@@ -298,6 +298,7 @@ to them.
 | Storage on this device: size, records, where, safe from clean-up (slice 97, ADR-0019 am. 58) | `apps/web/src/components/MyData.tsx` (`StorageCard`), `packages/storage/src/vault.ts` (`inspect`), `packages/domain/src/mydata.ts` |
 | Open my data: records by kind, readable and as stored (slice 98, ADR-0019 am. 59) | `apps/web/src/components/MyData.tsx` (`DataBrowser`), `packages/storage/src/vault.ts` (`stored`) |
 | Keep or remove by date: preview, today held, links kept, undo (slice 99, ADR-0019 am. 60) | `packages/domain/src/mydata.ts` (`planClean`), `apps/web/src/components/MyData.tsx` (`CleanSheet`), `tests/domain/mydata97.test.ts`, `tests/e2e/mydata97.e2e.test.ts` |
+| Phone tab bar pinned to the bottom edge (iOS stale viewport fix) (slice 100, ADR-0019 am. 61) | `apps/web/src/viewportPin.ts`, `apps/web/src/App.tsx`, `apps/web/src/styles.css` |
 | Decisions | ADR-0019 amendments 32, 35, 36, 39, 40 |
 
 ### Compass money story (slice 80)

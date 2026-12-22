@@ -1762,3 +1762,16 @@ Feature: Keep or remove by date (slice 99)
     Then nothing would be removed and today's plan is held back
     When I remove the February transactions for real
     Then my data shows 4 transactions
+
+Feature: Tab bar stays put (slice 100)
+  Scenario: The tab bar stays on the bottom edge while scrolling up and down
+    Given NORTH on a phone or a computer
+    When I scroll Plan, Settings and Compass to the bottom, the middle and the top
+    Then the phone tab bar stays on the bottom edge with the + button above it
+    And the computer sidebar stays at the top
+
+  Scenario: The tab bar goes back to the bottom edge when the phone lays it out too high
+    Given the phone lays fixed bars out against a screen 230 px too short
+    When I scroll and change tabs
+    Then the tab bar and the + button sit on the real bottom edge
+    And when the screen is right again the bar does not move

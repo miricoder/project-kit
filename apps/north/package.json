@@ -27,5 +27,8 @@
     "playwright": "1.63.0",
     "typescript": "5.9.3",
     "vitest": "5.1.2"
+  },
+  "overrides": {
+    "parse5": "8.1.1"
   }
 }

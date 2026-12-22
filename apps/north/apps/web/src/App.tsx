@@ -14,6 +14,7 @@ import { AssistantChip } from "./assistant/Assistant.tsx";
 import { Plan } from "./views/Plan.tsx";
 import { Goals } from "./views/Goals.tsx";
 import { useReminderAlerts } from "./reminders.ts";
+import { useViewportPin } from "./viewportPin.ts";
 import { useCloudSync } from "./cloud.ts";
 import { useDeviceSync } from "./devicesync.ts";
 import { pendingPair, usePairLink, usePairStatus } from "./pairing.ts";
@@ -51,6 +52,7 @@ export function App() {
   const [leaveDemo, setLeaveDemo] = useState(false);
   const today = todayISO();
   useReminderAlerts(phase === "ready" ? ws : null);
+  useViewportPin();
   useCloudSync(phase === "ready" ? ws : null);
   useDeviceSync(phase === "ready" ? ws : null, (next) => dispatch({ type: "remote", ws: next }));
   usePairLink(phase === "ready" ? ws : null, (next) => dispatch({ type: "remote", ws: next }));
