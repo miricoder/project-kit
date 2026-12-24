@@ -127,7 +127,7 @@ Everything uses synthetic data.
   | Lever on | Meaning |
   | --- | --- |
   | Plan or action item | That % of its estimate, per day. 2% of 30 h is 36 min a day |
-  | Window | Beat its last done time by that % |
+  | Window | The default for the plans inside it; their levers are checked against its length |
   | Budget | Spend that % under the limit |
 
 - **Math check:** it runs on every change and before saving. It warns, with one-tap fixes, when:
@@ -212,3 +212,19 @@ Sample: 30 h, Feb 28, window 45 min, items 12 min.
 
 Urgency line: "Every day you skip at 2% eats 1 of your 16 spare days." For a budget lever, the same table shows the limit,
 planned costs and what is left. It is step 8 of the 16-step walkthrough.
+
+### You set every lever; NORTH suggests (owner check, 2026-12-24)
+
+Every lever (overall, window, plan, action item, budget) is yours to change at any time through ⋯ → Lever.
+
+- **Raise it** to push yourself and finish sooner.
+- **Lower it** to give a task more time for quality. The math check warns you if that would miss the deadline.
+
+Two helpers:
+
+- **Set a finish date:** pick a date and NORTH works out the %. Lever = time left ÷ (estimate × days to the date).
+- **Suggestions from what you actually do:** after 3 days ahead of target, NORTH suggests raising the %. After 3 days short,
+  it suggests lowering the % or moving the deadline. You choose Raise, Keep or Not now; it never applies itself.
+
+A window lever no longer means "beat your last time". It is only the default for its plans, so the % means one thing
+everywhere. The walkthrough is now 18 steps: step 9 is "Set a finish date" and step 17 is the suggestion.
