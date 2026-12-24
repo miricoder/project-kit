@@ -1775,3 +1775,22 @@ Feature: Tab bar stays put (slice 100)
     When I scroll and change tabs
     Then the tab bar and the + button sit on the real bottom edge
     And when the screen is right again the bar does not move
+
+Feature: Hints on the time bank and day slack (slice 101)
+  Scenario: Tap the hint to learn what the time bank and day slack are for
+    Given the time wallet on Plan, on a phone or a computer
+    When I tap the ⓘ beside "Your time bank today"
+    Then a bubble says it is time I have already earned and can spend on myself
+    When I tap the ⓘ beside "What is day slack?"
+    Then a bubble says it is spare room left in today's windows, never saved or spent
+    And the bubble fits on the screen
+
+Feature: Manage rests from the time bank (slice 102)
+  Scenario: Change, postpone, swap and remove a rest from the time bank
+    Given two rests from my time bank, Read at 18:00 and Walk outside at 19:00, 10 min each
+    When I change Read to Call a friend for 15 min
+    Then the block shows 18:00–18:15 "From your time bank · 15 min" and the bank is 5 min lower
+    When I postpone it 30 min and swap its time with the walk
+    Then Call a friend is at 19:00–19:15 and Walk outside at 18:30–18:40
+    When I remove the walk
+    Then it is gone and its 10 min are back in the bank

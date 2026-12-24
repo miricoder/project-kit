@@ -8,6 +8,7 @@ import {
   type AlertTarget, type Ledger, type PlanItem, type Relation, type RewardChoice, type TimeWindow,
 } from "@north/domain";
 import { Modal } from "../components/ui.tsx";
+import { Tip } from "../components/Tip.tsx";
 
 const time = (stamp: string) => stamp.slice(11, 16);
 const short = (t: string, n = 40) => (t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t);
@@ -90,7 +91,11 @@ export function Wallet({ l, windows, now, onOffer, onDecline, onSpend }: { l: Le
   return (
     <div className="wallet" data-testid="wallet" aria-label="Time wallet">
       <div className="wallet-top">
-        <span className="small muted">Your time bank today</span>
+        <span className="small muted wallet-label">Your time bank today
+          {/* Slice 101: what the bank is for, one tap away. */}
+          <Tip id="wallet-bank"><b>Time bank</b> is time you have already earned and can spend on yourself: a walk, a call, a game.
+            It fills when you finish plans before they are due, do extra plans, or keep a reward, and up to 2 h carries over from yesterday.
+            Tap <b>Use my time</b> to turn it into a rest block; it then shows as “From your time bank”. Remove that block and the minutes come back.</Tip></span>
         <strong className="wallet-bank" data-testid="wallet-bank">{m(l.bank)}</strong>
       </div>
       <span className="small muted" data-testid="wallet-parts">{parts.length ? parts.join(" · ") : "Finish plans early to bank time."} · rate {l.rate}×{l.streak >= 3 ? ` (${l.streak} on-time days)` : ""}</span>
@@ -100,6 +105,10 @@ export function Wallet({ l, windows, now, onOffer, onDecline, onSpend }: { l: Le
         <button type="button" className="wallet-tile" onClick={() => setWhy(!why)} aria-expanded={why}><b data-testid="wallet-left">{m(l.left)}</b><span>left today</span></button>
         <button type="button" className="wallet-tile" onClick={() => setWhy(!why)} aria-expanded={why}><b data-testid="wallet-slack" className={l.daySlack < 0 ? "warn-text" : "pos"}>{signed(l.daySlack)}</b><span>day slack</span></button>
       </div>
+      <span className="small muted wallet-slack-tip">What is day slack?
+        <Tip id="wallet-slack"><b>Day slack</b> is spare room left in today's windows: window time still ahead minus the plans still to do.
+          Plus means today fits with room to spare; minus means more is planned than the windows can hold, so move or drop something.
+          It is not time you own: unlike the <b>time bank</b>, slack is never saved or spent, and it changes as the day goes on.</Tip></span>
       {why && <div className="small wallet-why" data-testid="wallet-why">
         <p><b>Planned</b>: minutes of today's plans (30 min when a plan has no length). <b>Done</b>: those finished. <b>Behind</b>: due before now but not done ({m(l.dueByNow)} due, {m(l.doneByNow)} done).</p>
         <p><b>Left today</b> = planned − done. <b>Day slack</b> = window time still ahead ({m(l.dayAhead)}, overlaps once) − left today.</p>
@@ -176,6 +185,65 @@ export function SpendSheet({ bank, now, onSpend, onClose }: { bank: number; now:
           <button type="button" className="btn primary" data-testid="spend-go" disabled={!activity.trim()} onClick={() => onSpend(n, activity, `${now.slice(0, 10)}T${at}`)}>Use {m(n)}</button>
           <button type="button" className="btn" onClick={onClose}>Cancel</button>
         </div>
+      </div>
+    </Modal>
+  );
+}
+/**
+ * Slice 102: manage a rest from the time bank (or a reward): change what, when and how long, push it later,
+ * swap times with another rest that day, or remove it (time-bank minutes go back into the bank).
+ */
+export function RestSheet({ w, windows, bank, now, onSave, onPostpone, onSwap, onRemove, onClose }: {
+  w: TimeWindow; windows: readonly TimeWindow[]; bank: number; now: string;
+  onSave: (title: string, start: string, minutes: number) => void; onPostpone: (by: number) => void; onSwap: (otherId: string) => void; onRemove: () => void; onClose: () => void;
+}) {
+  const len = minutesBetween(w.start, w.end);
+  const fromBank = !!w.reward?.fromBank;
+  const [title, setTitle] = useState(w.title);
+  const [at, setAt] = useState(time(w.start));
+  const [mins, setMins] = useState(String(len));
+  const [sure, setSure] = useState(false);
+  const most = fromBank ? len + Math.max(0, bank) : len;
+  const n = fromBank ? Math.max(1, Math.min(most, Number(mins) || 0)) : len;
+  const left = minutesBetween(w.start, `${addDays(w.date, 1)}T00:00`);
+  const others = windows.filter((x) => x.id !== w.id && x.reward && x.date === w.date).sort((a, b) => a.start.localeCompare(b.start));
+  const [other, setOther] = useState(others[0]?.id ?? "");
+  const kind = fromBank ? "From your time bank" : w.reward?.status === "earned" ? "Reward you earned" : "Reward, locked until its window is done";
+  return (
+    <Modal open onClose={onClose} title={`Rest · ${short(w.title, 30)}`}>
+      <div className="grid" style={{ gap: 12 }} data-testid="rest-sheet">
+        <p className="small muted" data-testid="rest-kind">{kind} · {time(w.start)}–{time(w.end)} · {m(len)}{fromBank ? ` · ${m(bank)} more in the bank` : ""}</p>
+        <div className="controls" role="group" aria-label="Swap for another activity">
+          {IDEAS.map((x) => <button key={x} type="button" className="chip" aria-pressed={title === x} onClick={() => setTitle(x)}>{x}</button>)}
+        </div>
+        <label className="field">What<input value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} data-testid="rest-title" /></label>
+        <div className="grid g2" style={{ gap: 10 }}>
+          <label className="field">From<input type="time" value={at} onChange={(e) => e.target.value && setAt(e.target.value)} data-testid="rest-at" /></label>
+          <label className="field">Minutes{fromBank ? ` (up to ${m(most)})` : ""}<input inputMode="numeric" value={fromBank ? mins : String(len)} disabled={!fromBank}
+            onChange={(e) => setMins(e.target.value.replace(/\D/g, "").slice(0, 3))} data-testid="rest-minutes" /></label>
+        </div>
+        <div className="controls">
+          <button type="button" className="btn primary" data-testid="rest-save" disabled={!title.trim()} onClick={() => onSave(title, `${w.date}T${at}`, n)}>Save</button>
+          <button type="button" className="btn" onClick={onClose}>Cancel</button>
+        </div>
+        <fieldset className="window-criteria"><legend className="small muted">Postpone</legend>
+          <div className="controls" data-testid="rest-postpone">
+            {[15, 30, 60].map((by) => <button key={by} type="button" className="btn" disabled={left - by < len} onClick={() => onPostpone(by)}>+{m(by)}</button>)}
+          </div>
+        </fieldset>
+        {others.length > 0 && <fieldset className="window-criteria"><legend className="small muted">Swap times with another rest</legend>
+          <div className="controls">
+            <select aria-label="Rest to swap with" value={other} onChange={(e) => setOther(e.target.value)} data-testid="rest-swap-with" style={{ flex: "1 1 160px" }}>
+              {others.map((x) => <option key={x.id} value={x.id}>{short(x.title, 30)} · {time(x.start)}–{time(x.end)}</option>)}
+            </select>
+            <button type="button" className="btn" data-testid="rest-swap" disabled={!other} onClick={() => onSwap(other)}>Swap</button>
+          </div>
+        </fieldset>}
+        <div className="controls">
+          {!sure ? <button type="button" className="btn ghost danger" data-testid="rest-remove" onClick={() => setSure(true)}>Remove this rest</button>
+            : <button type="button" className="btn danger" data-testid="rest-remove-yes" onClick={onRemove}>Remove · {fromBank ? `${m(len)} back to your bank` : "keep the reward in your bank"}</button>}
+        </div>
+        {now > w.end && <p className="small muted">This rest has already ended.</p>}
       </div>
     </Modal>
   );

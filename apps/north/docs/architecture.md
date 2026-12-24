@@ -299,6 +299,7 @@ to them.
 | Open my data: records by kind, readable and as stored (slice 98, ADR-0019 am. 59) | `apps/web/src/components/MyData.tsx` (`DataBrowser`), `packages/storage/src/vault.ts` (`stored`) |
 | Keep or remove by date: preview, today held, links kept, undo (slice 99, ADR-0019 am. 60) | `packages/domain/src/mydata.ts` (`planClean`), `apps/web/src/components/MyData.tsx` (`CleanSheet`), `tests/domain/mydata97.test.ts`, `tests/e2e/mydata97.e2e.test.ts` |
 | Phone tab bar pinned to the bottom edge (iOS stale viewport fix) (slice 100, ADR-0019 am. 61) | `apps/web/src/viewportPin.ts`, `apps/web/src/App.tsx`, `apps/web/src/styles.css` |
+| Time bank and day slack hints; manage rests from the time bank (change, postpone, swap, remove) (slices 101–102, ADR-0019 am. 62) | `packages/domain/src/currency.ts`, `apps/web/src/views/Currency.tsx`, `apps/web/src/views/Windows.tsx` |
 | Decisions | ADR-0019 amendments 32, 35, 36, 39, 40 |
 
 ### Compass money story (slice 80)

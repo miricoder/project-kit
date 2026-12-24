@@ -628,3 +628,13 @@ viewport (after the keyboard closes), so the bar floats and moves with scrolling
 bottom the browser uses; `visualViewport` shows the real one; the difference is written to `--vv-shift` and the bar
 and + button are translated by it. It is 0 where the browser is right, while typing (the keyboard covers the bar, as
 before) and while zoomed. Moving the page into an inner scroller was rejected: it changes scrolling for every view.
+
+## Amendment 62 (2026-12-24): explain the bank and slack; manage rests from the bank (slices 101–102)
+
+The time bank and day slack get the slice 82 ⓘ hint, not more text on the card. A rest from the bank (or a reward)
+opens its own rest sheet instead of the window sheet, because the window sheet changed its times without changing
+what it charged the bank. The rest sheet edits through `changeRest`, `postponeRest`, `swapRests` and `dropRest`
+in the domain: the charge (`reward.fromBank`) always equals the rest's length, a longer rest is capped at what the
+bank holds, and a rest stays on its day. Removing it gives the minutes back because the bank is worked out from the
+rests that exist; removing a reward turns its window's offer to "kept in the bank". Moving a rest to another day was
+left out: the bank is per day, so it would charge one day for time spent on another.

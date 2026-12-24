@@ -305,6 +305,62 @@ export function spendBank(windows: readonly TimeWindow[], items: readonly PlanIt
   return { windows: [...windows, reward], reward };
 }
 
+/**
+ * Slice 102: manage a rest that came from the time bank or a reward. It stays on its day and ends by midnight.
+ * A time-bank rest can be made longer only up to what the bank holds besides it; a reward keeps the length it earned.
+ */
+export interface RestChange { title?: string; start?: string; minutes?: number }
+export function changeRest(windows: readonly TimeWindow[], items: readonly PlanItem[], id: string, now: string, change: RestChange): { windows: TimeWindow[]; window: TimeWindow; capped: boolean } {
+  const w = windows.find((x) => x.id === id);
+  if (!w?.reward) throw new Error("Not a rest from your time bank or a reward");
+  const start = (change.start ?? w.start).slice(0, 16);
+  if (start.slice(0, 10) !== w.date) throw new Error("A rest stays on its own day");
+  const len = minutesBetween(w.start, w.end);
+  const toMidnight = minutesBetween(start, `${addDays(w.date, 1)}T00:00`);
+  let minutes = len, capped = false;
+  if (w.reward.fromBank && change.minutes !== undefined) {
+    // Shorter is always fine; longer only up to what the bank holds without this rest.
+    const have = Math.max(len, ledger(windows.filter((x) => x.id !== id), items, w.date, now).bank);
+    const want = Math.max(1, Math.floor(change.minutes));
+    minutes = Math.min(want, have);
+    capped = want > have;
+  }
+  if (minutes > toMidnight) throw new Error("Not enough of the day left for it");
+  const title = (change.title ?? w.title).trim().slice(0, 80) || w.title;
+  const next: TimeWindow = { ...w, title, start, end: addMin(start, minutes), reward: w.reward.fromBank ? { ...w.reward, fromBank: minutes } : w.reward };
+  return { windows: windows.map((x) => (x.id === id ? next : x)), window: next, capped };
+}
+/** Move a rest later (or earlier) by some minutes, keeping its length. */
+export function postponeRest(windows: readonly TimeWindow[], items: readonly PlanItem[], id: string, now: string, by: number): { windows: TimeWindow[]; window: TimeWindow; capped: boolean } {
+  const w = windows.find((x) => x.id === id);
+  if (!w) throw new Error("Rest not found");
+  return changeRest(windows, items, id, now, { start: addMin(w.start, by) });
+}
+/** Two rests on the same day trade start times; each keeps its own length. */
+export function swapRests(windows: readonly TimeWindow[], a: string, b: string): TimeWindow[] {
+  const x = windows.find((w) => w.id === a), y = windows.find((w) => w.id === b);
+  if (!x?.reward || !y?.reward || x.id === y.id) throw new Error("Pick two rests to swap");
+  if (x.date !== y.date) throw new Error("Rests swap on the same day only");
+  const lx = minutesBetween(x.start, x.end), ly = minutesBetween(y.start, y.end);
+  const nx = { ...x, start: y.start, end: addMin(y.start, lx) }, ny = { ...y, start: x.start, end: addMin(x.start, ly) };
+  return windows.map((w) => (w.id === a ? nx : w.id === b ? ny : w));
+}
+/**
+ * Drop a rest. Time-bank minutes go back into the bank (nothing charges them any more). A reward's minutes go into
+ * the bank instead: its window's offer is kept in the bank from now on.
+ */
+export function dropRest(windows: readonly TimeWindow[], id: string): { windows: TimeWindow[]; back: number } {
+  const w = windows.find((x) => x.id === id);
+  if (!w?.reward) throw new Error("Not a rest from your time bank or a reward");
+  const back = w.reward.fromBank ?? minutesBetween(w.start, w.end);
+  const rest = windows.filter((x) => x.id !== id).map((x) => {
+    if (x.offer?.rewardId !== id) return x;
+    const { rewardId: _r, ...o } = x.offer;
+    return { ...x, offer: { ...o, mode: "bank" as const } };
+  });
+  return { windows: rest, back };
+}
+
 export interface SettleEvent { kind: "earned" | "missed" | "moved"; window: TimeWindow; minutes: number; reward?: TimeWindow }
 /**
  * Pay out offers. Every plan done: the minutes freed before the window's end × the rate (capped) are earned

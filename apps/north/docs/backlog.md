@@ -706,3 +706,17 @@
 - **Scenarios:** The tab bar stays on the bottom edge while scrolling up and down; The tab bar goes back to the bottom edge when the phone lays it out too high
 - **Touches:** apps/web/src/viewportPin.ts, apps/web/src/App.tsx, apps/web/src/styles.css, tests/domain/viewportpin100.test.ts, tests/e2e/tabbar100.e2e.test.ts
 - **Decision:** ADR-0019 amendment 61
+
+## Slice 101: Hints on the time bank and day slack
+- **Delivers:** a small ⓘ marker beside "Your time bank today" and a "What is day slack?" ⓘ under the wallet tiles. Tapping one opens a bubble that says what it is for: the bank is time already earned to spend on yourself (and how it fills, carries and comes back); day slack is spare room left in today's windows, never saved or spent.
+- **Why:** owner request 2026-12-24 (ADO/tasks-2026-12-24.md, Task 1): the two numbers were confused.
+- **Scenarios:** Tap the hint to learn what the time bank and day slack are for
+- **Touches:** apps/web/src/views/Currency.tsx, apps/web/src/styles.css, tests/e2e/rests102.e2e.test.ts
+- **Decision:** ADR-0019 amendment 62
+
+## Slice 102: Manage rests from the time bank
+- **Delivers:** each rest made from the time bank (or a reward) has a "Change · postpone · remove" chip, and tapping the block opens the same sheet. In it: swap the activity (ideas or your own words), change the start and the minutes (up to what the bank holds), postpone by 15 min, 30 min or 1 h, swap times with another rest that day, or remove it. Removing a time-bank rest gives its minutes back to the bank; removing a reward keeps its minutes in the bank. A rest stays on its day and never runs past midnight.
+- **Why:** owner request 2026-12-24 (ADO/tasks-2026-12-24.md, Task 2): rests from the bank could not be modified, dropped, postponed or swapped.
+- **Scenarios:** Change, postpone, swap and remove a rest from the time bank
+- **Touches:** packages/domain/src/currency.ts, apps/web/src/views/Currency.tsx, apps/web/src/views/Windows.tsx, apps/web/src/styles.css, tests/domain/rests102.test.ts, tests/e2e/rests102.e2e.test.ts
+- **Decision:** ADR-0019 amendment 62
