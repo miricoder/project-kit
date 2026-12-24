@@ -100,19 +100,27 @@ body.touring{padding-bottom:170px}body.touring .bar{position:static}
       <li><b>The 1% rule, rebuilt.</b> One ring and one tap ("Do it now" or "Plan it"), plus a streak with one pause day a week. <span class="acc">(M3)</span></li>
       <li><b>Money inside Plan.</b> Cash with an "as of" date, bills due this week, and a "Still right?" check instead of old data. <span class="acc">(M4)</span></li>
       <li><b>Decisions as plans.</b> Options, conditions and a stage (Exploring → Asked → Waiting → Approved → Done) with the monthly difference. <span class="acc">(M5)</span></li>
+      <li><b>Productivity lever.</b> Set your own % overall or per window, plan, action item or budget. A math check flags anything that does not fit in time or money. Adding plans, action items, costs and windows stays as it is today. <span class="acc">(M8, M0)</span></li>
       <li><b>Look back and change log.</b> "This week in 10 seconds", and every edit to a plan is kept with an undo. <span class="acc">(M6)</span></li>
-      <li><b>In-app walkthrough</b> (built first): ⋯ → Show me around plays one sample day. You can pause, jump to any step or exit. <span class="acc">(this page shows it: ▶ Start)</span></li>
+      <li><b>In-app walkthrough</b> (built first): ⋯ → Show me around plays one sample day. You can pause, jump to any step or exit. <span class="acc">(M9; this page also plays it: ▶ Start)</span></li>
       <li><b>Quick capture inbox.</b> Type "Race booked, flights pending" and turn it into a plan, bill or decision update in one tap. <span class="acc">(M7)</span></li>
     </ol>
-    <p class="small muted" style="margin:8px 0 0">About 10 slices (104–113). Each is tested on phone and desktop, then a full regression runs. The look, the windows, timers, the time bank, sync and encryption stay as they are. After Release 1, work moves to feature → <b>test</b> → <b>dev</b> → production with your approval.</p>
+    <p class="small muted" style="margin:8px 0 0">About 11 slices (104–114). Each is tested on phone and desktop, then a full regression runs. The look, the windows, timers, the time bank, sync and encryption stay as they are. After Release 1, work moves to feature → <b>test</b> → <b>dev</b> → production with your approval.</p>
   </div>
 
-  <p style="margin:0 0 6px"><button class="tbtn p" id="tourStart">▶ Start the walkthrough</button> <span class="small muted">One sample day, 9 steps. Pause, jump to any step or exit at any time.</span></p>
+  <p style="margin:0 0 6px"><button class="tbtn p" id="tourStart">▶ Start the walkthrough</button> <span class="small muted">One sample day, 12 steps. Pause, jump to any step or exit at any time.</span></p>
   <div class="bar">
     <button class="tbtn" id="tourToggle" aria-pressed="false">Walkthrough: off</button>
     <div class="seg" id="dev"><button class="on" data-v="phone">Phone</button><button data-v="desk">Desktop</button></div>
     <span class="small muted" style="align-self:center">Where a section offers A/B, tap to compare. A is recommended.</span>
   </div>
+
+  <section class="mk" id="m0">
+    <div class="mkhead"><div><span class="tag rec">R1</span><h2 style="display:inline">M0 · How you add things today: unchanged</h2></div>
+      <div class="seg ab"><button class="on" data-o="A">Plan sheet</button><button data-o="B">New window</button><button data-o="C">Window Budget tab</button></div></div>
+    <p class="why muted small">Every way you add things in Plan Mode today stays the same, in the same place: the quick-add bar, + Add block, Start a window, the plan sheet (title, notes, priority, action items, cost), New window for several days, and the Budget tab with Approve. Release 1 only <b>adds</b> optional rows, marked <span class="chip wc" style="font-size:11px">New</span> here: a <b>Lever</b> row (M8), a <b>Decision</b> switch (M5) and <b>Capture</b> in the + button (M7). Leave them alone and Plan works exactly as it does now. The one visible move is the header buttons going into ⋯ (M1).</p>
+    <div class="stage" data-mk="m0"></div>
+  </section>
 
   <section class="mk" id="m1">
     <div class="mkhead"><div><span class="tag rec">R1</span><h2 style="display:inline">M1 · Navigation: Plan is the app</h2></div>
@@ -160,6 +168,20 @@ body.touring{padding-bottom:170px}body.touring .bar{position:static}
     <div class="stage" data-mk="m7"></div>
   </section>
 
+  <section class="mk" id="m8">
+    <div class="mkhead"><div><span class="tag rec">R1</span><h2 style="display:inline">M8 · Productivity lever: your own %, with a math check</h2></div>
+      <div class="seg ab"><button class="on" data-o="A">Lever sheet</button><button data-o="B">Lever on a plan</button></div></div>
+    <p class="why muted small">1% becomes a <b>lever</b> you set. There is one overall value, and you can override it on any <b>Window</b>, <b>Plan</b>, <b>Action item</b> or <b>Budget</b>. A child uses its parent's value unless you change it (action item → plan → window → overall). What it means: on a plan or action item with an estimate, the lever's share of that estimate per day. On a window, beat its last done time by that %. On a budget, spend that % less than the limit. <b>Every change is checked</b> against window length, free time today, deadlines and planned costs. If the numbers don't add up, it says so and offers fixes. It never saves silently.</p>
+    <div class="stage" data-mk="m8"></div>
+  </section>
+
+  <section class="mk" id="m9">
+    <div class="mkhead"><div><span class="tag rec">R1</span><h2 style="display:inline">M9 · The walkthrough inside the app</h2></div>
+      <div class="seg ab"><button class="on" data-o="A">1 · Turn on</button><button data-o="B">2 · Playing</button><button data-o="C">3 · Jump</button><button data-o="D">4 · Exit</button></div></div>
+    <p class="why muted small">This is how it works for you in NORTH. <b>1</b> ⋯ → Show me around switches it on (also in Settings, off by default). <b>2</b> NORTH swaps to a sample day and shows a "Demo · your data is safe" band. Each step dims the screen except the part it explains. A card at the bottom says what is happening, with Back, Pause/Play, Next, Steps and Exit. You can tap the lit part to try it yourself. <b>3</b> Steps opens the list, so you can jump to any step. <b>4</b> Exit takes you back to your own data, exactly where you were. Next time, it offers to resume from the step you stopped at.</p>
+    <div class="stage" data-mk="m9"></div>
+  </section>
+
   <section class="mk">
     <h2>Not in Release 1</h2>
     <p class="muted small">Bank connections · reading email automatically · live apartment or flight search · Schengen what-if dates · multi-currency rework · deleting Compass, Goals or Forecast (they are read-only in Archive in R1).</p>
@@ -167,7 +189,7 @@ body.touring{padding-bottom:170px}body.touring .bar{position:static}
 </div>
 
 <script>
-const S = { dev: "phone", o: { m1: "A", m3: "A", m4: "A", m5: "A" } };
+const S = { dev: "phone", o: { m0: "A", m1: "A", m3: "A", m4: "A", m5: "A", m8: "A", m9: "A" } };
 const tabsA = [["◷","Today"],["≋","Timeline"],["$","Money"],["✈","Trips"],["⚙","Settings"]];
 const tabsB = [["◈","Compass"],["◎","Goals"],["✎","Plan"],["↗","Forecast"],["⚙","Settings"]];
 function tabsFor(m){ return (m==="m1" && S.o.m1==="B") ? tabsB : tabsA; }
@@ -255,6 +277,59 @@ m6(){ return `${topbar("Timeline")}
    <div class="row small" style="padding-top:6px"><span>Dec 22 · Destination: City A → City A or City B</span><span class="chip">Undo</span></div>
    <div class="row small"><span>Dec 20 · Cost: unknown → $180 booked</span><span class="chip">Undo</span></div>
    <div class="row small"><span>Dec 18 · Date: Jan 3 → Jan 5</span><span class="chip">Undo</span></div></div>`; },
+m0(){ const nw='<span class="chip wc" style="font-size:10.5px;padding:2px 7px">New</span>';
+  if(S.o.m0==="B") return `${topbar("Today")}<div class="card"><h3>New window</h3>
+   <div class="small muted" style="margin:6px 0">Name · Where · Days (Day / Month / Year) · Start time · Length · How many · Budget</div>
+   <div class="row small"><span>Name</span><b>Spring race trip</b></div><div class="row small"><span>Days</span><b>Mar 10–14 · 5 days</b></div><div class="row small"><span>Budget</span><b>$900</b></div>
+   <div class="row small" style="margin-top:6px"><span>Lever ${nw}</span><b class="muted">uses overall 1%</b></div>
+   <div style="margin-top:8px"><span class="btn p">Create</span></div></div><div class="note">Same New window sheet, same steps. Only the optional Lever line is new.</div>`;
+  if(S.o.m0==="C") return `${topbar("Today")}<div class="card"><div class="row"><h3>Spring race trip</h3><span class="small muted">Mar 10–14</span></div>
+   <div class="seg" style="margin:8px 0"><button>Days</button><button class="on">Budget</button><button>Schengen</button><button>Velocity</button></div>
+   <div class="row small"><span>Registration</span><b>$180 ✓</b></div><div class="row small"><span>Flights</span><b class="muted">unknown</b></div><div class="row small"><span>Hotel</span><b class="muted">unknown</b></div>
+   <div class="row small" style="margin-top:6px"><span>Budget lever ${nw}</span><b>3% under</b></div>
+   <div style="display:flex;gap:6px;margin-top:8px"><span class="btn">+ Add cost</span><span class="btn p">Approve</span></div></div><div class="note">Days, Budget, Schengen and Velocity tabs, + Add cost and Approve stay the same.</div>`;
+  return `${topbar("Today")}<div class="card small muted" style="padding:9px 12px">＋ Add a plan… <span style="float:right">quick add (same)</span></div>${windows}<div class="dim"></div><div class="sheet"><div class="grab"></div>
+   <div class="row"><h3>Review draft report</h3><span class="chip">Focus work</span></div>
+   <div class="small muted" style="margin:4px 0 8px">Notes · Priority · Est. 2h · same as today</div>
+   <div class="card small"><b>Action items</b><div class="row" style="padding-top:5px"><span>☐ Check figures</span><span class="muted">30 min</span></div><div class="row"><span>☐ Send to team</span><span class="muted">10 min</span></div><div class="muted" style="margin-top:4px">+ Add action item</div></div>
+   <div class="card small"><div class="row"><b>Cost</b><span>$0</span></div></div>
+   <div class="card small"><div class="row"><b>Lever ${nw}</b><span class="muted">uses window 1% · 1 min today</span></div><div class="row" style="margin-top:4px"><b>Decision ${nw}</b><span class="muted">off</span></div></div>
+   <div style="display:flex;gap:6px"><span class="btn p">Save</span><span class="btn">Start</span><span class="btn">Done</span></div></div>`; },
+m8(){ const chk=(ok,t,fix)=>`<div class="cond"><span class="st ${ok?"met":"need"}">${ok?"✓ Adds up":"⚠ Check"}</span><div class="small">${t}${fix?`<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:5px">${fix.map(f=>`<span class="chip">${f}</span>`).join("")}</div>`:""}</div></div>`;
+  const checks=`<div class="card"><h3>Math check</h3>
+   ${chk(1,"Course: 2% × 30 h = <b>36 min a day</b>. It finishes Feb 12, before the Feb 28 deadline.")}
+   ${chk(0,"The Study window (45 min) needs <b>48 min</b>: course 36 + notes 6 + quiz 6.",["Lengthen to 50 min","Course to 1.8%","Move quiz to Fri"])}
+   ${chk(0,"Budget 8% under: the weekly limit becomes <b>$386.40</b>, but this week's plans already cost <b>$395</b>.",["Use 5.9% (fits)","Move a cost"])}
+   ${chk(1,"Today's levers need <b>1h 12m</b>, and 3h 10m is left in your windows.")}</div>`;
+  if(S.o.m8==="B") return `${topbar("Today")}<div class="dim"></div><div class="sheet"><div class="grab"></div>
+   <div class="row"><h3>Finish the course</h3><span class="chip">Study</span></div><div class="small muted" style="margin:4px 0 8px">Est. 30 h · deadline Feb 28</div>
+   <div class="card"><div class="row"><b>Lever</b><span class="chip p">2% a day</span></div>
+    <div style="display:flex;gap:6px;margin:8px 0"><span class="chip">− 0.5</span><span class="chip">1%</span><span class="chip p">2%</span><span class="chip">3%</span><span class="chip">+ 0.5</span><span class="chip">Use window's</span></div>
+    <div class="small">= <b>36 min a day</b> · done Feb 12 (16 days early)</div>
+    <div class="small muted" style="margin-top:6px">Action items: Module 4 quiz <b>5%</b> of 2 h = 6 min · Notes <span class="muted">uses plan's 2%</span></div></div>
+   ${chk(0,"The Study window is 45 min, but this plan needs 48 min with its action items.",["Lengthen to 50 min","Lower to 1.8%"])}
+   <div style="display:flex;gap:6px;margin-top:8px"><span class="btn p">Save 2%</span><span class="btn">Cancel</span></div></div>`;
+  return `${topbar("Today")}<div class="card"><div class="row"><h3>Productivity lever</h3><span class="small muted">default for everything</span></div>
+   <div class="row" style="margin-top:6px"><span>Overall</span><span style="display:flex;gap:5px"><span class="chip">−</span><span class="chip p">1%</span><span class="chip">+</span></span></div></div>
+   <div class="card small"><b>Your overrides</b>
+    <div class="row" style="padding-top:6px"><span>Window · Study</span><span class="muted">uses overall 1%</span></div>
+    <div class="row"><span>Plan · Finish the course</span><b>2%</b></div>
+    <div class="row"><span>Action item · Module 4 quiz</span><b>5%</b></div>
+    <div class="row"><span>Window · Training</span><b>3% better than last</b></div>
+    <div class="row"><span>Budget · This week</span><b class="warn">8% under</b></div>
+    <div class="muted" style="margin-top:4px">+ Override a window, plan, action item or budget</div></div>${checks}`; },
+m9(){ const v=S.o.m9;
+  const band='<div style="background:#3a3215;color:var(--warn);font-size:12px;font-weight:700;text-align:center;padding:5px;border-radius:9px;margin-bottom:8px">Demo · sample day · your data is safe</div>';
+  const card=(n,t,playing=true)=>`<div class="sheet" style="border:1px solid var(--accent);padding-bottom:18px"><div class="tour on" style="position:static;transform:none;width:auto;box-shadow:none;border:0;background:none;padding:0;display:block"><div class="pg"><b style="width:${n/9*100}%"></b></div><div class="small muted">Step ${n} of 9</div><div class="tx">${t}</div><div class="ctl"><button>‹</button><button class="p">${playing?"❚❚":"▶"}</button><button>›</button><button>Steps</button><button>Exit</button></div></div></div>`;
+  if(v==="A") return `${topbar("Today")}${glance()}${windows}<div class="dim"></div><div class="sheet"><div class="grab"></div>
+   <div class="card small" style="border-color:var(--accent)"><div class="row"><b>Show me around</b><span class="chip p">On</span></div><div class="muted">Plays one sample day in 9 steps. Your data is not touched.</div></div>
+   <div class="card small"><div class="row"><span>Devices</span><span>›</span></div><div class="row"><span>Lock</span><span>›</span></div><div class="row"><span>Install app</span><span>›</span></div><div class="row"><span>Theme</span><span>›</span></div><div class="row"><span>Archive</span><span>›</span></div></div></div>`;
+  if(v==="B") return `${band}${topbar("Today")}<div class="dim"></div>
+   <div style="position:relative;z-index:2;outline:3px solid var(--accent);outline-offset:3px;border-radius:14px">${glance()}</div>
+   <div style="opacity:.35">${windows}</div>${card(2,"In 5 seconds: time left, money left, your 1% and what's next. Tap any tile to try it.")}`;
+  if(v==="C") return `${band}${topbar("Today")}<div style="opacity:.35">${glance()}${windows}</div><div class="dim"></div><div class="sheet"><div class="grab"></div><h3>Jump to a step</h3>
+   ${["Open on Today","Glance in 5 seconds","1% ring and lever","Capture a note","Money and Still right?","Decision: conditions","Decision: Apply","Look back on Sunday","Done"].map((t,i)=>`<div class="row small" style="padding:7px 0;border-top:1px solid var(--line)"><span>${i+1} · ${t}</span>${i<2?'<span class="ok">✓ seen</span>':i===2?'<span class="acc">next</span>':""}</div>`).join("")}</div>`;
+  return `${topbar("Today")}${glance()}${windows}<div style="position:absolute;left:16px;right:16px;bottom:90px;background:var(--panel);border:1px solid var(--ok);border-radius:14px;padding:10px 12px" class="small"><b>Back to your data.</b> You stopped at step 3. <span class="acc">Resume</span> any time from ⋯ → Show me around.</div>`; },
 m7(){ return `${topbar("Today")}
   <div class="card inbox"><div class="row"><h3>Inbox</h3><span class="chip">2</span></div>
    <div class="it"><div class="small">"Checking 3,100 today"</div><div style="display:flex;gap:5px;margin-top:5px;flex-wrap:wrap"><span class="chip p">→ Balance $3,100 · today</span><span class="chip">Plan</span><span class="chip">Bill</span></div></div>
@@ -301,9 +376,12 @@ render();
 <script>
 {
 const steps=[
+ {m:"m9",dev:"phone",o:{m9:"A"},t:"This is the walkthrough itself: ⋯ → Show me around turns it on. NORTH switches to a sample day, and your data is safe."},
+ {m:"m0",dev:"phone",o:{m0:"A"},t:"How you add things stays the same: quick add, + block, the plan sheet with action items and cost. Only the optional Lever and Decision rows are new."},
  {m:"m1",dev:"phone",o:{m1:"A"},t:"7:00. You open NORTH and land straight on Today. Five tabs, one ⋯ menu, and your windows on the first screen."},
  {m:"m2",dev:"phone",t:"In 5 seconds: 3h 10m left in today's windows, $34 left under the daily limit, the 1% ring, and Study next at 17:30."},
  {m:"m3",dev:"phone",o:{m3:"A"},t:"You tap the 1% ring. The course needs 7 more minutes today. Tap \"Do it now\" to start a timer, or \"Plan it\" to put it at 17:30. The streak is 6 days."},
+ {m:"m8",dev:"phone",o:{m8:"A"},t:"You raise the course to 2% and the quiz to 5%. The math check says the Study window is 3 minutes short, and that 8% under budget is less than your planned costs. It offers fixes."},
  {m:"m7",dev:"phone",t:"12:10. The race organiser emails you. You capture \"Race booked, flights pending\". NORTH proposes the update, and you check it before saving."},
  {m:"m4",dev:"phone",o:{m4:"A"},t:"Money tab: cash as of today, the gym bill due Saturday (every 4 weeks), and the card balance is 12 days old, so it asks \"Still right?\"."},
  {m:"m5",dev:"phone",o:{m5:"A"},t:"The car decision: 2 of 4 conditions met. Each option shows the monthly and one-off difference. Apply stays locked until every condition is met."},

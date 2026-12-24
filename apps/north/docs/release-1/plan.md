@@ -2,7 +2,7 @@
 
 Status: **proposed, awaiting owner approval** (2026-12-24). Nothing below is built yet.
 Mockups (phone and desktop, synthetic data): [mockups.html](mockups.html). UX research: [ux-research.md](ux-research.md).
-Work items: [ADO/tasks-2026-12-24.md](../../ADO/tasks-2026-12-24.md), Epic 4 and PBIs 5 to 16.
+Work items: [ADO/tasks-2026-12-24.md](../../ADO/tasks-2026-12-24.md), Epic 4 and PBIs 5 to 17.
 
 ## The plan in 20 seconds
 
@@ -15,6 +15,7 @@ Work items: [ADO/tasks-2026-12-24.md](../../ADO/tasks-2026-12-24.md), Epic 4 and
 | 4 | A Money tab inside Plan: cash "as of", due this week, spent vs limit, "Still right?" checks, and a Needs a check list. | M4 | 108–109 |
 | 5 | Decisions as plans: options, conditions, stage, deadline, and the monthly and one-off difference. Real data changes only on Apply. | M5 | 110–111 |
 | 6 | Look back ("This week in 10 seconds") and a change log with undo on plans and windows. | M6 | 112 |
+| 7b | Productivity lever: set your own % overall, or per window, plan, action item or budget. A math check covers time, effort and money, and offers fixes. | M8 | 114 |
 | 7 | A quick capture inbox that turns a typed note into a plan, balance, bill or decision update after you review it. | M7 | 113 |
 
 Each slice is tested first (phone and desktop e2e, plus unit tests that fail on the old code), then passes the `pk slice` gate.
@@ -114,3 +115,46 @@ The mockup page already has a working version of this walkthrough (▶ Start the
 
 What this history does **not** change: none of its real names, amounts or bookings go into the repository, fixtures or tests.
 Everything uses synthetic data.
+
+## Revision 2 (2026-12-24): lever, unchanged input, demo in the app
+
+### Productivity lever (PBI 17, M8)
+
+- **Levels:** one overall value (1% by default), with optional overrides on a Window, Plan, Action item or Budget. A child
+  uses its parent's value unless you set it: action item → plan → window → overall.
+- **What the % means:**
+
+  | Lever on | Meaning |
+  | --- | --- |
+  | Plan or action item | That % of its estimate, per day. 2% of 30 h is 36 min a day |
+  | Window | Beat its last done time by that % |
+  | Budget | Spend that % under the limit |
+
+- **Math check:** it runs on every change and before saving. It warns, with one-tap fixes, when:
+  - the levers inside a window need more minutes than the window has;
+  - today's levers need more time than is left in today's windows;
+  - the lever cannot finish before the deadline, or finishes so early that the target looks wrong;
+  - a budget lever sets a limit below costs already planned or bills due.
+
+  It never saves a warning silently, and a blank estimate is "unknown", never 0.
+
+### How input in Plan Mode changes (M0)
+
+It does not change. These all stay the same and in the same place:
+
+- the quick-add bar;
+- + Add block, and Start a window;
+- the plan sheet: title, notes, priority, estimate, action items and cost;
+- New window for several days;
+- the window's Days, Budget, Schengen and Velocity tabs, with + Add cost and Approve.
+
+Release 1 only adds optional rows: Lever (M8), Decision (M5), and Capture in the + button (M7). The one visible move is the
+header buttons going into the ⋯ menu (M1).
+
+### Demo mode for the user (M9)
+
+1. ⋯ → Show me around, or the switch in Settings, turns it on. It is off by default.
+2. NORTH loads a sample day and shows a "Demo · your data is safe" band. Each step dims the screen except the part it explains.
+   A bottom card has Back, Pause/Play, Next, Steps and Exit, and you can tap the lit part to try it.
+3. Steps lists every step, marks the ones you have seen, and jumps to any of them.
+4. Exit returns to your own data where you were, and offers to resume next time.
