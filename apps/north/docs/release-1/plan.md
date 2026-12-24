@@ -188,3 +188,27 @@ The walkthrough no longer jumps between features. It follows one sample day in 1
 15. Exit back to your own data
 
 The in-app demo (PBI 16) plays this same scenario.
+
+### Lever calculator: see the numbers before you pick (owner check, 2026-12-24)
+
+When you set a lever on a window, plan or action item, NORTH works out every option first. Each row shows the %, minutes a
+day, the finish date, days spare or late, and whether it fits the window. It also states the lowest % that makes the
+deadline, and offers to pick for you: "Meet the deadline" or "Fill the window".
+
+- A day = lever × estimate.
+- Finish = time left ÷ a day.
+- Lowest lever = time left ÷ (estimate × days to the deadline).
+- Most that fits = (window length − other levers) ÷ estimate.
+
+Sample: 30 h, Feb 28, window 45 min, items 12 min.
+
+| Lever | A day | Finish | Deadline | Window |
+| --- | --- | --- | --- | --- |
+| 1% | 18 min | Apr 3 | 34 days late | Fits |
+| 1.6% | 29 min | Feb 25 | 3 days spare | Fits |
+| 1.8% | 32 min | Feb 18 | 10 days spare | Fits, full |
+| 2% | 36 min | Feb 12 | 16 days spare | 3 min over |
+| 3% | 54 min | Jan 27 | 32 days spare | 21 min over |
+
+Urgency line: "Every day you skip at 2% eats 1 of your 16 spare days." For a budget lever, the same table shows the limit,
+planned costs and what is left. It is step 8 of the 16-step walkthrough.
