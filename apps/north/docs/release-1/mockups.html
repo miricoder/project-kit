@@ -108,12 +108,20 @@ body.touring{padding-bottom:170px}body.touring .bar{position:static}
     <p class="small muted" style="margin:8px 0 0">About 11 slices (104–114). Each is tested on phone and desktop, then a full regression runs. The look, the windows, timers, the time bank, sync and encryption stay as they are. After Release 1, work moves to feature → <b>test</b> → <b>dev</b> → production with your approval.</p>
   </div>
 
-  <p style="margin:0 0 6px"><button class="tbtn p" id="tourStart">▶ Start the walkthrough</button> <span class="small muted">One sample day, 12 steps. Pause, jump to any step or exit at any time.</span></p>
+  <p style="margin:0 0 6px"><button class="tbtn p" id="tourStart">▶ Start the walkthrough</button> <span class="small muted">One sample day end to end, 15 steps: open the app, add a window, plan, action items, cost and lever, fix the math, clock in, complete, money and look back. Pause, jump to any step or exit at any time.</span></p>
   <div class="bar">
     <button class="tbtn" id="tourToggle" aria-pressed="false">Walkthrough: off</button>
     <div class="seg" id="dev"><button class="on" data-v="phone">Phone</button><button data-v="desk">Desktop</button></div>
     <span class="small muted" style="align-self:center">Where a section offers A/B, tap to compare. A is recommended.</span>
   </div>
+
+  <section class="mk" id="e2e">
+    <div class="mkhead"><div><span class="tag rec">R1</span><h2 style="display:inline">Walkthrough · one day, end to end</h2></div>
+      <div class="seg ab" style="flex-wrap:wrap"><button class="on" data-o="1">1</button><button data-o="2">2</button><button data-o="3">3</button><button data-o="4">4</button><button data-o="5">5</button><button data-o="6">6</button><button data-o="7">7</button><button data-o="8">8</button><button data-o="9">9</button><button data-o="10">10</button><button data-o="11">11</button><button data-o="12">12</button><button data-o="13">13</button><button data-o="14">14</button><button data-o="15">15</button></div></div>
+    <p class="why muted small">One sample day in order. You open NORTH, start a <b>window</b>, add a <b>plan</b>, its <b>action items</b> and a <b>cost</b>, set the <b>lever</b>, fix what the <b>math check</b> flags, clock in, complete, then see the <b>money</b> and the <b>look back</b>. <span class="chip okc" style="font-size:10.5px;padding:2px 7px">Same</span> marks screens that work exactly as they do today, and <span class="chip wc" style="font-size:10.5px;padding:2px 7px">New</span> marks the optional Release 1 additions. Press ▶ Start above, or tap 1–15. The sections after this one are the details.</p>
+    <div class="etitle small acc" style="font-weight:700;margin:0 0 6px"></div>
+    <div class="stage" data-mk="e2e"></div>
+  </section>
 
   <section class="mk" id="m0">
     <div class="mkhead"><div><span class="tag rec">R1</span><h2 style="display:inline">M0 · How you add things today: unchanged</h2></div>
@@ -189,12 +197,13 @@ body.touring{padding-bottom:170px}body.touring .bar{position:static}
 </div>
 
 <script>
-const S = { dev: "phone", o: { m0: "W", m1: "A", m3: "A", m4: "A", m5: "A", m8: "A", m9: "A" } };
+const S = { dev: "phone", o: { e2e: "1", m0: "W", m1: "A", m3: "A", m4: "A", m5: "A", m8: "A", m9: "A" } };
 const tabsA = [["◷","Today"],["≋","Timeline"],["$","Money"],["✈","Trips"],["⚙","Settings"]];
 const tabsB = [["◈","Compass"],["◎","Goals"],["✎","Plan"],["↗","Forecast"],["⚙","Settings"]];
 const tabsNow=[["◬","Compass"],["⚑","Goals"],["✎","Plan"],["⌁","Forecast"],["⚙","Settings"]];
+const E2T=["Open NORTH", "Tap ＋", "Start a window", "Window on Today", "Add a plan", "Action items", "Add a cost", "Set the lever", "Math check: fix", "Your day, ready", "17:30 clock in", "Complete", "Money and budget", "Look back", "Exit"];
 function tabsFor(m){ if(m==="m0"&&S.o.m0==="T0") return tabsNow; return (m==="m1" && S.o.m1==="B") ? tabsB : tabsA; }
-function onFor(m){ if(m==="m0"&&S.o.m0==="T0") return "Plan"; if(m==="m1"&&S.o.m1==="B") return "Plan"; if(m==="m4"&&S.o.m4==="A") return "Money"; if(m==="m6") return "Timeline"; return "Today"; }
+function onFor(m){ if(m==="e2e") return S.o.e2e==="13"?"Money":S.o.e2e==="14"?"Timeline":"Today"; if(m==="m0"&&S.o.m0==="T0") return "Plan"; if(m==="m1"&&S.o.m1==="B") return "Plan"; if(m==="m4"&&S.o.m4==="A") return "Money"; if(m==="m6") return "Timeline"; return "Today"; }
 
 const glance = (one="62") => `
 <div class="glance">
@@ -278,6 +287,63 @@ m6(){ return `${topbar("Timeline")}
    <div class="row small" style="padding-top:6px"><span>Dec 22 · Destination: City A → City A or City B</span><span class="chip">Undo</span></div>
    <div class="row small"><span>Dec 20 · Cost: unknown → $180 booked</span><span class="chip">Undo</span></div>
    <div class="row small"><span>Dec 18 · Date: Jan 3 → Jan 5</span><span class="chip">Undo</span></div></div>`; },
+e2e(){ const n=+S.o.e2e;
+  const same='<span class="chip okc" style="font-size:10.5px;padding:2px 7px">Same</span>', nw='<span class="chip wc" style="font-size:10.5px;padding:2px 7px">New</span>';
+  const ib=(t,c="")=>`<span class="btn" style="padding:6px 10px;min-width:38px;text-align:center;${c}">${t}</span>`;
+  const G=(t,ts,m,ms,mp,r,rs,nx,nxs)=>`<div class="glance"><div class="g"><div class="k">Time</div><div class="v">${t}</div><div class="s">${ts}</div></div><div class="g"><div class="k">Money</div><div class="v">${m}</div><div class="s">${ms}</div><div class="meter okm"><b style="width:${mp}%"></b></div></div><div class="g" style="display:flex;gap:6px;align-items:center"><div class="ring" style="--p:${r}%"><span>1%</span></div><div><div class="v" style="font-size:13px">${rs}</div></div></div><div class="g"><div class="k">Next</div><div class="v" style="font-size:13.5px">${nx}</div><div class="s">${nxs}</div></div></div>`;
+  const fab='<div style="position:absolute;right:18px;bottom:92px;width:52px;height:52px;border-radius:26px;background:var(--accent);color:var(--on-accent);font-size:28px;font-weight:700;display:flex;align-items:center;justify-content:center">＋</div>';
+  const sheet=(h)=>`<div class="dim"></div><div class="sheet"><div class="grab"></div>${h}</div>`;
+  const fld=(k,v)=>`<div class="row small" style="padding:6px 0;border-top:1px solid var(--line)"><span class="muted">${k}</span><b>${v}</b></div>`;
+  const chk=(ok,t,fix)=>`<div class="cond"><span class="st ${ok?"met":"need"}">${ok?"✓ Adds up":"⚠ Check"}</span><div class="small">${t}${fix?`<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:5px">${fix}</div>`:""}</div></div>`;
+  const prow=(t,sub,cost,notes,state)=>`<div style="display:flex;gap:8px;padding:9px 0;border-top:1px solid var(--line)"><span class="muted">⋮⋮</span><span style="width:18px;height:18px;border:2px solid ${state==="done"?"var(--ok)":"#556"};border-radius:5px;margin-top:2px;text-align:center;font-size:12px;color:var(--ok)">${state==="done"?"✓":""}</span><div style="flex:1"><div style="${state==="done"?"text-decoration:line-through;opacity:.7":""}">${t}</div><div class="small muted">${sub}</div>
+   <div style="display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px">${ib(cost,"color:var(--ok)")}${ib("📝 "+notes)}${ib(state==="run"?"❚❚":"▶")}${state==="run"?ib("✓","background:var(--accent);color:var(--on-accent)"):""}${ib("⋯")}</div></div></div>`;
+  const wcard=(badge,len,done,rows,foot)=>`<div class="card" style="border-left:3px solid #a78bfa">${badge}<h3 style="margin:8px 0 2px">Study</h3><div class="small muted">17:30–${len} · ${done}</div>${rows}<div class="small muted" style="margin-top:6px">${foot}</div></div>`;
+  const tb=topbar("Today");
+  switch(n){
+  case 1: return `${tb}${G("0m","nothing planned","$60","left of $60",100,0,"0/0m","—","")}<div class="card small muted" style="text-align:center;padding:22px">No windows yet today.<br>Tap ＋ to start one.</div>${fab}`;
+  case 2: return `${tb}${G("0m","nothing planned","$60","left of $60",100,0,"0/0m","—","")}${sheet(`<h3>Add</h3>
+    <div class="row" style="padding:9px 0;border-top:1px solid var(--line)"><span>▢ Start a window</span>${same}</div>
+    <div class="row" style="padding:9px 0;border-top:1px solid var(--line)"><span>✎ Quick add a plan</span>${same}</div>
+    <div class="row" style="padding:9px 0;border-top:1px solid var(--line)"><span>📅 New window over several days</span>${same}</div>
+    <div class="row" style="padding:9px 0;border-top:1px solid var(--line)"><span>✉ Capture a note</span>${nw}</div>`)}`;
+  case 3: return `${tb}${sheet(`<div class="row"><h3>Start a window</h3>${same}</div>${fld("Name","Study")}${fld("Starts","17:30")}${fld("Length","45 min")}${fld("Label","Study")}${fld("Where","Home")}
+    <div class="row small" style="padding:6px 0;border-top:1px solid var(--line)"><span class="muted">Lever ${nw}</span><span class="muted">uses overall 1%</span></div><div style="margin-top:8px"><span class="btn p">Create window</span></div>`)}`;
+  case 4: return `${tb}${G("45m","planned today","$60","left of $60",100,0,"0/0m","Study","17:30 · 45m")}${wcard('<span class="chip">Later · in 6 h</span>',"18:15 · 45 min","0/0 done",'<div class="small muted" style="padding:10px 0;border-top:1px solid var(--line)">＋ Add a plan to this window</div>',"0 min of 45 min planned")}<div class="note">${same} The window card is the one you use now.</div>`;
+  case 5: return `${tb}${sheet(`<div class="row"><h3>Finish the course</h3>${same}</div>${fld("Window","Study")}${fld("Notes","Modules 4 to 6")}${fld("Priority","High")}${fld("Estimate","30 h in total")}${fld("Deadline","Feb 28")}<div style="margin-top:8px"><span class="btn p">Save</span></div>`)}`;
+  case 6: return `${tb}${sheet(`<div class="row"><h3>Finish the course</h3><span class="chip">Study</span></div>
+    <div class="card small"><div class="row"><b>Action items</b>${same}</div><div class="row" style="padding-top:6px"><span>☐ Module 4 quiz</span><span class="muted">2 h</span></div><div class="row"><span>☐ Write notes</span><span class="muted">2 h</span></div><div class="muted" style="margin-top:4px">＋ Add action item</div></div><div style="margin-top:8px"><span class="btn p">Save</span></div>`)}`;
+  case 7: return `${tb}${sheet(`<div class="row"><h3>Finish the course</h3><span class="chip">Study</span></div>
+    <div class="card small"><div class="row"><b>Cost</b>${same}</div><div class="row" style="padding-top:6px"><span>Course book</span><b>$24.00</b></div><div class="muted" style="margin-top:4px">Counts toward today's limit</div></div>
+    <div class="card small"><div class="row"><span>Today's money</span><b>$60 → <span class="ok">$36 left</span></b></div></div><div style="margin-top:8px"><span class="btn p">Save</span></div>`)}`;
+  case 8: return `${tb}${sheet(`<div class="row"><h3>Finish the course</h3>${nw}</div>
+    <div class="card"><div class="row"><b>Lever</b><span class="chip p">2% a day</span></div>
+     <div style="display:flex;gap:6px;margin:8px 0;flex-wrap:wrap"><span class="chip">1%</span><span class="chip p">2%</span><span class="chip">3%</span><span class="chip">Use window's</span></div>
+     <div class="small">2% × 30 h = <b>36 min a day</b> · done Feb 12</div>
+     <div class="small muted" style="margin-top:6px">Module 4 quiz <b>5%</b> of 2 h = 6 min · Write notes <b>5%</b> of 2 h = 6 min</div></div>
+    ${chk(0,"The Study window is <b>45 min</b>, but this plan needs <b>48 min</b>: 36 + 6 + 6.",'<span class="chip p">Lengthen to 50 min</span><span class="chip">Course to 1.8%</span><span class="chip">Move quiz to Fri</span>')}
+    ${chk(1,"Money: the $24 cost fits today's $60 limit, $36 left.")}`)}`;
+  case 9: return `${tb}${sheet(`<div class="row"><h3>Finish the course</h3><span class="chip p">2% a day</span></div>
+    <div class="card"><h3>Math check</h3>
+    ${chk(1,"Study is now <b>17:30–18:20 (50 min)</b>. It fits 48 min of levers.")}
+    ${chk(1,"Today: 48 min of levers, 50 min planned.")}
+    ${chk(1,"The deadline is Feb 28; done Feb 12.")}
+    ${chk(1,"Money: $24 of $60, $36 left.")}</div><div class="small muted">Change saved to the change log: Study 45 → 50 min (Undo).</div><div style="margin-top:8px"><span class="btn p">Save</span></div>`)}`;
+  case 10: return `${tb}${G("50m","planned today","$36","left of $60",60,0,"0/48m","Study","17:30 · 50m")}${wcard('<span class="chip">Later · in 6 h</span>',"18:20 · 50 min","0/1 done",prow("Finish the course","17:30–18:20 · 2% · 48 min today","$24",2,"idle"),"50 min of 50 min planned")}<div class="note">${same} The row is today's row: $, notes, ▶ clock in, ⋯.</div>`;
+  case 11: return `${tb}${G("50m","in progress","$36","left of $60",60,10,"5/48m","Study","now · 45m left")}<div class="card"><div class="row"><h3>Study</h3><span class="chip p">NOW · 45 MIN LEFT</span></div><div class="small" style="color:var(--bad);margin:4px 0">━━━━ ╌╌╌╌╌ on pace</div>
+    <div class="card small"><div class="muted">Do now ${same}</div><b>Finish the course</b><div style="margin-top:4px">☐ Module 4 quiz · ☐ Write notes</div><div class="ok" style="margin-top:4px">● Clocked in 17:30 · 5 min</div>
+    <div style="display:flex;gap:6px;margin-top:8px"><span class="btn">❚❚ Stop</span><span class="btn p">✓ Complete</span><span class="btn">Move…</span></div></div></div>`;
+  case 12: return `${tb}${G("50m","done ✓","$36","left of $60",60,100,"48/48m ✓","Errands","18:30")}${wcard('<span class="chip okc">Done 18:18</span>',"18:20 · 50 min","1/1 done",prow("Finish the course","Done in 48 min · 2 min banked","$24",2,"done"),"48 min of 50 min · 2 min to your time bank")}
+    <div class="card small"><b>How it moved things</b><div class="row" style="padding-top:5px"><span>1% ring</span><span class="ok">full · 🔥 7 days</span></div><div class="row"><span>Course</span><span>3% done · still Feb 12</span></div><div class="row"><span>Time bank</span><span class="ok">+2 min</span></div></div>`;
+  case 13: return `<div class="row"><div><div class="small muted">Thu Dec 24</div><div class="ttl">Money</div></div></div>
+    <div class="card small"><div class="row"><b>Today</b><span>$24 of $60 · <span class="ok">$36 left</span></span></div><div class="row muted" style="padding-top:4px"><span>Course book · Study window</span><span>$24</span></div></div>
+    <div class="card small"><div class="row"><b>This week</b><span>$119 of $420</span></div><div class="row muted" style="padding-top:4px"><span>Gym · due Sat · every 4 weeks</span><span>$55</span></div><div class="row muted"><span>Groceries · Errands window</span><span>$40 planned</span></div></div>
+    <div class="card small"><div class="row"><b>Spring race trip · budget</b>${same}</div><div class="row" style="padding-top:4px"><span>Registration</span><b>$180 ✓ approved</b></div><div class="row"><span>Flights · Hotel</span><span class="muted">unknown</span></div><div class="row"><span>Left of $900</span><b>$720</b></div><div class="muted" style="margin-top:4px">＋ Add cost · Approve, in the trip window's Budget tab, same as today</div></div>`;
+  case 14: return `<div class="row"><div><div class="small muted">Thu Dec 24</div><div class="ttl">Look back</div></div></div>
+    <div class="card small"><b>Today in 10 seconds</b><div class="row" style="padding-top:5px"><span>Windows</span><span>1 of 1 done</span></div><div class="row"><span>Lever time</span><span class="ok">48 of 48 min</span></div><div class="row"><span>Spent</span><span>$24 of $60</span></div></div>
+    <div class="card small"><b>Effect on future plans</b><div class="row" style="padding-top:5px"><span>Finish the course</span><span>on track · Feb 12</span></div><div class="row"><span>Tomorrow's Study</span><span>50 min kept</span></div><div class="row"><span>Trip budget</span><span>$720 left</span></div></div>
+    <div class="card small"><b>Change log</b><div class="row" style="padding-top:5px"><span>Study 45 → 50 min (math check)</span><span class="acc">Undo</span></div><div class="row"><span>Added cost: Course book $24</span><span class="acc">Undo</span></div><div class="row"><span>Lever on course: 1% → 2%</span><span class="acc">Undo</span></div></div>`;
+  default: return `${tb}${G("3h 10m","left today","$34","left of $60",43,62,"11/18m","Study","17:30")}${windows}<div style="position:absolute;left:16px;right:16px;bottom:90px;background:var(--panel);border:1px solid var(--ok);border-radius:14px;padding:10px 12px" class="small"><b>Back to your data.</b> The sample day is gone, and nothing of yours changed. ⋯ → Show me around plays it again.</div>`;
+  } },
 m0(){ const nw='<span class="chip wc" style="font-size:10.5px;padding:2px 7px">New</span>';
   const ib=(t,c="")=>`<span class="btn" style="padding:6px 10px;min-width:40px;text-align:center;${c}">${t}</span>`;
   const prow=(t,sub,cost,n,run)=>`<div style="display:flex;gap:8px;padding:9px 0;border-top:1px solid var(--line)"><span class="muted">⋮⋮</span><span style="width:18px;height:18px;border:2px solid #556;border-radius:5px;margin-top:2px"></span><div style="flex:1"><div>${t}</div><div class="small muted">${sub}</div>
@@ -341,16 +407,16 @@ m8(){ const chk=(ok,t,fix)=>`<div class="cond"><span class="st ${ok?"met":"need"
     <div class="muted" style="margin-top:4px">+ Override a window, plan, action item or budget</div></div>${checks}`; },
 m9(){ const v=S.o.m9;
   const band='<div style="background:#3a3215;color:var(--warn);font-size:12px;font-weight:700;text-align:center;padding:5px;border-radius:9px;margin-bottom:8px">Demo · sample day · your data is safe</div>';
-  const card=(n,t,playing=true)=>`<div class="sheet" style="border:1px solid var(--accent);padding-bottom:18px"><div class="tour on" style="position:static;transform:none;width:auto;box-shadow:none;border:0;background:none;padding:0;display:block"><div class="pg"><b style="width:${n/9*100}%"></b></div><div class="small muted">Step ${n} of 9</div><div class="tx">${t}</div><div class="ctl"><button>‹</button><button class="p">${playing?"❚❚":"▶"}</button><button>›</button><button>Steps</button><button>Exit</button></div></div></div>`;
+  const card=(n,t,playing=true)=>`<div class="sheet" style="border:1px solid var(--accent);padding-bottom:18px"><div class="tour on" style="position:static;transform:none;width:auto;box-shadow:none;border:0;background:none;padding:0;display:block"><div class="pg"><b style="width:${n/15*100}%"></b></div><div class="small muted">Step ${n} of 15</div><div class="tx">${t}</div><div class="ctl"><button>‹</button><button class="p">${playing?"❚❚":"▶"}</button><button>›</button><button>Steps</button><button>Exit</button></div></div></div>`;
   if(v==="A") return `${topbar("Today")}${glance()}${windows}<div class="dim"></div><div class="sheet"><div class="grab"></div>
-   <div class="card small" style="border-color:var(--accent)"><div class="row"><b>Show me around</b><span class="chip p">On</span></div><div class="muted">Plays one sample day in 9 steps. Your data is not touched.</div></div>
+   <div class="card small" style="border-color:var(--accent)"><div class="row"><b>Show me around</b><span class="chip p">On</span></div><div class="muted">Plays one sample day end to end in 15 steps. Your data is not touched.</div></div>
    <div class="card small"><div class="row"><span>Devices</span><span>›</span></div><div class="row"><span>Lock</span><span>›</span></div><div class="row"><span>Install app</span><span>›</span></div><div class="row"><span>Theme</span><span>›</span></div><div class="row"><span>Archive</span><span>›</span></div></div></div>`;
   if(v==="B") return `${band}${topbar("Today")}<div class="dim"></div>
    <div style="position:relative;z-index:2;outline:3px solid var(--accent);outline-offset:3px;border-radius:14px">${glance()}</div>
    <div style="opacity:.35">${windows}</div>${card(2,"In 5 seconds: time left, money left, your 1% and what's next. Tap any tile to try it.")}`;
   if(v==="C") return `${band}${topbar("Today")}<div style="opacity:.35">${glance()}${windows}</div><div class="dim"></div><div class="sheet"><div class="grab"></div><h3>Jump to a step</h3>
-   ${["Open on Today","Glance in 5 seconds","1% ring and lever","Capture a note","Money and Still right?","Decision: conditions","Decision: Apply","Look back on Sunday","Done"].map((t,i)=>`<div class="row small" style="padding:7px 0;border-top:1px solid var(--line)"><span>${i+1} · ${t}</span>${i<2?'<span class="ok">✓ seen</span>':i===2?'<span class="acc">next</span>':""}</div>`).join("")}</div>`;
-  return `${topbar("Today")}${glance()}${windows}<div style="position:absolute;left:16px;right:16px;bottom:90px;background:var(--panel);border:1px solid var(--ok);border-radius:14px;padding:10px 12px" class="small"><b>Back to your data.</b> You stopped at step 3. <span class="acc">Resume</span> any time from ⋯ → Show me around.</div>`; },
+   ${["Open NORTH", "Tap ＋", "Start a window", "Window on Today", "Add a plan", "Action items", "Add a cost", "Set the lever", "Math check: fix", "Your day, ready", "17:30 clock in", "Complete", "Money and budget", "Look back", "Exit"].map((t,i)=>`<div class="row small" style="padding:7px 0;border-top:1px solid var(--line)"><span>${i+1} · ${t}</span>${i<4?'<span class="ok">✓ seen</span>':i===4?'<span class="acc">next</span>':""}</div>`).join("")}</div>`;
+  return `${topbar("Today")}${glance()}${windows}<div style="position:absolute;left:16px;right:16px;bottom:90px;background:var(--panel);border:1px solid var(--ok);border-radius:14px;padding:10px 12px" class="small"><b>Back to your data.</b> You stopped at step 5. <span class="acc">Resume</span> any time from ⋯ → Show me around.</div>`; },
 m7(){ return `${topbar("Today")}
   <div class="card inbox"><div class="row"><h3>Inbox</h3><span class="chip">2</span></div>
    <div class="it"><div class="small">"Checking 3,100 today"</div><div style="display:flex;gap:5px;margin-top:5px;flex-wrap:wrap"><span class="chip p">→ Balance $3,100 · today</span><span class="chip">Plan</span><span class="chip">Bill</span></div></div>
@@ -373,6 +439,7 @@ function render(){
       st.innerHTML = `<div class="desk"><div class="side"><div class="brand">NORTH</div>${tabs.map(([i,l])=>`<div class="t ${l===on?"on":""}"><span>${i}</span>${l}</div>`).join("")}</div><div class="scr" style="position:relative">${desk.replace('class="glance"','class="glance" style="max-width:720px"')}</div>${aside?`<div class="aside">${aside}</div>`:""}</div>`;
     }
   });
+  const et=document.querySelector("#e2e .etitle"); if(et) et.textContent=`Step ${S.o.e2e} of 15 · ${E2T[+S.o.e2e-1]}`;
   fit();
 }
 function fit(){ document.querySelectorAll(".stage").forEach(st=>{ const f=st.firstElementChild; if(!f) return; f.style.zoom=1; const w=f.offsetWidth+4, h=f.offsetHeight+4; const avail=st.clientWidth; const touring=document.body.classList.contains("touring"); const hh=touring?innerHeight-200:Infinity; f.style.zoom=String(Math.min(1, avail/w, hh/h)); }); }
@@ -397,21 +464,24 @@ render();
 <script>
 {
 const steps=[
- {m:"m9",dev:"phone",o:{m9:"A"},t:"This is the walkthrough itself: ⋯ → Show me around turns it on. NORTH switches to a sample day, and your data is safe."},
- {m:"m0",dev:"phone",o:{m0:"W"},t:"Your window card stays exactly as it is: every row keeps $, notes, clock in, complete and ⋯. Only the header above it gets tidied."},
- {m:"m1",dev:"phone",o:{m1:"A"},t:"7:00. You open NORTH and land straight on Today. Five tabs, one ⋯ menu, and your windows on the first screen."},
- {m:"m2",dev:"phone",t:"In 5 seconds: 3h 10m left in today's windows, $34 left under the daily limit, the 1% ring, and Study next at 17:30."},
- {m:"m3",dev:"phone",o:{m3:"A"},t:"You tap the 1% ring. The course needs 7 more minutes today. Tap \"Do it now\" to start a timer, or \"Plan it\" to put it at 17:30. The streak is 6 days."},
- {m:"m8",dev:"phone",o:{m8:"A"},t:"You raise the course to 2% and the quiz to 5%. The math check says the Study window is 3 minutes short, and that 8% under budget is less than your planned costs. It offers fixes."},
- {m:"m7",dev:"phone",t:"12:10. The race organiser emails you. You capture \"Race booked, flights pending\". NORTH proposes the update, and you check it before saving."},
- {m:"m4",dev:"phone",o:{m4:"A"},t:"Money tab: cash as of today, the gym bill due Saturday (every 4 weeks), and the card balance is 12 days old, so it asks \"Still right?\"."},
- {m:"m5",dev:"phone",o:{m5:"A"},t:"The car decision: 2 of 4 conditions met. Each option shows the monthly and one-off difference. Apply stays locked until every condition is met."},
- {m:"m5",dev:"desk",o:{m5:"A"},t:"On the computer, the same decision opens as a side panel next to your day, so Today stays in view."},
- {m:"m6",dev:"phone",t:"Sunday. Timeline shows the week in 10 seconds, and the change log shows the trip destination changed Dec 22, with Undo."},
- {m:"m1",dev:"phone",o:{m1:"A"},t:"That's the whole day. Compass, Goals and Forecast are not deleted: what you used lives in Today and Money, and the rest is read-only under ⋯ → Archive. Turn this walkthrough on or off any time from ⋯ → Show me around."}
+{m:"e2e",dev:"phone",o:{e2e:"1"},n:"Open NORTH",t:"7:00. You open NORTH and land on Today. Nothing is planned yet, so the glance row shows $60 to spend and no windows. Tap ＋."},
+{m:"e2e",dev:"phone",o:{e2e:"2"},n:"Tap ＋",t:"＋ shows the ways to add. Start a window, Quick add and New window over several days work exactly as today. Capture is new."},
+{m:"e2e",dev:"phone",o:{e2e:"3"},n:"Start a window",t:"Start a window: Study, 17:30, 45 min. These are the same fields as now. The Lever line is optional and uses the overall 1%."},
+{m:"e2e",dev:"phone",o:{e2e:"4"},n:"Window on Today",t:"The Study window sits on Today as the same card you use now. Time shows 45 min planned and Next shows Study."},
+{m:"e2e",dev:"phone",o:{e2e:"5"},n:"Add a plan",t:"Add a plan to the window: Finish the course, priority High, 30 h in total, deadline Feb 28. Same plan sheet."},
+{m:"e2e",dev:"phone",o:{e2e:"6"},n:"Action items",t:"Add two action items: Module 4 quiz (2 h) and Write notes (2 h). Same as today."},
+{m:"e2e",dev:"phone",o:{e2e:"7"},n:"Add a cost",t:"Add a cost: course book, $24. Today's money drops from $60 to $36 left."},
+{m:"e2e",dev:"phone",o:{e2e:"8"},n:"Set the lever",t:"Optional: set the lever. 2% of 30 h is 36 min a day, and each action item at 5% is 6 min. The math check warns that the window is 45 min but the plan needs 48."},
+{m:"e2e",dev:"phone",o:{e2e:"9"},n:"Math check: fix",t:"Tap Lengthen to 50 min. Every line now adds up in time, deadline and money. The change goes into the change log with Undo."},
+{m:"e2e",dev:"phone",o:{e2e:"10"},n:"Your day, ready",t:"Your day is ready: one window with the plan row you know ($24, notes, ▶). The glance row shows 50 min planned, $36 left and the 1% ring at 0 of 48 min."},
+{m:"e2e",dev:"phone",o:{e2e:"11"},n:"17:30 clock in",t:"17:30. Tap ▶. The Do now card shows the plan, its action items, Stop, Complete and Move, as it does today."},
+{m:"e2e",dev:"phone",o:{e2e:"12"},n:"Complete",t:"18:18. Tick both items and tap Complete. The 1% ring fills, the streak hits 7 days, and 2 spare minutes go to the time bank."},
+{m:"e2e",dev:"phone",o:{e2e:"13"},n:"Money and budget",t:"Money: today's $24 shows with the window it came from, this week's bills and planned costs, and the trip's budget with the same Add cost and Approve."},
+{m:"e2e",dev:"phone",o:{e2e:"14"},n:"Look back",t:"Evening look back: what was done, how it moved future plans (course still on track for Feb 12), and the change log with Undo."},
+{m:"e2e",dev:"phone",o:{e2e:"15"},n:"Exit",t:"Exit. NORTH goes back to your own data, untouched. ⋯ → Show me around plays this again."}
 ];
 const $=i=>document.getElementById(i), sel=$("tsel");
-sel.innerHTML=steps.map((x,i)=>`<option value="${i}">Step ${i+1}: ${x.m.toUpperCase()}${x.dev==="desk"?" (desktop)":""}</option>`).join("");
+sel.innerHTML=steps.map((x,i)=>`<option value="${i}">Step ${i+1}: ${x.n||x.m.toUpperCase()}</option>`).join("");
 let i=0, playing=false, timer=null;
 function setSeg(seg,attr,val){ if(!seg) return; seg.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset[attr]===val)); }
 function show(n){

@@ -166,3 +166,25 @@ and ⋯. The Do now card (burndown, Stop, Complete, Move…), breadcrumbs, day a
 Only the top of the screen changes: Devices, Lock and theme go into ⋯, Timeline/Windows/Trips go to the bottom bar, and
 "Goals today" plus "Today at a glance" become one row of 4 tiles, so the window shows on the first screen. M0 in the
 mockups shows today and after side by side.
+
+### Walkthrough rebuilt as one day, end to end (owner check, 2026-12-24)
+
+The walkthrough no longer jumps between features. It follows one sample day in 15 steps, each marked Same or New:
+
+1. Open NORTH
+2. Tap ＋
+3. Start a window: Study, 17:30, 45 min
+4. The window on Today
+5. Add a plan: Finish the course, 30 h, Feb 28
+6. Action items: quiz 2 h, notes 2 h
+7. Add a cost: $24, with today's money going from $60 to $36
+8. Set the lever: 2% and 5%. The math check warns 48 > 45 min
+9. Fix: lengthen to 50 min; everything adds up and the change is logged with Undo
+10. The day is ready
+11. 17:30 clock in: the Do now card
+12. Complete: the ring fills, the streak is 7, and 2 min go to the time bank
+13. Money and budget: today, this week, and the trip budget with Add cost and Approve
+14. Look back: done, effect on future plans, change log
+15. Exit back to your own data
+
+The in-app demo (PBI 16) plays this same scenario.
