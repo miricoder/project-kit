@@ -117,8 +117,8 @@ body.touring{padding-bottom:170px}body.touring .bar{position:static}
 
   <section class="mk" id="m0">
     <div class="mkhead"><div><span class="tag rec">R1</span><h2 style="display:inline">M0 · How you add things today: unchanged</h2></div>
-      <div class="seg ab"><button class="on" data-o="A">Plan sheet</button><button data-o="B">New window</button><button data-o="C">Window Budget tab</button></div></div>
-    <p class="why muted small">Every way you add things in Plan Mode today stays the same, in the same place: the quick-add bar, + Add block, Start a window, the plan sheet (title, notes, priority, action items, cost), New window for several days, and the Budget tab with Approve. Release 1 only <b>adds</b> optional rows, marked <span class="chip wc" style="font-size:11px">New</span> here: a <b>Lever</b> row (M8), a <b>Decision</b> switch (M5) and <b>Capture</b> in the + button (M7). Leave them alone and Plan works exactly as it does now. The one visible move is the header buttons going into ⋯ (M1).</p>
+      <div class="seg ab"><button class="on" data-o="W">Your window card</button><button data-o="T0">Top: today</button><button data-o="T1">Top: after</button><button data-o="A">Plan sheet</button><button data-o="B">New window</button><button data-o="C">Budget tab</button></div></div>
+    <p class="why muted small"><b>Your window card and plan rows do not change.</b> This shows your real layout with sample names: the same $ cost, notes, ❚❚/▶ clock in, ✓ complete, ⋯ and drag handle on every row, and the same Do now card, burndown, breadcrumbs, day arrows, Plan ahead and Email windows. Only the top of the screen is tidied: see Top: today and Top: after. Every way you add things in Plan Mode today stays the same, in the same place: the quick-add bar, + Add block, Start a window, the plan sheet (title, notes, priority, action items, cost), New window for several days, and the Budget tab with Approve. Release 1 only <b>adds</b> optional rows, marked <span class="chip wc" style="font-size:11px">New</span> here: a <b>Lever</b> row (M8), a <b>Decision</b> switch (M5) and <b>Capture</b> in the + button (M7). Leave them alone and Plan works exactly as it does now. The one visible move is the header buttons going into ⋯ (M1).</p>
     <div class="stage" data-mk="m0"></div>
   </section>
 
@@ -189,11 +189,12 @@ body.touring{padding-bottom:170px}body.touring .bar{position:static}
 </div>
 
 <script>
-const S = { dev: "phone", o: { m0: "A", m1: "A", m3: "A", m4: "A", m5: "A", m8: "A", m9: "A" } };
+const S = { dev: "phone", o: { m0: "W", m1: "A", m3: "A", m4: "A", m5: "A", m8: "A", m9: "A" } };
 const tabsA = [["◷","Today"],["≋","Timeline"],["$","Money"],["✈","Trips"],["⚙","Settings"]];
 const tabsB = [["◈","Compass"],["◎","Goals"],["✎","Plan"],["↗","Forecast"],["⚙","Settings"]];
-function tabsFor(m){ return (m==="m1" && S.o.m1==="B") ? tabsB : tabsA; }
-function onFor(m){ if(m==="m1"&&S.o.m1==="B") return "Plan"; if(m==="m4"&&S.o.m4==="A") return "Money"; if(m==="m6") return "Timeline"; return "Today"; }
+const tabsNow=[["◬","Compass"],["⚑","Goals"],["✎","Plan"],["⌁","Forecast"],["⚙","Settings"]];
+function tabsFor(m){ if(m==="m0"&&S.o.m0==="T0") return tabsNow; return (m==="m1" && S.o.m1==="B") ? tabsB : tabsA; }
+function onFor(m){ if(m==="m0"&&S.o.m0==="T0") return "Plan"; if(m==="m1"&&S.o.m1==="B") return "Plan"; if(m==="m4"&&S.o.m4==="A") return "Money"; if(m==="m6") return "Timeline"; return "Today"; }
 
 const glance = (one="62") => `
 <div class="glance">
@@ -278,6 +279,26 @@ m6(){ return `${topbar("Timeline")}
    <div class="row small"><span>Dec 20 · Cost: unknown → $180 booked</span><span class="chip">Undo</span></div>
    <div class="row small"><span>Dec 18 · Date: Jan 3 → Jan 5</span><span class="chip">Undo</span></div></div>`; },
 m0(){ const nw='<span class="chip wc" style="font-size:10.5px;padding:2px 7px">New</span>';
+  const ib=(t,c="")=>`<span class="btn" style="padding:6px 10px;min-width:40px;text-align:center;${c}">${t}</span>`;
+  const prow=(t,sub,cost,n,run)=>`<div style="display:flex;gap:8px;padding:9px 0;border-top:1px solid var(--line)"><span class="muted">⋮⋮</span><span style="width:18px;height:18px;border:2px solid #556;border-radius:5px;margin-top:2px"></span><div style="flex:1"><div>${t}</div><div class="small muted">${sub}</div>
+   <div style="display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px">${ib(cost,cost.startsWith("$")?"color:var(--ok)":"")}${ib("📝 "+n)}${ib(run?"❚❚":"▶")}${run?ib("✓","background:var(--accent);color:var(--on-accent)"):""}${ib("⋯")}</div></div></div>`;
+  const card=`<div class="card" style="border-left:3px solid #a78bfa"><span class="chip p">NOW · 20 MIN LEFT</span><h3 style="margin:8px 0 2px">Focus block</h3><div class="small muted">11:30–14:30 · 3 h · 0/3 done</div>
+   <div class="small" style="color:var(--bad);margin:4px 0">━━━━ ╌╌ 0%</div>
+   ${prow("Work","● in 11:47 · 11:30–12:30","$7.27",1,true)}${prow("Course","12:45–13:30","+$",1,false)}${prow("App enhancements","● in 13:14","+$",2,true)}
+   <div class="small muted" style="margin-top:6px">2 h 15 min of 3 h planned</div></div>`;
+  const same='<span class="chip okc" style="font-size:10.5px;padding:2px 7px">Same</span>';
+  if(S.o.m0==="W") return `${card}<div class="note">${same} Every button on every row stays. The only addition is inside ⋯ → plan sheet: an optional Lever row.</div>`;
+  if(S.o.m0==="T0") return `<div class="small muted">Plan · Dec 24</div><div style="display:flex;gap:6px;margin:6px 0">${ib("Devices ●")}${ib("Lock")}${ib("☀")}</div>
+   <div class="seg" style="margin:6px 0"><button>Timeline</button><button class="on">Windows</button><button>Trips</button></div>
+   <div class="small muted">● 2026 › ● December › ● Week 52 › ● Thu 24 › Focus block</div>
+   <div class="row small" style="margin:8px 0"><span class="muted">Goals today · 1%</span><span class="chip">Course · no target yet ＋</span></div>
+   <div class="row" style="margin:6px 0">${ib("‹")}<b>Today · Thu Dec 24</b>${ib("›")}</div>
+   <div class="card"><div class="row"><h3>Today at a glance</h3><span class="chip">Limit $50 ✎</span></div><div style="display:flex;gap:8px;margin-top:6px"><div class="card small" style="flex:1">Time<br><b>0 min</b> of 5 h 45<br><span class="muted">0% efficient · 2 h banked</span></div><div class="card small" style="flex:1">Spent<br><b>$7.27</b><br><span class="ok">$42.73 left</span></div></div></div>
+   <div class="btn p" style="display:block;text-align:center">Plan ahead</div><div class="note">Today: the first screen is all header. Your window starts below the fold.</div>`;
+  if(S.o.m0==="T1") return `<div class="row"><div><div class="small muted">Thu Dec 24</div><div class="ttl">Today</div></div><span style="display:flex;gap:6px">${ib("⌕")}${ib("⋯")}</span></div>
+   <div class="small muted" style="margin:4px 0">2026 › December › Week 52 › Thu 24 ${same}</div>
+   <div class="row" style="margin:4px 0">${ib("‹")}<b>Today · Thu Dec 24</b>${ib("›")} ${same}</div>
+   ${glance()}${card}<div class="note">After: Devices, Lock and theme move into ⋯. Timeline / Windows / Trips move to the bottom bar. "Goals today" and "Today at a glance" become one row of 4 tiles. Your window is visible straight away. Plan ahead and Email windows stay, under ⋯ and at the end of the day.</div>`;
   if(S.o.m0==="B") return `${topbar("Today")}<div class="card"><h3>New window</h3>
    <div class="small muted" style="margin:6px 0">Name · Where · Days (Day / Month / Year) · Start time · Length · How many · Budget</div>
    <div class="row small"><span>Name</span><b>Spring race trip</b></div><div class="row small"><span>Days</span><b>Mar 10–14 · 5 days</b></div><div class="row small"><span>Budget</span><b>$900</b></div>
@@ -377,7 +398,7 @@ render();
 {
 const steps=[
  {m:"m9",dev:"phone",o:{m9:"A"},t:"This is the walkthrough itself: ⋯ → Show me around turns it on. NORTH switches to a sample day, and your data is safe."},
- {m:"m0",dev:"phone",o:{m0:"A"},t:"How you add things stays the same: quick add, + block, the plan sheet with action items and cost. Only the optional Lever and Decision rows are new."},
+ {m:"m0",dev:"phone",o:{m0:"W"},t:"Your window card stays exactly as it is: every row keeps $, notes, clock in, complete and ⋯. Only the header above it gets tidied."},
  {m:"m1",dev:"phone",o:{m1:"A"},t:"7:00. You open NORTH and land straight on Today. Five tabs, one ⋯ menu, and your windows on the first screen."},
  {m:"m2",dev:"phone",t:"In 5 seconds: 3h 10m left in today's windows, $34 left under the daily limit, the 1% ring, and Study next at 17:30."},
  {m:"m3",dev:"phone",o:{m3:"A"},t:"You tap the 1% ring. The course needs 7 more minutes today. Tap \"Do it now\" to start a timer, or \"Plan it\" to put it at 17:30. The streak is 6 days."},

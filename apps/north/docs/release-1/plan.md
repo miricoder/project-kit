@@ -158,3 +158,11 @@ header buttons going into the ⋯ menu (M1).
    A bottom card has Back, Pause/Play, Next, Steps and Exit, and you can tap the lit part to try it.
 3. Steps lists every step, marks the ones you have seen, and jumps to any of them.
 4. Exit returns to your own data where you were, and offers to resume next time.
+
+### Your current Plan screen (owner check, 2026-12-24)
+
+The window card and every plan row stay as they are: drag handle, checkbox, $ cost, notes count, ❚❚/▶ clock in, ✓ complete
+and ⋯. The Do now card (burndown, Stop, Complete, Move…), breadcrumbs, day arrows, Plan ahead and Email windows also stay.
+Only the top of the screen changes: Devices, Lock and theme go into ⋯, Timeline/Windows/Trips go to the bottom bar, and
+"Goals today" plus "Today at a glance" become one row of 4 tiles, so the window shows on the first screen. M0 in the
+mockups shows today and after side by side.
