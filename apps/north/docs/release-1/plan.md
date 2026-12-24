@@ -237,3 +237,40 @@ costs, notes and action items.
 
 Release 1 only adds two things to each window and plan on a past day: its lever result (for example "2%, met") and that day's
 changes from the change log. These are walkthrough steps 18 and 19; the walkthrough is now 20 steps.
+
+## Revision 3 (2026-12-24): Data tab, offload to MongoDB, walkthrough covers everything
+
+### Data tab (after Settings)
+
+| Part | What it does |
+| --- | --- |
+| Live dashboard | Phone and cloud size and record counts, sync state, lock, size by type, and a live feed of every save, sync and load |
+| Where it lives | Phone vault (IndexedDB, AES-256-GCM per record) → NORTH server (ciphertext only) → sync copy (Upstash Redis) and offload store (MongoDB Atlas). Tap a box to see its records, size and last read or write |
+| Offload | Pick a period (preset or calendar days) and types (windows and plans, costs, notes and action items, emails, trips), then preview the records and MB. The steps are encrypt on the phone → upload → verify every record and checksum → remove from the phone. Nothing is removed if the check fails. The last 30 days, open windows and upcoming plans always stay on the phone |
+| Cloud data | Browse by day or type, decoded on the phone. Restore to the phone, or delete with 30 days in Trash. An offloaded past day loads on demand when opened |
+| Backup and restore | Backup, restore, restore windows from an email, keep or remove by period, and wipe move here from Settings → Data & privacy, unchanged |
+
+**Encryption (recommended):** data is encrypted on the phone and stays encrypted in MongoDB. It is decoded only on your phone
+when you view it, so MongoDB, Atlas and Vercel never hold readable data. This matches today's sync design (ADR-0009, 0021). Storing
+readable data in MongoDB would let anyone with the database login read your finances, so it is not proposed.
+
+**What it needs from you:** a MongoDB Atlas cluster (the free M0 tier holds 512 MB) and its connection string saved as
+`MONGODB_URI` in Vercel's settings. It is never committed. Tests use a local in-memory MongoDB with synthetic data.
+
+### Status chips stay
+
+Online, Sync on · up to date, 📱 AI assistant on/off, Saved on device and Data as of sit behind the dot next to the title. A problem turns
+the dot amber and shows the chip on screen.
+
+### Walkthrough covers every area (39 steps, two chapters)
+
+- **Chapter 1, A day in Plan (1–19):** add a window, plan, action items, cost and lever; the calculator; the math check; clock
+  in; complete; money; look back; the suggestion; a past day.
+- **Chapter 2, Everything else (20–38):**
+  - status chips, Sync and devices, AI assistant;
+  - Upload costs and Ask Claude, Plan ahead, Email windows, notifications and quick update;
+  - Timeline, Trips and Schengen, search, the ⋯ menu (lock, theme, install, leave demo, archive), Settings;
+  - the Data dashboard, where data lives, offload pick and run, cloud data, an offloaded day on demand, backup and restore.
+- **Exit (39).**
+
+Rule for every later slice: a feature isn't done until it has a walkthrough step.

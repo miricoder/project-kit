@@ -101,14 +101,15 @@ body.touring{padding-bottom:170px}body.touring .bar{position:static}
       <li><b>Money inside Plan.</b> Cash with an "as of" date, bills due this week, and a "Still right?" check instead of old data. <span class="acc">(M4)</span></li>
       <li><b>Decisions as plans.</b> Options, conditions and a stage (Exploring → Asked → Waiting → Approved → Done) with the monthly difference. <span class="acc">(M5)</span></li>
       <li><b>Productivity lever.</b> Set your own % overall or per window, plan, action item or budget. A math check flags anything that does not fit in time or money. Adding plans, action items, costs and windows stays as it is today. <span class="acc">(M8, M0)</span></li>
+      <li><b>Data tab with a live dashboard.</b> See where every piece of data is stored and how it moves. Offload chosen days and types to MongoDB, encrypted, to free phone space, then view them decoded on the phone, restore them or delete them. <span class="acc">(walkthrough 32–38)</span></li>
       <li><b>Look back and change log.</b> "This week in 10 seconds", and every edit to a plan is kept with an undo. <span class="acc">(M6)</span></li>
       <li><b>In-app walkthrough</b> (built first): ⋯ → Show me around plays one sample day. You can pause, jump to any step or exit. <span class="acc">(M9; this page also plays it: ▶ Start)</span></li>
       <li><b>Quick capture inbox.</b> Type "Race booked, flights pending" and turn it into a plan, bill or decision update in one tap. <span class="acc">(M7)</span></li>
     </ol>
-    <p class="small muted" style="margin:8px 0 0">About 11 slices (104–114). Each is tested on phone and desktop, then a full regression runs. The look, the windows, timers, the time bank, sync and encryption stay as they are. After Release 1, work moves to feature → <b>test</b> → <b>dev</b> → production with your approval.</p>
+    <p class="small muted" style="margin:8px 0 0">About 15 slices (104–118). Each is tested on phone and desktop, then a full regression runs. The look, the windows, timers, the time bank, sync and encryption stay as they are. After Release 1, work moves to feature → <b>test</b> → <b>dev</b> → production with your approval.</p>
   </div>
 
-  <p style="margin:0 0 6px"><button class="tbtn p" id="tourStart">▶ Start the walkthrough</button> <span class="small muted">One sample day end to end, 20 steps: open the app, add a window, plan, action items, cost and lever, fix the math, clock in, complete, money and look back. Pause, jump to any step or exit at any time.</span></p>
+  <p style="margin:0 0 6px"><button class="tbtn p" id="tourStart">▶ Start the walkthrough</button> <span class="small muted">One sample day end to end, 39 steps: open the app, add a window, plan, action items, cost and lever, fix the math, clock in, complete, money and look back. Pause, jump to any step or exit at any time.</span></p>
   <div class="bar">
     <button class="tbtn" id="tourToggle" aria-pressed="false">Walkthrough: off</button>
     <div class="seg" id="dev"><button class="on" data-v="phone">Phone</button><button data-v="desk">Desktop</button></div>
@@ -117,8 +118,8 @@ body.touring{padding-bottom:170px}body.touring .bar{position:static}
 
   <section class="mk" id="e2e">
     <div class="mkhead"><div><span class="tag rec">R1</span><h2 style="display:inline">Walkthrough · one day, end to end</h2></div>
-      <div class="seg ab" style="flex-wrap:wrap"><button class="on" data-o="1">1</button><button data-o="2">2</button><button data-o="3">3</button><button data-o="4">4</button><button data-o="5">5</button><button data-o="6">6</button><button data-o="7">7</button><button data-o="8">8</button><button data-o="9">9</button><button data-o="10">10</button><button data-o="11">11</button><button data-o="12">12</button><button data-o="13">13</button><button data-o="14">14</button><button data-o="15">15</button><button data-o="16">16</button><button data-o="17">17</button><button data-o="18">18</button><button data-o="19">19</button><button data-o="20">20</button></div></div>
-    <p class="why muted small">One sample day in order. You open NORTH, start a <b>window</b>, add a <b>plan</b>, its <b>action items</b> and a <b>cost</b>, set the <b>lever</b> with its live calculator, fix what the <b>math check</b> flags, clock in, complete, then see the <b>money</b> and the <b>look back</b>. <span class="chip okc" style="font-size:10.5px;padding:2px 7px">Same</span> marks screens that work exactly as they do today, and <span class="chip wc" style="font-size:10.5px;padding:2px 7px">New</span> marks the optional Release 1 additions. Press ▶ Start above, or tap 1–20. The sections after this one are the details.</p>
+      <div class="seg ab" style="flex-wrap:wrap"><button class="on" data-o="1">1</button><button data-o="2">2</button><button data-o="3">3</button><button data-o="4">4</button><button data-o="5">5</button><button data-o="6">6</button><button data-o="7">7</button><button data-o="8">8</button><button data-o="9">9</button><button data-o="10">10</button><button data-o="11">11</button><button data-o="12">12</button><button data-o="13">13</button><button data-o="14">14</button><button data-o="15">15</button><button data-o="16">16</button><button data-o="17">17</button><button data-o="18">18</button><button data-o="19">19</button><button data-o="20">20</button><button data-o="21">21</button><button data-o="22">22</button><button data-o="23">23</button><button data-o="24">24</button><button data-o="25">25</button><button data-o="26">26</button><button data-o="27">27</button><button data-o="28">28</button><button data-o="29">29</button><button data-o="30">30</button><button data-o="31">31</button><button data-o="32">32</button><button data-o="33">33</button><button data-o="34">34</button><button data-o="35">35</button><button data-o="36">36</button><button data-o="37">37</button><button data-o="38">38</button><button data-o="39">39</button></div></div>
+    <p class="why muted small">One sample day in order. You open NORTH, start a <b>window</b>, add a <b>plan</b>, its <b>action items</b> and a <b>cost</b>, set the <b>lever</b> with its live calculator, fix what the <b>math check</b> flags, clock in, complete, then see the <b>money</b> and the <b>look back</b>. <span class="chip okc" style="font-size:10.5px;padding:2px 7px">Same</span> marks screens that work exactly as they do today, and <span class="chip wc" style="font-size:10.5px;padding:2px 7px">New</span> marks the optional Release 1 additions. Press ▶ Start above, or tap 1–39. The sections after this one are the details.</p>
     <div class="etitle small acc" style="font-weight:700;margin:0 0 6px"></div>
     <div class="stage" data-mk="e2e"></div>
   </section>
@@ -198,12 +199,12 @@ body.touring{padding-bottom:170px}body.touring .bar{position:static}
 
 <script>
 const S = { dev: "phone", o: { e2e: "1", m0: "W", m1: "A", m3: "A", m4: "A", m5: "A", m8: "A", m9: "A" } };
-const tabsA = [["◷","Today"],["≋","Timeline"],["$","Money"],["✈","Trips"],["⚙","Settings"]];
+const tabsA = [["◷","Today"],["≋","Timeline"],["$","Money"],["✈","Trips"],["⚙","Settings"],["⛁","Data"]];
 const tabsB = [["◈","Compass"],["◎","Goals"],["✎","Plan"],["↗","Forecast"],["⚙","Settings"]];
 const tabsNow=[["◬","Compass"],["⚑","Goals"],["✎","Plan"],["⌁","Forecast"],["⚙","Settings"]];
-const E2T=["Open NORTH", "Tap ＋", "Start a window", "Window on Today", "Add a plan", "Action items", "Add a cost", "Lever calculator", "Set a finish date", "Pick 2%: check", "Math check: fix", "Your day, ready", "17:30 clock in", "Complete", "Money and budget", "Look back", "3 days later: suggestion", "Go to a past day", "Thu Dec 24, as it was", "Exit"];
+const E2T=["Open NORTH", "Tap ＋", "Start a window", "Window on Today", "Add a plan", "Action items", "Add a cost", "Lever calculator", "Set a finish date", "Pick 2%: check", "Math check: fix", "Your day, ready", "17:30 clock in", "Complete", "Money and budget", "Look back", "3 days later: suggestion", "Go to a past day", "Thu Dec 24, as it was", "Status: online, sync, AI, saved", "Sync and devices", "AI assistant on/off", "Upload costs, Ask Claude", "Plan ahead", "Email windows", "Notifications, quick update", "Timeline", "Trips", "Search", "⋯ menu: lock, theme, install", "Settings", "Data tab: live dashboard", "Where your data lives", "Offload: pick days and types", "Offload: encrypt, upload, verify", "Cloud data: view, restore, delete", "Offloaded day on demand", "Backup, restore, wipe", "Exit"];
 function tabsFor(m){ if(m==="m0"&&S.o.m0==="T0") return tabsNow; return (m==="m1" && S.o.m1==="B") ? tabsB : tabsA; }
-function onFor(m){ if(m==="e2e") return S.o.e2e==="15"?"Money":S.o.e2e==="16"?"Timeline":"Today"; if(m==="m0"&&S.o.m0==="T0") return "Plan"; if(m==="m1"&&S.o.m1==="B") return "Plan"; if(m==="m4"&&S.o.m4==="A") return "Money"; if(m==="m6") return "Timeline"; return "Today"; }
+function onFor(m){ if(m==="e2e"){ const k=+S.o.e2e; return k===15?"Money":k===16||k===27?"Timeline":k===28?"Trips":k===31?"Settings":(k>=32&&k<=36)||k===38?"Data":"Today"; } if(m==="m0"&&S.o.m0==="T0") return "Plan"; if(m==="m1"&&S.o.m1==="B") return "Plan"; if(m==="m4"&&S.o.m4==="A") return "Money"; if(m==="m6") return "Timeline"; return "Today"; }
 
 const glance = (one="62") => `
 <div class="glance">
@@ -219,6 +220,32 @@ const windows = `
 <div class="win later"><div class="row"><b>Errands</b><span class="small muted">18:30–19:30</span></div><div class="small muted">Groceries · $40 planned</div></div>`;
 const topbar = (t) => `<div class="top"><div><div class="small muted">Thu Dec 24</div><div class="ttl">${t}</div></div><div style="display:flex;gap:6px"><span class="ib">⌕</span><span class="ib">⋯</span></div></div>`;
 
+const DATA=(v)=>{ const nw='<span class="chip wc" style="font-size:10.5px;padding:2px 7px">New</span>';
+  const head=`<div class="row"><div><div class="small muted">Live · updated 2 s ago</div><div class="ttl">Data</div></div>${nw}</div>`;
+  const tile=(k,vv,sub,c="")=>`<div class="g"><div class="k">${k}</div><div class="v" style="${c}">${vv}</div><div class="s">${sub}</div></div>`;
+  const bar=(name,ph,cl)=>`<div class="small" style="margin:6px 0"><div class="row"><span>${name}</span><span class="muted">${ph} phone · ${cl} cloud</span></div><div style="display:flex;height:7px;border-radius:4px;overflow:hidden;background:#22324a"><b style="width:${parseFloat(ph)*4}%;background:var(--accent)"></b><b style="width:${parseFloat(cl)*4}%;background:#a78bfa"></b></div></div>`;
+  if(v==="dash") return `${head}<div class="glance">${tile("Phone","4.2 MB","1,284 records")}${tile("Cloud","18.6 MB","6,920 records","color:#c4b5fd")}${tile("Sync","● live","12 s ago","color:var(--ok)")}${tile("Lock","🔒 AES-256","on phone")}</div>
+    <div class="card"><div class="row"><h3>By type</h3><span class="small"><span class="acc">■ phone</span> <span style="color:#c4b5fd">■ cloud</span></span></div>${bar("Windows and plans","1.6","6.1")}${bar("Costs and money","1.1","5.2")}${bar("Notes and action items","0.8","3.9")}${bar("Emails and schedules","0.4","2.3")}${bar("Trips","0.3","1.1")}</div>
+    <div class="card small"><div class="row"><b>Live feed</b><span class="ok">●</span></div>${["19:32:10 · saved 2 records on phone","19:32:12 · sync pushed 3 records · 4 KB","19:20:41 · loaded Oct 3 from cloud · 14 KB","18:05:02 · laptop pulled rev 412"].map(t=>`<div class="muted" style="padding-top:4px">${t}</div>`).join("")}</div>`;
+  if(v==="flow"){ const box=(t,sub,c)=>`<div class="card small" style="border-color:${c};margin:0"><b>${t}</b><div class="muted">${sub}</div></div>`, ar=(t)=>`<div class="small acc" style="text-align:center;padding:4px 0">↓ ${t}</div>`;
+    return `${head}${box("📱 Phone vault","IndexedDB · 4.2 MB · every record AES-256-GCM, key only in memory","var(--accent)")}${ar("encrypted on the phone · ciphertext only")}${box("NORTH server","Vercel function · passes ciphertext, cannot read it","var(--line)")}
+    <div style="display:flex;gap:8px"><div style="flex:1">${ar("sync copy")}${box("Sync copy","Upstash Redis · rev 412 · 1 blob","var(--line)")}</div><div style="flex:1">${ar("offload")}${box("🍃 MongoDB","Atlas · 18.6 MB · 6,920 records, sealed","#a78bfa")}</div></div>
+    <div class="note">Tap any box to see its records, size and last read/write. Data is decoded only on your phone, when you look at it.</div>`; }
+  if(v==="pick"){ const days=Array.from({length:35},(_,i)=>i); const dt=i=>new Date(2026,8,28+i); const sel=i=>i<=25; 
+    return `${head}<div class="card"><div class="row"><h3>Offload to MongoDB</h3><span class="small muted">frees phone space</span></div>
+    <div style="display:flex;gap:5px;flex-wrap:wrap;margin:8px 0"><span class="chip">Older than 30 days</span><span class="chip p">Sep 1 – Oct 23</span><span class="chip">Custom</span></div>
+    <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px">${days.map(i=>`<div style="height:22px;border-radius:5px;font-size:10px;display:grid;place-items:center;background:${sel(i)?"#3b2f66":"var(--inset)"};${sel(i)?"color:#e9e3ff":"color:var(--muted)"}">${dt(i).getDate()===1?["Oct","Nov"][dt(i).getMonth()-9]+" 1":dt(i).getDate()}</div>`).join("")}</div>
+    <div class="small muted" style="margin-top:4px">Showing Sep 28 – Nov 1 (scroll for earlier) · tap days to add or skip · purple = will move</div>
+    <div style="margin-top:8px">${["☑ Windows and plans","☑ Costs and money","☑ Notes and action items","☐ Emails and schedules","☐ Trips"].map(t=>`<div class="small" style="padding:3px 0">${t}</div>`).join("")}</div></div>
+    <div class="card small"><div class="row"><b>Will move</b><b>812 records · 2.9 MB</b></div><div class="muted">Always kept on the phone: the last 30 days, open windows, upcoming plans.</div><div style="margin-top:8px"><span class="btn p">Offload 2.9 MB</span></div></div>`; }
+  if(v==="run"){ const st=(t,c,d)=>`<div class="cond"><span class="st ${c}">${d}</span><div class="small">${t}</div></div>`;
+    return `${head}<div class="card"><h3>Offloading 812 records</h3><div class="meter" style="margin:8px 0"><b style="width:75%"></b></div>
+    ${st("Encrypt on the phone · AES-256-GCM","met","✓ done")}${st("Upload to MongoDB · 2.9 MB","met","✓ done")}${st("Verify: 812 of 812 records, checksums match","wait","checking")}${st("Remove from phone, keep a pointer per day","need","next")}</div>
+    <div class="note">If any check fails, nothing is removed and NORTH tells you which records. You can cancel until the last step.</div>`; }
+  return `${head}<div class="seg" style="margin:6px 0"><button>Phone</button><button class="on">Cloud</button><button>Trash · 30 days</button></div>
+    <div class="card small" style="border-color:#a78bfa"><div class="row"><b>Sat Oct 3</b><span class="muted">decoded on phone</span></div><div class="muted">Training ✓ · Study ✓ · 2 plans · $0 · 14 KB</div><div style="display:flex;gap:6px;margin-top:6px"><span class="btn">⤓ Restore to phone</span><span class="btn">🗑 Delete</span></div></div>
+    <div class="card small"><div class="row"><b>Sep 2026 · Costs</b><span class="muted">118 records</span></div><div class="muted">Groceries $412 · Gym $55 · Course $0</div><div style="display:flex;gap:6px;margin-top:6px"><span class="btn">⤓ Restore</span><span class="btn">🗑 Delete</span></div></div>
+    <div class="card small" style="border-color:var(--ok)">Restored Oct 3 to the phone · <span class="acc">Undo</span></div>`; };
 const C = {
 m1(){ if(S.o.m1==="B") return `
   <div class="small muted">Demo workspace · Dec 24</div><div class="ttl" style="font-size:22px;font-weight:800;margin-bottom:8px">Plan</div>
@@ -231,7 +258,7 @@ m1(){ if(S.o.m1==="B") return `
 m2(){ return `${topbar("Today")}${glance()}${windows}`; },
 m3(){ if(S.o.m3==="B") return `${topbar("Today")}${glance()}
   <div class="win"><div class="row"><b>Study</b><span class="small muted">17:30–18:15</span></div>
-   <div class="small">Course · 1% today <b>11 of 20 min</b></div><div class="meter okm"><b style="width:62%"></b></div></div>
+   <div class="small">Course · 1% today <b>11 of 39 min</b></div><div class="meter okm"><b style="width:62%"></b></div></div>
   <div class="win later"><div class="row"><b>Run</b><span class="small muted">19:00–19:30</span></div><div class="small">Half marathon · 1% today <b>met ✓</b></div><div class="meter okm"><b style="width:100%"></b></div></div>`;
   return `${topbar("Today")}${glance()}${windows}<div class="dim"></div>
   <div class="sheet"><div class="grab"></div>
@@ -383,6 +410,49 @@ e2e(){ const n=+S.o.e2e;
     ${wcard('<span class="chip okc">Done 18:18</span>',"18:20 · 50 min","1/1 done",prow("Finish the course","Done in 48 min · in 17:30 · out 18:18","$24",2,"done"),"48 min of 50 min · 2 min to your time bank")}
     <div class="card small"><b>Tap the plan to see</b><div class="row" style="padding-top:5px"><span>☑ Module 4 quiz · ☑ Write notes</span><span class="ok">2/2</span></div><div class="row"><span>Lever 2% · target 36 min</span><span class="ok">met</span></div><div class="row"><span>Changes that day</span><span>3 · <span class="acc">view</span></span></div></div>
     <div class="note">${same} Past days show every window as it was, with times, costs, notes and action items. ${nw} Each window and plan also shows its lever result and that day's changes.</div>`;
+  case 20: return `<div class="row"><div><div class="small muted">Thu Dec 24</div><div class="ttl">Today <span style="color:var(--ok);font-size:14px">●</span></div></div></div>${sheet(`<div class="row"><h3>Status</h3>${same}</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0"><span class="chip okc">● Online</span><span class="chip okc">● Sync on · up to date</span><span class="chip">📱 AI assistant off</span><span class="chip okc">● Saved on device 19:32</span><span class="chip">Data as of 19:32</span></div>
+    <div class="note">Today these chips sit above Compass. In Release 1 they live behind the dot next to the title. A problem (offline, not saved, changes waiting) turns the dot amber and shows the chip on screen.</div>`)}`;
+  case 21: return `${tb}${sheet(`<div class="row"><h3>Sync, devices and Claude</h3>${same}</div>
+    ${fld("This phone","● up to date · 19:32")}${fld("Laptop","● linked · 18:05")}
+    <div style="display:flex;gap:6px;margin:8px 0"><span class="btn p">Sync now</span><span class="btn">Add a device</span></div>
+    <div class="card small"><b>Sync conflicts</b><div class="row" style="padding-top:5px"><span>Study length: 50 vs 45 min</span><span><span class="acc">Keep mine</span> · <span class="acc">Keep both</span></span></div></div>`)}`;
+  case 22: return `${tb}${sheet(`<div class="row"><h3>📱 On-phone assistant</h3>${same}</div>
+    <div style="display:flex;gap:6px;margin:8px 0"><span class="chip">📱 AI assistant off</span><span class="muted">→</span><span class="chip wc">📱 AI assistant 64%</span><span class="muted">→</span><span class="chip okc">📱 AI assistant on</span></div>
+    <div class="small muted">It only sees what you upload or paste in a window's Budget (Upload costs, Ask Claude). It does not read your plans or saved costs. Tap the chip again to turn it off.</div>`)}`;
+  case 23: return `<div class="row"><h3>Spring race trip</h3><span class="small muted">Mar 10–14</span></div><div class="seg" style="margin:8px 0"><button>Days</button><button class="on">Budget</button><button>Schengen</button><button>Velocity</button></div>
+    <div style="display:flex;gap:6px"><span class="btn">⇪ Upload costs</span><span class="btn">✦ Ask Claude</span></div>
+    <div class="card small" style="margin-top:8px"><b>Proposed from receipt.pdf</b><div class="row" style="padding-top:5px"><span>Hotel · 4 nights</span><b>$412</b></div><div class="row"><span>Airport train</span><b>$18</b></div><div style="display:flex;gap:6px;margin-top:8px"><span class="btn p">Approve</span><span class="btn">Edit</span><span class="btn">Discard</span></div></div><div class="note">${same} Nothing is saved until you Approve.</div>`;
+  case 24: return `<div class="row"><div><div class="small muted">Next 7 days</div><div class="ttl">Plan ahead</div></div>${same}</div>
+    ${["Fri 25 · rest day","Sat 26 · Study 17:30 · 2 free slots","Sun 27 · Study 17:30 · Errands","Mon 28 · Focus block · Study","Tue 29 · 3 free slots"].map(t=>`<div class="win later small">${t}</div>`).join("")}
+    <div class="card small"><b>Unplaced</b><div class="row" style="padding-top:5px"><span>⋮⋮ Book flights</span><span class="muted">drag to a slot</span></div></div><div style="display:flex;gap:6px"><span class="btn">Apply routine</span><span class="btn p">Done</span></div>`;
+  case 25: return `${tb}${sheet(`<div class="row"><h3>✉ Email windows</h3>${same}</div>${fld("Range","Next 7 days")}${fld("To","owner@example.com")}${fld("Locked file","password set ✓")}
+    <div class="card small muted">Subject: Your windows, Dec 24–30 · 9 windows, 14 plans</div><div style="display:flex;gap:6px"><span class="btn p">Send now</span><span class="btn">Schedule</span></div>`)}`;
+  case 26: return `<div class="card" style="border-color:var(--accent)"><div class="small muted">NORTH · now</div><b>Study starts now · 50 min</b><div class="small">Finish the course · 48 min today</div></div>
+    <div class="card"><h3>Quick update · Study</h3><div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><span class="btn p">Done</span><span class="btn">In progress · ETA 18:20</span><span class="btn">Postpone</span></div></div><div class="note">${same} Tapping the notification opens that window.</div>`;
+  case 27: return `<div class="row"><div><div class="small muted">Week 52</div><div class="ttl">Timeline</div></div>${same}</div><div class="seg" style="margin:6px 0"><button>D</button><button class="on">W</button><button>M</button><button>Y</button><button>5Y</button></div>
+    <div class="card"><div style="display:flex;align-items:flex-end;gap:8px;height:90px">${[40,62,30,55,0,48,20].map(h=>`<div style="flex:1;background:var(--accent);height:${h}%;border-radius:4px"></div>`).join("")}</div><div class="row small muted"><span>Mon</span><span>Sun</span></div></div>
+    <div class="card small"><div class="row"><span>Days within limit</span><b class="ok">5 of 6</b></div><div class="row"><span>Saved vs limit</span><b class="ok">$148</b></div></div>`;
+  case 28: return `<div class="row"><div><div class="small muted">Next flights, stays, deadlines</div><div class="ttl">Trips</div></div>${same}</div>
+    <div class="win"><div class="row"><b>Spring race trip</b><span class="small muted">Mar 10–14</span></div><div class="small muted">Registration ✓ · flights unknown</div></div>
+    <div class="card small"><div class="row"><b>Schengen 90/180</b><span class="ok">71 days left</span></div><div class="meter"><b style="width:21%"></b></div></div><div class="card small"><b>Trip costs counted once</b><div class="muted">Linked payments are not double-counted in Money.</div></div>`;
+  case 29: return `${tb}${sheet(`<div class="card small" style="padding:9px 12px">⌕ cour|</div>
+    ${["Plan · Finish the course · Study","Window · Study · today 17:30","Command · Start a window","Command · Email windows"].map(t=>`<div class="row small" style="padding:8px 0;border-top:1px solid var(--line)"><span>${t}</span><span class="muted">↵</span></div>`).join("")}<div class="note">${same} Ctrl K on the computer.</div>`)}`;
+  case 30: return `${tb}${sheet(`<div class="row"><h3>⋯</h3><span class="small muted">moved from the Plan header</span></div>
+    ${["Devices ●","Lock","Install app","Theme · dark","Show me around","Leave demo","Archive · Compass, Goals, Forecast (read-only)"].map(t=>`<div class="row small" style="padding:9px 0;border-top:1px solid var(--line)"><span>${t}</span><span>›</span></div>`).join("")}`)}`;
+  case 31: return `<div class="row"><div class="ttl">Settings</div>${same}</div>${["Appearance and about","Email","Notifications · Plan reminders","Keys and connections","City time zones","Planning style"].map(t=>`<div class="win later small">${t} <span style="float:right">›</span></div>`).join("")}
+    <div class="win small" style="border-color:var(--warn)">Data &amp; privacy <span style="float:right" class="warn">moved to Data →</span></div>`;
+  case 32: return DATA("dash");
+  case 33: return DATA("flow");
+  case 34: return DATA("pick");
+  case 35: return DATA("run");
+  case 36: return DATA("cloud");
+  case 37: return `<div class="row"><div><div class="small muted">Past day · from the cloud</div><div class="ttl">Sat Oct 3</div></div><span class="chip">Back to today</span></div>
+    <div class="card small" style="border-color:var(--accent)">☁ Loading from MongoDB… <b>decoded on this phone</b> · 14 KB · 0.4 s</div>
+    <div class="win done"><div class="row"><b>Training</b><span class="small muted">07:00–08:00 ✓</span></div><div class="small muted">Long run · 1 plan</div></div>
+    <div class="win done"><div class="row"><b>Study</b><span class="small muted">17:30–18:15 ✓</span></div><div class="small muted">Module 2 · $0</div></div>
+    <div class="note">${nw} An offloaded day looks the same as any past day. "Keep on phone" brings it back for good.</div>`;
+  case 38: return `<div class="row"><div class="ttl">Data</div><span class="chip">Backup &amp; restore</span></div>${["Download an encrypted backup","Restore from a backup file","Restore windows from an email","Keep or remove by period","Wipe this device"].map(t=>`<div class="win later small">${t} <span style="float:right">›</span></div>`).join("")}<div class="note">${same} Moved from Settings → Data &amp; privacy, unchanged.</div>`;
   default: return `${tb}${G("3h 10m","left today","$34","left of $60",43,62,"11/18m","Study","17:30")}${windows}<div style="position:absolute;left:16px;right:16px;bottom:90px;background:var(--panel);border:1px solid var(--ok);border-radius:14px;padding:10px 12px" class="small"><b>Back to your data.</b> The sample day is gone, and nothing of yours changed. ⋯ → Show me around plays it again.</div>`;
   } },
 m0(){ const nw='<span class="chip wc" style="font-size:10.5px;padding:2px 7px">New</span>';
@@ -447,15 +517,15 @@ m8(){ const chk=(ok,t,fix)=>`<div class="cond"><span class="st ${ok?"met":"need"
     <div class="muted" style="margin-top:4px">+ Override a window, plan, action item or budget</div></div>${checks}`; },
 m9(){ const v=S.o.m9;
   const band='<div style="background:#3a3215;color:var(--warn);font-size:12px;font-weight:700;text-align:center;padding:5px;border-radius:9px;margin-bottom:8px">Demo · sample day · your data is safe</div>';
-  const card=(n,t,playing=true)=>`<div class="sheet" style="border:1px solid var(--accent);padding-bottom:18px"><div class="tour on" style="position:static;transform:none;width:auto;box-shadow:none;border:0;background:none;padding:0;display:block"><div class="pg"><b style="width:${n/20*100}%"></b></div><div class="small muted">Step ${n} of 20</div><div class="tx">${t}</div><div class="ctl"><button>‹</button><button class="p">${playing?"❚❚":"▶"}</button><button>›</button><button>Steps</button><button>Exit</button></div></div></div>`;
+  const card=(n,t,playing=true)=>`<div class="sheet" style="border:1px solid var(--accent);padding-bottom:18px"><div class="tour on" style="position:static;transform:none;width:auto;box-shadow:none;border:0;background:none;padding:0;display:block"><div class="pg"><b style="width:${n/39*100}%"></b></div><div class="small muted">Step ${n} of 39</div><div class="tx">${t}</div><div class="ctl"><button>‹</button><button class="p">${playing?"❚❚":"▶"}</button><button>›</button><button>Steps</button><button>Exit</button></div></div></div>`;
   if(v==="A") return `${topbar("Today")}${glance()}${windows}<div class="dim"></div><div class="sheet"><div class="grab"></div>
-   <div class="card small" style="border-color:var(--accent)"><div class="row"><b>Show me around</b><span class="chip p">On</span></div><div class="muted">Plays one sample day end to end in 20 steps. Your data is not touched.</div></div>
+   <div class="card small" style="border-color:var(--accent)"><div class="row"><b>Show me around</b><span class="chip p">On</span></div><div class="muted">Plays one sample day end to end in 39 steps. Your data is not touched.</div></div>
    <div class="card small"><div class="row"><span>Devices</span><span>›</span></div><div class="row"><span>Lock</span><span>›</span></div><div class="row"><span>Install app</span><span>›</span></div><div class="row"><span>Theme</span><span>›</span></div><div class="row"><span>Archive</span><span>›</span></div></div></div>`;
   if(v==="B") return `${band}${topbar("Today")}<div class="dim"></div>
    <div style="position:relative;z-index:2;outline:3px solid var(--accent);outline-offset:3px;border-radius:14px">${glance()}</div>
    <div style="opacity:.35">${windows}</div>${card(2,"In 5 seconds: time left, money left, your 1% and what's next. Tap any tile to try it.")}`;
   if(v==="C") return `${band}${topbar("Today")}<div style="opacity:.35">${glance()}${windows}</div><div class="dim"></div><div class="sheet"><div class="grab"></div><h3>Jump to a step</h3>
-   ${["Open NORTH", "Tap ＋", "Start a window", "Window on Today", "Add a plan", "Action items", "Add a cost", "Lever calculator", "Set a finish date", "Pick 2%: check", "Math check: fix", "Your day, ready", "17:30 clock in", "Complete", "Money and budget", "Look back", "3 days later: suggestion", "Go to a past day", "Thu Dec 24, as it was", "Exit"].map((t,i)=>`<div class="row small" style="padding:7px 0;border-top:1px solid var(--line)"><span>${i+1} · ${t}</span>${i<4?'<span class="ok">✓ seen</span>':i===4?'<span class="acc">next</span>':""}</div>`).join("")}</div>`;
+   ${["Open NORTH", "Tap ＋", "Start a window", "Window on Today", "Add a plan", "Action items", "Add a cost", "Lever calculator", "Set a finish date", "Pick 2%: check", "Math check: fix", "Your day, ready", "17:30 clock in", "Complete", "Money and budget", "Look back", "3 days later: suggestion", "Go to a past day", "Thu Dec 24, as it was", "Status: online, sync, AI, saved", "Sync and devices", "AI assistant on/off", "Upload costs, Ask Claude", "Plan ahead", "Email windows", "Notifications, quick update", "Timeline", "Trips", "Search", "⋯ menu: lock, theme, install", "Settings", "Data tab: live dashboard", "Where your data lives", "Offload: pick days and types", "Offload: encrypt, upload, verify", "Cloud data: view, restore, delete", "Offloaded day on demand", "Backup, restore, wipe", "Exit"].map((t,i)=>`<div class="row small" style="padding:7px 0;border-top:1px solid var(--line)"><span>${i+1} · ${t}</span>${i<4?'<span class="ok">✓ seen</span>':i===4?'<span class="acc">next</span>':""}</div>`).join("")}</div>`;
   return `${topbar("Today")}${glance()}${windows}<div style="position:absolute;left:16px;right:16px;bottom:90px;background:var(--panel);border:1px solid var(--ok);border-radius:14px;padding:10px 12px" class="small"><b>Back to your data.</b> You stopped at step 5. <span class="acc">Resume</span> any time from ⋯ → Show me around.</div>`; },
 m7(){ return `${topbar("Today")}
   <div class="card inbox"><div class="row"><h3>Inbox</h3><span class="chip">2</span></div>
@@ -479,7 +549,7 @@ function render(){
       st.innerHTML = `<div class="desk"><div class="side"><div class="brand">NORTH</div>${tabs.map(([i,l])=>`<div class="t ${l===on?"on":""}"><span>${i}</span>${l}</div>`).join("")}</div><div class="scr" style="position:relative">${desk.replace('class="glance"','class="glance" style="max-width:720px"')}</div>${aside?`<div class="aside">${aside}</div>`:""}</div>`;
     }
   });
-  const et=document.querySelector("#e2e .etitle"); if(et) et.textContent=`Step ${S.o.e2e} of 20 · ${E2T[+S.o.e2e-1]}`;
+  const et=document.querySelector("#e2e .etitle"); if(et) et.textContent=`Step ${S.o.e2e} of 39 · ${E2T[+S.o.e2e-1]}`;
   fit();
 }
 function fit(){ document.querySelectorAll(".stage").forEach(st=>{ const f=st.firstElementChild; if(!f) return; f.style.zoom=1; const w=f.offsetWidth+4, h=f.offsetHeight+4; const avail=st.clientWidth; const touring=document.body.classList.contains("touring"); const hh=touring?innerHeight-200:Infinity; f.style.zoom=String(Math.min(1, avail/w, hh/h)); }); }
@@ -523,10 +593,29 @@ const steps=[
 {m:"e2e",dev:"phone",o:{e2e:"17"},n:"3 days later: suggestion",t:"Three days later: you did 45 min a day against a 36 min target. NORTH suggests raising to 2.5%, which finishes Feb 2 with Study at 60 min. You choose Raise, Keep or Not now. It never changes a lever by itself."},
 {m:"e2e",dev:"phone",o:{e2e:"18"},n:"Go to a past day",t:"Sunday: to review Thursday, tap ‹ to step back a day at a time, or tap Week 52 in the breadcrumbs to see the whole week with each day's windows, time and money. Both work as they do today."},
 {m:"e2e",dev:"phone",o:{e2e:"19"},n:"Thu Dec 24, as it was",t:"Thursday opens exactly as it was: the Study window, the plan done in 48 min, $24, both action items ticked. New: the lever result (2%, met) and that day's changes. Back to today returns you."},
-{m:"e2e",dev:"phone",o:{e2e:"20"},n:"Exit",t:"Exit. NORTH goes back to your own data, untouched. ⋯ → Show me around plays this again."}
+{m:"e2e",dev:"phone",o:{e2e:"20"},n:"Status: online, sync, AI, saved",t:"The status chips you know are still there: tap the dot next to Today. Online, Sync on · up to date, 📱 AI assistant off, Saved on device and Data as of. Same chips, one tap away instead of filling the top of the screen."},
+{m:"e2e",dev:"phone",o:{e2e:"21"},n:"Sync and devices",t:"⋯ → Devices: this phone and your laptop, Sync now, Add a device with a 10-minute link, and Sync conflicts with Keep mine or Keep both. Same as today."},
+{m:"e2e",dev:"phone",o:{e2e:"22"},n:"AI assistant on/off",t:"Tap 📱 AI assistant to turn the on-phone assistant on. It loads (shows %) and then reads only what you upload or paste in a window's Budget. Same as today."},
+{m:"e2e",dev:"phone",o:{e2e:"23"},n:"Upload costs, Ask Claude",t:"In the trip's Budget tab: Upload costs reads a receipt, Ask Claude proposes rows, and nothing is saved until you Approve. Same as today."},
+{m:"e2e",dev:"phone",o:{e2e:"24"},n:"Plan ahead",t:"Plan ahead shows the next 7 days with free slots. Drag plans into windows or apply your routine. Same as today."},
+{m:"e2e",dev:"phone",o:{e2e:"25"},n:"Email windows",t:"Email windows: pick a range, preview, lock the file with a password, then Send now or Schedule. Restoring from an emailed file stays in Settings. Same as today."},
+{m:"e2e",dev:"phone",o:{e2e:"26"},n:"Notifications, quick update",t:"At 17:30 a notification names the window and opens it. The quick update card offers Done, In progress with an ETA, or Postpone. Same as today."},
+{m:"e2e",dev:"phone",o:{e2e:"27"},n:"Timeline",t:"Timeline: time as currency over D, W, M, Y and 5Y, plus budget stats such as days within your limit. Same as today."},
+{m:"e2e",dev:"phone",o:{e2e:"28"},n:"Trips",t:"Trips: flights, stays and deadlines, trip costs counted once, and Schengen 90/180. Same as today."},
+{m:"e2e",dev:"phone",o:{e2e:"29"},n:"Search",t:"⌕ (Ctrl K on the computer) finds any plan, window or command. Same as today."},
+{m:"e2e",dev:"phone",o:{e2e:"30"},n:"⋯ menu: lock, theme, install",t:"⋯ holds what used to sit on top of Plan: Devices, Lock, Install app, Theme, Show me around, Leave demo and Archive (read-only Compass, Goals, Forecast)."},
+{m:"e2e",dev:"phone",o:{e2e:"31"},n:"Settings",t:"Settings keeps Appearance, Email, Notifications, Keys and connections, City time zones and Planning style. Data and privacy moves to the new Data tab."},
+{m:"e2e",dev:"phone",o:{e2e:"32"},n:"Data tab: live dashboard",t:"New Data tab after Settings: a live dashboard. Space on the phone and in the cloud, sync state, encryption, and a feed of every read and write as it happens."},
+{m:"e2e",dev:"phone",o:{e2e:"33"},n:"Where your data lives",t:"How data moves: your phone's vault, encrypted on the phone, then the NORTH server, then MongoDB. Each box shows its size and when it was last used."},
+{m:"e2e",dev:"phone",o:{e2e:"34"},n:"Offload: pick days and types",t:"Free space on the phone: choose a period or tap days on the calendar, tick the types (windows, plans, costs, notes, emails), and see exactly what moves."},
+{m:"e2e",dev:"phone",o:{e2e:"35"},n:"Offload: encrypt, upload, verify",t:"NORTH encrypts on the phone, uploads, checks MongoDB has every record, then removes them from the phone. Nothing is removed until the check passes."},
+{m:"e2e",dev:"phone",o:{e2e:"36"},n:"Cloud data: view, restore, delete",t:"Cloud data is shown decoded on your phone. Restore any day or type to the phone, or delete it from MongoDB with 30 days to undo."},
+{m:"e2e",dev:"phone",o:{e2e:"37"},n:"Offloaded day on demand",t:"Opening an offloaded day such as Oct 3 loads it from MongoDB and decodes it on the phone. It looks exactly like any other past day."},
+{m:"e2e",dev:"phone",o:{e2e:"38"},n:"Backup, restore, wipe",t:"Backup, restore, restore windows from an email, keep or remove by period, and wipe all move here from Settings, unchanged."},
+{m:"e2e",dev:"phone",o:{e2e:"39"},n:"Exit",t:"Exit. NORTH goes back to your own data, untouched. ⋯ → Show me around plays this again."}
 ];
 const $=i=>document.getElementById(i), sel=$("tsel");
-sel.innerHTML=steps.map((x,i)=>`<option value="${i}">Step ${i+1}: ${x.n||x.m.toUpperCase()}</option>`).join("");
+sel.innerHTML=steps.map((x,i)=>`<option value="${i}">${i<19?"Day":"Everything else"} · ${i+1}: ${x.n||x.m.toUpperCase()}</option>`).join("");
 let i=0, playing=false, timer=null;
 function setSeg(seg,attr,val){ if(!seg) return; seg.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset[attr]===val)); }
 function show(n){
