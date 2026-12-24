@@ -274,3 +274,32 @@ the dot amber and shows the chip on screen.
 - **Exit (39).**
 
 Rule for every later slice: a feature isn't done until it has a walkthrough step.
+
+## Revision 4 (2026-12-24): tabs never scroll; demos you pick by scenario
+
+### Tabs: everything reachable, nothing scrolls sideways
+
+| Where | Rule |
+| --- | --- |
+| Phone bottom bar | Exactly 5 fixed slots: Today, Timeline, Money, Trips, **More**. Never scrolls. More opens a sheet with Settings, Data, Archive and Show me around as big tiles |
+| Computer | The sidebar lists every tab (Today, Timeline, Money, Trips, Settings, Data). No More |
+| Tabs inside a screen (Day/Week/Month, Phone/Cloud/Trash) | Up to 4 options sit side by side at equal width. A 5th or more goes into a "More ▾" list. They wrap; they never scroll sideways |
+| Test | On a 320 px wide phone, page width = screen width (no sideways scroll) on every screen |
+
+### Demos: 9 short scenarios instead of one 39-step walkthrough
+
+| # | Demo | Steps |
+| --- | --- | --- |
+| 1 | Plan a day: window, plan, action items, cost | 8 |
+| 2 | Lever and math check: calculator, set a finish date, fix, suggestion | 5 |
+| 3 | Do it and look back: notification, clock in, complete, look back | 4 |
+| 4 | Review past days | 2 |
+| 5 | Money and budgets: costs, daily limit, trip budget, receipts with the assistant | 4 |
+| 6 | Sync, devices, AI assistant: status chips, add a device, conflicts, assistant on/off | 3 |
+| 7 | Plan ahead and email | 2 |
+| 8 | Your data: dashboard, where it lives, offload, cloud data, restore, backup | 7 |
+| 9 | Find your way: tabs and More, ⋯ menu, search, Settings, Trips | 5 |
+
+- **Where to find them:** More → Show me around, or ⋯ → Show me around. The list shows ✓ on the demos you've seen.
+- **Each demo:** plays 2–8 steps on sample data. Controls are ‹ › ❚❚, Steps, All demos and ✕, and at the end it offers the next demo.
+- **Rule:** every new feature joins one demo (or adds one) before it can close.

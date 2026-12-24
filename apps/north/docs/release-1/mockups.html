@@ -14,7 +14,13 @@ h1{font-size:24px;margin:0 0 4px}h2{font-size:19px;margin:0}h3{font-size:15px;ma
 .plan{background:var(--hero);border:1px solid rgba(135,212,255,.22);border-radius:16px;padding:16px 18px;margin:14px 0 18px}
 .plan ol{margin:8px 0 0;padding-left:20px}.plan li{margin:3px 0}
 .bar{position:sticky;top:0;z-index:5;background:#070c14ee;backdrop-filter:blur(8px);padding:10px 0;display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;padding:3px;background:var(--inset)}
+.seg{display:inline-flex;flex-wrap:wrap;max-width:100%;border:1px solid var(--line);border-radius:12px;padding:3px;background:var(--inset)}
+html,body{overflow-x:hidden}
+.dlib{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin:8px 0}
+.tour .ctl{flex-wrap:nowrap}.tour .ctl select{flex:1;min-width:0}.tour .ctl button{padding:8px 10px;white-space:nowrap}
+.dcard{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:10px 12px;cursor:pointer;text-align:left;color:var(--text);font:inherit}
+.dcard.on{border-color:var(--accent);background:#12304a}.dcard b{display:block}.dcard .small{display:block;margin-top:2px}
+.dots{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0}.dots i{width:22px;height:6px;border-radius:3px;background:#2a3a52;cursor:pointer}.dots i.on{background:var(--accent)}.dots i.seen{background:#2f6d8f}
 .seg button{border:0;background:none;color:var(--muted);font:inherit;font-weight:600;padding:7px 12px;border-radius:9px;cursor:pointer}
 .seg button.on{background:var(--accent);color:var(--on-accent)}
 .mk{border-top:1px solid var(--line);padding:22px 0 8px}
@@ -101,7 +107,7 @@ body.touring{padding-bottom:170px}body.touring .bar{position:static}
       <li><b>Money inside Plan.</b> Cash with an "as of" date, bills due this week, and a "Still right?" check instead of old data. <span class="acc">(M4)</span></li>
       <li><b>Decisions as plans.</b> Options, conditions and a stage (Exploring → Asked → Waiting → Approved → Done) with the monthly difference. <span class="acc">(M5)</span></li>
       <li><b>Productivity lever.</b> Set your own % overall or per window, plan, action item or budget. A math check flags anything that does not fit in time or money. Adding plans, action items, costs and windows stays as it is today. <span class="acc">(M8, M0)</span></li>
-      <li><b>Data tab with a live dashboard.</b> See where every piece of data is stored and how it moves. Offload chosen days and types to MongoDB, encrypted, to free phone space, then view them decoded on the phone, restore them or delete them. <span class="acc">(walkthrough 32–38)</span></li>
+      <li><b>Data tab with a live dashboard.</b> See where every piece of data is stored and how it moves. Offload chosen days and types to MongoDB, encrypted, to free phone space, then view them decoded on the phone, restore them or delete them. <span class="acc">(demo 8)</span></li>
       <li><b>Look back and change log.</b> "This week in 10 seconds", and every edit to a plan is kept with an undo. <span class="acc">(M6)</span></li>
       <li><b>In-app walkthrough</b> (built first): ⋯ → Show me around plays one sample day. You can pause, jump to any step or exit. <span class="acc">(M9; this page also plays it: ▶ Start)</span></li>
       <li><b>Quick capture inbox.</b> Type "Race booked, flights pending" and turn it into a plan, bill or decision update in one tap. <span class="acc">(M7)</span></li>
@@ -109,7 +115,7 @@ body.touring{padding-bottom:170px}body.touring .bar{position:static}
     <p class="small muted" style="margin:8px 0 0">About 15 slices (104–118). Each is tested on phone and desktop, then a full regression runs. The look, the windows, timers, the time bank, sync and encryption stay as they are. After Release 1, work moves to feature → <b>test</b> → <b>dev</b> → production with your approval.</p>
   </div>
 
-  <p style="margin:0 0 6px"><button class="tbtn p" id="tourStart">▶ Start the walkthrough</button> <span class="small muted">One sample day end to end, 39 steps: open the app, add a window, plan, action items, cost and lever, fix the math, clock in, complete, money and look back. Pause, jump to any step or exit at any time.</span></p>
+  <p style="margin:0 0 6px"><button class="tbtn p" id="tourStart">▶ Pick a demo</button> <span class="small muted">9 short demos, one scenario each. Play, pause, step, jump, or switch demo at any time.</span></p>
   <div class="bar">
     <button class="tbtn" id="tourToggle" aria-pressed="false">Walkthrough: off</button>
     <div class="seg" id="dev"><button class="on" data-v="phone">Phone</button><button data-v="desk">Desktop</button></div>
@@ -117,10 +123,11 @@ body.touring{padding-bottom:170px}body.touring .bar{position:static}
   </div>
 
   <section class="mk" id="e2e">
-    <div class="mkhead"><div><span class="tag rec">R1</span><h2 style="display:inline">Walkthrough · one day, end to end</h2></div>
-      <div class="seg ab" style="flex-wrap:wrap"><button class="on" data-o="1">1</button><button data-o="2">2</button><button data-o="3">3</button><button data-o="4">4</button><button data-o="5">5</button><button data-o="6">6</button><button data-o="7">7</button><button data-o="8">8</button><button data-o="9">9</button><button data-o="10">10</button><button data-o="11">11</button><button data-o="12">12</button><button data-o="13">13</button><button data-o="14">14</button><button data-o="15">15</button><button data-o="16">16</button><button data-o="17">17</button><button data-o="18">18</button><button data-o="19">19</button><button data-o="20">20</button><button data-o="21">21</button><button data-o="22">22</button><button data-o="23">23</button><button data-o="24">24</button><button data-o="25">25</button><button data-o="26">26</button><button data-o="27">27</button><button data-o="28">28</button><button data-o="29">29</button><button data-o="30">30</button><button data-o="31">31</button><button data-o="32">32</button><button data-o="33">33</button><button data-o="34">34</button><button data-o="35">35</button><button data-o="36">36</button><button data-o="37">37</button><button data-o="38">38</button><button data-o="39">39</button></div></div>
-    <p class="why muted small">One sample day in order. You open NORTH, start a <b>window</b>, add a <b>plan</b>, its <b>action items</b> and a <b>cost</b>, set the <b>lever</b> with its live calculator, fix what the <b>math check</b> flags, clock in, complete, then see the <b>money</b> and the <b>look back</b>. <span class="chip okc" style="font-size:10.5px;padding:2px 7px">Same</span> marks screens that work exactly as they do today, and <span class="chip wc" style="font-size:10.5px;padding:2px 7px">New</span> marks the optional Release 1 additions. Press ▶ Start above, or tap 1–39. The sections after this one are the details.</p>
-    <div class="etitle small acc" style="font-weight:700;margin:0 0 6px"></div>
+    <div class="mkhead"><div><span class="tag rec">R1</span><h2 style="display:inline">Demos · pick what you want to understand</h2></div></div>
+    <p class="why muted small">The walkthrough is split into short demos, one scenario each, 2 to 8 steps. Pick one below, or press ▶ on a card to play it. Each step is tagged <span class="chip okc" style="font-size:10.5px;padding:2px 7px">Same</span> (works as today) or <span class="chip wc" style="font-size:10.5px;padding:2px 7px">New</span> (Release 1). The app offers the same list from More → Show me around.</p>
+    <div class="dlib" id="dlib"></div>
+    <div class="etitle small acc" style="font-weight:700;margin:0 0 2px"></div>
+    <div class="dots" id="edots"></div>
     <div class="stage" data-mk="e2e"></div>
   </section>
 
@@ -185,9 +192,9 @@ body.touring{padding-bottom:170px}body.touring .bar{position:static}
   </section>
 
   <section class="mk" id="m9">
-    <div class="mkhead"><div><span class="tag rec">R1</span><h2 style="display:inline">M9 · The walkthrough inside the app</h2></div>
-      <div class="seg ab"><button class="on" data-o="A">1 · Turn on</button><button data-o="B">2 · Playing</button><button data-o="C">3 · Jump</button><button data-o="D">4 · Exit</button></div></div>
-    <p class="why muted small">This is how it works for you in NORTH. <b>1</b> ⋯ → Show me around switches it on (also in Settings, off by default). <b>2</b> NORTH swaps to a sample day and shows a "Demo · your data is safe" band. Each step dims the screen except the part it explains. A card at the bottom says what is happening, with Back, Pause/Play, Next, Steps and Exit. You can tap the lit part to try it yourself. <b>3</b> Steps opens the list, so you can jump to any step. <b>4</b> Exit takes you back to your own data, exactly where you were. Next time, it offers to resume from the step you stopped at.</p>
+    <div class="mkhead"><div><span class="tag rec">R1</span><h2 style="display:inline">M9 · Demos inside the app: pick a scenario</h2></div>
+      <div class="seg ab"><button class="on" data-o="A">1 · Pick a demo</button><button data-o="B">2 · Playing</button><button data-o="C">3 · Steps</button><button data-o="D">4 · Done</button></div></div>
+    <p class="why muted small">This is how it works for you in NORTH. <b>1</b> More → Show me around (or ⋯ → Show me around) lists 9 short demos, one scenario each, with a ✓ on the ones you have seen. <b>2</b> Tap one: NORTH swaps to sample data under a "Demo · your data is safe" band, dims the screen except the part it explains, and plays 2 to 8 steps. The card has ‹ Back, ❚❚ Pause/▶ Play, › Next, Steps, All demos and ✕ Exit. You can tap the lit part to try it. <b>3</b> Steps lists that demo's steps so you can jump. <b>4</b> At the end it offers the next demo, all demos, or close. Your own data is never touched.</p>
     <div class="stage" data-mk="m9"></div>
   </section>
 
@@ -199,12 +206,13 @@ body.touring{padding-bottom:170px}body.touring .bar{position:static}
 
 <script>
 const S = { dev: "phone", o: { e2e: "1", m0: "W", m1: "A", m3: "A", m4: "A", m5: "A", m8: "A", m9: "A" } };
-const tabsA = [["◷","Today"],["≋","Timeline"],["$","Money"],["✈","Trips"],["⚙","Settings"],["⛁","Data"]];
+const tabsA = [["◷","Today"],["≋","Timeline"],["$","Money"],["✈","Trips"],["☰","More"]];
+const tabsDesk = [["◷","Today"],["≋","Timeline"],["$","Money"],["✈","Trips"],["⚙","Settings"],["⛁","Data"]];
 const tabsB = [["◈","Compass"],["◎","Goals"],["✎","Plan"],["↗","Forecast"],["⚙","Settings"]];
 const tabsNow=[["◬","Compass"],["⚑","Goals"],["✎","Plan"],["⌁","Forecast"],["⚙","Settings"]];
 const E2T=["Open NORTH", "Tap ＋", "Start a window", "Window on Today", "Add a plan", "Action items", "Add a cost", "Lever calculator", "Set a finish date", "Pick 2%: check", "Math check: fix", "Your day, ready", "17:30 clock in", "Complete", "Money and budget", "Look back", "3 days later: suggestion", "Go to a past day", "Thu Dec 24, as it was", "Status: online, sync, AI, saved", "Sync and devices", "AI assistant on/off", "Upload costs, Ask Claude", "Plan ahead", "Email windows", "Notifications, quick update", "Timeline", "Trips", "Search", "⋯ menu: lock, theme, install", "Settings", "Data tab: live dashboard", "Where your data lives", "Offload: pick days and types", "Offload: encrypt, upload, verify", "Cloud data: view, restore, delete", "Offloaded day on demand", "Backup, restore, wipe", "Exit"];
 function tabsFor(m){ if(m==="m0"&&S.o.m0==="T0") return tabsNow; return (m==="m1" && S.o.m1==="B") ? tabsB : tabsA; }
-function onFor(m){ if(m==="e2e"){ const k=+S.o.e2e; return k===15?"Money":k===16||k===27?"Timeline":k===28?"Trips":k===31?"Settings":(k>=32&&k<=36)||k===38?"Data":"Today"; } if(m==="m0"&&S.o.m0==="T0") return "Plan"; if(m==="m1"&&S.o.m1==="B") return "Plan"; if(m==="m4"&&S.o.m4==="A") return "Money"; if(m==="m6") return "Timeline"; return "Today"; }
+function onFor(m){ if(m==="e2e"){ const k=+S.o.e2e; return k===15?"Money":k===16||k===27?"Timeline":k===28?"Trips":k===31?"Settings":k===40?"More":(k>=32&&k<=36)||k===38?"Data":"Today"; } if(m==="m0"&&S.o.m0==="T0") return "Plan"; if(m==="m1"&&S.o.m1==="B") return "Plan"; if(m==="m4"&&S.o.m4==="A") return "Money"; if(m==="m6") return "Timeline"; return "Today"; }
 
 const glance = (one="62") => `
 <div class="glance">
@@ -453,6 +461,9 @@ e2e(){ const n=+S.o.e2e;
     <div class="win done"><div class="row"><b>Study</b><span class="small muted">17:30–18:15 ✓</span></div><div class="small muted">Module 2 · $0</div></div>
     <div class="note">${nw} An offloaded day looks the same as any past day. "Keep on phone" brings it back for good.</div>`;
   case 38: return `<div class="row"><div class="ttl">Data</div><span class="chip">Backup &amp; restore</span></div>${["Download an encrypted backup","Restore from a backup file","Restore windows from an email","Keep or remove by period","Wipe this device"].map(t=>`<div class="win later small">${t} <span style="float:right">›</span></div>`).join("")}<div class="note">${same} Moved from Settings → Data &amp; privacy, unchanged.</div>`;
+  case 40: return `${tb}${G("3h 10m","left today","$34","left of $60",43,62,"11/18m","Study","17:30")}${sheet(`<div class="row"><h3>More</h3>${nw}</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0">${[["⚙","Settings","Email, alerts, keys, time zones"],["⛁","Data","Live dashboard, offload, restore"],["🗄","Archive","Compass, Goals, Forecast · read-only"],["?","Show me around","Pick a demo"]].map(([i,t,d])=>`<div class="card small" style="margin:0"><div style="font-size:20px">${i}</div><b>${t}</b><div class="muted">${d}</div></div>`).join("")}</div>
+    <div class="note">The bottom bar never scrolls: 4 tabs plus More. Inside a screen, up to 4 options sit side by side at equal width. A 5th or more goes into a "More ▾" list. On the computer, the sidebar shows every tab.</div>`)}`;
   default: return `${tb}${G("3h 10m","left today","$34","left of $60",43,62,"11/18m","Study","17:30")}${windows}<div style="position:absolute;left:16px;right:16px;bottom:90px;background:var(--panel);border:1px solid var(--ok);border-radius:14px;padding:10px 12px" class="small"><b>Back to your data.</b> The sample day is gone, and nothing of yours changed. ⋯ → Show me around plays it again.</div>`;
   } },
 m0(){ const nw='<span class="chip wc" style="font-size:10.5px;padding:2px 7px">New</span>';
@@ -516,17 +527,17 @@ m8(){ const chk=(ok,t,fix)=>`<div class="cond"><span class="st ${ok?"met":"need"
     <div class="row"><span>Budget · This week</span><b class="warn">8% under</b></div>
     <div class="muted" style="margin-top:4px">+ Override a window, plan, action item or budget</div></div>${checks}`; },
 m9(){ const v=S.o.m9;
-  const band='<div style="background:#3a3215;color:var(--warn);font-size:12px;font-weight:700;text-align:center;padding:5px;border-radius:9px;margin-bottom:8px">Demo · sample day · your data is safe</div>';
-  const card=(n,t,playing=true)=>`<div class="sheet" style="border:1px solid var(--accent);padding-bottom:18px"><div class="tour on" style="position:static;transform:none;width:auto;box-shadow:none;border:0;background:none;padding:0;display:block"><div class="pg"><b style="width:${n/39*100}%"></b></div><div class="small muted">Step ${n} of 39</div><div class="tx">${t}</div><div class="ctl"><button>‹</button><button class="p">${playing?"❚❚":"▶"}</button><button>›</button><button>Steps</button><button>Exit</button></div></div></div>`;
-  if(v==="A") return `${topbar("Today")}${glance()}${windows}<div class="dim"></div><div class="sheet"><div class="grab"></div>
-   <div class="card small" style="border-color:var(--accent)"><div class="row"><b>Show me around</b><span class="chip p">On</span></div><div class="muted">Plays one sample day end to end in 39 steps. Your data is not touched.</div></div>
-   <div class="card small"><div class="row"><span>Devices</span><span>›</span></div><div class="row"><span>Lock</span><span>›</span></div><div class="row"><span>Install app</span><span>›</span></div><div class="row"><span>Theme</span><span>›</span></div><div class="row"><span>Archive</span><span>›</span></div></div></div>`;
+  const band='<div style="background:#3a3215;color:var(--warn);font-size:12px;font-weight:700;text-align:center;padding:5px;border-radius:9px;margin-bottom:8px">Demo · sample data · your data is safe</div>';
+  const D=[["Plan a day",8],["Lever and math check",5],["Do it and look back",4],["Review past days",2],["Money and budgets",4],["Sync, devices, AI assistant",3],["Plan ahead and email",2],["Your data",7],["Find your way",5]];
+  const card=(t,n,k,tx)=>`<div class="sheet" style="border:1px solid var(--accent);padding-bottom:18px"><div class="small muted">${t} · step ${k} of ${n}</div><div class="tour on" style="position:static;transform:none;width:auto;box-shadow:none;border:0;background:none;padding:0;display:block"><div class="pg"><b style="width:${k/n*100}%"></b></div><div class="tx">${tx}</div><div class="ctl"><button>‹</button><button class="p">❚❚</button><button>›</button><button>Steps</button><button>All demos</button><button>Exit</button></div></div></div>`;
+  if(v==="A") return `${topbar("Today")}${glance()}<div class="dim"></div><div class="sheet"><div class="grab"></div><div class="row"><h3>Show me around</h3><span class="small muted">pick a demo</span></div>
+   ${D.map(([t,n],k)=>`<div class="row small" style="padding:8px 0;border-top:1px solid var(--line)"><span>${k+1} · ${t}</span><span>${k<2?'<span class="ok">✓</span> ':""}<span class="muted">${n} steps</span> <span class="acc">▶</span></span></div>`).join("")}</div>`;
   if(v==="B") return `${band}${topbar("Today")}<div class="dim"></div>
    <div style="position:relative;z-index:2;outline:3px solid var(--accent);outline-offset:3px;border-radius:14px">${glance()}</div>
-   <div style="opacity:.35">${windows}</div>${card(2,"In 5 seconds: time left, money left, your 1% and what's next. Tap any tile to try it.")}`;
-  if(v==="C") return `${band}${topbar("Today")}<div style="opacity:.35">${glance()}${windows}</div><div class="dim"></div><div class="sheet"><div class="grab"></div><h3>Jump to a step</h3>
-   ${["Open NORTH", "Tap ＋", "Start a window", "Window on Today", "Add a plan", "Action items", "Add a cost", "Lever calculator", "Set a finish date", "Pick 2%: check", "Math check: fix", "Your day, ready", "17:30 clock in", "Complete", "Money and budget", "Look back", "3 days later: suggestion", "Go to a past day", "Thu Dec 24, as it was", "Status: online, sync, AI, saved", "Sync and devices", "AI assistant on/off", "Upload costs, Ask Claude", "Plan ahead", "Email windows", "Notifications, quick update", "Timeline", "Trips", "Search", "⋯ menu: lock, theme, install", "Settings", "Data tab: live dashboard", "Where your data lives", "Offload: pick days and types", "Offload: encrypt, upload, verify", "Cloud data: view, restore, delete", "Offloaded day on demand", "Backup, restore, wipe", "Exit"].map((t,i)=>`<div class="row small" style="padding:7px 0;border-top:1px solid var(--line)"><span>${i+1} · ${t}</span>${i<4?'<span class="ok">✓ seen</span>':i===4?'<span class="acc">next</span>':""}</div>`).join("")}</div>`;
-  return `${topbar("Today")}${glance()}${windows}<div style="position:absolute;left:16px;right:16px;bottom:90px;background:var(--panel);border:1px solid var(--ok);border-radius:14px;padding:10px 12px" class="small"><b>Back to your data.</b> You stopped at step 5. <span class="acc">Resume</span> any time from ⋯ → Show me around.</div>`; },
+   <div style="opacity:.35">${windows}</div>${card("Plan a day",8,4,"The Study window sits on Today as the same card you use now. Tap it to try.")}`;
+  if(v==="C") return `${band}${topbar("Today")}<div style="opacity:.35">${glance()}${windows}</div><div class="dim"></div><div class="sheet"><div class="grab"></div><h3>Plan a day · steps</h3>
+   ${["Open NORTH","Tap ＋","Start a window","Window on Today","Add a plan","Action items","Add a cost","Your day, ready"].map((t,i)=>`<div class="row small" style="padding:7px 0;border-top:1px solid var(--line)"><span>${i+1} · ${t}</span>${i<3?'<span class="ok">✓ seen</span>':i===3?'<span class="acc">now</span>':""}</div>`).join("")}</div>`;
+  return `${topbar("Today")}${glance()}${windows}<div style="position:absolute;left:16px;right:16px;bottom:90px;background:var(--panel);border:1px solid var(--ok);border-radius:14px;padding:10px 12px" class="small"><b>Demo done: Plan a day.</b> Next: <span class="acc">Lever and math check ▶</span> · <span class="acc">All demos</span> · Close. Your data was never touched.</div>`; },
 m7(){ return `${topbar("Today")}
   <div class="card inbox"><div class="row"><h3>Inbox</h3><span class="chip">2</span></div>
    <div class="it"><div class="small">"Checking 3,100 today"</div><div style="display:flex;gap:5px;margin-top:5px;flex-wrap:wrap"><span class="chip p">→ Balance $3,100 · today</span><span class="chip">Plan</span><span class="chip">Bill</span></div></div>
@@ -543,13 +554,14 @@ function render(){
     if (typeof c === "object") { aside = c.aside; c = c.main; }
     const tabs = tabsFor(m), on = onFor(m);
     if (S.dev === "phone") {
-      st.innerHTML = `<div class="phone"><div class="scr">${c}</div><div class="tabs">${tabs.map(([i,l])=>`<div class="t ${l===on?"on":""}"><i>${i}</i>${l}</div>`).join("")}</div></div>`;
+      const onP = tabs.some(([,l])=>l===on) ? on : "More";
+      st.innerHTML = `<div class="phone"><div class="scr">${c}</div><div class="tabs">${tabs.map(([i,l])=>`<div class="t ${l===onP?"on":""}"><i>${i}</i>${l}</div>`).join("")}</div></div>`;
     } else {
       const desk = c.replace(/<div class="dim"><\/div>\s*<div class="sheet"><div class="grab"><\/div>([\s\S]*)<\/div>$/, (_, inner) => { aside = aside || inner; return ""; });
-      st.innerHTML = `<div class="desk"><div class="side"><div class="brand">NORTH</div>${tabs.map(([i,l])=>`<div class="t ${l===on?"on":""}"><span>${i}</span>${l}</div>`).join("")}</div><div class="scr" style="position:relative">${desk.replace('class="glance"','class="glance" style="max-width:720px"')}</div>${aside?`<div class="aside">${aside}</div>`:""}</div>`;
+      st.innerHTML = `<div class="desk"><div class="side"><div class="brand">NORTH</div>${(tabs===tabsA?tabsDesk:tabs).map(([i,l])=>`<div class="t ${l===on?"on":""}"><span>${i}</span>${l}</div>`).join("")}</div><div class="scr" style="position:relative">${desk.replace('class="glance"','class="glance" style="max-width:720px"')}</div>${aside?`<div class="aside">${aside}</div>`:""}</div>`;
     }
   });
-  const et=document.querySelector("#e2e .etitle"); if(et) et.textContent=`Step ${S.o.e2e} of 39 · ${E2T[+S.o.e2e-1]}`;
+  if(window.paintDemo) window.paintDemo();
   fit();
 }
 function fit(){ document.querySelectorAll(".stage").forEach(st=>{ const f=st.firstElementChild; if(!f) return; f.style.zoom=1; const w=f.offsetWidth+4, h=f.offsetHeight+4; const avail=st.clientWidth; const touring=document.body.classList.contains("touring"); const hh=touring?innerHeight-200:Infinity; f.style.zoom=String(Math.min(1, avail/w, hh/h)); }); }
@@ -564,11 +576,12 @@ render();
   <div class="small muted" id="tnum"></div>
   <div class="tx" id="ttx"></div>
   <div class="ctl">
-    <button id="tprev" aria-label="Previous step">‹ Back</button>
-    <button id="tplay" class="p">❚❚ Pause</button>
-    <button id="tnext" aria-label="Next step">Next ›</button>
+    <button id="tprev" aria-label="Previous step">‹</button>
+    <button id="tplay" class="p" aria-label="Play or pause">❚❚</button>
+    <button id="tnext" aria-label="Next step">›</button>
     <select id="tsel" aria-label="Jump to step"></select>
-    <button id="tstop">Exit</button>
+    <button id="tlib" aria-label="All demos">☰</button>
+    <button id="tstop" aria-label="Exit">✕</button>
   </div>
 </div>
 <script>
@@ -615,32 +628,45 @@ const steps=[
 {m:"e2e",dev:"phone",o:{e2e:"39"},n:"Exit",t:"Exit. NORTH goes back to your own data, untouched. ⋯ → Show me around plays this again."}
 ];
 const $=i=>document.getElementById(i), sel=$("tsel");
-sel.innerHTML=steps.map((x,i)=>`<option value="${i}">${i<19?"Day":"Everything else"} · ${i+1}: ${x.n||x.m.toUpperCase()}</option>`).join("");
-let i=0, playing=false, timer=null;
+const DEMOS=[{"id": "plan", "t": "Plan a day", "d": "Start a window, add a plan, action items and a cost.", "s": [1, 2, 3, 4, 5, 6, 7, 12]}, {"id": "lever", "t": "Lever and math check", "d": "Set your %, see the calculator, fix what doesn't fit, get suggestions.", "s": [8, 9, 10, 11, 17]}, {"id": "do", "t": "Do it and look back", "d": "Notification, clock in, complete, then the look back.", "s": [26, 13, 14, 16]}, {"id": "past", "t": "Review past days", "d": "Step back a day, open a week, see a day as it was.", "s": [18, 19]}, {"id": "money", "t": "Money and budgets", "d": "Costs, today's limit, trip budget, receipts with the assistant.", "s": [7, 15, 23, 27]}, {"id": "sync", "t": "Sync, devices, AI assistant", "d": "Status chips, linking devices, conflicts, the assistant switch.", "s": [20, 21, 22]}, {"id": "ahead", "t": "Plan ahead and email", "d": "The next 7 days, then email or schedule your windows.", "s": [24, 25]}, {"id": "data", "t": "Your data", "d": "Live dashboard, where it lives, offload to MongoDB, restore, backup.", "s": [32, 33, 34, 35, 36, 37, 38]}, {"id": "find", "t": "Find your way", "d": "Tabs and More, ⋯ menu, search, Settings, Trips.", "s": [40, 30, 29, 31, 28]}];
+steps[39]={m:"e2e",dev:"phone",o:{e2e:"40"},n:"Tabs and More",t:"The bottom bar never scrolls: Today, Timeline, Money, Trips and More. More holds Settings, Data, Archive and Show me around. On the computer every tab is in the sidebar."};
+
+let d=0, i=0, playing=false, timer=null; const seen=new Set();
+const cur=()=>DEMOS[d].s, st=()=>steps[cur()[i]-1];
+function lib(){ $("dlib").innerHTML=DEMOS.map((x,k)=>`<button class="dcard ${k===d?"on":""}" data-k="${k}"><b>${k+1} · ${x.t}</b><span class="small muted dd">${x.d}</span><span class="small acc">▶ ${x.s.length} steps ${x.s.every(n=>seen.has(x.id+n))?"· ✓ seen":""}</span></button>`).join(""); }
+window.paintDemo=()=>{ const et=document.querySelector("#e2e .etitle"); if(!et) return; const k=cur().indexOf(+S.o.e2e); et.textContent=`Demo ${d+1} of ${DEMOS.length} · ${DEMOS[d].t} · step ${(k<0?0:k)+1} of ${cur().length}: ${(steps[(+S.o.e2e)-1]||{}).n||""}`;
+  $("edots").innerHTML=cur().map((n,j)=>`<i class="${n===+S.o.e2e?"on":seen.has(DEMOS[d].id+n)?"seen":""}" data-j="${j}" title="${steps[n-1].n}"></i>`).join(""); };
 function setSeg(seg,attr,val){ if(!seg) return; seg.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset[attr]===val)); }
+function fill(){ sel.innerHTML=cur().map((n,j)=>`<option value="${j}">Step ${j+1}: ${steps[n-1].n}</option>`).join(""); }
+function view(){ const x=st(); S.dev=x.dev; setSeg($("dev"),"v",x.dev); Object.entries(x.o||{}).forEach(([k,v])=>{S.o[k]=v; setSeg(document.querySelector("#"+k+" .ab"),"o",v);}); seen.add(DEMOS[d].id+cur()[i]); render(); lib(); }
 function show(n){
-  i=Math.max(0,Math.min(steps.length-1,n)); const st=steps[i];
-  S.dev=st.dev; setSeg($("dev"),"v",st.dev);
-  Object.entries(st.o||{}).forEach(([k,v])=>{S.o[k]=v; setSeg(document.querySelector("#"+k+" .ab"),"o",v);});
-  render();
-  document.querySelectorAll(".mk").forEach(x=>x.classList.toggle("focus",x.id===st.m));
-  fit(); $(st.m).querySelector(".stage").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
-  $("ttx").textContent=st.t; $("tnum").textContent=`Step ${i+1} of ${steps.length}`; sel.value=String(i);
-  $("tpg").style.width=((i+1)/steps.length*100)+"%";
+  i=Math.max(0,Math.min(cur().length-1,n)); view();
+  document.querySelectorAll(".mk").forEach(x=>x.classList.toggle("focus",x.id==="e2e"));
+  fit(); $("e2e").querySelector(".stage").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
+  const last=i===cur().length-1;
+  $("ttx").textContent=st().t+(last?(d<DEMOS.length-1?` · Demo done. Next: ${DEMOS[d+1].t}.`:" · That was the last demo."):"");
+  $("tnum").textContent=`Demo ${d+1} of ${DEMOS.length} · ${DEMOS[d].t} · step ${i+1} of ${cur().length}`; sel.value=String(i);
+  $("tpg").style.width=((i+1)/cur().length*100)+"%"; $("tnext").textContent=last&&d<DEMOS.length-1?"Next demo ›":"›";
   schedule();
 }
-function schedule(){ clearTimeout(timer); if(playing&&i<steps.length-1) timer=setTimeout(()=>show(i+1),8000); if(playing&&i===steps.length-1){ playing=false; paint(); } }
-function paint(){ $("tplay").textContent=playing?"❚❚ Pause":"▶ Play"; $("tourToggle").textContent="Walkthrough: "+($("tour").classList.contains("on")?"on":"off"); $("tourToggle").setAttribute("aria-pressed",String($("tour").classList.contains("on"))); }
+function pick(k,auto){ d=k; i=0; fill(); if($("tour").classList.contains("on")||auto){ start(0); } else { view(); } }
+function schedule(){ clearTimeout(timer); if(playing&&i<cur().length-1) timer=setTimeout(()=>show(i+1),8000); else if(playing){ playing=false; paint(); } }
+function paint(){ $("tplay").textContent=playing?"❚❚":"▶"; $("tourToggle").textContent="Walkthrough: "+($("tour").classList.contains("on")?"on":"off"); $("tourToggle").setAttribute("aria-pressed",String($("tour").classList.contains("on"))); }
 function start(n=0){ $("tour").classList.add("on"); document.body.classList.add("touring"); playing=true; show(n); paint(); }
 function stop(){ clearTimeout(timer); playing=false; $("tour").classList.remove("on"); document.body.classList.remove("touring"); document.querySelectorAll(".mk.focus").forEach(x=>x.classList.remove("focus")); paint(); }
-$("tourStart").onclick=()=>start(0);
+$("dlib").addEventListener("click",e=>{ const b=e.target.closest(".dcard"); if(b) pick(+b.dataset.k,true); });
+$("edots").addEventListener("click",e=>{ const t=e.target.closest("i"); if(!t) return; if($("tour").classList.contains("on")){ playing=false; show(+t.dataset.j); paint(); } else { i=+t.dataset.j; view(); } });
+$("tourStart").onclick=()=>{ $("dlib").scrollIntoView({behavior:"smooth",block:"center"}); };
 $("tourToggle").onclick=()=>$("tour").classList.contains("on")?stop():start(i);
-$("tplay").onclick=()=>{ playing=!playing; if(playing&&i===steps.length-1) i=-1, show(0); else schedule(); paint(); };
-$("tnext").onclick=()=>show(i+1); $("tprev").onclick=()=>show(i-1);
+$("tplay").onclick=()=>{ playing=!playing; if(playing&&i===cur().length-1) show(0); else schedule(); paint(); };
+$("tnext").onclick=()=>{ if(i===cur().length-1&&d<DEMOS.length-1) pick(d+1,true); else show(i+1); };
+$("tprev").onclick=()=>show(i-1);
+$("tlib").onclick=()=>{ stop(); $("dlib").scrollIntoView({behavior:"smooth",block:"center"}); };
 sel.onchange=()=>{ playing=false; show(+sel.value); paint(); };
 $("tstop").onclick=stop;
 addEventListener("keydown",e=>{ if(!$("tour").classList.contains("on")||e.target.tagName==="SELECT") return;
-  if(e.key==="ArrowRight") show(i+1); else if(e.key==="ArrowLeft") show(i-1); else if(e.key===" "){ e.preventDefault(); $("tplay").click(); } else if(e.key==="Escape") stop(); });
+  if(e.key==="ArrowRight") $("tnext").click(); else if(e.key==="ArrowLeft") show(i-1); else if(e.key===" "){ e.preventDefault(); $("tplay").click(); } else if(e.key==="Escape") stop(); });
+fill(); S.o.e2e=String(cur()[0]); view();
 }
 </script>
 </body>
