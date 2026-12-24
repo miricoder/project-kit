@@ -228,3 +228,12 @@ Two helpers:
 
 A window lever no longer means "beat your last time". It is only the default for its plans, so the % means one thing
 everywhere. The walkthrough is now 18 steps: step 9 is "Set a finish date" and step 17 is the suggestion.
+
+### Reviewing a past day (owner check, 2026-12-24)
+
+This is unchanged. The ‹ › day arrows and the Year › Month › Week › Day breadcrumbs stay at the top of Today, so you can step
+back a day at a time or open a week, month or year, as now. A past day shows every window as it was: times, clock in and out,
+costs, notes and action items.
+
+Release 1 only adds two things to each window and plan on a past day: its lever result (for example "2%, met") and that day's
+changes from the change log. These are walkthrough steps 18 and 19; the walkthrough is now 20 steps.
