@@ -649,3 +649,18 @@ column, `.main` is the scroller, and the tab bar is an ordinary child below it. 
 frame. Amendment 61's measured gap now sizes the frame (its bottom edge) instead of moving the bar. Scroll-to-top
 and goal dragging go through `pageScroller()`. Android and computers are unchanged, which is why the earlier
 objection (it changes scrolling everywhere) no longer applies.
+
+### Amendment 64 (slice 104): Release 1 beside the classic layout, and a safety copy of the data
+
+Release 1 is built behind a per-device layout switch (`north.layout`, default `r1`), not as a replacement, so the
+owner can go back in one tap without a redeploy. The classic layout is kept intact and stays the target of every suite
+written before Release 1: `tests/e2e/helpers.ts` starts each context classic unless a test opens `?layout=r1`.
+The rollback path is therefore regression-tested on every gate. New Release 1 suites opt in. A React error boundary
+falls back to classic if the new layout throws.
+Data safety: the vault copies its encrypted records once into `meta` (`snap:before-r1`) on the first unlock of this
+build, before any Release 1 code can write. A restore replaces the workspace through the normal save path (so it syncs
+like any edit) after copying the current records to `snap:before-restore`. Rejected: a migration, because there is
+nothing to migrate (every Release 1 field is optional); and a server-side copy, because the copy must work offline and
+never leave the device.
+Deploy rollback: production `north` was at `ea5eefb` before Release 1, so Vercel's Instant Rollback or a push of that
+commit to `north` restores it (`docs/release-1/rollback.md`).

@@ -6,6 +6,7 @@ import "@fontsource/jetbrains-mono/400.css";
 import "./styles.css";
 import { StoreProvider } from "./store.tsx";
 import { App } from "./App.tsx";
+import { LayoutGuard } from "./LayoutGuard.tsx";
 import { capturePairLink } from "./pairing.ts";
 import { markShell } from "./shell.ts";
 
@@ -13,7 +14,7 @@ markShell();
 capturePairLink();
 
 createRoot(document.getElementById("root")!).render(
-  <StrictMode><StoreProvider><AssistantProvider><App /></AssistantProvider></StoreProvider></StrictMode>,
+  <StrictMode><StoreProvider><AssistantProvider><LayoutGuard><App /></LayoutGuard></AssistantProvider></StoreProvider></StrictMode>,
 );
 
 if ("serviceWorker" in navigator && import.meta.env.PROD && isSecureContext) {

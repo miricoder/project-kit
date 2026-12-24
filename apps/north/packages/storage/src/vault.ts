@@ -12,6 +12,9 @@ export const RECORD_SCHEMA = 1;
 
 export interface OutboxOp { opId: string; entityId: string; entityType: string; baseVersion: number; op: "put" | "delete"; deviceId: string; epoch: number; at: string }
 export interface VaultInspect { records: Array<{ id: string; bytes: number }>; outbox: number; outboxBytes: number }
+export interface SnapshotInfo { at: string; records: number; bytes: number }
+interface StoredSnapshot { at: string; rows: Array<EncryptedRecord & { ver?: number }> }
+const snapInfo = (s: StoredSnapshot): SnapshotInfo => ({ at: s.at, records: s.rows.length, bytes: new Blob([JSON.stringify(s.rows)]).size });
 interface DeviceMeta { deviceId: string; epoch: number; enrolled: boolean }
 
 function open(): Promise<IDBDatabase> {
@@ -188,6 +191,43 @@ export class Vault {
       const rec = await req(db.transaction(META).objectStore(META).get("link")) as EncryptedRecord | undefined;
       return rec ? await decryptRecord<T>(this.key, rec) : null;
     } finally { db.close(); }
+  }
+
+  /**
+   * Slice 104: a safety copy of every record exactly as stored (still encrypted), kept in this device's vault.
+   * keep = take it only if there is none yet (the copy from before Release 1 is never overwritten).
+   */
+  async takeSnapshot(label: string, mode: "keep" | "replace" = "keep"): Promise<SnapshotInfo | null> {
+    const db = await open();
+    try {
+      const t = db.transaction([RECORDS, META], "readwrite");
+      const old = await req(t.objectStore(META).get(`snap:${label}`)) as StoredSnapshot | undefined;
+      if (old && mode === "keep") return snapInfo(old);
+      const rows = await req(t.objectStore(RECORDS).getAll()) as Array<EncryptedRecord & { ver?: number }>;
+      if (!rows.length) return old ? snapInfo(old) : null;
+      const snap: StoredSnapshot = { at: new Date().toISOString(), rows };
+      t.objectStore(META).put(snap, `snap:${label}`);
+      await done(t);
+      return snapInfo(snap);
+    } finally { db.close(); }
+  }
+  async snapshotInfo(label: string): Promise<SnapshotInfo | null> {
+    const db = await open();
+    try { const s = await req(db.transaction(META).objectStore(META).get(`snap:${label}`)) as StoredSnapshot | undefined; return s ? snapInfo(s) : null; } finally { db.close(); }
+  }
+  /** The copy, decrypted into a workspace document (nothing on the device changes). */
+  async loadSnapshot(label: string, arrays: readonly string[]): Promise<Record<string, unknown> | null> {
+    const db = await open();
+    let s: StoredSnapshot | undefined;
+    try { s = await req(db.transaction(META).objectStore(META).get(`snap:${label}`)) as StoredSnapshot | undefined; } finally { db.close(); }
+    if (!s) return null;
+    const map = new Map<string, string>();
+    for (const r of s.rows) map.set(r.id, JSON.stringify(await decryptRecord(this.key, r)));
+    return fromRecords(map, arrays);
+  }
+  async dropSnapshot(label: string): Promise<void> {
+    const db = await open();
+    try { const t = db.transaction(META, "readwrite"); t.objectStore(META).delete(`snap:${label}`); await done(t); } finally { db.close(); }
   }
 
   async outboxCount(): Promise<number> {

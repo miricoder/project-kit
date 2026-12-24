@@ -52,9 +52,11 @@ function usePlanClock(ws: Workspace): { text: string; at: number } | null {
 type PlanMode = "timeline" | "windows" | "trips";
 const MODES: Array<[PlanMode, string]> = [["timeline", "Timeline"], ["windows", "Windows"], ["trips", "Trips"]];
 const savedMode = (): PlanMode => { try { const m = localStorage.getItem("north.plan.mode"); return m === "timeline" || m === "trips" ? m : "windows"; } catch { return "windows"; } };
-export function Plan({ ws, today, focusId = null }: { ws: Workspace; today: string; focusId?: string | null }) {
+export function Plan({ ws, today, focusId = null, r1 = false }: { ws: Workspace; today: string; focusId?: string | null; r1?: boolean }) {
   const notice = usePlanClock(ws);
   const [mode, setMode] = useState<PlanMode>(savedMode);
+  // Slice 104: in the Release 1 layout the tab bar shows Plan's mode (Today = Windows, Timeline, Trips).
+  useEffect(() => { try { dispatchEvent(new CustomEvent("north-plan-mode-now", { detail: mode })); } catch { /* not in a browser */ } }, [mode]);
   // Slice 93: Compass and search open Trips here (it moved from Workspace).
   useEffect(() => { const f = () => setMode(savedMode()); addEventListener("north-plan-mode", f); return () => removeEventListener("north-plan-mode", f); }, []);
   useEffect(() => { if (focusId && mode === "trips" && ws.trips.some((t) => t.id === focusId)) scrollToWhenReady(`rec-${focusId}`); }, [focusId, mode]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -71,9 +73,9 @@ export function Plan({ ws, today, focusId = null }: { ws: Workspace; today: stri
   }, [target]);
   return (
     <>
-      <div className="plan-mode" role="group" aria-label="Plan mode">
+      {!r1 && <div className="plan-mode" role="group" aria-label="Plan mode">
         {MODES.map(([m, label]) => <button key={m} type="button" aria-pressed={mode === m} onClick={() => pick(m)}>{label}</button>)}
-      </div>
+      </div>}
       {mode === "trips" ? (
         <div className="grid" data-testid="plan-trips">
           <TripsEditor ws={ws} focusId={focusId} />

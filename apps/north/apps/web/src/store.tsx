@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 import { validateModule, validateRecord, type CustomModule, type LegacyPreview, type ModuleDraft, type Transaction, type Trip } from "@north/domain";
 import { demoWorkspace, emptyWorkspace, type Workspace } from "@north/test-fixtures";
-import { Vault, vaultExists, destroyVault, type EncryptedRecord, type VaultInspect } from "@north/storage";
+import { Vault, vaultExists, destroyVault, type EncryptedRecord, type SnapshotInfo, type VaultInspect } from "@north/storage";
 import { api, ApiError, applyRecord, eraseEverything, linkDevice, resolveConflict, signIn, syncOnce, type Link, type Receipt } from "./sync.ts";
 import { todayISO, nowISO } from "./time.ts";
 
@@ -64,6 +64,8 @@ function reducer(state: State, a: Action): State {
   }
 }
 
+export type SafetyCopy = "before-r1" | "before-restore";
+export const BEFORE_R1: SafetyCopy = "before-r1";
 interface Ctx {
   ws: Workspace | null; loaded: boolean; dispatch: (a: Action) => void; phase: Phase;
   online: boolean; savedAt: string | null; saveError: string | null; queued: number;
@@ -76,6 +78,12 @@ interface Ctx {
   /** Slice 97–98: what the encrypted vault on this device holds, and one record as stored. */
   inspectVault: () => Promise<VaultInspect | null>;
   storedRecord: (id: string) => Promise<(EncryptedRecord & { ver?: number }) | null>;
+  /** Slice 104: the copy of this device's data from before Release 1, and the copy taken just before a restore. */
+  safety: {
+    info: () => Promise<{ before: SnapshotInfo | null; undo: SnapshotInfo | null }>;
+    restore: (label: SafetyCopy) => Promise<string | null>;
+    drop: (label: SafetyCopy) => Promise<void>;
+  };
   server: { link: Link | null; syncing: boolean; error: string | null; count: number };
   signInServer: (token: string) => Promise<string | null>;
   serverHasData: () => Promise<boolean>;
@@ -146,6 +154,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const v = await Vault.unlock(passphrase);
     if (!v) return "That passphrase did not unlock this device's workspace.";
     const doc = await v.load(ARRAYS);
+    // Slice 104: keep this device's data exactly as it was before Release 1 (taken once, never overwritten).
+    await v.takeSnapshot(BEFORE_R1, "keep").catch(() => null);
     vault.current = v;
     dispatch({ type: "load", ws: doc && (doc as unknown as Workspace).schemaVersion === 1 ? (doc as unknown as Workspace) : null });
     setQueued(await v.outboxCount());
@@ -172,6 +182,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // ---- Private server
   const inspectVault = useCallback(async () => (vault.current ? vault.current.inspect() : null), []);
   const storedRecord = useCallback(async (id: string) => (vault.current ? vault.current.stored(id) : null), []);
+  const safety = useMemo<Ctx["safety"]>(() => ({
+    info: async () => { const v = vault.current; return v ? { before: await v.snapshotInfo(BEFORE_R1), undo: await v.snapshotInfo("before-restore") } : { before: null, undo: null }; },
+    restore: async (label) => {
+      const v = vault.current;
+      if (!v) return "NORTH is locked.";
+      const doc = await v.loadSnapshot(label, ARRAYS);
+      if (!doc || (doc as unknown as Workspace).schemaVersion !== 1) return "That copy could not be read.";
+      // Restoring is itself undoable: today's data is copied first.
+      await v.takeSnapshot("before-restore", "replace");
+      dispatch({ type: "replace-workspace", ws: doc as unknown as Workspace });
+      return null;
+    },
+    drop: async (label) => { await vault.current?.dropSnapshot(label); },
+  }), []);
   const saveLink = useCallback(async (l: Link) => { await vault.current?.saveLink(l); setLink(l); }, []);
   const applyRemote = useCallback((ws: Workspace, records: string[] | "all") => { remoteSkip.current = records; dispatch({ type: "remote", ws }); }, []);
   const handleError = useCallback(async (e: unknown) => {
@@ -262,10 +286,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return () => clearInterval(t);
   }, [link?.linked, phase, syncNow]);
 
-  const value = useMemo<Ctx>(() => ({ ...state, dispatch, phase, online, savedAt, saveError, queued, createVault, unlock, lock, createModule, addModuleRecord, wipeLocal, inspectVault, storedRecord,
+  const value = useMemo<Ctx>(() => ({ ...state, dispatch, phase, online, savedAt, saveError, queued, createVault, unlock, lock, createModule, addModuleRecord, wipeLocal, inspectVault, storedRecord, safety,
     server: { link, syncing, error: serverError, count: syncCount }, signInServer, serverHasData, linkThisDevice, syncNow, resolve, eraseAll,
     receipt, clearReceipt: () => setReceipt(null), notice, serverAvailable }),
-    [state, phase, online, savedAt, saveError, queued, createVault, unlock, lock, createModule, addModuleRecord, wipeLocal, inspectVault, storedRecord,
+    [state, phase, online, savedAt, saveError, queued, createVault, unlock, lock, createModule, addModuleRecord, wipeLocal, inspectVault, storedRecord, safety,
       link, syncing, syncCount, serverError, signInServer, serverHasData, linkThisDevice, syncNow, resolve, eraseAll, receipt, notice]);
   return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>;
 }

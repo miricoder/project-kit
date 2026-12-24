@@ -3,7 +3,22 @@ import { inject } from "vitest";
 
 export const baseURL = () => inject("baseURL");
 let browser: Browser | undefined;
-export async function launch(): Promise<Browser> { return (browser ??= await chromium.launch()); }
+/**
+ * Slice 104: Release 1 ships beside the classic layout (the one-tap rollback). The suites written before Release 1
+ * keep testing the classic layout, so the rollback path stays fully covered: every context starts classic unless
+ * a test opens NORTH with ?layout=r1 (or switches in the app), which is then remembered as usual.
+ */
+export async function launch(): Promise<Browser> {
+  if (browser) return browser;
+  const b = await chromium.launch();
+  const newContext = b.newContext.bind(b);
+  b.newContext = async (o) => {
+    const ctx = await newContext(o);
+    await ctx.addInitScript(() => { try { if (!localStorage.getItem("north.layout")) localStorage.setItem("north.layout", "classic"); } catch { /* opaque origin */ } });
+    return ctx;
+  };
+  return (browser = b);
+}
 export async function closeBrowser() { await browser?.close(); browser = undefined; }
 
 export async function open(opts: { width: number; height: number; theme?: "dark" | "light"; ctx?: BrowserContext }): Promise<{ ctx: BrowserContext; page: Page }> {

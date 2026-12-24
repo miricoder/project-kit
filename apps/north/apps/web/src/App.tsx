@@ -22,6 +22,12 @@ import { DevicesButton, SyncBanner, SyncChip } from "./components/SyncPrompt.tsx
 import { EmailFollowUp } from "./components/EmailFollowUp.tsx";
 import { snapshot } from "@north/domain";
 import { usd0 } from "./fmt.ts";
+import { useLayout } from "./layout.ts";
+import { scrollToWhenReady } from "./scrollTo.ts";
+import { MenuIcon, MenuSheet, MoreSheet, Nav1, NewLayoutCard, StatusDot, TAB_TITLE, tabOf, type PlanMode, type Tab } from "./components/Shell1.tsx";
+import { SafetyCard } from "./components/SafetyCard.tsx";
+
+const readPlanMode = (): PlanMode => { try { const m = localStorage.getItem("north.plan.mode"); return m === "timeline" || m === "trips" ? m : "windows"; } catch { return "windows"; } };
 
 const NAV: Array<{ r: Route; label: string; icon: () => ReactElement }> = [
   { r: "today", label: "Compass", icon: Icon.today },
@@ -57,6 +63,18 @@ export function App() {
   useDeviceSync(phase === "ready" ? ws : null, (next) => dispatch({ type: "remote", ws: next }));
   usePairLink(phase === "ready" ? ws : null, (next) => dispatch({ type: "remote", ws: next }));
   const pair = usePairStatus();
+  // Slice 104: the Release 1 layout, or the classic one (one tap in ⋯ or More; ?classic in the address).
+  const r1 = useLayout() === "r1";
+  const [planMode, setPlanMode] = useState<PlanMode>(readPlanMode);
+  const [settingsTab, setSettingsTab] = useState<"settings" | "data">("settings");
+  const [more, setMore] = useState(false);
+  const [menu, setMenu] = useState(false);
+  useEffect(() => {
+    const f = (e: Event) => { const d = (e as CustomEvent).detail; setPlanMode(d === "timeline" || d === "trips" || d === "windows" ? d : readPlanMode()); };
+    addEventListener("north-plan-mode", f); addEventListener("north-plan-mode-now", f);
+    return () => { removeEventListener("north-plan-mode", f); removeEventListener("north-plan-mode-now", f); };
+  }, []);
+  const tab = tabOf(route, planMode, settingsTab);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -74,9 +92,21 @@ export function App() {
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
   }, []);
-  useEffect(() => { document.title = `${TITLES[route]} · NORTH`; }, [route]);
+  const title = r1 ? (route === "goals" ? "Goals · Archive" : route === "forecast" ? "Forecast · Archive" : TAB_TITLE[tab]) : TITLES[route];
+  useEffect(() => { document.title = `${title} · NORTH`; }, [title]);
 
   const goto = useCallback((r: Route) => { go(r); setTimeout(() => document.getElementById("main")?.focus({ preventScroll: true }), 0); }, [go]);
+  const openTab = useCallback((t: Tab | "goals" | "forecast") => {
+    setFocusId(null);
+    if (t === "today" || t === "timeline" || t === "trips") {
+      const m: PlanMode = t === "today" ? "windows" : t;
+      try { localStorage.setItem("north.plan.mode", m); } catch { /* per-device convenience */ }
+      dispatchEvent(new CustomEvent("north-plan-mode", { detail: m }));
+      goto("plan");
+    } else if (t === "money") goto("today");
+    else if (t === "settings" || t === "data") { setSettingsTab(t); goto("settings"); if (t === "data") scrollToWhenReady("priv-h"); }
+    else goto(t === "archive" ? "goals" : t);
+  }, [goto]);
   const pinned = ws?.modules.filter((m) => m.pinned) ?? [];
   const nav = (where: "side" | "bottom") => (
     <nav aria-label="Primary" className={where === "bottom" ? "bottomnav" : undefined}>
@@ -88,6 +118,16 @@ export function App() {
     </nav>
   );
 
+  const chips = (<>
+            <span className={`chip ${online ? "ok" : "warn"}`}><span className="dot" />{online ? "Online" : "Offline — working locally"}</span>
+            {server.link?.linked
+              ? <span className={`chip ${queued ? "warn" : "ok"}`}><span className="dot" />Sync on · {queued ? `${queued} change${queued === 1 ? "" : "s"} waiting` : "up to date"}</span>
+              : ws ? <SyncChip ws={ws} queued={queued} /> : null}
+            <AssistantChip />
+            <span className={`chip ${saveError ? "off" : "ok"}`} data-testid="saved-chip" data-saved={savedAt ?? ""}><span className="dot" />{saveError ? `Not saved: ${saveError}` : savedAt ? `Saved on device ${prettyTime(savedAt)}` : "Offline ready"}</span>
+            {ws && <span className="chip">Data as of {prettyTime(ws.updatedAt)}</span>}
+          </>);
+  const statusWarn = !online || !!saveError || (!!server.link?.linked && queued > 0);
   const liquidity = ws ? snapshot(ws.accounts, ws.transactions.filter((t) => t.date <= today), ws.currency).netLiquidityMinor : 0;
 
   return (
@@ -96,16 +136,24 @@ export function App() {
       <div className="app">
         <aside className="sidebar" aria-label="Sidebar">
           <div className="brand"><Logo /><div><b>NORTH</b><small>Personal Command Center</small></div></div>
-          {nav("side")}
+          {r1 ? <Nav1 where="side" tab={tab} open={openTab} onMore={() => setMore(true)} /> : nav("side")}
           {pinned.length > 0 && <><span className="sub">Pinned modules</span>
             {pinned.map((m) => <a key={m.id} href="#/today" className="navlink" onClick={(e) => { e.preventDefault(); goto("today"); setFocusId(m.id); }}>{m.name}</a>)}</>}
           {ws && <button type="button" className="btn ghost" style={{ justifyContent: "flex-start", marginTop: 8 }} onClick={() => setQuick(true)}><Icon.plus />Quick add</button>}
-          <InstallButton className="btn ghost" />
+          {!r1 && <InstallButton className="btn ghost" />}
           <p className="foot">Know where you’re headed.<br /><span className="mono">v {__NORTH_BUILD__}</span></p>
         </aside>
 
         <div className="main">
-          <header className="topbar">
+          {r1 ? <header className="topbar topbar-r1">
+            <div className="ctx">
+              <small>{ws && <><strong data-testid="workspace-name" style={{ color: "var(--text)" }}>{ws.name ?? "My workspace"}</strong> · </>}{prettyDate(today, true)}{ws?.demo ? " · Demo data (synthetic)" : ""}</small>
+              <h1>{title} {phase === "ready" && <StatusDot warn={statusWarn} label={statusWarn ? "needs a look" : "all good"}>{chips}</StatusDot>}</h1>
+            </div>
+            <button type="button" className="btn icon" onClick={() => setPalette(true)} aria-label="Search and commands (Ctrl K)"><Icon.search /></button>
+            {ws && <button type="button" className="btn primary desk-only" onClick={() => setQuick(true)} aria-label="Quick add"><Icon.plus />Quick add</button>}
+            <button type="button" className="btn icon" data-testid="menu-btn" onClick={() => setMenu(true)} aria-label="Menu: devices, lock, install, theme"><MenuIcon /></button>
+          </header> : <header className="topbar">
             <div className="ctx">
               <small>{ws && <><strong data-testid="workspace-name" style={{ color: "var(--text)" }}>{ws.name ?? "My workspace"}</strong> · </>}{prettyDate(today, true)}{ws?.demo ? " · Demo data (synthetic)" : ""}</small>
               <h1>{TITLES[route]}</h1>
@@ -117,17 +165,10 @@ export function App() {
             {phase === "ready" && <button type="button" className="btn" onClick={lock} aria-label="Lock NORTH on this device">Lock</button>}
             <span className="mobile-only"><InstallButton /></span>
             <button type="button" className="btn icon" onClick={toggleTheme} aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}>{theme === "dark" ? <Icon.sun /> : <Icon.moon />}</button>
-          </header>
+          </header>}
 
-          <div className={`status${route === "plan" ? " plan-hide" : ""}`} data-testid="status-strip" role="status" aria-live="polite">
-            <span className={`chip ${online ? "ok" : "warn"}`}><span className="dot" />{online ? "Online" : "Offline — working locally"}</span>
-            {server.link?.linked
-              ? <span className={`chip ${queued ? "warn" : "ok"}`}><span className="dot" />Sync on · {queued ? `${queued} change${queued === 1 ? "" : "s"} waiting` : "up to date"}</span>
-              : ws ? <SyncChip ws={ws} queued={queued} /> : null}
-            <AssistantChip />
-            <span className={`chip ${saveError ? "off" : "ok"}`} data-testid="saved-chip" data-saved={savedAt ?? ""}><span className="dot" />{saveError ? `Not saved: ${saveError}` : savedAt ? `Saved on device ${prettyTime(savedAt)}` : "Offline ready"}</span>
-            {ws && <span className="chip">Data as of {prettyTime(ws.updatedAt)}</span>}
-          </div>
+          {!r1 && <div className={`status${route === "plan" ? " plan-hide" : ""}`} data-testid="status-strip" role="status" aria-live="polite">{chips}</div>}
+          {r1 && statusWarn && <div className="status" data-testid="status-strip" role="status" aria-live="polite">{chips}</div>}
 
           <UpdateBanner />
           {notice && <p role="alert" className="card callout danger">{notice}</p>}
@@ -142,19 +183,21 @@ export function App() {
               : !ws ? <StartChoice onStart={(demo) => dispatch({ type: "init", demo })} />
               : route === "today" ? <Today ws={ws} today={today} onQuickAdd={() => setQuick(true)} go={goto} focusId={focusId} />
               : route === "goals" ? <Goals ws={ws} today={today} />
-              : route === "plan" ? <Plan ws={ws} today={today} focusId={focusId} />
+              : route === "plan" ? <Plan ws={ws} today={today} focusId={focusId} r1={r1} />
               : route === "forecast" ? <Forecast ws={ws} today={today} />
-              : <Settings ws={ws} go={goto} theme={theme} toggleTheme={toggleTheme} />}
+              : <>{r1 ? <SafetyCard /> : <NewLayoutCard />}<Settings ws={ws} go={goto} theme={theme} toggleTheme={toggleTheme} /></>}
           </main>
           {phase === "ready" && ws && <EmailFollowUp ws={ws} today={today} go={goto} />}
         </div>
         {/* Slice 103: inside the frame, so on iPhone the bar sits under the scrolling content. */}
-        {nav("bottom")}
+        {r1 ? <Nav1 where="bottom" tab={tab} open={openTab} onMore={() => setMore(true)} /> : nav("bottom")}
         {ws && route !== "plan" && <button type="button" className="btn primary fab" aria-label="Quick add" onClick={() => setQuick(true)}><Icon.plus /></button>}
       </div>
       <CommandPalette open={palette} onClose={() => setPalette(false)} go={goto} openQuickAdd={() => setQuick(true)} toggleTheme={toggleTheme} onFocusRecord={setFocusId} />
       {ws && <QuickAdd open={quick} onClose={() => setQuick(false)} />}
       <ReceiptDialog receipt={receipt} onClose={clearReceipt} />
+      {r1 && <MoreSheet open={more} onClose={() => setMore(false)} go={openTab} />}
+      {r1 && <MenuSheet open={menu} onClose={() => setMenu(false)} ws={phase === "ready" ? ws : null} demo={phase === "ready" && !!ws?.demo} theme={theme} toggleTheme={toggleTheme} lock={phase === "ready" ? lock : null} leaveDemo={() => setLeaveDemo(true)} />}
       <Modal open={leaveDemo} onClose={() => setLeaveDemo(false)} title="Leave the demo?">
         <p>The synthetic demo data is removed and you start with an empty workspace of your own. Your passphrase stays the same.</p>
         <div className="controls">

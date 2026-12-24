@@ -301,6 +301,7 @@ to them.
 | Phone tab bar pinned to the bottom edge (iOS stale viewport fix) (slice 100, ADR-0019 am. 61) | `apps/web/src/viewportPin.ts`, `apps/web/src/App.tsx`, `apps/web/src/styles.css` |
 | Time bank and day slack hints; manage rests from the time bank (change, postpone, swap, remove) (slices 101–102, ADR-0019 am. 62) | `packages/domain/src/currency.ts`, `apps/web/src/views/Currency.tsx`, `apps/web/src/views/Windows.tsx` |
 | iPhone frame: content scrolls in `.main`, tab bar in the frame (WebKit 301172) (slice 103, ADR-0019 am. 63) | `apps/web/src/shell.ts`, `apps/web/src/App.tsx`, `apps/web/src/styles.css` |
+| Release 1 layout switch, crash fallback, safety copy and restore, 5-slot tab bar with More (slice 104, ADR-0019 am. 64) | `apps/web/src/layout.ts`, `apps/web/src/LayoutGuard.tsx`, `apps/web/src/components/Shell1.tsx`, `apps/web/src/components/SafetyCard.tsx`, `packages/storage/src/vault.ts` |
 | Decisions | ADR-0019 amendments 32, 35, 36, 39, 40 |
 
 ### Compass money story (slice 80)

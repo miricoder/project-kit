@@ -1806,3 +1806,27 @@ Feature: iPhone frame (slice 103)
   Scenario: Android phones and computers keep normal page scrolling
     Given NORTH on an Android phone or a computer
     Then the page scrolls as before and the Android tab bar stays fixed
+
+Feature: Release 1 safety net and tabs (slice 104)
+  Scenario: Every tab is one tap away and nothing scrolls sideways
+    Given NORTH in the Release 1 layout on a 320 px phone or a computer
+    Then the phone bar has exactly Today, Timeline, Money, Trips and More, all inside the screen
+    And More holds Settings, Data, Goals and Forecast, and the computer sidebar lists every tab
+    And no tab scrolls sideways
+    And the header buttons are in one menu and the status chips behind the dot by the title
+
+  Scenario: Go back to the classic layout in one tap without losing data
+    Given NORTH in the Release 1 layout with data on the device
+    When I tap Use classic layout
+    Then the layout from before Release 1 is back with every record unchanged
+    And it stays classic after a reload until I tap Use the new layout in Settings
+
+  Scenario: A classic link opens the classic layout
+    When I open NORTH with ?classic at the end of the address
+    Then the classic layout opens and is remembered
+
+  Scenario: Restore the copy from before Release 1, then undo the restore
+    Given NORTH kept a copy of this device's data when it first unlocked with Release 1
+    When I change something and restore that copy
+    Then the data is exactly as in the copy
+    And Undo the last restore brings the change back

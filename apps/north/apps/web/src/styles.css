@@ -1487,3 +1487,21 @@ dialog.ahead-dialog { width: min(640px, calc(100vw - 16px)); min-height: min(720
 .chips .chip[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .clean-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .clean-preview { display: grid; gap: 4px; padding: 10px; border-radius: 12px; background: var(--inset); border: 1px solid var(--line); }
+
+/* Slice 104: Release 1 shell. Five fixed slots on the phone bar, a More sheet, a ⋯ menu and a status dot. */
+@media (max-width: 900px) { .bottomnav.bar5 { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.status-dot { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; width: 28px; height: 28px; margin-left: 4px; border: 0; background: none; border-radius: 999px; cursor: pointer; padding: 0; }
+.status-dot .dot { width: 10px; height: 10px; border-radius: 999px; background: var(--ok, #3ccf8e); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok, #3ccf8e) 25%, transparent); }
+.status-dot.warn .dot { background: var(--warn, #f0b429); box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn, #f0b429) 25%, transparent); }
+.status-sheet { flex-direction: column; align-items: stretch; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 4px 0 12px; }
+.tile { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; min-height: 92px; padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--inset); color: var(--text); font: inherit; cursor: pointer; }
+.tile:hover { border-color: var(--accent, var(--line)); }
+.tile .tile-i { color: var(--muted); }
+.menu-list { display: grid; gap: 8px; margin-bottom: 12px; }
+.menu-list .btn { justify-content: flex-start; width: 100%; }
+.classic-switch { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin: 0; }
+.topbar.topbar-r1 { flex-wrap: nowrap; gap: 8px; }
+.topbar.topbar-r1 .ctx { flex: 1 1 auto; }
+.topbar.topbar-r1 .ctx small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbar.topbar-r1 > .btn { flex: none; }

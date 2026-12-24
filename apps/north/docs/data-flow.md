@@ -33,9 +33,13 @@ Every screen (Plan, Goals, Forecast…) changes one in-memory workspace through 
   encrypted on its own with AES-256-GCM. The key comes from your passphrase through PBKDF2-SHA-256,
   600,000 rounds. The key lives only in memory while NORTH is unlocked and is never written down.
 - **When:** after every change, only the records that changed are rewritten.
+- **Safety copy (slice 104):** on the first unlock with Release 1, the vault keeps one extra copy of every
+  record exactly as stored (still encrypted, same key) under `meta/snap:before-r1`. It is never overwritten
+  and never synced. Settings → Release 1 safety net restores it. A restore first copies the current records
+  to `meta/snap:before-restore`, so it can be undone. Neither copy leaves the device.
 - **Lock:** locking drops the key from memory. Without the passphrase the vault can't be read,
   and there is no recovery copy of the passphrase.
-- **Not in the vault:** the light/dark theme, the sync bookkeeping (hashes of what was last
+- **Not in the vault:** the layout choice (Release 1 or classic, `north.layout`), the light/dark theme, the sync bookkeeping (hashes of what was last
   synced) and small screen choices (a folded card, the income rate shown on Compass)
   are kept in the browser's localStorage, per device. None of them holds your data, and they do not sync.
 

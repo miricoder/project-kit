@@ -727,3 +727,14 @@
 - **Scenarios:** On iPhone the content scrolls inside the screen and the tab bar is not a floating layer; Android phones and computers keep normal page scrolling
 - **Touches:** apps/web/src/shell.ts, apps/web/src/main.tsx, apps/web/src/App.tsx, apps/web/src/route.ts, apps/web/src/styles.css, apps/web/src/views/Windows.tsx, apps/web/src/views/Goals.tsx, apps/web/src/components/ImportCenter.tsx, tests/domain/shell103.test.ts, tests/e2e/shell103.e2e.test.ts, tests/e2e/tabbar100.e2e.test.ts
 - **Decision:** ADR-0019 amendment 63
+
+## Slice 104: Release 1 safety net and tabs that never scroll
+- **Delivers:**
+  - **Rollback in one tap:** Release 1 ships beside the classic layout. "Use classic layout" is in ⋯ and More, and "Use the new layout" is in classic Settings. Per device, no data changes. A link ending in `?classic` forces classic. If the new layout ever crashes, NORTH switches to classic by itself.
+  - **No data lost:** on the first unlock with Release 1, the vault keeps an exact encrypted copy of this device's records. Settings → Release 1 safety net shows it and restores it, and a restore can be undone.
+  - **Tabs:** the phone bar has 5 fixed slots (Today, Timeline, Money, Trips, More). More holds Settings, Data, Goals and Forecast. The computer sidebar lists every tab. Header buttons are in one ⋯ menu, and the status chips sit behind the dot by the title (amber shows them inline).
+  - **Interim mapping until slices 105–115:** Money opens Compass (the money hub) and Data opens Settings → Data & privacy.
+- **Why:** owner approval of Release 1, 2026-12-24: "have a very quick rollback in place… make sure none of the existing data… are lost". PBI 22: tabs must not scroll sideways.
+- **Scenarios:** Every tab is one tap away and nothing scrolls sideways; Go back to the classic layout in one tap without losing data; A classic link opens the classic layout; Restore the copy from before Release 1, then undo the restore
+- **Touches:** packages/storage/src/vault.ts, apps/web/src/store.tsx, apps/web/src/layout.ts, apps/web/src/LayoutGuard.tsx, apps/web/src/main.tsx, apps/web/src/App.tsx, apps/web/src/components/Shell1.tsx, apps/web/src/components/SafetyCard.tsx, apps/web/src/views/Plan.tsx, apps/web/src/styles.css, tests/e2e/helpers.ts, tests/domain/layout104.test.ts, tests/e2e/r1104.e2e.test.ts
+- **Decision:** ADR-0019 amendment 64
