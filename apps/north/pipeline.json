@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "north",
   "created_at": "2026-11-29T17:18:26+00:00",
-  "updated_at": "2026-12-24T17:28:41+00:00",
+  "updated_at": "2026-12-24T18:03:23+00:00",
   "mode": "yolo",
   "budget": {
     "max_usd": 25.0,
@@ -53,7 +53,7 @@
     "build": {
       "status": "complete",
       "artifacts": [],
-      "completed_at": "2026-12-24T17:28:41+00:00"
+      "completed_at": "2026-12-24T18:03:23+00:00"
     },
     "devops": {
       "status": "blocked",
@@ -737,6 +737,12 @@
       "name": "Manage rests from the time bank",
       "started_at": "2026-12-24T17:12:42+00:00",
       "completed_at": "2026-12-24T17:28:41+00:00"
+    },
+    "103": {
+      "status": "complete",
+      "name": "On iPhone the page never scrolls under the tab bar",
+      "started_at": "2026-12-24T17:46:32+00:00",
+      "completed_at": "2026-12-24T18:03:23+00:00"
     }
   },
   "ship": {

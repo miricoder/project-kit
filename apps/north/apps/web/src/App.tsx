@@ -148,9 +148,10 @@ export function App() {
           </main>
           {phase === "ready" && ws && <EmailFollowUp ws={ws} today={today} go={goto} />}
         </div>
+        {/* Slice 103: inside the frame, so on iPhone the bar sits under the scrolling content. */}
+        {nav("bottom")}
+        {ws && route !== "plan" && <button type="button" className="btn primary fab" aria-label="Quick add" onClick={() => setQuick(true)}><Icon.plus /></button>}
       </div>
-      {nav("bottom")}
-      {ws && route !== "plan" && <button type="button" className="btn primary fab" aria-label="Quick add" onClick={() => setQuick(true)}><Icon.plus /></button>}
       <CommandPalette open={palette} onClose={() => setPalette(false)} go={goto} openQuickAdd={() => setQuick(true)} toggleTheme={toggleTheme} onFocusRecord={setFocusId} />
       {ws && <QuickAdd open={quick} onClose={() => setQuick(false)} />}
       <ReceiptDialog receipt={receipt} onClose={clearReceipt} />

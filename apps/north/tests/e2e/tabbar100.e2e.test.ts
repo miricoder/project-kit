@@ -44,8 +44,10 @@ const go = async (page: Page, phone: boolean, label: string) => { await navEl(pa
 const rect = (page: Page, sel: string) => page.locator(sel).evaluate((e) => { const r = e.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom) }; });
 const scrollTo = async (page: Page, y: "top" | "middle" | "bottom") => {
   await page.evaluate((y) => {
-    const max = document.documentElement.scrollHeight - innerHeight;
-    window.scrollTo(0, y === "top" ? 0 : y === "middle" ? Math.round(max / 2) : max);
+    // On iPhone the content scrolls inside the frame (slice 103); elsewhere the page scrolls.
+    const el = (document.documentElement.dataset.shell === "ios" ? document.querySelector(".app > .main") : document.scrollingElement) as HTMLElement;
+    const max = el.scrollHeight - el.clientHeight;
+    el.scrollTo(0, y === "top" ? 0 : y === "middle" ? Math.round(max / 2) : max);
   }, y);
   await page.waitForTimeout(150);
 };
@@ -64,7 +66,7 @@ describe("Tab bar stays put (slice 100)", () => {
         const { page, errors, close } = await onDevice(phone);
         for (const tab of ["Plan", "Settings", "Compass"]) {
           if (tab === "Plan") await toPlanWindows(page, phone); else await go(page, phone, tab);
-          expect(await page.evaluate(() => document.documentElement.scrollHeight > innerHeight + 200)).toBe(true);
+          expect(await page.evaluate(() => { const el = (document.documentElement.dataset.shell === "ios" ? document.querySelector(".app > .main") : document.scrollingElement) as HTMLElement; return el.scrollHeight > el.clientHeight + 200; })).toBe(true);
           for (const y of ["bottom", "middle", "top", "bottom"] as const) {
             await scrollTo(page, y);
             if (phone) {

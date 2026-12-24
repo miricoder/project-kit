@@ -1,3 +1,4 @@
+import { scrollPageTop } from "../shell.ts";
 import { useMemo, useState } from "react";
 import {
   applyTemplate, commitImport, hasTemplateData, pruneTemplateData, exportTransactionsCsv, importLegacyV8, isNorthTemplate, parseCsv, sniffImport,
@@ -164,7 +165,7 @@ export function ImportCenter({ ws }: { ws: Workspace }) {
               dispatch({ type: "set-transactions", transactions: next });
               dispatch({ type: "patch", patch: { lastImport: { file: stage.name.slice(0, 80), at: new Date().toISOString(),
                 added: [plural(next.length - ws.transactions.length, "transaction")], warnings: [], reviewed: false } } });
-              scrollTo({ top: 0 });
+              scrollPageTop();
               setDone(`Imported ${next.length - ws.transactions.length} transactions from ${stage.name}.`); setStage({ kind: "idle" });
             }}>Approve import</button>
             <button className="btn" type="button" onClick={() => setStage({ kind: "idle" })}>Discard</button>
@@ -184,7 +185,7 @@ export function ImportCenter({ ws }: { ws: Workspace }) {
               const confirmed = new Set(stage.confirmed);
               dispatch({ type: "patch", patch: { ...applyTemplate(stage.replace ? pruneTemplateData(ws) : ws, result),
                 lastImport: { file: stage.name.slice(0, 80), at: new Date().toISOString(), added, warnings: result.warnings.filter((w) => !confirmed.has(`${w.row}|${w.reason}`)), reviewed: false } } });
-              scrollTo({ top: 0 });
+              scrollPageTop();
               setDone(`Imported from ${stage.name}. Check Today and Forecast.`); setStage({ kind: "idle" });
             }}>Approve import</button>
             <button className="btn" type="button" onClick={() => setStage({ kind: "idle" })}>Discard</button>

@@ -638,3 +638,14 @@ in the domain: the charge (`reward.fromBank`) always equals the rest's length, a
 bank holds, and a rest stays on its day. Removing it gives the minutes back because the bank is worked out from the
 rests that exist; removing a reward turns its window's offer to "kept in the bank". Moving a rest to another day was
 left out: the bank is per day, so it would charge one day for time spent on another.
+
+## Amendment 63 (2026-12-24): an iPhone frame instead of a fixed tab bar (slice 103; revises amendment 61)
+
+Amendment 61 was not enough: the owner's iPhone still drew the tab bar mid-screen while scrolling. iOS 26 has an
+open WebKit bug (301172) where fixed and sticky elements are drawn out of place while the document scrolls; the
+browser's measurements report them in the right place, so a measured correction cannot see it. On iPhone and iPad
+(`data-shell="ios"`, phone-width layout) the document no longer scrolls: `.app` is a fixed, screen-sized flex
+column, `.main` is the scroller, and the tab bar is an ordinary child below it. The + button is placed inside the
+frame. Amendment 61's measured gap now sizes the frame (its bottom edge) instead of moving the bar. Scroll-to-top
+and goal dragging go through `pageScroller()`. Android and computers are unchanged, which is why the earlier
+objection (it changes scrolling everywhere) no longer applies.

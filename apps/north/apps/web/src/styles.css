@@ -240,6 +240,12 @@ dialog .dlg header { display: flex; justify-content: space-between; align-items:
   .bottomnav { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: color-mix(in srgb, var(--panel) 96%, transparent); border-top: 1px solid var(--line); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); backdrop-filter: blur(10px); transform: translateY(var(--vv-shift, 0px)); }
   .bottomnav .navlink { flex-direction: column; gap: 2px; justify-content: center; min-height: 56px; font-size: 11px; padding: 6px 2px; min-width: 0; letter-spacing: -0.01em; white-space: nowrap; }
   .fab { display: inline-flex; position: fixed; right: 16px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 21; min-height: 56px; min-width: 56px; border-radius: 999px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); transform: translateY(var(--vv-shift, 0px)); }
+  /* Slice 103: iPhone/iPad frame. The document does not scroll; .main does; the tab bar is in the frame, not fixed. */
+  html[data-shell="ios"], html[data-shell="ios"] body { height: 100%; min-height: 0; overflow: hidden; overscroll-behavior: none; }
+  html[data-shell="ios"] .app { position: fixed; inset: 0; bottom: calc(-1 * var(--vv-shift, 0px)); display: flex; flex-direction: column; min-height: 0; }
+  html[data-shell="ios"] .app > .main { flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; padding-bottom: 96px; }
+  html[data-shell="ios"] .bottomnav { position: relative; flex: none; transform: none; }
+  html[data-shell="ios"] .fab { position: absolute; transform: none; }
   .desk-only { display: none !important; }
   .mobile-summary { display: block; }
   .mobile-only { display: inline-flex; }

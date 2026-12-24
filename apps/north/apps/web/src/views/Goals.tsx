@@ -1,3 +1,4 @@
+import { pageScroller } from "../shell.ts";
 import { useMemo, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import type { Workspace } from "@north/test-fixtures";
 import {
@@ -203,18 +204,18 @@ function GoalList({ goals, all, today, incomePerDay, canMove, onOpen, onMove, on
   const down = (e: RPointerEvent<HTMLButtonElement>, id: string) => {
     if (!canMove) return;
     e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId);
-    drag.current = { id, y0: e.clientY, from: indexIn(id), target: indexIn(id), y: e.clientY, scroll0: window.scrollY };
+    drag.current = { id, y0: e.clientY, from: indexIn(id), target: indexIn(id), y: e.clientY, scroll0: pageScroller().scrollTop };
     setDragging({ id, dy: 0, target: indexIn(id) });
     // Near the top or bottom of the screen the page scrolls, so a goal can travel the whole list.
     const tick = () => {
       const d = drag.current; if (!d) return;
       const edge = d.y < 90 ? -10 : d.y > window.innerHeight - 140 ? 10 : 0;
-      if (edge) { window.scrollBy(0, edge); update(); }
+      if (edge) { pageScroller().scrollBy(0, edge); update(); }
       d.raf = requestAnimationFrame(tick);
     };
     drag.current.raf = requestAnimationFrame(tick);
   };
-  const update = () => { const d = drag.current; if (!d) return; d.target = targetAt(d.y); setDragging({ id: d.id, dy: d.y - d.y0 + window.scrollY - d.scroll0, target: d.target }); };
+  const update = () => { const d = drag.current; if (!d) return; d.target = targetAt(d.y); setDragging({ id: d.id, dy: d.y - d.y0 + pageScroller().scrollTop - d.scroll0, target: d.target }); };
   const move = (e: RPointerEvent<HTMLButtonElement>) => { const d = drag.current; if (!d) return; d.y = e.clientY; update(); };
   const up = () => { const d = drag.current; drag.current = null; if (d?.raf) cancelAnimationFrame(d.raf); setDragging(null); if (d && d.target !== d.from) onMove(d.id, d.target); };
 

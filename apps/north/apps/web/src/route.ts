@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useState } from "react";
+import { scrollPageTop } from "./shell.ts";
 
 export type Route = "today" | "goals" | "plan" | "forecast" | "settings";
 export const ROUTES: Route[] = ["today", "goals", "plan", "forecast", "settings"];
@@ -24,6 +25,6 @@ export function useRoute(): [Route, (r: Route) => void] {
   const [route, set] = useState<Route>(parse);
   useEffect(() => { const f = () => set(parse()); addEventListener("hashchange", f); return () => removeEventListener("hashchange", f); }, []);
   // A new screen opens at its top, not at the last screen's scroll position (slice 43 audit).
-  useLayoutEffect(() => { try { window.scrollTo(0, 0); } catch { /* not in a browser */ } }, [route]);
+  useLayoutEffect(() => { scrollPageTop(); }, [route]);
   return [route, (r: Route) => { if (location.hash !== `#/${r}`) location.hash = `/${r}`; set(r); }];
 }

@@ -1794,3 +1794,15 @@ Feature: Manage rests from the time bank (slice 102)
     Then Call a friend is at 19:00–19:15 and Walk outside at 18:30–18:40
     When I remove the walk
     Then it is gone and its 10 min are back in the bank
+
+Feature: iPhone frame (slice 103)
+  Scenario: On iPhone the content scrolls inside the screen and the tab bar is not a floating layer
+    Given NORTH on an iPhone
+    When I swipe up and down on Plan, Settings and Compass
+    Then the page itself never scrolls, only the content inside the screen
+    And the tab bar sits in the frame on the bottom edge, directly under the content
+    And each tab opens at its top and the last item is reachable above the bar
+
+  Scenario: Android phones and computers keep normal page scrolling
+    Given NORTH on an Android phone or a computer
+    Then the page scrolls as before and the Android tab bar stays fixed

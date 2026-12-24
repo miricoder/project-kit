@@ -44,6 +44,7 @@ import type { Proposal } from "@north/domain";
 import { EmailSheet } from "../components/EmailWindows.tsx";
 import { noteWindowFocus } from "../components/EmailFollowUp.tsx";
 import { scrollToWhenReady } from "../scrollTo.ts";
+import { scrollPageTop } from "../shell.ts";
 import { suggestZone, zoneLine, type ItemZone } from "@north/domain";
 import { ZoneBar, homeZone, planInZone, toCity, toHome, windowInZone } from "../components/TimeZone.tsx";
 
@@ -171,7 +172,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
       else if ((history.state as { northLevel?: Level } | null)?.northLevel) history.replaceState({ ...history.state, northLevel: null }, "");
     } catch { /* history unavailable */ }
     setLevelState(l); setAddFor(null); if (l) setMsg(null);
-    try { window.scrollTo(0, 0); } catch { /* not in a browser */ }
+    scrollPageTop();
   };
   const focusComposer = () => setTimeout(() => document.getElementById("qa-input")?.focus(), 0);
   const save = (patch: { windows?: TimeWindow[]; items?: PlanItem[]; routine?: Routine }) => {

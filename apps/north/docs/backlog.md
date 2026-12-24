@@ -720,3 +720,10 @@
 - **Scenarios:** Change, postpone, swap and remove a rest from the time bank
 - **Touches:** packages/domain/src/currency.ts, apps/web/src/views/Currency.tsx, apps/web/src/views/Windows.tsx, apps/web/src/styles.css, tests/domain/rests102.test.ts, tests/e2e/rests102.e2e.test.ts
 - **Decision:** ADR-0019 amendment 62
+
+## Slice 103: On iPhone the page never scrolls under the tab bar
+- **Delivers:** on iPhone and iPad NORTH is a screen-sized frame. The content scrolls inside it and the tab bar sits in the frame below the content, so it is no longer a fixed layer the phone can draw in the wrong place. Each tab opens at its top, the + button stays above the bar, and goal dragging scrolls the frame. Android phones and computers keep normal page scrolling.
+- **Why:** owner bug report 2026-12-24 (ADO/tasks-2026-12-24.md, Bug 3): the tab bar still floated mid-screen and moved while scrolling after slice 100. The cause is an iOS 26 WebKit bug (301172): fixed and sticky elements are drawn out of place while the document scrolls, and the browser's own measurements do not show it, so slice 100's correction could not see it.
+- **Scenarios:** On iPhone the content scrolls inside the screen and the tab bar is not a floating layer; Android phones and computers keep normal page scrolling
+- **Touches:** apps/web/src/shell.ts, apps/web/src/main.tsx, apps/web/src/App.tsx, apps/web/src/route.ts, apps/web/src/styles.css, apps/web/src/views/Windows.tsx, apps/web/src/views/Goals.tsx, apps/web/src/components/ImportCenter.tsx, tests/domain/shell103.test.ts, tests/e2e/shell103.e2e.test.ts, tests/e2e/tabbar100.e2e.test.ts
+- **Decision:** ADR-0019 amendment 63
