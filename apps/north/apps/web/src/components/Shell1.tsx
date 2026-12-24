@@ -65,8 +65,8 @@ export function MoreSheet({ open, onClose, go }: { open: boolean; onClose: () =>
       <div className="tiles" data-testid="more-sheet">
         <Tile testId="more-settings" icon={<Icon.settings />} title="Settings" note="Email, alerts, keys, time zones" onClick={() => pick("settings")} />
         <Tile testId="more-data" icon={<I.data />} title="Data" note="Backup, restore, what's stored" onClick={() => pick("data")} />
-        <Tile testId="more-goals" icon={<I.archive />} title="Goals" note="Archive · as before" onClick={() => pick("goals")} />
-        <Tile testId="more-forecast" icon={<I.archive />} title="Forecast" note="Archive · as before" onClick={() => pick("forecast")} />
+        <Tile testId="more-goals" icon={<I.archive />} title="Goals" note="Archive · read-only" onClick={() => pick("goals")} />
+        <Tile testId="more-forecast" icon={<I.archive />} title="Forecast" note="Archive · read-only" onClick={() => pick("forecast")} />
       </div>
       <ClassicSwitch />
     </Modal>
@@ -83,13 +83,14 @@ export function ClassicSwitch() {
   );
 }
 
-export function MenuSheet({ open, onClose, ws, demo, theme, toggleTheme, lock, leaveDemo }: {
-  open: boolean; onClose: () => void; ws: Workspace | null; demo: boolean; theme: "dark" | "light"; toggleTheme: () => void; lock: (() => void) | null; leaveDemo: () => void;
+export function MenuSheet({ open, onClose, ws, demo, theme, toggleTheme, lock, leaveDemo, onArchive }: {
+  onArchive?: () => void; open: boolean; onClose: () => void; ws: Workspace | null; demo: boolean; theme: "dark" | "light"; toggleTheme: () => void; lock: (() => void) | null; leaveDemo: () => void;
 }) {
   return (
     <Modal open={open} onClose={onClose} title="Menu" className="sheet-dlg">
       <div className="menu-list" data-testid="menu-sheet">
         {ws && <DevicesButton ws={ws} />}
+        {ws && onArchive && <button type="button" className="btn" data-testid="menu-archive" onClick={() => { onClose(); onArchive(); }}><I.archive />Archive · Goals and Forecast, read-only</button>}
         {lock && <button type="button" className="btn" onClick={() => { onClose(); lock(); }} aria-label="Lock NORTH on this device">Lock</button>}
         <InstallButton className="btn" />
         <button type="button" className="btn" onClick={toggleTheme}>{theme === "dark" ? <Icon.sun /> : <Icon.moon />}{theme === "dark" ? "Light theme" : "Dark theme"}</button>

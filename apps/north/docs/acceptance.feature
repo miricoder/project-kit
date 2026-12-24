@@ -1849,3 +1849,23 @@ Feature: Status on rests and time-bank windows (slice 106)
     When I set it to Skipped
     Then all 10 minutes go back to my time bank
     And Clear status puts the bank back as it was
+
+Feature: Release 1 navigation (slice 107)
+  Scenario: Release 1 opens on Today, also from the installed app's start address
+    Given the Release 1 layout
+    When I open NORTH, or open it from the Home Screen at its start address
+    Then it opens on Today
+    And Money is one tap away
+
+  Scenario: The Archive shows Goals and Forecast read-only, with an export
+    Given the Release 1 layout
+    When I open ⋯ → Archive
+    Then Goals shows as before with every control disabled
+    And Export goals saves a JSON file to this device
+    And Forecast is one tap away in the Archive
+
+  Scenario: Goals are edited from Today's 1% strip and from Money
+    Given the Release 1 layout
+    When I tap Manage goals on Today's 1% strip
+    Then the 1% goals open to add and edit
+    And Money → Goals with a cost opens the goals with a cost to add, edit and decide

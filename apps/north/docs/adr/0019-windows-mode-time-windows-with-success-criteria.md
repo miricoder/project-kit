@@ -683,3 +683,13 @@ it to lost time with a line that says so. Rests stay out of plan completion and 
 Today at a glance shows rest taken against planned. Changing a rest's length re-reads a Shorter/Longer status by the
 minutes taken. Rejected: a rest running over that silently pushes the next window, because time already gone is lost,
 not moved.
+
+### Amendment 67 (slice 107): Release 1 opens on Today; Goals and Forecast become a read-only Archive
+In the Release 1 layout the app opens on Today (Plan → windows) once per unlock when the address has no page or the
+installed app's start address (`#/today`, Money in Release 1); any other address keeps its page. The goals and
+forecast routes render inside an Archive wrapper: a Goals · Forecast switch, a read-only line and an export of the
+goals as JSON to the device. Goals render inside a disabled `<fieldset>`, so no control can change data; the data
+and routes stay as they were, and the classic layout is unchanged. Editing moves: effort goals to a sheet from
+Today's 1% strip, goals with a cost to a Money section that reuses the Goals view without the effort card. Rejected:
+deleting the old views (the owner asked that nothing be lost, and the classic switch must keep working) and a
+read-only flag threaded through every component (a disabled fieldset covers all native controls at once).

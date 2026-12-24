@@ -30,7 +30,8 @@ const dates = (g: Goal) => !g.from ? "Date to be decided" : g.to && g.to !== g.f
  * Goals (owner request 2026-12-07): what is planned, what it costs, whether it is decided, and what
  * changed last. The owner arranges them by hand and switches each one in or out of the forecast.
  */
-export function Goals({ ws, today }: { ws: Workspace; today: string }) {
+/** Slice 107: in Release 1, Money shows the goals with a cost (`part="money"`); effort goals are edited from Today's 1% sheet. */
+export function Goals({ ws, today, part }: { ws: Workspace; today: string; part?: "money" }) {
   const { dispatch } = useStore();
   // Slice 92: effort goals (the 1% rule) live in the same list but are shown and saved by their own card.
   const goals = moneyGoals(ws.goals ?? []);
@@ -86,7 +87,7 @@ export function Goals({ ws, today }: { ws: Workspace; today: string }) {
         {money.open > 0 && <p className="small" data-testid="goals-what-if">If you said yes to the {money.open} open goal{money.open === 1 ? "" : "s"}, the 12-month forecast would change by <strong className={money.openEffect < 0 ? "neg" : "pos"}>{usd0(money.openEffect, true)}</strong>.</p>}
       </section>
 
-      <EffortGoals ws={ws} today={today} />
+      {part !== "money" && <EffortGoals ws={ws} today={today} />}
 
       <NotificationsCard compact />
 

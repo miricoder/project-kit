@@ -754,3 +754,11 @@
 - **Touches:** packages/domain/src/windows.ts, packages/domain/src/currency.ts, packages/domain/src/focus.ts, apps/web/src/views/Currency.tsx, apps/web/src/views/Windows.tsx, apps/web/src/views/Focus.tsx, apps/web/src/components/DaySummary.tsx, apps/web/src/styles.css, tests/domain/reststatus106.test.ts, tests/e2e/reststatus106.e2e.test.ts
 - **Decision:** ADR-0019 amendment 66
 - **Note:** Release 1 slices in `docs/release-1/plan.md` now move up by two (105 → 107 … 118 → 120).
+
+## Slice 107: Release 1 navigation (Today first, Archive read-only, goals from Today and Money)
+- **Delivers:** in the Release 1 layout NORTH opens on Today (windows), also from the installed app's start address. ⋯ → Archive opens Goals and Forecast as they were, read-only (every control disabled), with Goals · Forecast switch and Export goals (JSON, saved to the device); nothing is removed. Effort goals (the 1% rule) are added and edited from Today's "Goals today · 1%" strip (Manage goals / + Add a goal sheet). Goals with a cost are added, edited and decided under Money → Goals with a cost; "Review goals" on Money opens it. More → Goals / Forecast tiles say "Archive · read-only". Classic layout unchanged.
+- **Why:** Release 1 plan, PBI 5 (M1), approved by the owner 2026-12-24 ("Proceed").
+- **Scenarios:** Release 1 opens on Today, also from the installed app's start address; The Archive shows Goals and Forecast read-only, with an export; Goals are edited from Today's 1% strip and from Money
+- **Touches:** apps/web/src/App.tsx, apps/web/src/components/Archive.tsx (new), apps/web/src/components/Shell1.tsx, apps/web/src/components/OnePercent.tsx, apps/web/src/views/Goals.tsx, apps/web/src/views/Today.tsx, apps/web/src/styles.css, tests/e2e/r1nav107.e2e.test.ts, tests/e2e/r1104.e2e.test.ts (now waits for Today)
+- **Decision:** ADR-0019 amendment 67
+- **Note:** Compass is Money in Release 1 (bills, 30-day cash runway and the money story are already there), so the Archive holds Goals and Forecast. "Show me around" is not in the app yet; it comes with the demos slice (120).

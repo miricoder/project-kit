@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactElement } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactElement } from "react";
 import { useStore } from "./store.tsx";
 import { isOldWorkspaceLink, useRoute, type Route } from "./route.ts";
 import { openMoney } from "./moneyNav.ts";
@@ -25,6 +25,7 @@ import { usd0 } from "./fmt.ts";
 import { useLayout } from "./layout.ts";
 import { scrollToWhenReady } from "./scrollTo.ts";
 import { MenuIcon, MenuSheet, MoreSheet, Nav1, NewLayoutCard, StatusDot, TAB_TITLE, tabOf, type PlanMode, type Tab } from "./components/Shell1.tsx";
+import { Archive } from "./components/Archive.tsx";
 import { SafetyCard } from "./components/SafetyCard.tsx";
 
 const readPlanMode = (): PlanMode => { try { const m = localStorage.getItem("north.plan.mode"); return m === "timeline" || m === "trips" ? m : "windows"; } catch { return "windows"; } };
@@ -107,6 +108,15 @@ export function App() {
     else if (t === "settings" || t === "data") { setSettingsTab(t); goto("settings"); if (t === "data") scrollToWhenReady("priv-h"); }
     else goto(t === "archive" ? "goals" : t);
   }, [goto]);
+  // Slice 107: Release 1 opens on Today (Plan → windows). The installed app starts at "#/today", which is Money in Release 1.
+  // Once per unlock (not on every tap of Money); an address with any other page keeps that page.
+  const openedOnToday = useRef(false);
+  useEffect(() => {
+    if (phase !== "ready") { openedOnToday.current = false; return; }
+    if (openedOnToday.current) return;
+    openedOnToday.current = true;
+    if (r1 && (!location.hash || location.hash === "#/" || location.hash === "#/today")) openTab("today");
+  }, [phase, r1, openTab]);
   const pinned = ws?.modules.filter((m) => m.pinned) ?? [];
   const nav = (where: "side" | "bottom") => (
     <nav aria-label="Primary" className={where === "bottom" ? "bottomnav" : undefined}>
@@ -181,10 +191,10 @@ export function App() {
               : phase === "setup" ? <Onboarding />
               : phase === "locked" ? <Unlock />
               : !ws ? <StartChoice onStart={(demo) => dispatch({ type: "init", demo })} />
-              : route === "today" ? <Today ws={ws} today={today} onQuickAdd={() => setQuick(true)} go={goto} focusId={focusId} />
-              : route === "goals" ? <Goals ws={ws} today={today} />
+              : route === "today" ? <Today ws={ws} today={today} onQuickAdd={() => setQuick(true)} go={goto} focusId={focusId} r1={r1} />
+              : route === "goals" ? (r1 ? <Archive ws={ws} today={today} route="goals" go={goto}><Goals ws={ws} today={today} /></Archive> : <Goals ws={ws} today={today} />)
               : route === "plan" ? <Plan ws={ws} today={today} focusId={focusId} r1={r1} />
-              : route === "forecast" ? <Forecast ws={ws} today={today} />
+              : route === "forecast" ? (r1 ? <Archive ws={ws} today={today} route="forecast" go={goto}><Forecast ws={ws} today={today} /></Archive> : <Forecast ws={ws} today={today} />)
               : <>{r1 ? <SafetyCard /> : <NewLayoutCard />}<Settings ws={ws} go={goto} theme={theme} toggleTheme={toggleTheme} /></>}
           </main>
           {phase === "ready" && ws && <EmailFollowUp ws={ws} today={today} go={goto} />}
@@ -197,7 +207,7 @@ export function App() {
       {ws && <QuickAdd open={quick} onClose={() => setQuick(false)} />}
       <ReceiptDialog receipt={receipt} onClose={clearReceipt} />
       {r1 && <MoreSheet open={more} onClose={() => setMore(false)} go={openTab} />}
-      {r1 && <MenuSheet open={menu} onClose={() => setMenu(false)} ws={phase === "ready" ? ws : null} demo={phase === "ready" && !!ws?.demo} theme={theme} toggleTheme={toggleTheme} lock={phase === "ready" ? lock : null} leaveDemo={() => setLeaveDemo(true)} />}
+      {r1 && <MenuSheet onArchive={() => openTab("goals")} open={menu} onClose={() => setMenu(false)} ws={phase === "ready" ? ws : null} demo={phase === "ready" && !!ws?.demo} theme={theme} toggleTheme={toggleTheme} lock={phase === "ready" ? lock : null} leaveDemo={() => setLeaveDemo(true)} />}
       <Modal open={leaveDemo} onClose={() => setLeaveDemo(false)} title="Leave the demo?">
         <p>The synthetic demo data is removed and you start with an empty workspace of your own. Your passphrase stays the same.</p>
         <div className="controls">

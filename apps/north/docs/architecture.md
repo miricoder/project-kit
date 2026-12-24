@@ -304,6 +304,7 @@ to them.
 | Release 1 layout switch, crash fallback, safety copy and restore, 5-slot tab bar with More (slice 104, ADR-0019 am. 64) | `apps/web/src/layout.ts`, `apps/web/src/LayoutGuard.tsx`, `apps/web/src/components/Shell1.tsx`, `apps/web/src/components/SafetyCard.tsx`, `packages/storage/src/vault.ts` |
 | Costs on rests and time-bank windows, counted in the daily limit, Timeline and Money (slice 105, ADR-0019 am. 65) | `packages/domain/src/plancosts.ts` (`withWindowCosts`), `apps/web/src/views/Windows.tsx` |
 | Status on rests (taken, shorter, longer, skipped) in the time bank, glance and Timeline story (slice 106, ADR-0019 am. 66) | `packages/domain/src/currency.ts` (`restCharge`, `setRestStatus`, `dayRests`), `apps/web/src/views/Currency.tsx` (`RestStatusSheet`) |
+| Release 1 navigation: opens on Today, read-only Archive (Goals, Forecast) with export, goals edited from Today and Money (slice 107, ADR-0019 am. 67) | `apps/web/src/App.tsx` (open on Today), `apps/web/src/components/Archive.tsx`, `apps/web/src/components/OnePercent.tsx` (`GoalStrip` Manage goals), `apps/web/src/views/Today.tsx` (Money → Goals with a cost), `apps/web/src/components/Shell1.tsx` (⋯ → Archive) |
 | Decisions | ADR-0019 amendments 32, 35, 36, 39, 40 |
 
 ### Compass money story (slice 80)

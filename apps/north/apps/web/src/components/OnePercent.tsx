@@ -13,6 +13,7 @@ import {
 } from "@north/domain";
 import { useStore } from "../store.tsx";
 import { Modal } from "./ui.tsx";
+import { useLayout } from "../layout.ts";
 import { prettyDate } from "../time.ts";
 
 const uid = () => crypto.randomUUID();
@@ -192,10 +193,16 @@ function ClaudeTarget({ goal, items, today, onClose, onApprove }: { goal: Goal; 
 /** Plan mode's strip: today's goals and labels, the rest folded; one tap adds a linked plan for today. */
 export function GoalStrip({ ws, today, onAdd }: { ws: Workspace; today: string; onAdd: (plan: PlanItem, goal: Goal) => void }) {
   const [more, setMore] = useState(false);
+  // Slice 107: in Release 1 the goals (the 1% rule) are added and edited here, from Today, not from a Goals tab.
+  const r1 = useLayout() === "r1";
+  const [manage, setManage] = useState(false);
   const goals = (ws.goals ?? []).filter(isEffort);
-  if (!goals.length) return null;
+  const sheet = r1 && <Modal open={manage} onClose={() => setManage(false)} title="Goals · 1% a day" className="sheet-dlg"><div data-testid="goals-sheet"><EffortGoals ws={ws} today={today} /></div></Modal>;
+  const manageBtn = r1 && <button type="button" className="btn ghost goal-manage" data-testid="goal-manage" onClick={() => setManage(true)}>{goals.length ? "Manage goals" : "+ Add a goal"}</button>;
+  if (!goals.length) return r1 ? <section className="goal-strip goal-strip-empty" aria-label="Goals today" data-testid="goal-strip"><span className="small muted goal-strip-h">Goals today · 1%</span>
+    <span className="small muted">No goals yet. A goal grows 1% a day: a little each day adds up.</span>{manageBtn}{sheet}</section> : null;
   const { due, rest } = todayGoals(goals, ws.planItems ?? [], today);
-  if (!due.length && !rest.length) return null;
+  if (!due.length && !rest.length) return r1 ? <section className="goal-strip goal-strip-empty" aria-label="Goals today" data-testid="goal-strip"><span className="small muted goal-strip-h">Goals today · 1%</span>{manageBtn}{sheet}</section> : null;
   const shown = more ? [...due, ...rest] : due;
   const chip = ({ goal, report: r }: { goal: Goal; report: EffortReport }) => (
     <li key={goal.id} className={`goal-chip ${STATUS[r.status].tone}`} data-testid="goal-chip" data-name={goal.name}>
@@ -215,6 +222,7 @@ export function GoalStrip({ ws, today, onAdd }: { ws: Workspace; today: string; 
         {more && rest.length > 0 && <li><button type="button" className="chip chip-btn" onClick={() => setMore(false)}>Less</button></li>}
         {!due.length && !more && <li className="small muted">Today's 1% is met for every goal.</li>}
       </ul>
+      {manageBtn}{sheet}
     </section>
   );
 }

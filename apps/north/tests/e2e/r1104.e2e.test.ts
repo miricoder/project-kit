@@ -16,7 +16,8 @@ async function start(phone: boolean, width = phone ? 390 : 1280, query = "?layou
   await page.getByLabel("Local passphrase", { exact: true }).fill(PASSPHRASE);
   await page.getByLabel("Repeat passphrase").fill(PASSPHRASE);
   await page.getByRole("button", { name: /explore with synthetic demo data/i }).click();
-  await page.getByTestId("hero-story").waitFor({ timeout: 30_000 });
+  // Slice 107: Release 1 opens on Today (windows); the classic layout opens on Compass.
+  await page.getByTestId(query.includes("layout=r1") ? "view-windows" : "hero-story").waitFor({ timeout: 30_000 });
   await page.addLocatorHandler(page.getByTestId("sync-sheet").getByRole("button", { name: "Not now" }), async (b) => { await b.click(); });
   return { page, errors, close: () => ctx.close() };
 }
@@ -90,6 +91,7 @@ for (const phone of [true, false]) describe(phone ? "phone" : "desktop", () => {
     const nav = page.locator(phone ? "nav.bottomnav" : "aside nav");
     await nav.getByRole("link", { name: "Compass" }).waitFor();
     await nav.getByRole("link", { name: "Plan" }).waitFor();
+    await nav.getByRole("link", { name: "Compass" }).click();   // slice 107: Release 1 opened on Plan, and the switch keeps the page
     await page.getByTestId("status-strip").waitFor();
     expect(await vaultIds(page)).toEqual(before);
     // It is remembered on this device …
@@ -123,7 +125,7 @@ for (const phone of [true, false]) describe(phone ? "phone" : "desktop", () => {
     await page.getByTestId("menu-sheet").getByRole("button", { name: /Lock/ }).click();
     await page.getByLabel("Local passphrase", { exact: true }).fill(PASSPHRASE);
     await page.getByRole("button", { name: /^unlock/i }).click();
-    await page.getByTestId("hero-story").waitFor();
+    await page.getByTestId("view-windows").waitFor();
     const original = await page.getByTestId("workspace-name").innerText();
     const ids = await vaultIds(page);
     // A change made after the copy.

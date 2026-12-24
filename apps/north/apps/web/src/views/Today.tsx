@@ -3,7 +3,7 @@ import type { Workspace } from "@north/test-fixtures";
 import { addDays, budgetRows, moneyGoals, goalTotal, goalWhen, needsDecision, sortGoals, spanLastDay, usd as money, windowVelocity, windowWhenLabel } from "@north/domain";
 import { useStore } from "../store.tsx";
 import { UploadCosts } from "./UploadCosts.tsx";
-import { DecisionBadge } from "./Goals.tsx";
+import { DecisionBadge, Goals } from "./Goals.tsx";
 import { reconciliation, story, timeline } from "../derive.ts";
 import { usd, usd0 } from "../fmt.ts";
 import { monthName, prettyDate } from "../time.ts";
@@ -16,7 +16,7 @@ import { MoneyStory } from "../components/MoneyStory.tsx";
 import { MoneyExtras, MoneyHub } from "./Money.tsx";
 import { openMoney, openTrips } from "../moneyNav.ts";
 
-export function Today({ ws, today, onQuickAdd, go, focusId = null }: { ws: Workspace; today: string; onQuickAdd: () => void; go: (r: "forecast" | "plan" | "goals" | "settings") => void; focusId?: string | null }) {
+export function Today({ ws, today, onQuickAdd, go, focusId = null, r1 = false }: { r1?: boolean; ws: Workspace; today: string; onQuickAdd: () => void; go: (r: "forecast" | "plan" | "goals" | "settings") => void; focusId?: string | null }) {
   const s = useMemo(() => story(ws, today), [ws, today]);
   const root = useRef<HTMLDivElement>(null);
   const [shot, setShot] = useState(false);
@@ -25,6 +25,7 @@ export function Today({ ws, today, onQuickAdd, go, focusId = null }: { ws: Works
   const { dispatch } = useStore();
   const [upload, setUpload] = useState(false);
   const [upMsg, setUpMsg] = useState("");
+  const [goalsOpen, setGoalsOpen] = useState(false); // slice 107: Money → Goals with a cost (Release 1)
   const spans = (ws.windows ?? []).filter((w) => w.level === "span" && !w.closed && spanLastDay(w) >= today).sort((a, b) => a.start.localeCompare(b.start));
   const budgeted = spans.filter((w) => w.budget?.on);
   const lodging = useMemo(() => timeline(ws, today, addDays(today, 365)).find((i) => i.kind === "lodging" && i.confirmation), [ws, today]);
@@ -69,12 +70,16 @@ export function Today({ ws, today, onQuickAdd, go, focusId = null }: { ws: Works
           <section className="card goals-today" aria-labelledby="tg-h" data-testid="today-goals">
             <div className="controls" style={{ justifyContent: "space-between" }}>
               <h2 id="tg-h" style={{ margin: 0 }}>Goals</h2>
-              <button className="btn" type="button" onClick={() => go("goals")}>Review goals</button>
+              <button className="btn" type="button" onClick={() => { if (r1) { setGoalsOpen(true); scrollToWhenReady("money-goals"); } else go("goals"); }}>Review goals</button>
             </div>
             {next && <p style={{ margin: "8px 0 4px" }}><span className="small muted">Next:</span> <strong>{next.name}</strong> · <strong>{goalWhen(next, today)}</strong> · {usd0(goalTotal(next))} <DecisionBadge d={next.decision} /></p>}
             {open.length > 0 && <p className="small warn-t" style={{ margin: 0 }}>{open.length} goal{open.length === 1 ? "" : "s"} still to decide{open[0]!.decideBy ? ` · first by ${prettyDate(open[0]!.decideBy)}` : ""}: {open.slice(0, 3).map((g) => g.name).join(", ")}{open.length > 3 ? "…" : ""}</p>}
           </section>);
       })()}
+      {r1 && <details className="card money-goals" id="money-goals" data-testid="money-goals" open={goalsOpen} onToggle={(e) => setGoalsOpen((e.currentTarget as HTMLDetailsElement).open)}>
+        <summary><b>Goals with a cost</b> <span className="small muted">· {moneyGoals(ws.goals ?? []).length} · add, edit, decide</span></summary>
+        {goalsOpen && <Goals ws={ws} today={today} part="money" />}
+      </details>}
       {spans.length > 0 && (() => {   // slices 71 and 73: every window ahead, its velocity and money, and costs to upload
         const t = budgeted.map((w) => budgetRows(w).total).reduce((a, x) => ({ plan: a.plan + x.plan, spent: a.spent + x.spent }), { plan: 0, spent: 0 });
         const toApprove = budgeted.filter((w) => !w.budget?.approvedAt && budgetRows(w).rows.length > 0);
