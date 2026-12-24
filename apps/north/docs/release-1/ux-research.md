@@ -33,3 +33,14 @@ this session; review sites disagree on prices and ratings, so only design lesson
 - Linear: [Built for Mars](https://builtformars.com/company/linear); Superhuman and Notion: [Softr, web app design examples 2026](https://www.softr.io/blog/web-app-design-examples), [Merge, Notion UX](https://merge.rocks/blog/ux-best-practices-weve-learned-from-productivity-apps-like-notion)
 - Sunsama: [Asian Efficiency review (2026)](https://www.asianefficiency.com/schedule-management/sunsama-review/)
 - Monarch Money: [The Motley Fool review](https://www.fool.com/money/personal-finance/monarch-money-review), [Rob Berger review](https://robberger.com/monarch-money-review/)
+
+## Walkthroughs (product tours)
+
+Five rules the sources agree on: keep the tour short, always offer skip and a way to restart it, show progress ("2 of 7"),
+let people leave and come back, and advance when the user acts rather than only on a timer.
+
+- [Usertour, product tour best practices 2026](https://www.usertour.io/blog/product-tour-best-practices-2026)
+- [SaaSFrame, interactive product tours](https://www.saasframe.io/md/blog/elevate-user-onboarding-with-interactive-product-tours)
+- [UserGuiding, product tour examples](https://userguiding.com/blog/product-tour-examples)
+- [Appcues, which UI pattern to use](https://www.appcues.com/blog/product-tours-when-to-use-which-ui-pattern)
+- [Userpilot, everybody hates product tours](https://userpilot.com/blog/everybody-hates-product-tours/)

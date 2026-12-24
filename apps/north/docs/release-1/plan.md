@@ -2,19 +2,20 @@
 
 Status: **proposed, awaiting owner approval** (2026-12-24). Nothing below is built yet.
 Mockups (phone and desktop, synthetic data): [mockups.html](mockups.html). UX research: [ux-research.md](ux-research.md).
-Work items: [ADO/tasks-2026-12-24.md](../../ADO/tasks-2026-12-24.md), Epic 4 and PBIs 5 to 15.
+Work items: [ADO/tasks-2026-12-24.md](../../ADO/tasks-2026-12-24.md), Epic 4 and PBIs 5 to 16.
 
 ## The plan in 20 seconds
 
 | # | Change | Mockup | Slice |
 | --- | --- | --- | --- |
-| 1 | Plan becomes the app. The tabs become Today · Timeline · Money · Trips · Settings. The header buttons fold into one ⋯ menu. Compass, Goals and Forecast are hidden under Settings → Older pages, and their data is kept. | M1 | 104 |
-| 2 | A 5-second glance row at the top of Today: Time left · Money left · 1% today · Next. | M2 | 105 |
-| 3 | The 1% rule, rebuilt: one rule, a ring, "Do it now" / "Plan it", and a streak with one pause day a week. | M3 | 106 |
-| 4 | A Money tab inside Plan: cash "as of", due this week, spent vs limit, "Still right?" checks, and a Needs a check list. | M4 | 107–108 |
-| 5 | Decisions as plans: options, conditions, stage, deadline, and the monthly and one-off difference. Real data changes only on Apply. | M5 | 109–110 |
-| 6 | Look back ("This week in 10 seconds") and a change log with undo on plans and windows. | M6 | 111 |
-| 7 | A quick capture inbox that turns a typed note into a plan, balance, bill or decision update after you review it. | M7 | 112 |
+| 0 | In-app walkthrough, built first. ⋯ → Show me around plays one sample day on demo data. You can play, pause, go back or forward, jump to any step and exit. Each later slice adds its step. | Tour | 104 |
+| 1 | Plan becomes the app. The tabs become Today · Timeline · Money · Trips · Settings. The header buttons fold into one ⋯ menu. What you used in Compass, Goals and Forecast moves into Today and Money; the rest is read-only under ⋯ → Archive for Release 1. | M1 | 105 |
+| 2 | A 5-second glance row at the top of Today: Time left · Money left · 1% today · Next. | M2 | 106 |
+| 3 | The 1% rule, rebuilt: one rule, a ring, "Do it now" / "Plan it", and a streak with one pause day a week. | M3 | 107 |
+| 4 | A Money tab inside Plan: cash "as of", due this week, spent vs limit, "Still right?" checks, and a Needs a check list. | M4 | 108–109 |
+| 5 | Decisions as plans: options, conditions, stage, deadline, and the monthly and one-off difference. Real data changes only on Apply. | M5 | 110–111 |
+| 6 | Look back ("This week in 10 seconds") and a change log with undo on plans and windows. | M6 | 112 |
+| 7 | A quick capture inbox that turns a typed note into a plan, balance, bill or decision update after you review it. | M7 | 113 |
 
 Each slice is tested first (phone and desktop e2e, plus unit tests that fail on the old code), then passes the `pk slice` gate.
 A full regression runs after each slice and again before release.
@@ -22,13 +23,13 @@ A full regression runs after each slice and again before release.
 ## What stays exactly as it is
 
 Windows (blocks, timers, the time bank, rests, carry-over, multi-day windows with Days/Budget/Schengen/Velocity), Timeline views,
-Trips, the colours and fonts, the encrypted vault, sync, email and the iPhone frame. Compass, Goals and Forecast are **hidden, not
-deleted**, and Settings can show them again. No stored data is migrated destructively: every new field is optional.
+Trips, the colours and fonts, the encrypted vault, sync, email and the iPhone frame. Compass, Goals and Forecast are **not
+deleted**: they stay read-only under ⋯ → Archive in Release 1, and are removed later only with your approval. No stored data is migrated destructively: every new field is optional.
 
 ## Not in Release 1
 
 Bank connections, reading email automatically, live apartment or flight search, Schengen what-if dates, a multi-currency rework,
-deleting Compass, Goals or Forecast code, and AI parsing for capture ("Ask Claude" stays optional).
+deleting Compass, Goals or Forecast, and AI parsing for capture ("Ask Claude" stays optional).
 
 ## The 1% rule (rethought)
 
@@ -64,3 +65,52 @@ Yes: Release 1 runs through the pipeline. `/proposal` cuts the scope, `/design` 
 drill). The judge panel needs three non-Anthropic model families. Only one is connected, so that step stays waived and is
 recorded as waived. At the end, `docs/release-1/pipeline-report.md` reports what each phase caught, the gate runs and flakes, and
 the time spent, honestly, including where the pipeline did not help.
+
+## Revision 1 (2026-12-24, after the owner's questions)
+
+### Where Compass, Goals and Forecast go
+
+Hiding them under Settings was not the best way. Settings is for settings, and a hidden page with outdated data still looks
+like something to keep up. The better way is to **move in what is used, then archive the rest**:
+
+| Page | What moves into Plan | What is left |
+| --- | --- | --- |
+| Goals | The goals and habits list, edited from the 1% sheet (M3) | Nothing else |
+| Forecast | Upcoming bills ("Due this week") and one line, "Cash in 30 days", in Money (M4) | The long table and charts |
+| Compass | Cash, card, pending and the daily limit in Money (M4) | The income and spending hub |
+
+Whatever is left stays read-only under ⋯ → Archive during Release 1, with Export. If you never open it, it is removed in
+Release 2, and only after you agree. No data is deleted at any point.
+
+### In-app walkthrough (PBI 16, built first)
+
+Modern product tours share five rules: they are short, always skippable, show their progress, can be left and resumed, and
+are interactive (UserGuiding, Usertour, Appcues, SaaSFrame). NORTH's walkthrough follows them:
+
+- **On or off:** ⋯ → Show me around, and the same switch in Settings. It is off by default and never starts by itself after
+  the first run.
+- **One scenario:** "A Thursday with a car decision", played on the synthetic demo workspace, so your real data is never
+  touched. Exit returns to exactly where you were.
+- **Controls:** Play/Pause, Back, Next, a step list to jump to any step, and Exit. Space, the arrow keys and Esc work on
+  desktop. It shows "Step 3 of 9" and remembers where you stopped.
+- **Focus:** each step dims everything except the part it explains, and you can tap that part to try it.
+- **Approvals:** every Release 1 slice adds its own step, and an e2e test plays the whole tour on phone and desktop, so you
+  can approve each slice by watching its step.
+- **No new library:** it is built from NORTH's own sheets and styles, so it adds no extra dependency.
+
+The mockup page already has a working version of this walkthrough (▶ Start the walkthrough).
+
+### What the ChatGPT history taught, and what it changes
+
+| Lesson from the history | Decision it drives |
+| --- | --- |
+| You came back again and again with one changed fact ("balance is now…") and asked for the whole picture again | One place for each fact, with an "as of" date. Every view reads from it (M4), and captures land in one inbox (M7) |
+| Unknown numbers were often filled with zeros or estimates, and you had to correct them | A blank shows "unknown" and is never counted as $0 (M4, M5) |
+| An offer or quote was treated as if it were done or eligible, and you had to challenge it | Conditions are independent. Asked, Waiting and Done are separate stages. Only Apply writes (M5) |
+| A plan that changed (destination, dates, cancelled stays) had to keep its history | A change log with undo on every plan (M6) |
+| Recurring costs mixed 4-weekly debits, monthly rates and one-offs | Bills keep their real interval, and monthly and one-off differences are shown apart (M4, M5) |
+| The ChatGPT redesign was rejected because it replaced your navigation and look, and showed one design, not options | Everything is additive in NORTH's own style, with A/B for each area. Plan stays as it works today |
+| The reports were long HTML pages that were hard to approve | A 20-second plan, plus a walkthrough you can watch, instead of long reports |
+
+What this history does **not** change: none of its real names, amounts or bookings go into the repository, fixtures or tests.
+Everything uses synthetic data.

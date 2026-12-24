@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NORTH Release 1: plan and mockups</title>
+<meta name="claude:search" content="Interactive mock-ups of a personal planner app redesign, shown in phone and desktop frames with a guided walkthrough. Viewers play, pause, jump between or exit the steps of one sample day, and compare A and B design options. Dark app-style screens with synthetic data.">
 <style>
 :root{--bg:#0d1420;--panel:#131c2b;--inset:#101827;--line:#243246;--text:#eef4fb;--muted:#a8b4c2;--accent:#45bfff;--accent-text:#87d4ff;--on-accent:#00111b;--ok:#4fd3a0;--warn:#f0c26a;--bad:#f08a8a;--hero:linear-gradient(135deg,#11233a,#162b46 55%,#0c2035)}
 *{box-sizing:border-box}body{margin:0;background:#070c14;color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif}
@@ -21,7 +22,7 @@ h1{font-size:24px;margin:0 0 4px}h2{font-size:19px;margin:0}h3{font-size:15px;ma
 .why{max-width:620px;margin:6px 0 12px}
 .tag{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);margin-right:6px}
 .tag.rec{border-color:var(--ok);color:var(--ok)}
-.stage{display:flex;justify-content:center;padding:10px 0;overflow-x:auto}
+.stage{display:flex;justify-content:center;padding:10px 0;overflow:hidden;scroll-margin-top:8px}
 /* device frames */
 .phone{width:390px;height:760px;border-radius:40px;border:10px solid #1d2635;background:var(--bg);position:relative;overflow:hidden;flex:none;display:flex;flex-direction:column}
 .phone .scr{flex:1;overflow-y:auto;padding:14px 14px 20px}
@@ -74,6 +75,16 @@ table.cmp{width:100%;border-collapse:collapse;font-size:12.5px}table.cmp td,tabl
 .hbar{display:flex;height:10px;border-radius:6px;overflow:hidden;margin:6px 0}
 .note{font-size:12px;color:var(--muted);border-left:2px solid var(--line);padding-left:8px;margin-top:8px}
 .oldnav{opacity:.5;text-decoration:line-through}
+
+.tour{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;z-index:20;width:min(760px,calc(100% - 20px));background:#16233a;border:1px solid var(--accent);border-radius:16px;padding:10px 12px;box-shadow:0 14px 40px #000a;display:none}
+.tour.on{display:block}.tour .tx{font-size:14.5px;margin:2px 0 8px}.tour .ctl{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.tour button,.tbtn{border:1px solid var(--line);background:var(--panel);color:var(--text);font:inherit;font-weight:700;border-radius:10px;padding:8px 12px;min-height:40px;cursor:pointer}
+.tour button.p,.tbtn.p{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.tour select{font:inherit;font-size:14px;background:var(--inset);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px;min-height:40px;max-width:100%}
+.tour .pg{height:4px;background:#22324a;border-radius:4px;overflow:hidden;margin-bottom:8px}.tour .pg b{display:block;height:100%;background:var(--accent);transition:width .3s}
+.mk.focus .stage{outline:3px solid var(--accent);outline-offset:6px;border-radius:20px}
+body.touring{padding-bottom:170px}body.touring .bar{position:static}
+@media (prefers-reduced-motion:reduce){.tour .pg b{transition:none}}
 </style>
 </head>
 <body>
@@ -84,18 +95,21 @@ table.cmp{width:100%;border-collapse:collapse;font-size:12.5px}table.cmp td,tabl
   <div class="plan" id="summary">
     <h2>The plan in 20 seconds</h2>
     <ol>
-      <li><b>Plan becomes the whole app.</b> The tabs become Today · Timeline · Money · Trips · Settings. Compass, Goals and Forecast are hidden, and their data is kept. <span class="acc">(M1)</span></li>
+      <li><b>Plan becomes the whole app.</b> The tabs become Today · Timeline · Money · Trips · Settings. What you used in Compass, Goals and Forecast moves into Today and Money. The rest stays read-only under ⋯ → Archive for Release 1. No data is deleted. <span class="acc">(M1)</span></li>
       <li><b>A 5-second glance</b> at the top of Today: time left, money left, 1% today and what's next. <span class="acc">(M2)</span></li>
       <li><b>The 1% rule, rebuilt.</b> One ring and one tap ("Do it now" or "Plan it"), plus a streak with one pause day a week. <span class="acc">(M3)</span></li>
       <li><b>Money inside Plan.</b> Cash with an "as of" date, bills due this week, and a "Still right?" check instead of old data. <span class="acc">(M4)</span></li>
       <li><b>Decisions as plans.</b> Options, conditions and a stage (Exploring → Asked → Waiting → Approved → Done) with the monthly difference. <span class="acc">(M5)</span></li>
       <li><b>Look back and change log.</b> "This week in 10 seconds", and every edit to a plan is kept with an undo. <span class="acc">(M6)</span></li>
+      <li><b>In-app walkthrough</b> (built first): ⋯ → Show me around plays one sample day. You can pause, jump to any step or exit. <span class="acc">(this page shows it: ▶ Start)</span></li>
       <li><b>Quick capture inbox.</b> Type "Race booked, flights pending" and turn it into a plan, bill or decision update in one tap. <span class="acc">(M7)</span></li>
     </ol>
-    <p class="small muted" style="margin:8px 0 0">About 9 slices (104–112). Each is tested on phone and desktop, then a full regression runs. The look, the windows, timers, the time bank, sync and encryption stay as they are. After Release 1, work moves to feature → <b>test</b> → <b>dev</b> → production with your approval.</p>
+    <p class="small muted" style="margin:8px 0 0">About 10 slices (104–113). Each is tested on phone and desktop, then a full regression runs. The look, the windows, timers, the time bank, sync and encryption stay as they are. After Release 1, work moves to feature → <b>test</b> → <b>dev</b> → production with your approval.</p>
   </div>
 
+  <p style="margin:0 0 6px"><button class="tbtn p" id="tourStart">▶ Start the walkthrough</button> <span class="small muted">One sample day, 9 steps. Pause, jump to any step or exit at any time.</span></p>
   <div class="bar">
+    <button class="tbtn" id="tourToggle" aria-pressed="false">Walkthrough: off</button>
     <div class="seg" id="dev"><button class="on" data-v="phone">Phone</button><button data-v="desk">Desktop</button></div>
     <span class="small muted" style="align-self:center">Where a section offers A/B, tap to compare. A is recommended.</span>
   </div>
@@ -103,7 +117,7 @@ table.cmp{width:100%;border-collapse:collapse;font-size:12.5px}table.cmp td,tabl
   <section class="mk" id="m1">
     <div class="mkhead"><div><span class="tag rec">R1</span><h2 style="display:inline">M1 · Navigation: Plan is the app</h2></div>
       <div class="seg ab"><button class="on" data-o="A">A · Plan tabs promoted</button><button data-o="B">B · Keep 5 tabs</button></div></div>
-    <p class="why muted small"><b>Now:</b> 5 tabs, then a second row of Plan tabs, and 5 header buttons (Leave demo, Devices, Lock, Install, theme) take half the first screen before any plan shows. <b>A:</b> the Plan tabs become the main tabs, so one row is gone. The header buttons fold into one ⋯ menu. Compass, Goals and Forecast move to Settings → Older pages, and nothing is deleted. <b>B:</b> keep the 5 tabs but open on Plan, and only fold the header.</p>
+    <p class="why muted small"><b>Now:</b> 5 tabs, then a second row of Plan tabs, and 5 header buttons (Leave demo, Devices, Lock, Install, theme) take half the first screen before any plan shows. <b>A:</b> the Plan tabs become the main tabs, so one row is gone. The header buttons fold into one ⋯ menu. Useful parts move in: goals go into the 1% sheet, upcoming bills and the 30-day cash line into Money. Compass, Goals and Forecast stay read-only under ⋯ → Archive for Release 1, then are removed only if you agree. Nothing is deleted. <b>B:</b> keep the 5 tabs but open on Plan, and only fold the header.</p>
     <div class="stage" data-mk="m1"></div>
   </section>
 
@@ -148,7 +162,7 @@ table.cmp{width:100%;border-collapse:collapse;font-size:12.5px}table.cmp td,tabl
 
   <section class="mk">
     <h2>Not in Release 1</h2>
-    <p class="muted small">Bank connections · reading email automatically · live apartment or flight search · Schengen what-if dates · multi-currency rework · deleting Compass, Goals or Forecast code (they are only hidden in R1).</p>
+    <p class="muted small">Bank connections · reading email automatically · live apartment or flight search · Schengen what-if dates · multi-currency rework · deleting Compass, Goals or Forecast (they are read-only in Archive in R1).</p>
   </section>
 </div>
 
@@ -180,8 +194,8 @@ m1(){ if(S.o.m1==="B") return `
   <div class="seg" style="margin-bottom:10px"><button>Timeline</button><button class="on">Windows</button><button>Trips</button></div>
   ${windows}<div class="note">B: opens on Plan with a one-icon header. The second tab row stays.</div>`;
   return `${topbar("Today")}${windows}
-  <div class="card small"><b>Settings → Older pages</b><div class="muted">Compass · Goals · Forecast (hidden in R1, data kept, can be shown again)</div></div>
-  <div class="note">The ⋯ menu holds Devices, Lock, Install app, Theme and Leave demo.</div>`; },
+  <div class="card small"><b>⋯ → Archive (read-only, R1 only)</b><div class="muted">Compass · Goals · Forecast. Goals now live in the 1% sheet, bills and 30-day cash in Money.</div></div>
+  <div class="note">The ⋯ menu holds Show me around, Devices, Lock, Install app, Theme, Archive and Leave demo.</div>`; },
 m2(){ return `${topbar("Today")}${glance()}${windows}`; },
 m3(){ if(S.o.m3==="B") return `${topbar("Today")}${glance()}
   <div class="win"><div class="row"><b>Study</b><span class="small muted">17:30–18:15</span></div>
@@ -263,10 +277,68 @@ function render(){
       st.innerHTML = `<div class="desk"><div class="side"><div class="brand">NORTH</div>${tabs.map(([i,l])=>`<div class="t ${l===on?"on":""}"><span>${i}</span>${l}</div>`).join("")}</div><div class="scr" style="position:relative">${desk.replace('class="glance"','class="glance" style="max-width:720px"')}</div>${aside?`<div class="aside">${aside}</div>`:""}</div>`;
     }
   });
+  fit();
 }
+function fit(){ document.querySelectorAll(".stage").forEach(st=>{ const f=st.firstElementChild; if(!f) return; f.style.zoom=1; const w=f.offsetWidth+4, h=f.offsetHeight+4; const avail=st.clientWidth; const touring=document.body.classList.contains("touring"); const hh=touring?innerHeight-200:Infinity; f.style.zoom=String(Math.min(1, avail/w, hh/h)); }); }
+addEventListener("resize",fit);
 document.querySelector("#dev").addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return; S.dev = b.dataset.v; document.querySelectorAll("#dev button").forEach(x=>x.classList.toggle("on", x===b)); render(); });
 document.querySelectorAll(".mk").forEach(sec => { const seg = sec.querySelector(".ab"); if(!seg) return; seg.addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return; S.o[sec.id] = b.dataset.o; seg.querySelectorAll("button").forEach(x=>x.classList.toggle("on", x===b)); render(); }); });
 render();
+</script>
+
+<div class="tour" id="tour" role="region" aria-label="Walkthrough">
+  <div class="pg"><b id="tpg"></b></div>
+  <div class="small muted" id="tnum"></div>
+  <div class="tx" id="ttx"></div>
+  <div class="ctl">
+    <button id="tprev" aria-label="Previous step">‹ Back</button>
+    <button id="tplay" class="p">❚❚ Pause</button>
+    <button id="tnext" aria-label="Next step">Next ›</button>
+    <select id="tsel" aria-label="Jump to step"></select>
+    <button id="tstop">Exit</button>
+  </div>
+</div>
+<script>
+{
+const steps=[
+ {m:"m1",dev:"phone",o:{m1:"A"},t:"7:00. You open NORTH and land straight on Today. Five tabs, one ⋯ menu, and your windows on the first screen."},
+ {m:"m2",dev:"phone",t:"In 5 seconds: 3h 10m left in today's windows, $34 left under the daily limit, the 1% ring, and Study next at 17:30."},
+ {m:"m3",dev:"phone",o:{m3:"A"},t:"You tap the 1% ring. The course needs 7 more minutes today. Tap \"Do it now\" to start a timer, or \"Plan it\" to put it at 17:30. The streak is 6 days."},
+ {m:"m7",dev:"phone",t:"12:10. The race organiser emails you. You capture \"Race booked, flights pending\". NORTH proposes the update, and you check it before saving."},
+ {m:"m4",dev:"phone",o:{m4:"A"},t:"Money tab: cash as of today, the gym bill due Saturday (every 4 weeks), and the card balance is 12 days old, so it asks \"Still right?\"."},
+ {m:"m5",dev:"phone",o:{m5:"A"},t:"The car decision: 2 of 4 conditions met. Each option shows the monthly and one-off difference. Apply stays locked until every condition is met."},
+ {m:"m5",dev:"desk",o:{m5:"A"},t:"On the computer, the same decision opens as a side panel next to your day, so Today stays in view."},
+ {m:"m6",dev:"phone",t:"Sunday. Timeline shows the week in 10 seconds, and the change log shows the trip destination changed Dec 22, with Undo."},
+ {m:"m1",dev:"phone",o:{m1:"A"},t:"That's the whole day. Compass, Goals and Forecast are not deleted: what you used lives in Today and Money, and the rest is read-only under ⋯ → Archive. Turn this walkthrough on or off any time from ⋯ → Show me around."}
+];
+const $=i=>document.getElementById(i), sel=$("tsel");
+sel.innerHTML=steps.map((x,i)=>`<option value="${i}">Step ${i+1}: ${x.m.toUpperCase()}${x.dev==="desk"?" (desktop)":""}</option>`).join("");
+let i=0, playing=false, timer=null;
+function setSeg(seg,attr,val){ if(!seg) return; seg.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset[attr]===val)); }
+function show(n){
+  i=Math.max(0,Math.min(steps.length-1,n)); const st=steps[i];
+  S.dev=st.dev; setSeg($("dev"),"v",st.dev);
+  Object.entries(st.o||{}).forEach(([k,v])=>{S.o[k]=v; setSeg(document.querySelector("#"+k+" .ab"),"o",v);});
+  render();
+  document.querySelectorAll(".mk").forEach(x=>x.classList.toggle("focus",x.id===st.m));
+  fit(); $(st.m).querySelector(".stage").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
+  $("ttx").textContent=st.t; $("tnum").textContent=`Step ${i+1} of ${steps.length}`; sel.value=String(i);
+  $("tpg").style.width=((i+1)/steps.length*100)+"%";
+  schedule();
+}
+function schedule(){ clearTimeout(timer); if(playing&&i<steps.length-1) timer=setTimeout(()=>show(i+1),8000); if(playing&&i===steps.length-1){ playing=false; paint(); } }
+function paint(){ $("tplay").textContent=playing?"❚❚ Pause":"▶ Play"; $("tourToggle").textContent="Walkthrough: "+($("tour").classList.contains("on")?"on":"off"); $("tourToggle").setAttribute("aria-pressed",String($("tour").classList.contains("on"))); }
+function start(n=0){ $("tour").classList.add("on"); document.body.classList.add("touring"); playing=true; show(n); paint(); }
+function stop(){ clearTimeout(timer); playing=false; $("tour").classList.remove("on"); document.body.classList.remove("touring"); document.querySelectorAll(".mk.focus").forEach(x=>x.classList.remove("focus")); paint(); }
+$("tourStart").onclick=()=>start(0);
+$("tourToggle").onclick=()=>$("tour").classList.contains("on")?stop():start(i);
+$("tplay").onclick=()=>{ playing=!playing; if(playing&&i===steps.length-1) i=-1, show(0); else schedule(); paint(); };
+$("tnext").onclick=()=>show(i+1); $("tprev").onclick=()=>show(i-1);
+sel.onchange=()=>{ playing=false; show(+sel.value); paint(); };
+$("tstop").onclick=stop;
+addEventListener("keydown",e=>{ if(!$("tour").classList.contains("on")||e.target.tagName==="SELECT") return;
+  if(e.key==="ArrowRight") show(i+1); else if(e.key==="ArrowLeft") show(i-1); else if(e.key===" "){ e.preventDefault(); $("tplay").click(); } else if(e.key==="Escape") stop(); });
+}
 </script>
 </body>
 </html>
