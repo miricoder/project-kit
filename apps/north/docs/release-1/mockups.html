@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NORTH Release 1: plan and mockups</title>
+<style>
+:root{--bg:#0d1420;--panel:#131c2b;--inset:#101827;--line:#243246;--text:#eef4fb;--muted:#a8b4c2;--accent:#45bfff;--accent-text:#87d4ff;--on-accent:#00111b;--ok:#4fd3a0;--warn:#f0c26a;--bad:#f08a8a;--hero:linear-gradient(135deg,#11233a,#162b46 55%,#0c2035)}
+*{box-sizing:border-box}body{margin:0;background:#070c14;color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 80px}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:19px;margin:0}h3{font-size:15px;margin:0}
+.muted{color:var(--muted)}.small{font-size:12.5px}.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}.acc{color:var(--accent-text)}
+.plan{background:var(--hero);border:1px solid rgba(135,212,255,.22);border-radius:16px;padding:16px 18px;margin:14px 0 18px}
+.plan ol{margin:8px 0 0;padding-left:20px}.plan li{margin:3px 0}
+.bar{position:sticky;top:0;z-index:5;background:#070c14ee;backdrop-filter:blur(8px);padding:10px 0;display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;padding:3px;background:var(--inset)}
+.seg button{border:0;background:none;color:var(--muted);font:inherit;font-weight:600;padding:7px 12px;border-radius:9px;cursor:pointer}
+.seg button.on{background:var(--accent);color:var(--on-accent)}
+.mk{border-top:1px solid var(--line);padding:22px 0 8px}
+.mkhead{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}
+.why{max-width:620px;margin:6px 0 12px}
+.tag{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);margin-right:6px}
+.tag.rec{border-color:var(--ok);color:var(--ok)}
+.stage{display:flex;justify-content:center;padding:10px 0;overflow-x:auto}
+/* device frames */
+.phone{width:390px;height:760px;border-radius:40px;border:10px solid #1d2635;background:var(--bg);position:relative;overflow:hidden;flex:none;display:flex;flex-direction:column}
+.phone .scr{flex:1;overflow-y:auto;padding:14px 14px 20px}
+.phone .tabs{flex:none;display:flex;justify-content:space-around;border-top:1px solid var(--line);background:#0b111b;padding:8px 4px 18px}
+.tabs .t{display:flex;flex-direction:column;align-items:center;font-size:11px;color:var(--muted);gap:2px;padding:4px 8px;border-radius:12px}
+.tabs .t.on{color:var(--text);background:var(--panel);border:1px solid var(--line)}
+.tabs .t i{font-style:normal;font-size:18px}
+.desk{width:1080px;height:640px;border-radius:14px;border:1px solid var(--line);background:var(--bg);display:flex;overflow:hidden;flex:none}
+.desk .side{width:200px;border-right:1px solid var(--line);padding:16px 10px;flex:none}
+.desk .side .brand{font-weight:800;margin:0 8px 14px}
+.desk .side .t{display:flex;gap:10px;padding:9px 10px;border-radius:10px;color:var(--muted);font-weight:600}
+.desk .side .t.on{background:var(--panel);color:var(--text);border:1px solid var(--line)}
+.desk .scr{flex:1;overflow-y:auto;padding:18px 22px}
+.desk .aside{width:340px;border-left:1px solid var(--line);background:var(--panel);padding:16px;overflow-y:auto;flex:none}
+/* app pieces */
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.top .ttl{font-size:22px;font-weight:800}
+.ib{width:36px;height:36px;border-radius:11px;border:1px solid var(--line);background:var(--panel);display:inline-grid;place-items:center;color:var(--text)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 13px;margin-bottom:10px}
+.glance{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+.g{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 8px 7px}
+.g .k{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.g .v{font-size:15px;font-weight:800;margin-top:1px}
+.g .s{font-size:10.5px;color:var(--muted)}
+.meter{height:5px;border-radius:9px;background:#22324a;margin-top:5px;overflow:hidden}.meter b{display:block;height:100%;background:var(--accent)}
+.meter.okm b{background:var(--ok)}.meter.wm b{background:var(--warn)}
+.win{border-left:3px solid var(--accent);padding:8px 10px;background:var(--inset);border-radius:10px;margin:6px 0}
+.win.done{border-color:var(--ok);opacity:.75}.win.later{border-color:#55657a}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:12.5px;font-weight:600;background:var(--inset);color:var(--text)}
+.chip.p{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.chip.okc{border-color:var(--ok);color:var(--ok)}.chip.wc{border-color:var(--warn);color:var(--warn)}
+.btn{display:inline-block;border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-weight:700;background:var(--panel);color:var(--text);font-size:13.5px}
+.btn.p{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);border-radius:22px 22px 0 0;padding:10px 16px 26px;box-shadow:0 -14px 40px #0009;max-height:78%;overflow-y:auto}
+.grab{width:40px;height:5px;border-radius:9px;background:#3a4b63;margin:0 auto 10px}
+.dim{position:absolute;inset:0;background:#0008}
+.ring{width:46px;height:46px;border-radius:50%;background:conic-gradient(var(--ok) 0 var(--p),#22324a 0);display:grid;place-items:center;flex:none}
+.ring span{width:34px;height:34px;border-radius:50%;background:var(--panel);display:grid;place-items:center;font-size:11px;font-weight:800}
+.dots{display:flex;gap:4px;margin-top:6px}.dots b{width:16px;height:16px;border-radius:5px;background:#22324a}.dots b.y{background:var(--ok)}.dots b.f{background:none;border:1px dashed var(--warn)}
+.step{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.step span{font-size:11.5px;padding:3px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}.step span.on{border-color:var(--accent);color:var(--accent-text)}.step span.dn{border-color:var(--ok);color:var(--ok)}
+.cond{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--line)}
+.cond:first-child{border-top:0}
+.st{font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;white-space:nowrap}
+.st.need{background:#3a3215;color:var(--warn)}.st.met{background:#163526;color:var(--ok)}.st.wait{background:#1a2a44;color:var(--accent-text)}
+table.cmp{width:100%;border-collapse:collapse;font-size:12.5px}table.cmp td,table.cmp th{padding:5px 4px;border-top:1px solid var(--line);text-align:right}table.cmp td:first-child,table.cmp th:first-child{text-align:left}
+.stale{font-size:11px;color:var(--warn)}
+.inbox .it{padding:8px 0;border-top:1px solid var(--line)}
+.lab{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px}
+.hbar{display:flex;height:10px;border-radius:6px;overflow:hidden;margin:6px 0}
+.note{font-size:12px;color:var(--muted);border-left:2px solid var(--line);padding-left:8px;margin-top:8px}
+.oldnav{opacity:.5;text-decoration:line-through}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>NORTH Release 1: Plan is the app</h1>
+  <p class="muted small">Proposal for approval · 2026-12-24 · synthetic data only · nothing is built yet</p>
+
+  <div class="plan" id="summary">
+    <h2>The plan in 20 seconds</h2>
+    <ol>
+      <li><b>Plan becomes the whole app.</b> The tabs become Today · Timeline · Money · Trips · Settings. Compass, Goals and Forecast are hidden, and their data is kept. <span class="acc">(M1)</span></li>
+      <li><b>A 5-second glance</b> at the top of Today: time left, money left, 1% today and what's next. <span class="acc">(M2)</span></li>
+      <li><b>The 1% rule, rebuilt.</b> One ring and one tap ("Do it now" or "Plan it"), plus a streak with one pause day a week. <span class="acc">(M3)</span></li>
+      <li><b>Money inside Plan.</b> Cash with an "as of" date, bills due this week, and a "Still right?" check instead of old data. <span class="acc">(M4)</span></li>
+      <li><b>Decisions as plans.</b> Options, conditions and a stage (Exploring → Asked → Waiting → Approved → Done) with the monthly difference. <span class="acc">(M5)</span></li>
+      <li><b>Look back and change log.</b> "This week in 10 seconds", and every edit to a plan is kept with an undo. <span class="acc">(M6)</span></li>
+      <li><b>Quick capture inbox.</b> Type "Race booked, flights pending" and turn it into a plan, bill or decision update in one tap. <span class="acc">(M7)</span></li>
+    </ol>
+    <p class="small muted" style="margin:8px 0 0">About 9 slices (104–112). Each is tested on phone and desktop, then a full regression runs. The look, the windows, timers, the time bank, sync and encryption stay as they are. After Release 1, work moves to feature → <b>test</b> → <b>dev</b> → production with your approval.</p>
+  </div>
+
+  <div class="bar">
+    <div class="seg" id="dev"><button class="on" data-v="phone">Phone</button><button data-v="desk">Desktop</button></div>
+    <span class="small muted" style="align-self:center">Where a section offers A/B, tap to compare. A is recommended.</span>
+  </div>
+
+  <section class="mk" id="m1">
+    <div class="mkhead"><div><span class="tag rec">R1</span><h2 style="display:inline">M1 · Navigation: Plan is the app</h2></div>
+      <div class="seg ab"><button class="on" data-o="A">A · Plan tabs promoted</button><button data-o="B">B · Keep 5 tabs</button></div></div>
+    <p class="why muted small"><b>Now:</b> 5 tabs, then a second row of Plan tabs, and 5 header buttons (Leave demo, Devices, Lock, Install, theme) take half the first screen before any plan shows. <b>A:</b> the Plan tabs become the main tabs, so one row is gone. The header buttons fold into one ⋯ menu. Compass, Goals and Forecast move to Settings → Older pages, and nothing is deleted. <b>B:</b> keep the 5 tabs but open on Plan, and only fold the header.</p>
+    <div class="stage" data-mk="m1"></div>
+  </section>
+
+  <section class="mk" id="m2">
+    <div class="mkhead"><div><span class="tag rec">R1</span><h2 style="display:inline">M2 · Today at a glance, in 5 seconds</h2></div></div>
+    <p class="why muted small">The big "Today at a glance" tiles shrink to one row of 4. Each one is tappable: <b>Time</b> left in today's windows, <b>Money</b> left under the daily limit, <b>1%</b> today, and <b>Next</b> up. The windows list follows right below and is unchanged.</p>
+    <div class="stage" data-mk="m2"></div>
+  </section>
+
+  <section class="mk" id="m3">
+    <div class="mkhead"><div><span class="tag rec">R1</span><h2 style="display:inline">M3 · The 1% rule, rethought</h2></div>
+      <div class="seg ab"><button class="on" data-o="A">A · Ring + one tap</button><button data-o="B">B · 1% inside each window</button></div></div>
+    <p class="why muted small"><b>Why it fails today:</b> it lives on the Goals page, which you don't visit. It has two definitions, 1% of a target and 1% better than last week, and nothing to tap. <b>New rule, one sentence:</b> "Move each goal 1% of its total effort today." Habits with no target aim for last week's daily average plus 1%. <b>A:</b> a ring in the glance row opens a sheet with "Do it now" (the minutes still left), which starts a timer in the current window, or "Plan it", which puts an 18-min block in the next free slot. There is a streak with one pause day a week, and a compounding line that says "met 12 of 14 days, about 13% further". <b>B:</b> each window shows its goal's 1% as a small bar instead.</p>
+    <div class="stage" data-mk="m3"></div>
+  </section>
+
+  <section class="mk" id="m4">
+    <div class="mkhead"><div><span class="tag rec">R1</span><h2 style="display:inline">M4 · Money inside Plan (and data you can trust)</h2></div>
+      <div class="seg ab"><button class="on" data-o="A">A · Money tab</button><button data-o="B">B · Money only on plans</button></div></div>
+    <p class="why muted small">This replaces the cluttered Compass and Forecast. It shows only what affects this week: <b>Cash now</b> with its "as of" date, <b>Due this week</b> from bills, <b>Spent vs limit</b>, and plans that cost money. Every balance and bill shows its age. After 14 days it asks "Still right?" with Yes / Update. Unconfirmed items go to "Needs a check" and are not mixed into the totals. Blank means unknown, not $0. <b>B:</b> no tab; money appears only as costs on plans and windows.</p>
+    <div class="stage" data-mk="m4"></div>
+  </section>
+
+  <section class="mk" id="m5">
+    <div class="mkhead"><div><span class="tag rec">R1</span><h2 style="display:inline">M5 · Decisions live in Plan</h2></div>
+      <div class="seg ab"><button class="on" data-o="A">A · Decision sheet</button><button data-o="B">B · Inline in the window</button></div></div>
+    <p class="why muted small">This comes from the ChatGPT history. Choices like keep, return or sell a car depend on separate conditions (written payoff, buyer allows it, housing found), and offers expire. A plan can be marked <b>Decision</b>. It then holds options, each with a monthly difference and a one-off amount (blank = unknown), plus conditions, each with a status and source. It also has a deadline and a stage. On the phone it opens as a bottom sheet, and on desktop as a side panel. This is close to ChatGPT mockup B, and it uses the sheets NORTH already has. Real balances never change until you tap Apply.</p>
+    <div class="stage" data-mk="m5"></div>
+  </section>
+
+  <section class="mk" id="m6">
+    <div class="mkhead"><div><span class="tag rec">R1</span><h2 style="display:inline">M6 · Look back + change log</h2></div></div>
+    <p class="why muted small">The top of Timeline gets "This week in 10 seconds": time per label, plans done, money vs limit, 1% days, and what moved to next week. Each plan and window keeps a short <b>Changes</b> log ("Dec 22 · Destination: A → A or B"), each entry with an undo. This handles plans that keep changing without losing the history.</p>
+    <div class="stage" data-mk="m6"></div>
+  </section>
+
+  <section class="mk" id="m7">
+    <div class="mkhead"><div><span class="tag rec">R1</span><h2 style="display:inline">M7 · Quick capture inbox</h2></div></div>
+    <p class="why muted small">The + button gets "Capture". Type anything ("Checking 3,100 today", "Race booked, flights pending"). It waits in an Inbox at the top of Today. One tap turns it into a <b>Plan</b>, <b>Balance</b>, <b>Bill</b> or <b>Decision update</b>, with the amount and date already filled in. You always review it before it saves. No AI is needed. "Ask Claude" remains optional.</p>
+    <div class="stage" data-mk="m7"></div>
+  </section>
+
+  <section class="mk">
+    <h2>Not in Release 1</h2>
+    <p class="muted small">Bank connections · reading email automatically · live apartment or flight search · Schengen what-if dates · multi-currency rework · deleting Compass, Goals or Forecast code (they are only hidden in R1).</p>
+  </section>
+</div>
+
+<script>
+const S = { dev: "phone", o: { m1: "A", m3: "A", m4: "A", m5: "A" } };
+const tabsA = [["◷","Today"],["≋","Timeline"],["$","Money"],["✈","Trips"],["⚙","Settings"]];
+const tabsB = [["◈","Compass"],["◎","Goals"],["✎","Plan"],["↗","Forecast"],["⚙","Settings"]];
+function tabsFor(m){ return (m==="m1" && S.o.m1==="B") ? tabsB : tabsA; }
+function onFor(m){ if(m==="m1"&&S.o.m1==="B") return "Plan"; if(m==="m4"&&S.o.m4==="A") return "Money"; if(m==="m6") return "Timeline"; return "Today"; }
+
+const glance = (one="62") => `
+<div class="glance">
+  <div class="g"><div class="k">Time</div><div class="v">3h 10m</div><div class="s">left today</div><div class="meter"><b style="width:55%"></b></div></div>
+  <div class="g"><div class="k">Money</div><div class="v">$34</div><div class="s">left of $60</div><div class="meter okm"><b style="width:43%"></b></div></div>
+  <div class="g" style="display:flex;gap:6px;align-items:center"><div class="ring" style="--p:${one}%"><span>1%</span></div><div><div class="v" style="font-size:14px">11/18m</div><div class="s">🔥 6 days</div></div></div>
+  <div class="g"><div class="k">Next</div><div class="v" style="font-size:13.5px">Study</div><div class="s">17:30 · 45m</div></div>
+</div>`;
+const windows = `
+<div class="win done"><div class="row"><b>Training</b><span class="small muted">07:00–08:30 ✓</span></div></div>
+<div class="win"><div class="row"><b>Focus work</b><span class="chip">Now · 1h 20m left</span></div><div class="small muted">Review draft report · Plan sprint</div></div>
+<div class="win later"><div class="row"><b>Study</b><span class="small muted">17:30–18:15</span></div><div class="small muted">Course module 4 · counts toward 1%</div></div>
+<div class="win later"><div class="row"><b>Errands</b><span class="small muted">18:30–19:30</span></div><div class="small muted">Groceries · $40 planned</div></div>`;
+const topbar = (t) => `<div class="top"><div><div class="small muted">Thu Dec 24</div><div class="ttl">${t}</div></div><div style="display:flex;gap:6px"><span class="ib">⌕</span><span class="ib">⋯</span></div></div>`;
+
+const C = {
+m1(){ if(S.o.m1==="B") return `
+  <div class="small muted">Demo workspace · Dec 24</div><div class="ttl" style="font-size:22px;font-weight:800;margin-bottom:8px">Plan</div>
+  <div style="display:flex;gap:6px;margin-bottom:8px"><span class="ib">⌕</span><span class="ib">⋯</span></div>
+  <div class="seg" style="margin-bottom:10px"><button>Timeline</button><button class="on">Windows</button><button>Trips</button></div>
+  ${windows}<div class="note">B: opens on Plan with a one-icon header. The second tab row stays.</div>`;
+  return `${topbar("Today")}${windows}
+  <div class="card small"><b>Settings → Older pages</b><div class="muted">Compass · Goals · Forecast (hidden in R1, data kept, can be shown again)</div></div>
+  <div class="note">The ⋯ menu holds Devices, Lock, Install app, Theme and Leave demo.</div>`; },
+m2(){ return `${topbar("Today")}${glance()}${windows}`; },
+m3(){ if(S.o.m3==="B") return `${topbar("Today")}${glance()}
+  <div class="win"><div class="row"><b>Study</b><span class="small muted">17:30–18:15</span></div>
+   <div class="small">Course · 1% today <b>11 of 18 min</b></div><div class="meter okm"><b style="width:62%"></b></div></div>
+  <div class="win later"><div class="row"><b>Run</b><span class="small muted">19:00–19:30</span></div><div class="small">Half marathon · 1% today <b>met ✓</b></div><div class="meter okm"><b style="width:100%"></b></div></div>`;
+  return `${topbar("Today")}${glance()}${windows}<div class="dim"></div>
+  <div class="sheet"><div class="grab"></div>
+   <div class="row"><h3>1% today</h3><span class="chip okc">🔥 6-day streak</span></div>
+   <p class="small muted" style="margin:4px 0 8px">Move each goal 1% of its total effort today.</p>
+   <div class="card"><div class="row"><div><b>Finish the course</b><div class="small muted">30 h total · 1% = 18 min · 11 done</div></div><div class="ring" style="--p:62%"><span>62%</span></div></div>
+    <div style="display:flex;gap:6px;margin-top:8px"><span class="btn p">▶ Do 7 min now</span><span class="btn">Plan it 17:30</span></div></div>
+   <div class="card"><div class="row"><div><b>Half marathon</b><div class="small muted">Met today ✓</div></div><div class="ring" style="--p:100%"><span>✓</span></div></div></div>
+   <div class="small"><b>Last 14 days</b> · met 12 · paused 1</div>
+   <div class="dots">${"yyyyyfyyyyyy y".split("").map(c=>`<b class="${c==="y"?"y":c==="f"?"f":""}"></b>`).join("")}</div>
+   <p class="small muted" style="margin:8px 0 0">1.01<sup>12</sup> ≈ <b class="ok">13% further</b> than two weeks ago. One pause day a week keeps the streak.</p>
+  </div>`; },
+m4(){ if(S.o.m4==="B") return `${topbar("Today")}${glance()}
+  <div class="win later"><div class="row"><b>Errands</b><span class="chip">$40 planned</span></div></div>
+  <div class="win later"><div class="row"><b>Pay phone bill</b><span class="chip wc">$55 due Fri</span></div><div class="small muted">Bill shown as a plan on its due day</div></div>
+  <div class="note">B: no Money tab. Totals live only in the glance row.</div>`;
+  return `${topbar("Money")}
+  <div class="card"><div class="row"><div><div class="small muted">Cash now</div><div style="font-size:24px;font-weight:800">$3,100</div><div class="small muted">Checking · as of today</div></div><div style="text-align:right"><div class="small muted">Pending</div><b>+$250</b><div class="small muted">not counted yet</div></div></div>
+   <div class="row small" style="margin-top:6px"><span>Card owed <b>$480</b> · <span class="stale">12 days old</span></span><span class="chip wc">Still right?</span></div></div>
+  <div class="card"><div class="row"><h3>Due this week</h3><span class="small muted">$415</span></div>
+   <div class="row small" style="padding-top:6px"><span>Fri · Phone</span><b>$55</b></div>
+   <div class="row small"><span>Sat · Gym (every 4 weeks)</span><b>$240</b></div>
+   <div class="row small"><span>Sun · Streaming</span><b>$12</b></div>
+   <div class="row small"><span>Mon · Rent share</span><b>$108</b></div></div>
+  <div class="card"><div class="row"><h3>This week vs limit</h3><span class="small ok">$118 under</span></div><div class="meter okm"><b style="width:72%"></b></div><div class="small muted">$302 of $420 · 4 plans with costs</div></div>
+  <div class="card"><div class="row"><h3>Needs a check</h3><span class="chip wc">3</span></div><div class="small muted">Insurance (older than 60 days) · Old import: 2 bills not seen since Oct. They are kept out of totals until you confirm.</div></div>`; },
+m5(){ const body = `
+   <div class="row"><h3>Car: keep, return or sell?</h3><span class="chip wc">Offer ends Jan 14</span></div>
+   <div class="step"><span class="dn">Exploring</span><span class="on">Asked</span><span>Waiting</span><span>Approved</span><span>Done</span></div>
+   <table class="cmp"><tr><th>Option</th><th>Monthly</th><th>One-off</th></tr>
+    <tr><td>Keep</td><td>$0</td><td>$0</td></tr>
+    <tr><td>Return</td><td class="ok">−$620</td><td>$400 fee</td></tr>
+    <tr><td>Sell to dealer</td><td class="ok">−$620</td><td class="muted">unknown</td></tr></table>
+   <div style="margin-top:8px"><b class="small">Conditions</b>
+    <div class="cond"><span class="st wait">Asked Dec 22</span><div class="small">Written payoff from the lessor<div class="muted">Email draft ready · not sent yet</div></div></div>
+    <div class="cond"><span class="st need">Needed</span><div class="small">The buyer accepts a leased car<div class="muted">Separate from the lessor's OK</div></div></div>
+    <div class="cond"><span class="st need">Needed</span><div class="small">Home within a 10-min ride of the gym</div></div>
+    <div class="cond"><span class="st met">Met</span><div class="small">Dealer offer received · $X · Dec 21</div></div></div>
+   <div style="display:flex;gap:6px;margin-top:10px"><span class="btn">+ Condition</span><span class="btn">Plan next step</span><span class="btn" style="opacity:.5">Apply (2 left)</span></div>
+   <p class="small muted" style="margin:8px 0 0">Nothing changes in Money until you tap Apply. Blank = unknown, never $0.</p>`;
+  if(S.o.m5==="B") return `${topbar("Today")}<div class="win"><div class="row"><b>Car decision</b><span class="chip wc">Decision</span></div><div class="card" style="margin-top:8px">${body}</div></div>`;
+  if(S.dev==="desk") return { main:`${topbar("Today")}${glance()}<div class="win" style="outline:2px solid var(--accent)"><div class="row"><b>Car decision</b><span class="chip wc">Decision · 2 of 4 met</span></div><div class="small muted">Next: send the payoff request · due Dec 28</div></div>${windows}`, aside: body };
+  return `${topbar("Today")}<div class="win"><div class="row"><b>Car decision</b><span class="chip wc">Decision</span></div></div>${windows}<div class="dim"></div><div class="sheet"><div class="grab"></div>${body}</div>`; },
+m6(){ return `${topbar("Timeline")}
+  <div class="card"><div class="row"><h3>This week in 10 seconds</h3><span class="small muted">Dec 20–26</span></div>
+   <div class="hbar"><b style="width:38%;background:#45bfff"></b><b style="width:22%;background:#4fd3a0"></b><b style="width:18%;background:#f0c26a"></b><b style="width:22%;background:#55657a"></b></div>
+   <div class="small"><span class="lab" style="background:#45bfff"></span>Work 14h <span class="lab" style="background:#4fd3a0;margin-left:8px"></span>Training 8h <span class="lab" style="background:#f0c26a;margin-left:8px"></span>Study 6h</div>
+   <div class="row small" style="margin-top:8px"><span>Plans done</span><b>23 of 29</b></div>
+   <div class="row small"><span>Money vs limit</span><b class="ok">$118 under</b></div>
+   <div class="row small"><span>1% days</span><b>5 of 6</b></div>
+   <div class="row small"><span>Moved to next week</span><b class="warn">3 plans</b></div></div>
+  <div class="card"><div class="row"><h3>Changes · Holiday trip</h3><span class="small muted">4</span></div>
+   <div class="row small" style="padding-top:6px"><span>Dec 22 · Destination: City A → City A or City B</span><span class="chip">Undo</span></div>
+   <div class="row small"><span>Dec 20 · Cost: unknown → $180 booked</span><span class="chip">Undo</span></div>
+   <div class="row small"><span>Dec 18 · Date: Jan 3 → Jan 5</span><span class="chip">Undo</span></div></div>`; },
+m7(){ return `${topbar("Today")}
+  <div class="card inbox"><div class="row"><h3>Inbox</h3><span class="chip">2</span></div>
+   <div class="it"><div class="small">"Checking 3,100 today"</div><div style="display:flex;gap:5px;margin-top:5px;flex-wrap:wrap"><span class="chip p">→ Balance $3,100 · today</span><span class="chip">Plan</span><span class="chip">Bill</span></div></div>
+   <div class="it"><div class="small">"Race booked, flights pending"</div><div style="display:flex;gap:5px;margin-top:5px;flex-wrap:wrap"><span class="chip p">→ Update: Spring race</span><span class="chip">Plan</span><span class="chip">Decision</span></div></div></div>
+  ${glance()}${windows}
+  <div class="dim"></div><div class="sheet"><div class="grab"></div><h3>Check before saving</h3>
+   <div class="card small"><div class="row"><span>Spring race</span><span class="chip okc">Registration: booked</span></div><div class="row"><span>Flights</span><span class="chip wc">Pending · no cost yet</span></div><div class="row"><span>Hotel</span><span class="chip wc">Pending · no cost yet</span></div></div>
+   <div style="display:flex;gap:6px"><span class="btn p">Save</span><span class="btn">Edit</span><span class="btn">Keep in inbox</span></div></div>`; }
+};
+
+function render(){
+  document.querySelectorAll(".stage").forEach(st => {
+    const m = st.dataset.mk; let c = C[m](); let aside = "";
+    if (typeof c === "object") { aside = c.aside; c = c.main; }
+    const tabs = tabsFor(m), on = onFor(m);
+    if (S.dev === "phone") {
+      st.innerHTML = `<div class="phone"><div class="scr">${c}</div><div class="tabs">${tabs.map(([i,l])=>`<div class="t ${l===on?"on":""}"><i>${i}</i>${l}</div>`).join("")}</div></div>`;
+    } else {
+      const desk = c.replace(/<div class="dim"><\/div>\s*<div class="sheet"><div class="grab"><\/div>([\s\S]*)<\/div>$/, (_, inner) => { aside = aside || inner; return ""; });
+      st.innerHTML = `<div class="desk"><div class="side"><div class="brand">NORTH</div>${tabs.map(([i,l])=>`<div class="t ${l===on?"on":""}"><span>${i}</span>${l}</div>`).join("")}</div><div class="scr" style="position:relative">${desk.replace('class="glance"','class="glance" style="max-width:720px"')}</div>${aside?`<div class="aside">${aside}</div>`:""}</div>`;
+    }
+  });
+}
+document.querySelector("#dev").addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return; S.dev = b.dataset.v; document.querySelectorAll("#dev button").forEach(x=>x.classList.toggle("on", x===b)); render(); });
+document.querySelectorAll(".mk").forEach(sec => { const seg = sec.querySelector(".ab"); if(!seg) return; seg.addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return; S.o[sec.id] = b.dataset.o; seg.querySelectorAll("button").forEach(x=>x.classList.toggle("on", x===b)); render(); }); });
+render();
+</script>
+</body>
+</html>

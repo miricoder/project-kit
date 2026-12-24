@@ -21,6 +21,7 @@ with fields, repro or request, root cause, fix, acceptance criteria and resoluti
 | File | Covers | Open items |
 | --- | --- | --- |
 | [tasks-2026-12-19.md](tasks-2026-12-19.md) | 2026-12-19 to 2026-12-25 | Task 1 (retire Workspace; ask the Compass question first), Task 2 (city time zones), Task 3 (README know-how), Task 4 (goals and habits, 1% rule) |
+| [tasks-2026-12-24.md](tasks-2026-12-24.md) | 2026-12-24 to 2026-12-30 | Epic 4 (Release 1, awaiting approval), PBIs 5–15 |
 
 The live copy the owner reads on the phone is the "NORTH Tasks and Bugs tracker" doc; this folder is the record kept
 in the repo.
