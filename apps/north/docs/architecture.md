@@ -302,6 +302,7 @@ to them.
 | Time bank and day slack hints; manage rests from the time bank (change, postpone, swap, remove) (slices 101–102, ADR-0019 am. 62) | `packages/domain/src/currency.ts`, `apps/web/src/views/Currency.tsx`, `apps/web/src/views/Windows.tsx` |
 | iPhone frame: content scrolls in `.main`, tab bar in the frame (WebKit 301172) (slice 103, ADR-0019 am. 63) | `apps/web/src/shell.ts`, `apps/web/src/App.tsx`, `apps/web/src/styles.css` |
 | Release 1 layout switch, crash fallback, safety copy and restore, 5-slot tab bar with More (slice 104, ADR-0019 am. 64) | `apps/web/src/layout.ts`, `apps/web/src/LayoutGuard.tsx`, `apps/web/src/components/Shell1.tsx`, `apps/web/src/components/SafetyCard.tsx`, `packages/storage/src/vault.ts` |
+| Costs on rests and time-bank windows, counted in the daily limit, Timeline and Money (slice 105, ADR-0019 am. 65) | `packages/domain/src/plancosts.ts` (`withWindowCosts`), `apps/web/src/views/Windows.tsx` |
 | Decisions | ADR-0019 amendments 32, 35, 36, 39, 40 |
 
 ### Compass money story (slice 80)

@@ -1,5 +1,5 @@
 import { ActionsQuick, actionsLabel } from "../components/ActionItems.tsx";
-import { actionCount, costLabel, planCostSum, sumCosts } from "@north/domain";
+import { actionCount, costLabel, planCostSum, sumCosts, withWindowCosts } from "@north/domain";
 import { CostsQuick, WindowCosts } from "../components/PlanCosts.tsx";
 import { usd as usdC } from "../fmt.ts";
 import { useEffect, useMemo, useRef, useState, type TextareaHTMLAttributes } from "react";
@@ -134,7 +134,8 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
   const [placing, setPlacing] = useState<string | null>(null);
   // Slice 77: the action items quick view, for a plan or a window.
   const [actionsOf, setActionsOf] = useState<{ kind: "plan" | "window"; id: string } | null>(null);
-  const [costsOf, setCostsOf] = useState<string | null>(null);        // slice 81: a plan's costs
+  const [costsOf, setCostsOf] = useState<string | null>(null);
+  const [restCostsOf, setRestCostsOf] = useState<string | null>(null); // fix 2026-12-24: a rest window's own costs        // slice 81: a plan's costs
   const [winCostsOf, setWinCostsOf] = useState<string | null>(null);  // slice 81: a window's costs
   const [dragOver, setDragOver] = useState<string | null>(null);
   const [moving, setMoving] = useState<string | null>(null);
@@ -417,7 +418,9 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
                   {w.closed && <span className={`window-score ${s !== null && s >= 0.85 ? "pos" : ""}`}>{s === null ? "Closed" : pct(s)}</span>}
                 </button>
                 {w.reward ? <span className="rel-labels"><span className={`rel-chip rel-reward${w.reward.status === "earned" ? " earned" : ""}`} data-testid="reward-label">{rewardLabel(w, windows)}</span>
-                    <button type="button" className="chip rest-manage" data-testid="rest-manage" aria-label={`Change, postpone, swap or remove ${w.title}`} onClick={() => setResting(w.id)}>Change · postpone · remove</button></span>
+                    <button type="button" className="chip rest-manage" data-testid="rest-manage" aria-label={`Change, postpone, swap or remove ${w.title}`} onClick={() => setResting(w.id)}>Change · postpone · remove</button>
+                    {(() => { const cs = planCostSum(w); return <button type="button" className={`chip cost-chip${cs.count ? " has" : ""}`} data-testid="rest-cost" onClick={() => setRestCostsOf(w.id)}
+                      aria-label={cs.count ? `Costs for ${w.title}: ${costLabel(cs, usdC)}` : `Add a cost to ${w.title}`}>{cs.count ? `💵 ${costLabel(cs, usdC)}` : "+$ Add a cost"}</button>; })()}</span>
                   : multi.length ? <span className="rel-labels"><span className="rel-chip rel-multi" data-testid="multitask-label"><span aria-hidden="true">⚡</span> Multitasked with {multi[0]!.other.title.length > 24 ? `${multi[0]!.other.title.slice(0, 23)}…` : multi[0]!.other.title} · {fmtMin(multi[0]!.minutes)} together{multi.length > 1 ? ` · +${multi.length - 1}` : ""}</span></span>
                   : <OverlapLabels w={w} windows={windows} now={now} onCombine={(o) => setCombine({ a: w.id, b: o.id })} />}
                 {!isRest(w) && (() => {
@@ -521,7 +524,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
         <button type="button" className="btn ghost" data-testid="windows-settings-open" aria-label="Windows settings" onClick={() => setSettings(true)} style={{ marginLeft: "auto" }}><Icon.settings /></button>
       </div>
       {/* Slice 95: the day at a glance: time and money, with the daily spending limit. */}
-      <DaySummary items={items} budget={ws.dayBudget} date={date} today={today} book={book}
+      <DaySummary items={withWindowCosts(items, windows)} budget={ws.dayBudget} date={date} today={today} book={book}
         onBudget={(b, note) => { dispatch({ type: "patch", patch: { dayBudget: b } }); setMsg(note); }} />
       <div className="ahead-actions">
         <button type="button" className="btn primary ahead-open" data-testid="plan-ahead-open" onClick={() => setAhead(true)}><Icon.calendar /> Plan ahead</button>
@@ -829,6 +832,10 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
         const wn = windows.find((x) => x.id === it.windowId);
         return <CostsQuick item={it} sub={wn ? `${wn.title} · ${time(wn.start)}–${time(wn.end)}` : "Plan"} onClose={() => setCostsOf(null)}
           onChange={(next) => save({ items: items.map((x) => (x.id === it.id ? { ...x, costs: next.length ? next : undefined } : x)) })} />; })()}
+      {restCostsOf && (() => { const wn = windows.find((x) => x.id === restCostsOf); if (!wn) return null;
+        return <CostsQuick item={{ id: `win-cost:${wn.id}`, kind: "task", text: wn.title, due: wn.start.slice(0, 10), costs: wn.costs, windowId: wn.id, createdAt: wn.createdAt }}
+          sub={`${time(wn.start)}–${time(wn.end)}`} note="Costs here count in this day's spending limit, on Timeline and in Money." onClose={() => setRestCostsOf(null)}
+          onChange={(next) => save({ windows: windows.map((x) => (x.id === wn.id ? { ...x, costs: next.length ? next : undefined } : x)) })} />; })()}
       {winCostsOf && (() => { const wn = windows.find((x) => x.id === winCostsOf); if (!wn) return null;
         return <WindowCosts title={wn.title} plans={windowPlans(wn, items)} onClose={() => setWinCostsOf(null)} onOpenPlan={(id) => { setWinCostsOf(null); setCostsOf(id); }} />; })()}
       {actionsOf && (() => {

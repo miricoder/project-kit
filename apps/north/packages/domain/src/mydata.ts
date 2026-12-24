@@ -125,6 +125,16 @@ export function planClean(d: CleanData, r: CleanRequest): CleanResult {
     costsCut = true;
     return { ...i, costs: keep };
   });
+  // Fix 2026-12-24: costs kept on rest windows go by the same period.
+  let winCostsCut = false;
+  if (on.has("costs")) windows = windows.map((w) => {
+    if (!w.costs?.length) return w;
+    const day = w.start.slice(0, 10), x = out(day);
+    if (!x) return w;
+    for (const c of w.costs) note("costs", `${day} · ${c.text} (${w.title.slice(0, 30)})`);
+    costsCut = true; winCostsCut = true;
+    const { costs: _c, ...rest } = w; return rest as typeof w;
+  });
   if (gonePlans.size || goneWindows.size || goneGoals.size || costsCut) {
     plans = plans.map((i) => {
       let n = i;
@@ -134,7 +144,7 @@ export function planClean(d: CleanData, r: CleanRequest): CleanResult {
     });
     if (gonePlans.size) windows = windows.map((w) => (w.itemIds.some((id) => gonePlans.has(id)) ? { ...w, itemIds: w.itemIds.filter((id) => !gonePlans.has(id)) } : w));
     patch.planItems = plans;
-    if (gonePlans.size || goneWindows.size) patch.windows = windows;
+    if (gonePlans.size || goneWindows.size || winCostsCut) patch.windows = windows;
   }
   if (on.has("transactions")) {
     const keep = d.transactions.filter((t) => { const x = out(t.date); if (x) note("transactions", `${t.date} · ${t.payee ?? t.category ?? t.type}`); return !x; });

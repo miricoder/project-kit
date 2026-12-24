@@ -664,3 +664,11 @@ nothing to migrate (every Release 1 field is optional); and a server-side copy, 
 never leave the device.
 Deploy rollback: production `north` was at `ea5eefb` before Release 1, so Vercel's Instant Rollback or a push of that
 commit to `north` restores it (`docs/release-1/rollback.md`).
+
+### Amendment 65 (slice 105): rests and time-bank windows carry their own costs
+A rest window holds no plans, so money spent during it (a shop run, a coffee) had nowhere to go and missed the daily
+limit. A window now has an optional `costs` list (the same `PlanCost` lines as plans), edited from "+$ Add a cost" on
+the rest. Every money total reads plans plus window costs through one helper, `withWindowCosts`, which turns each window
+with costs into a read-only plan-shaped row on the window's start day; it returns the plans unchanged when no window has
+costs, so existing data reads exactly as before. Rejected: creating a hidden plan inside the rest, because rests never
+hold plans (scoring, carry-over and the time bank all rely on that). Keep or remove by date treats window costs as costs.

@@ -4,6 +4,7 @@
  * plans' costs, Timeline adds them up by day, week and month, and Compass counts them in the year.
  */
 import type { PlanItem } from "./plan.ts";
+import type { TimeWindow } from "./windows.ts";
 
 export const PLAN_COST_KINDS = ["food", "work", "transport", "health", "fun", "shopping", "bills", "other"] as const;
 export type PlanCostKind = (typeof PLAN_COST_KINDS)[number];
@@ -70,6 +71,20 @@ export function costsBetween(items: readonly PlanItem[], from: string, to: strin
   const plans = items.filter((i) => !i.dropped && (i.costs?.length ?? 0) > 0 && (() => { const d = costDay(i, i.costs![0]!); return d >= from && d <= to; })());
   return { ...sumCosts(plans), plans };
 }
+
+/**
+ * Fix 2026-12-24: a rest or time-bank window (a Trader Joe's run, a coffee) can carry its own costs, stored
+ * on the window. They count like plan costs: in the daily limit, Timeline and Money. This turns each window
+ * with costs into a read-only plan-shaped row so every total that adds up plan costs counts them too.
+ */
+export function windowCostItems(windows: readonly Pick<TimeWindow, "id" | "title" | "start" | "costs" | "createdAt">[]): PlanItem[] {
+  return windows.filter((w) => (w.costs?.length ?? 0) > 0).map((w) => ({
+    id: `win-cost:${w.id}`, kind: "task" as const, text: w.title, due: w.start.slice(0, 10), costs: w.costs, windowId: w.id, createdAt: w.createdAt,
+  }));
+}
+/** Plans plus the costs kept on windows, for every money total. */
+export const withWindowCosts = (items: readonly PlanItem[], windows: readonly Pick<TimeWindow, "id" | "title" | "start" | "costs" | "createdAt">[] | undefined): PlanItem[] =>
+  windows?.some((w) => (w.costs?.length ?? 0) > 0) ? [...items, ...windowCostItems(windows)] : [...items];
 
 /** "$4.06 spent + $25.00 planned = $29.06", "$14.50 spent" or "$16.00 planned". */
 export function costLabel(s: CostSum, fmt: (minor: number) => string): string {

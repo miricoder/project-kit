@@ -88,11 +88,11 @@ function CostEdit({ cost, start, currency, onSave, onCancel }: { cost: PlanCost;
 }
 
 /** A plan's costs over whatever you are looking at (from the 💵 chip on its row). */
-export function CostsQuick({ item, sub, onChange, onClose }: { item: PlanItem; sub?: string; onChange: (next: PlanCost[]) => void; onClose: () => void }) {
+export function CostsQuick({ item, sub, note, onChange, onClose }: { item: PlanItem; sub?: string; note?: string; onChange: (next: PlanCost[]) => void; onClose: () => void }) {
   return (
     <Modal open onClose={onClose} title={item.text}>
       <div className="grid" style={{ gap: 8 }} data-testid="costs-quick">
-        <p className="small muted" style={{ margin: 0 }}>{sub ? `${sub} · ` : ""}Costs on this plan count in its window, on Timeline and in Compass.</p>
+        <p className="small muted" style={{ margin: 0 }}>{sub ? `${sub} · ` : ""}{note ?? "Costs on this plan count in its window, on Timeline and in Compass."}</p>
         <CostList list={item.costs ?? []} onChange={onChange} planText={item.text} />
       </div>
     </Modal>

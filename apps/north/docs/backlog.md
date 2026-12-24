@@ -738,3 +738,11 @@
 - **Scenarios:** Every tab is one tap away and nothing scrolls sideways; Go back to the classic layout in one tap without losing data; A classic link opens the classic layout; Restore the copy from before Release 1, then undo the restore
 - **Touches:** packages/storage/src/vault.ts, apps/web/src/store.tsx, apps/web/src/layout.ts, apps/web/src/LayoutGuard.tsx, apps/web/src/main.tsx, apps/web/src/App.tsx, apps/web/src/components/Shell1.tsx, apps/web/src/components/SafetyCard.tsx, apps/web/src/views/Plan.tsx, apps/web/src/styles.css, tests/e2e/helpers.ts, tests/domain/layout104.test.ts, tests/e2e/r1104.e2e.test.ts
 - **Decision:** ADR-0019 amendment 64
+
+## Slice 105: Costs on rests and time-bank windows
+- **Delivers:** a rest or time-bank window (for example a shop run paid for with banked time) has its own "+$ Add a cost" button beside Change · postpone · remove. Its costs are stored on the window and count like plan costs: in Today at a glance and the daily spending limit (with the over-limit alert), on Timeline (money, chapters, limit stats) and in the Compass money story. Keep or remove by date treats them as costs.
+- **Why:** owner bug report, 2026-12-24: "given I have had assigned a task to complete for the slack… why can't I associate a cost with that which must be then counted towards the set budget". A rest holds no plans, so before this its spending had nowhere to go.
+- **Scenarios:** Add a cost to a time-bank rest and it counts against the daily limit
+- **Touches:** packages/domain/src/windows.ts, packages/domain/src/plancosts.ts, packages/domain/src/mydata.ts, apps/web/src/views/Windows.tsx, apps/web/src/views/Focus.tsx, apps/web/src/derive.ts, apps/web/src/components/PlanCosts.tsx, tests/domain/restcost105.test.ts, tests/e2e/restcost105.e2e.test.ts
+- **Decision:** ADR-0019 amendment 65
+- **Note:** this fix takes slice number 105, so the Release 1 slices in `docs/release-1/plan.md` move up by one (105 → 106 … 118 → 119).

@@ -1,5 +1,5 @@
 import { Measures } from "../components/Measures.tsx";
-import { budgetStats, costLabel, costsBetween, sumCosts, windowPlans as plansInWindow } from "@north/domain";
+import { budgetStats, costLabel, costsBetween, planCostSum, sumCosts, windowPlans as plansInWindow, withWindowCosts } from "@north/domain";
 import { usd as usdC } from "../fmt.ts";
 import { useEffect, useMemo, useState } from "react";
 import type { Workspace } from "@north/test-fixtures";
@@ -359,7 +359,7 @@ export function StoryView({ ws, today, onOpenDay, onOpenWindows }: { ws: Workspa
           <span className="earned" style={{ flex: story.earnedMin }} /><span className="lost" style={{ flex: story.lostMin }} /><span className="left" style={{ flex: story.leftMin }} /></div>}
         <span className="small muted"><Dot tone="green" /> earned: plans done · <Dot tone="red" /> lost: planned time not turned into done plans · <Dot tone="idle" /> left</span>
       </div>
-      {(() => { const m = costsBetween(items, p.from, p.to); return (
+      {(() => { const m = costsBetween(withWindowCosts(items, windows), p.from, p.to); return (
         <div className="budget story-money" data-testid="story-money">
           <span className="small muted">Money · plan costs</span>
           <strong className="budget-big">{m.count ? costLabel(m, usdC) : "No costs yet"}</strong>
@@ -381,7 +381,7 @@ export function StoryView({ ws, today, onOpenDay, onOpenWindows }: { ws: Workspa
                 <strong className={`chapter-cap ${c.tone}`}>{c.caption}</strong>
                 {c.detail && <span className="small muted">{c.detail}</span>}
                 {(() => { const w = scale === "day" ? windows.find((x) => x.id === c.windowId) : undefined;
-                  const t = w ? sumCosts(plansInWindow(w, items)) : costsBetween(items, c.from.slice(0, 10), addDays(c.to.slice(0, 10), -1));
+                  const t = w ? (() => { const a = sumCosts(plansInWindow(w, items)), b = planCostSum(w); return { spent: a.spent + b.spent, planned: a.planned + b.planned, total: a.total + b.total, count: a.count + b.count }; })() : costsBetween(withWindowCosts(items, windows), c.from.slice(0, 10), addDays(c.to.slice(0, 10), -1));
                   return t.count ? <span className="small chapter-cost" data-testid="chapter-cost">💵 {costLabel(t, usdC)}</span> : null; })()}
               </button>
             </li>))}
@@ -476,7 +476,7 @@ export function UnlockCard({ item, onUp, onStay }: { item: PlanItem; onUp: () =>
 }
 
 function LimitStats({ ws, from, to, today, scale }: { ws: Workspace; from: string; to: string; today: string; scale: StoryScale }) {
-  const st = budgetStats(ws.dayBudget, ws.planItems ?? [], from, to, today);
+  const st = budgetStats(ws.dayBudget, withWindowCosts(ws.planItems ?? [], ws.windows), from, to, today);
   const soFar = from <= today && today <= to ? " so far" : "";
   if (!st.days.length) return (
     <div className="budget story-limit" data-testid="story-limit">

@@ -1830,3 +1830,11 @@ Feature: Release 1 safety net and tabs (slice 104)
     When I change something and restore that copy
     Then the data is exactly as in the copy
     And Undo the last restore brings the change back
+
+Feature: Costs on rests and time-bank windows (slice 105)
+  Scenario: Add a cost to a time-bank rest and it counts against the daily limit
+    Given a rest from my time bank today and a daily spending limit of $20
+    When I tap +$ Add a cost on the rest and add $27.27 spent
+    Then the rest shows $27.27 spent
+    And Today at a glance shows $27.27 spent and alerts that the day is $7.27 over the limit
+    And the cost is still there after a reload

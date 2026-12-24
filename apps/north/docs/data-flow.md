@@ -113,6 +113,7 @@ provider, not from someone who controls your Vercel account.
 | Device sync | `apps/web/src/devicesync.ts`, `packages/storage/src/devicesync.ts` |
 | Rules and maths | `packages/domain/src/*.ts` |
 | Costs on plans (stored on each plan, added up by window, Timeline and Compass) | `packages/domain/src/plancosts.ts`, `apps/web/src/components/PlanCosts.tsx` |
+| Costs on rests and time-bank windows (slice 105: stored on the window record, optional; counted with plan costs) | `packages/domain/src/plancosts.ts` (`withWindowCosts`), `apps/web/src/views/Windows.tsx` |
 | Compass money story (income streams, spending classes) | `packages/domain/src/moneystory.ts`, `apps/web/src/components/MoneyStory.tsx`; stream types are stored as `incomeStreams`, synced and backed up like plans |
 | Server | `api/north.js` |
 | Tests | `tests/domain` (rules), `tests/e2e` (whole app in a browser, synthetic data only) |
