@@ -1,5 +1,5 @@
 import { ActionsQuick, actionsLabel } from "../components/ActionItems.tsx";
-import { actionCount, costLabel, planCostSum, sumCosts, withWindowCosts } from "@north/domain";
+import { actionCount, canRateRest, costLabel, planCostSum, setRestStatus, sumCosts, withWindowCosts } from "@north/domain";
 import { CostsQuick, WindowCosts } from "../components/PlanCosts.tsx";
 import { usd as usdC } from "../fmt.ts";
 import { useEffect, useMemo, useRef, useState, type TextareaHTMLAttributes } from "react";
@@ -36,7 +36,7 @@ import { DaySummary } from "../components/DaySummary.tsx";
 import { NewWindow } from "./NewWindow.tsx";
 import { PlanAhead } from "./PlanAhead.tsx";
 import type { OpenTarget } from "../route.ts";
-import { CombineSheet, DayEnd, OverlapLabels, OverlapNote, RestSheet, RewardSheet, SpendSheet, Wallet, rewardLabel, rewardTarget } from "./Currency.tsx";
+import { CombineSheet, DayEnd, OverlapLabels, OverlapNote, RestSheet, RestStatusSheet, restStatusLabel, RewardSheet, SpendSheet, Wallet, rewardLabel, rewardTarget } from "./Currency.tsx";
 import { windowPresence } from "@north/domain";
 import { acceptOffer, addAhead, changeRest, dropRest, postponeRest, swapRests, aheadBy, aheadDate, canCombine, combineWindows, dayOver, declineOffer, keepApart, ledger, spendBank, windowRelations } from "@north/domain";
 import { Burndown, Crumbs, GiveSheet, LevelView, PacePill, SpanSheet, transition, zone } from "./Focus.tsx";
@@ -135,7 +135,8 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
   // Slice 77: the action items quick view, for a plan or a window.
   const [actionsOf, setActionsOf] = useState<{ kind: "plan" | "window"; id: string } | null>(null);
   const [costsOf, setCostsOf] = useState<string | null>(null);
-  const [restCostsOf, setRestCostsOf] = useState<string | null>(null); // fix 2026-12-24: a rest window's own costs        // slice 81: a plan's costs
+  const [restCostsOf, setRestCostsOf] = useState<string | null>(null);
+  const [restStatusOf, setRestStatusOf] = useState<string | null>(null); // slice 106: how a rest went // fix 2026-12-24: a rest window's own costs        // slice 81: a plan's costs
   const [winCostsOf, setWinCostsOf] = useState<string | null>(null);  // slice 81: a window's costs
   const [dragOver, setDragOver] = useState<string | null>(null);
   const [moving, setMoving] = useState<string | null>(null);
@@ -420,7 +421,9 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
                 {w.reward ? <span className="rel-labels"><span className={`rel-chip rel-reward${w.reward.status === "earned" ? " earned" : ""}`} data-testid="reward-label">{rewardLabel(w, windows)}</span>
                     <button type="button" className="chip rest-manage" data-testid="rest-manage" aria-label={`Change, postpone, swap or remove ${w.title}`} onClick={() => setResting(w.id)}>Change · postpone · remove</button>
                     {(() => { const cs = planCostSum(w); return <button type="button" className={`chip cost-chip${cs.count ? " has" : ""}`} data-testid="rest-cost" onClick={() => setRestCostsOf(w.id)}
-                      aria-label={cs.count ? `Costs for ${w.title}: ${costLabel(cs, usdC)}` : `Add a cost to ${w.title}`}>{cs.count ? `💵 ${costLabel(cs, usdC)}` : "+$ Add a cost"}</button>; })()}</span>
+                      aria-label={cs.count ? `Costs for ${w.title}: ${costLabel(cs, usdC)}` : `Add a cost to ${w.title}`}>{cs.count ? `💵 ${costLabel(cs, usdC)}` : "+$ Add a cost"}</button>; })()}
+                    {canRateRest(w) && <button type="button" className={`chip rest-status${w.restDone?.status === "over" ? " over" : w.restDone ? " set" : ""}`} data-testid="rest-status"
+                      onClick={() => setRestStatusOf(w.id)} aria-label={`Status of ${w.title}: ${restStatusLabel(w, now)}. Change`}>{restStatusLabel(w, now)}</button>}</span>
                   : multi.length ? <span className="rel-labels"><span className="rel-chip rel-multi" data-testid="multitask-label"><span aria-hidden="true">⚡</span> Multitasked with {multi[0]!.other.title.length > 24 ? `${multi[0]!.other.title.slice(0, 23)}…` : multi[0]!.other.title} · {fmtMin(multi[0]!.minutes)} together{multi.length > 1 ? ` · +${multi.length - 1}` : ""}</span></span>
                   : <OverlapLabels w={w} windows={windows} now={now} onCombine={(o) => setCombine({ a: w.id, b: o.id })} />}
                 {!isRest(w) && (() => {
@@ -524,7 +527,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
         <button type="button" className="btn ghost" data-testid="windows-settings-open" aria-label="Windows settings" onClick={() => setSettings(true)} style={{ marginLeft: "auto" }}><Icon.settings /></button>
       </div>
       {/* Slice 95: the day at a glance: time and money, with the daily spending limit. */}
-      <DaySummary items={withWindowCosts(items, windows)} budget={ws.dayBudget} date={date} today={today} book={book}
+      <DaySummary items={withWindowCosts(items, windows)} windows={windows} budget={ws.dayBudget} date={date} today={today} book={book}
         onBudget={(b, note) => { dispatch({ type: "patch", patch: { dayBudget: b } }); setMsg(note); }} />
       <div className="ahead-actions">
         <button type="button" className="btn primary ahead-open" data-testid="plan-ahead-open" onClick={() => setAhead(true)}><Icon.calendar /> Plan ahead</button>
@@ -832,6 +835,11 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
         const wn = windows.find((x) => x.id === it.windowId);
         return <CostsQuick item={it} sub={wn ? `${wn.title} · ${time(wn.start)}–${time(wn.end)}` : "Plan"} onClose={() => setCostsOf(null)}
           onChange={(next) => save({ items: items.map((x) => (x.id === it.id ? { ...x, costs: next.length ? next : undefined } : x)) })} />; })()}
+      {restStatusOf && (() => { const wn = windows.find((x) => x.id === restStatusOf); if (!wn) return null;
+        const done = (next: TimeWindow[], note: string) => { save({ windows: next }); setRestStatusOf(null); setMsg(note); };
+        return <RestStatusSheet w={wn} bank={ledger(windows, items, wn.date, wn.date < today ? `${wn.date}T23:59` : now).bank - ledger(windows, items, wn.date, wn.date < today ? `${wn.date}T23:59` : now).overdrawn} onClose={() => setRestStatusOf(null)}
+          onClear={() => done(setRestStatus(windows, wn.id, null, undefined, now), `${wn.title}: status cleared (taken as planned).`)}
+          onSave={(st, mins) => { try { done(setRestStatus(windows, wn.id, st, mins, now), `${wn.title}: ${st === "done" ? "taken as planned" : st === "skipped" ? "skipped, minutes back in the bank" : st === "short" ? `took ${mins} min` : `took ${mins} min`}.`); } catch (e) { setMsg(e instanceof Error ? e.message : String(e)); } }} />; })()}
       {restCostsOf && (() => { const wn = windows.find((x) => x.id === restCostsOf); if (!wn) return null;
         return <CostsQuick item={{ id: `win-cost:${wn.id}`, kind: "task", text: wn.title, due: wn.start.slice(0, 10), costs: wn.costs, windowId: wn.id, createdAt: wn.createdAt }}
           sub={`${time(wn.start)}–${time(wn.end)}`} note="Costs here count in this day's spending limit, on Timeline and in Money." onClose={() => setRestCostsOf(null)}

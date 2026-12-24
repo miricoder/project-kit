@@ -65,6 +65,8 @@ export interface TimeWindow {
   offer?: WindowOffer;
   /** Slice 52: a reward window (rest time you earned): no plans, no score, never in overlap checks. */
   reward?: { forId?: string; status: "locked" | "earned"; fromBank?: number };
+  /** Slice 106: how the rest went (taken as planned, shorter, longer or skipped) and the minutes really taken. Unset = taken as planned. */
+  restDone?: { status: "done" | "short" | "over" | "skipped"; minutes: number; at: string };
   /** Slice 51: overlapping windows the owner chose to keep apart (no more Combine suggestion for the pair). */
   keepApart?: string[];
   /** Slice 66: where a several-day window is, and its budget of cost lines by day. */

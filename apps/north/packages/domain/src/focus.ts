@@ -14,6 +14,7 @@ import { statusOf, withStatus, type PlanItem, type StopNote } from "./plan.ts";
 import { showUp, showedUpOn } from "./habits.ts";
 import { assignToWindow, closeWindow, minutesBetween, openRoute, windowWhen, type Routine, type SpanLevel, type TimeWindow } from "./windows.ts";
 import { daySlots, isRest, membersOf, plannedMinutes, refreshLabels } from "./daywindows.ts";
+import { ledger } from "./currency.ts";
 
 const hm = (s: string) => s.slice(11, 16);
 const toMin = (t: string) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
@@ -313,7 +314,7 @@ export interface Chapter {
   key: string; from: string; to: string; title: string; tone: Tone; when: "past" | "now" | "ahead";
   caption: string; detail: string; done: number; total: number; windowId?: string; date?: string;
 }
-export interface Story { chapters: Chapter[]; earnedMin: number; lostMin: number; leftMin: number; headline: string }
+export interface Story { chapters: Chapter[]; earnedMin: number; lostMin: number; leftMin: number; headline: string; restLost?: number }
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 function caption(tone: Tone, when: Chapter["when"], done: number, total: number, pace?: Pace): string {
   if (when === "ahead") return total ? `Ahead: ${plural(total, "plan")}` : "Ahead: nothing planned yet";
@@ -347,13 +348,16 @@ export function dayStory(windows: readonly TimeWindow[], items: readonly PlanIte
       when === "now" && pace ? pace.sentence.replace(/^[^:]+: /, "") : ""].filter(Boolean);
     return { key: w.id, from: w.start, to: w.end, title: w.title, tone, when, caption: caption(tone, when, done, total, pace), detail: bits.join(" · "), done, total, windowId: w.id, date };
   });
-  const headline = !chapters.length ? "No windows today yet. Start one and the story begins."
-    : `${fmtMin(earnedMin)} earned${lostMin ? `, ${fmtMin(lostMin)} lost` : ""}${leftMin ? `, ${fmtMin(leftMin)} left` : ""}.`;
-  return { chapters, earnedMin, lostMin, leftMin, headline };
+  // Slice 106: rest taken past what the time bank held is time lost too.
+  const restLost = date <= n.slice(0, 10) ? ledger(windows, items, date, date < n.slice(0, 10) ? `${date}T23:59` : n).overdrawn : 0;
+  lostMin += restLost;
+  const headline = !chapters.length && !restLost ? "No windows today yet. Start one and the story begins."
+    : `${fmtMin(earnedMin)} earned${lostMin ? `, ${fmtMin(lostMin)} lost` : ""}${leftMin ? `, ${fmtMin(leftMin)} left` : ""}.${restLost ? ` ${fmtMin(restLost)} of rest went past your time bank.` : ""}`;
+  return { chapters, earnedMin, lostMin, leftMin, headline, restLost };
 }
 
 /** A week (by day) or month (by week) as chapters, judged by plans done against plans due. */
-export function periodStory(level: "week" | "month", date: string, items: readonly PlanItem[], now: string): Story {
+export function periodStory(level: "week" | "month", date: string, items: readonly PlanItem[], now: string, windows: readonly TimeWindow[] = []): Story {
   const p = periodOf(level, date), n = now.slice(0, 16), today = n.slice(0, 10);
   let earnedMin = 0, lostMin = 0, leftMin = 0;
   const chapters = childPeriods(p).map((c): Chapter => {
@@ -367,8 +371,12 @@ export function periodStory(level: "week" | "month", date: string, items: readon
     const title = level === "week" ? `${c.label}` : `${c.label} · ${c.from.slice(8)}–${c.to.slice(8)}`;
     return { key: c.key, from: `${c.from}T00:00`, to: `${addDays(c.to, 1)}T00:00`, title, tone, when, caption: caption(tone, when, done.length, plans.length, pace), detail: "", done: done.length, total: plans.length, date: c.from };
   });
-  const headline = `${fmtMin(earnedMin)} earned${lostMin ? `, ${fmtMin(lostMin)} lost` : ""}${leftMin ? `, ${fmtMin(leftMin)} left` : ""}.`;
-  return { chapters, earnedMin, lostMin, leftMin, headline };
+  // Slice 106: rest past the time bank, day by day up to today.
+  let restLost = 0;
+  if (windows.some((w) => w.restDone)) for (let d = p.from; d <= p.to && d <= today; d = addDays(d, 1)) restLost += ledger(windows, items, d, d < today ? `${d}T23:59` : n).overdrawn;
+  lostMin += restLost;
+  const headline = `${fmtMin(earnedMin)} earned${lostMin ? `, ${fmtMin(lostMin)} lost` : ""}${leftMin ? `, ${fmtMin(leftMin)} left` : ""}.${restLost ? ` ${fmtMin(restLost)} of rest went past your time bank.` : ""}`;
+  return { chapters, earnedMin, lostMin, leftMin, headline, restLost };
 }
 
 /** Time zone as the owner reads it: "Lisbon" from "Europe/Lisbon". */

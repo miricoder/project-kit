@@ -1838,3 +1838,14 @@ Feature: Costs on rests and time-bank windows (slice 105)
     Then the rest shows $27.27 spent
     And Today at a glance shows $27.27 spent and alerts that the day is $7.27 over the limit
     And the cost is still there after a reload
+
+Feature: Status on rests and time-bank windows (slice 106)
+  Scenario: Set how a rest went and the time bank, glance and Timeline follow
+    Given a 10-minute rest from my time bank today
+    When I set it to Shorter, 4 minutes
+    Then 6 minutes go back to my time bank and Today at a glance shows the rest as 4 of 10 minutes taken
+    When I set it to Longer, 5 minutes past what my time bank holds
+    Then the bank is empty and those 5 minutes count as lost time on Today at a glance and the Timeline
+    When I set it to Skipped
+    Then all 10 minutes go back to my time bank
+    And Clear status puts the bank back as it was

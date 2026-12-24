@@ -199,13 +199,58 @@ export function extrasOn(windows: readonly TimeWindow[], items: readonly PlanIte
   return items.filter((i) => doneOn(i, date) && i.kind !== "north" && !i.dropped && localStamp(new Date(i.createdAt)) > first)
     .reduce((n, i) => n + plannedMinutes(i), 0);
 }
+/**
+ * Slice 106: how a rest went. Unset means taken as planned (so every rest saved before this reads as before).
+ * Shorter gives the unused minutes back to the bank, longer takes the extra minutes from it, skipped gives all back.
+ */
+export type RestOutcome = "done" | "short" | "over" | "skipped";
+export const restLength = (w: Pick<TimeWindow, "start" | "end">) => minutesBetween(w.start, w.end);
+/** Minutes of the rest really taken. */
+export function restTaken(w: Pick<TimeWindow, "start" | "end" | "restDone">): number {
+  const o = w.restDone;
+  if (!o || o.status === "done") return restLength(w);
+  return o.status === "skipped" ? 0 : Math.max(0, o.minutes);
+}
+/** What the rest takes from the time bank (negative: it gives minutes back). A locked reward takes nothing yet. */
+export function restCharge(w: Pick<TimeWindow, "start" | "end" | "restDone" | "reward">): number {
+  if (!w.reward) return 0;
+  if (w.reward.fromBank) return w.restDone ? restTaken(w) : w.reward.fromBank;
+  if (w.reward.status !== "earned" || !w.restDone) return 0;
+  return restTaken(w) - restLength(w);
+}
+/** Can this rest take a status (a time-bank rest or an earned reward)? */
+export const canRateRest = (w: Pick<TimeWindow, "reward">) => !!w.reward && (!!w.reward.fromBank || w.reward.status === "earned");
+/** Set how a rest went. Minutes are needed for shorter (less than planned) and longer (more than planned, at most 12 h). */
+export function setRestStatus(windows: readonly TimeWindow[], id: string, status: RestOutcome | null, minutes: number | undefined, at: string): TimeWindow[] {
+  const w = windows.find((x) => x.id === id);
+  if (!w || !canRateRest(w)) throw new Error("Only a rest from your time bank or an earned reward takes a status");
+  if (status === null) return windows.map((x) => { if (x.id !== id) return x; const { restDone: _r, ...rest } = x; return rest as TimeWindow; });
+  const len = restLength(w), m = Math.floor(minutes ?? NaN);
+  if (status === "short" && !(m >= 1 && m < len)) throw new Error(`Shorter means 1 to ${len - 1} min`);
+  if (status === "over" && !(m > len && m <= 720)) throw new Error(`Longer means more than ${len} min (at most 12 h)`);
+  const taken = status === "done" ? len : status === "skipped" ? 0 : m;
+  return windows.map((x) => (x.id === id ? { ...x, restDone: { status, minutes: taken, at: at.slice(0, 16) } } : x));
+}
+/** The day's rests: planned and taken minutes (time-bank rests and earned rewards). */
+export function dayRests(windows: readonly TimeWindow[], date: string): { planned: number; taken: number; over: number; back: number; count: number } {
+  let planned = 0, taken = 0, over = 0, back = 0, count = 0;
+  for (const w of windows) {
+    if (w.date !== date || !canRateRest(w)) continue;
+    const len = restLength(w), t = restTaken(w);
+    planned += len; taken += t; count++;
+    if (t > len) over += t - len; else back += len - t;
+  }
+  return { planned, taken, over, back, count };
+}
+
 /** What one day adds to (or takes from) the time bank: banked + extras + rewards kept, less time used from the bank. */
 export function dayBank(windows: readonly TimeWindow[], items: readonly PlanItem[], date: string): { banked: number; extras: number; kept: number; spent: number; rewards: number; net: number } {
   const banked = bankedOn(windows, items, date), extras = extrasOn(windows, items, date);
   const day = windows.filter((w) => w.date === date);
   const rewards = day.reduce((n, w) => n + (w.offer?.status === "earned" ? w.offer.earned ?? 0 : 0), 0);
   const kept = day.reduce((n, w) => n + (w.offer?.status === "earned" && w.offer.mode === "bank" ? w.offer.earned ?? 0 : 0), 0);
-  const spent = day.reduce((n, w) => n + (w.reward?.fromBank ?? 0), 0);
+  // Slice 106: a rest's status changes what it takes (shorter or skipped gives minutes back, longer takes more).
+  const spent = day.reduce((n, w) => n + restCharge(w), 0);
   return { banked, extras, kept, spent, rewards, net: banked + extras + kept - spent };
 }
 /** Minutes carried into `date` from the days before (two weeks back, never below 0 or above the cap). */
@@ -226,6 +271,8 @@ export interface Ledger {
   dayAhead: number; daySlack: number;
   banked: number; extras: number; kept: number; spent: number; rewards: number; carry: number; bank: number;
   streak: number; highFirst: boolean; rate: number;
+  /** Slice 106: rest minutes taken past what the bank held: counted as lost time. */
+  overdrawn: number;
   /** An offer the window running now can make. */
   offer?: { windowId: string; target: string; freed: number; minutes: number; rate: number };
 }
@@ -268,7 +315,7 @@ export function ledger(windows: readonly TimeWindow[], items: readonly PlanItem[
   return {
     scheduled: m.plannedMin, done: m.earnedMin, left, dueByNow, doneByNow, behind: Math.max(0, dueByNow - doneByNow),
     window, dayAhead, daySlack: dayAhead - left,
-    ...b, carry, bank: Math.max(0, carry + b.net), streak, highFirst, rate, offer,
+    ...b, carry, bank: Math.max(0, carry + b.net), overdrawn: Math.max(0, -(carry + b.net)), streak, highFirst, rate, offer,
   };
 }
 
@@ -328,6 +375,11 @@ export function changeRest(windows: readonly TimeWindow[], items: readonly PlanI
   if (minutes > toMidnight) throw new Error("Not enough of the day left for it");
   const title = (change.title ?? w.title).trim().slice(0, 80) || w.title;
   const next: TimeWindow = { ...w, title, start, end: addMin(start, minutes), reward: w.reward.fromBank ? { ...w.reward, fromBank: minutes } : w.reward };
+  // Slice 106: a status set before the change is kept if it still fits the new length, else it reads again by the minutes taken.
+  if (next.restDone && (next.restDone.status === "short" || next.restDone.status === "over")) {
+    const t = next.restDone.minutes;
+    next.restDone = { ...next.restDone, status: t === minutes ? "done" : t < minutes ? "short" : "over" };
+  } else if (next.restDone?.status === "done") next.restDone = { ...next.restDone, minutes };
   return { windows: windows.map((x) => (x.id === id ? next : x)), window: next, capped };
 }
 /** Move a rest later (or earlier) by some minutes, keeping its length. */

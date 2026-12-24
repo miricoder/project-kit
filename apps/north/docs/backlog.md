@@ -746,3 +746,11 @@
 - **Touches:** packages/domain/src/windows.ts, packages/domain/src/plancosts.ts, packages/domain/src/mydata.ts, apps/web/src/views/Windows.tsx, apps/web/src/views/Focus.tsx, apps/web/src/derive.ts, apps/web/src/components/PlanCosts.tsx, tests/domain/restcost105.test.ts, tests/e2e/restcost105.e2e.test.ts
 - **Decision:** ADR-0019 amendment 65
 - **Note:** this fix takes slice number 105, so the Release 1 slices in `docs/release-1/plan.md` move up by one (105 → 106 … 118 → 119).
+
+## Slice 106: Status on rests and time-bank windows
+- **Delivers:** each rest from the time bank and each earned reward has a status chip ("Status · upcoming" before it, "✓ Taken · set status" after it). The sheet offers Taken as planned, Shorter, Longer (with the minutes really taken) and Skipped, and shows the effect before you save. Shorter and Skipped give the unused minutes back to the time bank; Longer takes the extra from it, and any part past what the bank holds counts as lost time. The time wallet, Today at a glance ("Rest 4 min of 10 min taken · 6 min back to the bank"), the Timeline day and week/month story (lost time, with a line saying how much rest went past the bank) and the end-of-day card all follow. Clear status puts it back to taken as planned.
+- **Why:** owner request, 2026-12-24: "add a status option as for the slack time option which must also factor into completion time currency as well as other math."
+- **Scenarios:** Set how a rest went and the time bank, glance and Timeline follow
+- **Touches:** packages/domain/src/windows.ts, packages/domain/src/currency.ts, packages/domain/src/focus.ts, apps/web/src/views/Currency.tsx, apps/web/src/views/Windows.tsx, apps/web/src/views/Focus.tsx, apps/web/src/components/DaySummary.tsx, apps/web/src/styles.css, tests/domain/reststatus106.test.ts, tests/e2e/reststatus106.e2e.test.ts
+- **Decision:** ADR-0019 amendment 66
+- **Note:** Release 1 slices in `docs/release-1/plan.md` now move up by two (105 → 107 … 118 → 120).

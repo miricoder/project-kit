@@ -333,7 +333,7 @@ export function StoryView({ ws, today, onOpenDay, onOpenWindows }: { ws: Workspa
   useEffect(() => { const t = setInterval(() => setNow(localNow()), 20_000); return () => clearInterval(t); }, []);
   const setScale = (s: StoryScale) => transition(() => { setScaleState(s); setAnchor(today); try { localStorage.setItem(STORY_KEY, s); } catch { /* per-device */ } });
   const items = ws.planItems ?? [], windows = ws.windows ?? [];
-  const story = useMemo(() => (scale === "day" ? dayStory(windows, items, anchor, now) : periodStory(scale, anchor, items, now)), [scale, anchor, windows, items, now]);
+  const story = useMemo(() => (scale === "day" ? dayStory(windows, items, anchor, now) : periodStory(scale, anchor, items, now, windows)), [scale, anchor, windows, items, now]);
   const step = (k: number) => setAnchor(scale === "day" ? addDays(anchor, k) : scale === "week" ? addDays(anchor, 7 * k) : (() => { const y = +anchor.slice(0, 4), m = +anchor.slice(5, 7) - 1 + k; const yy = y + Math.floor(m / 12), mm = ((m % 12) + 12) % 12; return `${yy}-${String(mm + 1).padStart(2, "0")}-01`; })());
   const p = scale === "day" ? periodOf("day", anchor) : periodOf(scale, anchor);
   const title = scale === "day" ? (anchor === today ? "Today" : p.label) : scale === "week" ? p.label : `${p.label} ${anchor.slice(0, 4)}`;

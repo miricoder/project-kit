@@ -4,7 +4,7 @@
  * side, with the owner's daily spending limit and an alert when the day goes over it.
  */
 import { useEffect, useState } from "react";
-import { budgetStatus, fmtMin, limitFor, setDayLimit, type SpendLimit, type Ledger, type PlanItem } from "@north/domain";
+import { budgetStatus, dayRests, fmtMin, type TimeWindow, limitFor, setDayLimit, type SpendLimit, type Ledger, type PlanItem } from "@north/domain";
 import { usd } from "../fmt.ts";
 import { Modal } from "./ui.tsx";
 import { notify } from "../reminders.ts";
@@ -12,8 +12,8 @@ import { prettyDate } from "../time.ts";
 
 const ALERTED = "north-budget-alerted";
 
-export function DaySummary({ items, budget, date, today, book, onBudget }: {
-  items: readonly PlanItem[]; budget: SpendLimit | undefined; date: string; today: string; book: Ledger; onBudget: (b: SpendLimit, note: string) => void;
+export function DaySummary({ items, windows = [], budget, date, today, book, onBudget }: {
+  items: readonly PlanItem[]; windows?: readonly TimeWindow[]; budget: SpendLimit | undefined; date: string; today: string; book: Ledger; onBudget: (b: SpendLimit, note: string) => void;
 }) {
   const [edit, setEdit] = useState(false);
   const s = budgetStatus(budget, items, date);
@@ -49,6 +49,11 @@ export function DaySummary({ items, budget, date, today, book, onBudget }: {
             {isToday && book.bank > 0 && <> · {fmtMin(book.bank)} banked</>}
             {isToday && book.left > 0 && <> · {fmtMin(book.left)} left</>}
           </span>
+          {/* Slice 106: rests taken, and any rest past the time bank (lost time). */}
+          {(() => { const r = dayRests(windows, date); if (!r.count) return null;
+            return <span className={`small ${book.overdrawn > 0 ? "over-text" : "muted"}`} data-testid="sum-rest">Rest {fmtMin(r.taken)} of {fmtMin(r.planned)} taken
+              {r.over > 0 && <> · {fmtMin(r.over)} over</>}{r.back > 0 && <> · {fmtMin(r.back)} back to the bank</>}
+              {book.overdrawn > 0 && <> · {fmtMin(book.overdrawn)} past the bank, counted as lost</>}</span>; })()}
         </div>
         <div className={`day-sum-col money-${tone}`} data-testid="sum-money">
           <span className="small muted">Spent {day}</span>

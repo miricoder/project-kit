@@ -1505,3 +1505,8 @@ dialog.ahead-dialog { width: min(640px, calc(100vw - 16px)); min-height: min(720
 .topbar.topbar-r1 .ctx { flex: 1 1 auto; }
 .topbar.topbar-r1 .ctx small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .topbar.topbar-r1 > .btn { flex: none; }
+
+/* Slice 106: how a rest went */
+.chip.rest-status.set { color: var(--pos, #4ade80); }
+.chip.rest-status.over { color: var(--warn, #fbbf24); border-color: currentColor; }
+.chip.rest-status { white-space: normal; max-width: 100%; text-align: left; height: auto; min-height: 32px; overflow-wrap: anywhere; }

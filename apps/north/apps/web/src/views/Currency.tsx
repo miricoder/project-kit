@@ -5,6 +5,7 @@
 import { useState } from "react";
 import {
   addDays, addMin, canCombine, membersOf, minutesBetween, onTimeDay, statusOf, unionMinutes, windowOrder, windowRelations, plannedMinutes, fmtMin,
+  restLength, restTaken, type RestOutcome,
   type AlertTarget, type Ledger, type PlanItem, type Relation, type RewardChoice, type TimeWindow,
 } from "@north/domain";
 import { Modal } from "../components/ui.tsx";
@@ -87,7 +88,7 @@ export function Wallet({ l, windows, now, onOffer, onDecline, onSpend }: { l: Le
   const racing = windows.find((w) => w.offer?.status === "accepted" && w.date === now.slice(0, 10));
   const reward = racing?.offer?.rewardId ? windows.find((w) => w.id === racing.offer!.rewardId) : undefined;
   const parts = [l.banked && `${m(l.banked)} banked by finishing early`, l.extras && `${m(l.extras)} from extra plans`, l.rewards && `${m(l.rewards)} rewards`,
-    l.carry && `${m(l.carry)} carried in`, l.spent && `${m(l.spent)} used`].filter(Boolean);
+    l.carry && `${m(l.carry)} carried in`, l.spent > 0 && `${m(l.spent)} used`, l.spent < 0 && `${m(-l.spent)} given back by rests`, l.overdrawn > 0 && `${m(l.overdrawn)} of rest past the bank (lost)`].filter(Boolean);
   return (
     <div className="wallet" data-testid="wallet" aria-label="Time wallet">
       <div className="wallet-top">
@@ -266,7 +267,7 @@ export function DayEnd({ l, items, date, today, unfinished, onTomorrow }: { l: L
   const dow = (new Date(`${date}T12:00`).getDay() + 6) % 7;
   const monday = addDays(date, -dow);
   const earned = l.banked + l.extras + l.rewards;
-  const spentOn = l.rewards - l.kept + l.spent;
+  const spentOn = Math.max(0, l.rewards - l.kept + l.spent);
   const tomorrow = Math.min(120, l.bank);
   const streak = l.streak + (onTimeDay(items, date) ? 1 : 0);
   const head = l.scheduled === 0 ? "A quiet day" : l.done >= l.scheduled ? `Everything done: ${m(l.done)}` : l.done / l.scheduled >= 0.75 ? `Good day: ${m(l.done)} of ${m(l.scheduled)} done` : `${m(l.done)} of ${m(l.scheduled)} done`;
@@ -287,5 +288,53 @@ export function DayEnd({ l, items, date, today, unfinished, onTomorrow }: { l: L
         {streak > 0 ? `Be on time tomorrow to keep your ${streak}-day run${streak + 1 >= 3 ? " and start at 1.25×" : ""}` : "Tomorrow is a fresh start: just 2 minutes on the first plan counts"}{tomorrow ? `, with ${m(tomorrow)} already in the bank` : ""}.</p>
       {date === today && <button type="button" className="btn primary" data-testid="day-end-tomorrow" onClick={onTomorrow}>Plan tomorrow</button>}
     </div>
+  );
+}
+
+// ---------------------------------------------------------------- slice 106: how a rest went
+/** The status line on a rest: unset reads as taken as planned once it is over, and upcoming before. */
+export function restStatusLabel(w: TimeWindow, now: string): string {
+  const len = restLength(w), t = restTaken(w), o = w.restDone;
+  if (!o) return now.slice(0, 16) >= w.end ? "✓ Taken · set status" : "Status · upcoming";
+  if (o.status === "done") return `✓ Taken · ${m(len)}`;
+  if (o.status === "skipped") return `Skipped · ${m(len)} back to the bank`;
+  if (o.status === "short") return `✓ Took ${m(t)} of ${m(len)} · ${m(len - t)} back`;
+  return `⚠ Took ${m(t)} of ${m(len)} · ${m(t - len)} over`;
+}
+const OUTCOMES: { id: RestOutcome; label: string }[] = [
+  { id: "done", label: "✓ Taken as planned" }, { id: "short", label: "Shorter" }, { id: "over", label: "Longer" }, { id: "skipped", label: "Skipped" },
+];
+/** Set how a rest went: what it gives back to, or takes from, the time bank, before you save. */
+export function RestStatusSheet({ w, bank, onSave, onClear, onClose }: {
+  w: TimeWindow; bank: number; onSave: (status: RestOutcome, minutes?: number) => void; onClear: () => void; onClose: () => void;
+}) {
+  const len = restLength(w);
+  const [st, setSt] = useState<RestOutcome>(w.restDone?.status ?? "done");
+  const [mins, setMins] = useState(w.restDone && (w.restDone.status === "short" || w.restDone.status === "over") ? String(w.restDone.minutes) : "");
+  const n = Number(mins) || 0;
+  const bad = (st === "short" && !(n >= 1 && n < len)) || (st === "over" && !(n > len && n <= 720));
+  const taken = st === "done" ? len : st === "skipped" ? 0 : n;
+  // The bank shown already counts the rest as it is saved now; work out the change from that.
+  const before = restTaken(w), delta = taken - before, after = bank - delta;
+  const effect = bad ? (st === "short" ? `Enter 1 to ${len - 1} min.` : `Enter more than ${len} min (at most 12 h).`)
+    : taken < len ? `${m(len - taken)} go back to your time bank.` : taken > len ? (after < 0 ? `${m(taken - len)} more come out of your time bank; ${m(-after)} of that is past what it holds and counts as lost time.` : `${m(taken - len)} more come out of your time bank.`)
+      : "Your time bank stays as it is.";
+  return (
+    <Modal open onClose={onClose} title={`How did ${short(w.title, 24)} go?`}>
+      <div className="grid" style={{ gap: 12 }} data-testid="rest-status-sheet">
+        <p className="small muted" style={{ margin: 0 }}>Planned {time(w.start)}–{time(w.end)} · {m(len)}. Counts in your time bank, Today at a glance and Timeline.</p>
+        <div className="controls" role="group" aria-label="How the rest went">
+          {OUTCOMES.map((o) => <button key={o.id} type="button" className="chip" aria-pressed={st === o.id} data-testid={`rest-st-${o.id}`} onClick={() => setSt(o.id)}>{o.label}</button>)}
+        </div>
+        {(st === "short" || st === "over") && <label className="field">Minutes you really took<input inputMode="numeric" value={mins} autoFocus
+          onChange={(e) => setMins(e.target.value.replace(/\D/g, "").slice(0, 3))} data-testid="rest-st-minutes" /></label>}
+        <p className={`small ${!bad && taken > len && after < 0 ? "over-text" : "muted"}`} style={{ margin: 0 }} data-testid="rest-st-effect" role="status">{effect}</p>
+        <div className="controls">
+          <button type="button" className="btn primary" data-testid="rest-st-save" disabled={bad} onClick={() => onSave(st, st === "short" || st === "over" ? n : undefined)}>Save</button>
+          {w.restDone && <button type="button" className="btn ghost" data-testid="rest-st-clear" onClick={onClear}>Clear status</button>}
+          <button type="button" className="btn" onClick={onClose}>Cancel</button>
+        </div>
+      </div>
+    </Modal>
   );
 }

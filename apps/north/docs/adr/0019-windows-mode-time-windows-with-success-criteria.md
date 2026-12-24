@@ -672,3 +672,14 @@ the rest. Every money total reads plans plus window costs through one helper, `w
 with costs into a read-only plan-shaped row on the window's start day; it returns the plans unchanged when no window has
 costs, so existing data reads exactly as before. Rejected: creating a hidden plan inside the rest, because rests never
 hold plans (scoring, carry-over and the time bank all rely on that). Keep or remove by date treats window costs as costs.
+
+### Amendment 66 (slice 106): how a rest went counts in the time currency
+A rest window gets an optional `restDone` (`done`, `short`, `over` or `skipped`, the minutes really taken, and when it
+was set). Unset reads as taken as planned, so every rest saved before reads exactly as before. What a rest takes from
+the bank (`restCharge`) is the minutes taken for a time-bank rest, and for an earned reward the minutes taken minus its
+length (a shorter or skipped reward gives minutes back, a longer one costs the extra). The ledger's new `overdrawn` is
+rest taken past what the bank held; it never carries into the next day, and the day story (and week/month story) adds
+it to lost time with a line that says so. Rests stay out of plan completion and window scores (they hold no plans);
+Today at a glance shows rest taken against planned. Changing a rest's length re-reads a Shorter/Longer status by the
+minutes taken. Rejected: a rest running over that silently pushes the next window, because time already gone is lost,
+not moved.
