@@ -15,6 +15,7 @@ const tid = (...ids: string[]) => ids.map((i) => `[data-testid="${i}"]`);
 
 /** Newest first. `slice` is the backlog slice; each entry is also a step of the "What's new" demo. */
 export const WHATS_NEW: Array<{ slice: number; title: string; body: string; go: TourGo; target: string[] }> = [
+  { slice: 111, title: "Tab bar stays put", body: "Come back to the app from another one and the tab bar is still on the bottom edge of the screen.", go: "today", target: tid("bar-r1", "nav-r1") },
   { slice: 110, title: "Late is late", body: "A plan done after its planned finish says \"Finished 8 min late\". Faster counts from your first start to the finish, breaks included, so it's never \"faster\" when it ended late.", go: "today", target: tid("plan-late") },
   { slice: 109, title: "Show me around", body: "This walkthrough. Find it in ⋯, in More and in Settings. It plays on a sample day, so your own data is never shown or changed.", go: "today", target: tid("menu-btn") },
   { slice: 108, title: "Closed windows say Closed", body: "Every closed window reads \"Closed · 100%\" with its score, or \"Closed · no plans\" when there was nothing to score.", go: "today", target: tid("window-score") },

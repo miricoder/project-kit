@@ -716,3 +716,10 @@ read as speed: planned 08:00–10:20, 1 h 53 min clocked, done 10:35 showed "27 
 first clock-in to the finish, gaps included. A plan that is neither early (before its planned finish) nor faster
 shows how late it finished and banks nothing. A late start done quickly still counts as faster (slice 56's case).
 Derived numbers only; no data change.
+
+### Amendment 71 (slice 111): the installed iPhone app is as tall as the screen
+After returning from the background, iOS can give the Home Screen app a stale, shorter viewport, and slice 103's
+frame (`position: fixed; inset: 0`) followed it, leaving the tab bar mid-screen. The installed app always fills the
+screen (`viewport-fit=cover`, translucent status bar), so on an iPhone in standalone mode the frame's height is set
+from `screen` (portrait: the longer side; landscape: the shorter) as `--app-h`, re-checked on visibilitychange,
+pageshow and focus and again shortly after. Safari tabs, iPads (split windows) and other devices keep the viewport.

@@ -1894,3 +1894,13 @@ Feature: A plan finished late says late (slice 110)
     Given a plan planned 15:10–15:40, worked 10 minutes, stopped, then 15 minutes more after a break
     When I complete it at 15:55
     Then it says "Finished 15 min late, at 15:55" and not "faster"
+
+Feature: The tab bar stays on the bottom edge (slice 111)
+  Scenario: Back in the installed iPhone app, the tab bar is on the bottom edge
+    Given the NORTH Home Screen app on an iPhone with an 844 px tall screen
+    When I come back to it and iOS reports a stale 500 px viewport
+    Then the tab bar's bottom edge is at 844 px, the bottom of the screen
+  Scenario: On a computer the layout keeps following the window
+    Given NORTH open on a computer
+    When I come back to it
+    Then the screen-height fix is not used and the side menu shows as before

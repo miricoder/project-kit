@@ -787,3 +787,11 @@
 - **Touches:** packages/domain/src/currency.ts (`aheadBy`), apps/web/src/views/Windows.tsx (`plan-late`), apps/web/src/styles.css, apps/web/src/tour/steps.ts, apps/web/src/tour/sample.ts, tests/domain/late110.test.ts, tests/domain/plans63.test.ts, tests/e2e/late110.e2e.test.ts
 - **Decision:** ADR-0019 amendment 70
 - **Note:** the time bank can show fewer minutes than before on days with such plans: those minutes were never earned. No stored data changes. Release 1 slices still to build now move up by five (glance is 111).
+
+## Slice 111: The tab bar stays on the bottom after coming back to the app
+- **Delivers:** in the installed iPhone app the frame is as tall as the screen, so the tab bar sits on the bottom edge even when iOS hands back a stale, shorter viewport on return from the background. The size is re-checked on return (visibilitychange, pageshow, focus) and again at 150, 500 and 1200 ms.
+- **Why:** owner bug, 2026-12-25 (critical): after leaving the app and coming back, the tab bar sat mid-screen with empty space under it (slice 103's frame followed the stale viewport).
+- **Scenarios:** Back in the installed iPhone app, the tab bar is on the bottom edge; On a computer the layout keeps following the window
+- **Touches:** apps/web/src/viewportPin.ts (`fullScreenHeight`, `--app-h`), apps/web/src/styles.css, apps/web/src/tour/steps.ts, tests/domain/fullscreen111.test.ts, tests/e2e/fullscreen111.e2e.test.ts
+- **Decision:** ADR-0019 amendment 71
+- **Note:** Safari with its toolbars, iPad windows and other devices keep sizing from the viewport. No data change. Release 1 slices still to build now move up by six (glance is 112).

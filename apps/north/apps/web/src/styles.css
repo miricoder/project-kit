@@ -244,6 +244,8 @@ dialog .dlg header { display: flex; justify-content: space-between; align-items:
   html[data-shell="ios"], html[data-shell="ios"] body { height: 100%; min-height: 0; overflow: hidden; overscroll-behavior: none; }
   html[data-shell="ios"] .app { position: fixed; inset: 0; bottom: calc(-1 * var(--vv-shift, 0px)); display: flex; flex-direction: column; min-height: 0; }
   html[data-shell="ios"] .app > .main { flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; padding-bottom: 96px; }
+  /* Slice 111: the installed iPhone app fills the screen; its height comes from the screen, not a stale viewport. */
+  html[data-shell="ios"][style*="--app-h"] .app { bottom: auto; height: var(--app-h); }
   html[data-shell="ios"] .bottomnav { position: relative; flex: none; transform: none; }
   html[data-shell="ios"] .fab { position: absolute; transform: none; }
   .desk-only { display: none !important; }
