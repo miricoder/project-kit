@@ -770,3 +770,12 @@
 - **Touches:** apps/web/src/views/Windows.tsx, apps/web/src/styles.css, tests/e2e/closedlabel108.e2e.test.ts
 - **Decision:** ADR-0019 amendment 68
 - **Note:** Release 1 slices in `docs/release-1/plan.md` now move up by three from the original numbers (glance is 109 … 9 demos is 121).
+
+## Slice 109: Show me around (the in-app walkthrough, kept current by tests)
+- **Delivers:** ⋯ → Show me around, More → Show me around and a Settings card open a list of short demos, as in Release 1 plan Revision 4: Plan a day, Do it and look back, Review past days, Money and budgets, Sync and devices, Plan ahead and email, Your data, Find your way, and What's new (one step per recent slice). Each demo plays 1–8 steps on a sample day held in memory only: your own data is never shown, changed or saved, and reminders and sync pause while it plays. Each step goes to its page and lights up its part (the rest is dimmed, the lit part can be tapped). Controls: ‹ Back, ▶/❚❚ Play (7 s a step), › Next, Steps (jump to any step), Demos and ✕ Exit; on a computer → ← Space and Esc. "Step N of M", ✓ on demos you've seen, Resume where you stopped. Exit puts your data and the page you were on back.
+- **Why:** owner, 2026-12-25: the walkthrough must exist and always match the app, so any new user, the owner included, can learn NORTH by using it (PBI 16, planned as slice 104 and not built then).
+- **Kept current:** `tests/e2e/tour109.e2e.test.ts` plays every step of every demo on phone and desktop and fails when a step's part of the screen is missing or covered; `tests/tour/tour109.test.ts` fails when this backlog has a slice newer than the walkthrough's What's new list. So every later slice must add its walkthrough step before its gate can pass.
+- **Scenarios:** Every step of every demo lights up its part of the app; The walkthrough never touches my own data and puts me back where I was
+- **Touches:** apps/web/src/store.tsx (tour sandbox), apps/web/src/tour/steps.ts, apps/web/src/tour/sample.ts, apps/web/src/components/Tour.tsx, apps/web/src/components/Shell1.tsx, apps/web/src/App.tsx, apps/web/src/styles.css, tests/e2e/tour109.e2e.test.ts, tests/tour/tour109.test.ts
+- **Decision:** ADR-0019 amendment 69
+- **Note:** demo 2 (lever and math check) joins when the lever slice is built. Release 1 slices still to build now move up by four from their original numbers (glance is 110).

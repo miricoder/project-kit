@@ -48,7 +48,7 @@ for (const phone of [true, false]) describe(phone ? "phone" : "desktop", () => {
       expect(await page.getByRole("group", { name: "Plan mode" }).count()).toBe(0);   // the bar replaces Plan's own tabs
       await bar.getByRole("link", { name: "More" }).click();
       const more = page.getByTestId("more-sheet");
-      await expect(more.getByRole("button").allInnerTexts().then((t) => t.map((x) => x.split("\n")[0]))).resolves.toEqual(["Settings", "Data", "Goals", "Forecast"]);
+      await expect(more.getByRole("button").allInnerTexts().then((t) => t.map((x) => x.split("\n")[0]))).resolves.toEqual(["Settings", "Data", "Goals", "Forecast", "Show me around"]);
       await shot(page, `r1104-more-${phone ? "phone" : "desktop"}`);
       await more.getByTestId("more-data").click();
       await expect.poll(() => title(page)).toContain("Data");

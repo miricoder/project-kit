@@ -26,6 +26,8 @@ import { useLayout } from "./layout.ts";
 import { scrollToWhenReady } from "./scrollTo.ts";
 import { MenuIcon, MenuSheet, MoreSheet, Nav1, NewLayoutCard, StatusDot, TAB_TITLE, tabOf, type PlanMode, type Tab } from "./components/Shell1.tsx";
 import { Archive } from "./components/Archive.tsx";
+import { TourCard, TourList, TourPlayer, useTour } from "./components/Tour.tsx";
+import type { TourGo } from "./tour/steps.ts";
 import { SafetyCard } from "./components/SafetyCard.tsx";
 
 const readPlanMode = (): PlanMode => { try { const m = localStorage.getItem("north.plan.mode"); return m === "timeline" || m === "trips" ? m : "windows"; } catch { return "windows"; } };
@@ -45,7 +47,7 @@ function readTheme(): "dark" | "light" {
 }
 
 export function App() {
-  const { ws, dispatch, online, savedAt, saveError, phase, queued, lock, server, receipt, clearReceipt, notice } = useStore();
+  const { ws, dispatch, online, savedAt, saveError, phase, queued, lock, server, receipt, clearReceipt, notice, tour } = useStore();
   const [route, go] = useRoute();
   // Slice 93: an old "#/workspace" link (bookmark, Home Screen, email) opens Compass's Money section.
   useEffect(() => {
@@ -58,11 +60,13 @@ export function App() {
   const [focusId, setFocusId] = useState<string | null>(null);
   const [leaveDemo, setLeaveDemo] = useState(false);
   const today = todayISO();
-  useReminderAlerts(phase === "ready" ? ws : null);
+  // Slice 109: during the walkthrough the sample day is on screen; reminders and sync keep to your own data.
+  const live = phase === "ready" && !tour.active ? ws : null;
+  useReminderAlerts(live);
   useViewportPin();
-  useCloudSync(phase === "ready" ? ws : null);
-  useDeviceSync(phase === "ready" ? ws : null, (next) => dispatch({ type: "remote", ws: next }));
-  usePairLink(phase === "ready" ? ws : null, (next) => dispatch({ type: "remote", ws: next }));
+  useCloudSync(live);
+  useDeviceSync(live, (next) => dispatch({ type: "remote", ws: next }));
+  usePairLink(live, (next) => dispatch({ type: "remote", ws: next }));
   const pair = usePairStatus();
   // Slice 104: the Release 1 layout, or the classic one (one tap in ⋯ or More; ?classic in the address).
   const r1 = useLayout() === "r1";
@@ -117,6 +121,15 @@ export function App() {
     openedOnToday.current = true;
     if (r1 && (!location.hash || location.hash === "#/" || location.hash === "#/today")) openTab("today");
   }, [phase, r1, openTab]);
+  // Slice 109: Show me around.
+  const [tourList, setTourList] = useState(false);
+  const [tourRun, setTourRun] = useState<{ demo: string; step: number } | null>(null);
+  const { begin: tourBegin, end: tourEnd } = useTour();
+  const tourGo = useCallback((g: TourGo) => openTab(g === "archive" ? "goals" : g), [openTab]);
+  const playTour = useCallback((demo: string, step = 0) => { setTourList(false); tourBegin(); setTourRun({ demo, step }); }, [tourBegin]);
+  const exitTour = useCallback(() => { setTourRun(null); tourEnd(); }, [tourEnd]);
+  // Locking (or the sample being dropped any other way) ends the walkthrough.
+  useEffect(() => { if (tourRun && (phase !== "ready" || !tour.active)) setTourRun(null); }, [phase, tour.active, tourRun]);
   const pinned = ws?.modules.filter((m) => m.pinned) ?? [];
   const nav = (where: "side" | "bottom") => (
     <nav aria-label="Primary" className={where === "bottom" ? "bottomnav" : undefined}>
@@ -195,7 +208,7 @@ export function App() {
               : route === "goals" ? (r1 ? <Archive ws={ws} today={today} route="goals" go={goto}><Goals ws={ws} today={today} /></Archive> : <Goals ws={ws} today={today} />)
               : route === "plan" ? <Plan ws={ws} today={today} focusId={focusId} r1={r1} />
               : route === "forecast" ? (r1 ? <Archive ws={ws} today={today} route="forecast" go={goto}><Forecast ws={ws} today={today} /></Archive> : <Forecast ws={ws} today={today} />)
-              : <>{r1 ? <SafetyCard /> : <NewLayoutCard />}<Settings ws={ws} go={goto} theme={theme} toggleTheme={toggleTheme} /></>}
+              : <>{r1 ? <><TourCard onOpen={() => setTourList(true)} /><SafetyCard /></> : <NewLayoutCard />}<Settings ws={ws} go={goto} theme={theme} toggleTheme={toggleTheme} /></>}
           </main>
           {phase === "ready" && ws && <EmailFollowUp ws={ws} today={today} go={goto} />}
         </div>
@@ -206,8 +219,10 @@ export function App() {
       <CommandPalette open={palette} onClose={() => setPalette(false)} go={goto} openQuickAdd={() => setQuick(true)} toggleTheme={toggleTheme} onFocusRecord={setFocusId} />
       {ws && <QuickAdd open={quick} onClose={() => setQuick(false)} />}
       <ReceiptDialog receipt={receipt} onClose={clearReceipt} />
-      {r1 && <MoreSheet open={more} onClose={() => setMore(false)} go={openTab} />}
-      {r1 && <MenuSheet onArchive={() => openTab("goals")} open={menu} onClose={() => setMenu(false)} ws={phase === "ready" ? ws : null} demo={phase === "ready" && !!ws?.demo} theme={theme} toggleTheme={toggleTheme} lock={phase === "ready" ? lock : null} leaveDemo={() => setLeaveDemo(true)} />}
+      {r1 && <MoreSheet open={more} onClose={() => setMore(false)} go={openTab} onTour={phase === "ready" ? () => setTourList(true) : undefined} />}
+      {r1 && phase === "ready" && <TourList open={tourList} onClose={() => setTourList(false)} onPlay={playTour} />}
+      {r1 && <TourPlayer run={tourRun} go={tourGo} onExit={exitTour} onAll={() => setTourList(true)} />}
+      {r1 && <MenuSheet onTour={phase === "ready" ? () => setTourList(true) : undefined} onArchive={() => openTab("goals")} open={menu} onClose={() => setMenu(false)} ws={phase === "ready" ? ws : null} demo={phase === "ready" && !!ws?.demo && !tour.active} theme={theme} toggleTheme={toggleTheme} lock={phase === "ready" ? lock : null} leaveDemo={() => setLeaveDemo(true)} />}
       <Modal open={leaveDemo} onClose={() => setLeaveDemo(false)} title="Leave the demo?">
         <p>The synthetic demo data is removed and you start with an empty workspace of your own. Your passphrase stays the same.</p>
         <div className="controls">

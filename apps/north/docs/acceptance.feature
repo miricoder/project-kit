@@ -1875,3 +1875,16 @@ Feature: Closed windows all say Closed (slice 108)
     Given a closed window with no plans and a closed window with a plan done
     Then one says "Closed · no plans" and the other "Closed" with its score
     And the Closed header says the average is over 1 scored window of 2
+
+Feature: Show me around (slice 109)
+  Scenario: Every step of every demo lights up its part of the app
+    Given the Release 1 layout on a phone or a computer
+    When I open Show me around and play every demo to the end
+    Then each step goes to its page and lights up its part, with the card beside it
+    And the steps read "Step N of M" and nothing scrolls sideways
+
+  Scenario: The walkthrough never touches my own data and puts me back where I was
+    Given my own workspace, open on Money
+    When I play Plan a day, tick a sample plan, jump with Steps, go Back and Exit
+    Then I am back on Money with my own data, stored exactly as before
+    And Show me around offers to resume where I stopped

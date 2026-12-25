@@ -39,9 +39,10 @@ Every screen (Plan, Goals, Forecast…) changes one in-memory workspace through 
   to `meta/snap:before-restore`, so it can be undone. Neither copy leaves the device.
 - **Lock:** locking drops the key from memory. Without the passphrase the vault can't be read,
   and there is no recovery copy of the passphrase.
-- **Not in the vault:** the layout choice (Release 1 or classic, `north.layout`), the light/dark theme, the sync bookkeeping (hashes of what was last
+- **Not in the vault:** the layout choice (Release 1 or classic, `north.layout`), which walkthrough demos you have seen and where you stopped (`north.tour`), the light/dark theme, the sync bookkeeping (hashes of what was last
   synced) and small screen choices (a folded card, the income rate shown on Compass)
   are kept in the browser's localStorage, per device. None of them holds your data, and they do not sync.
+- **Walkthrough (slice 109):** Show me around plays on a sample day kept in memory only. While it plays, nothing is read from or written to the vault, and reminders and sync keep to your own data. Exit drops the sample.
 
 ## 3. Used to work things out (packages/domain)
 

@@ -698,3 +698,14 @@ read-only flag threaded through every component (a disabled fieldset covers all 
 The label on a closed window is "Closed · <score>" or, when there was nothing to score, "Closed · no plans". Showing
 the score alone made a scored window look as if it were not closed. The Closed header's average names how many
 windows it is over when some have no score. No data change.
+
+### Amendment 69 (slice 109): the walkthrough runs on an in-memory sample and is held current by tests
+"Show me around" plays short demos (Release 1 plan, Revision 4) on a sample day built by `tour/sample.ts`. The store
+keeps a second reducer for the sample; while it is set, every view reads and writes the sample, and the vault save,
+reminders and sync keep to the real workspace, so nothing from a demo is ever saved and Lock, wipe and restore are
+refused or end the demo. Each step names its page and CSS selectors; the player goes there, scrolls the first
+visible match into view and lights it up with four dimming panels around a hole that stays tappable, the card on
+the other side. Rule: a slice is not done until the walkthrough shows it. The e2e plays every step on phone and
+desktop and fails when a part is missing; a unit test fails when `docs/backlog.md` has a slice newer than the What's
+new list. Rejected: a tour library (the plan says NORTH's own styles; none handle the sample-data sandbox) and a
+copy of the demo workspace in the vault (it would mix with real data and sync).

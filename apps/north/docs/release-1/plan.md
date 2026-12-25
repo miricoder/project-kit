@@ -1,6 +1,6 @@
 # NORTH Release 1: Plan is the app
 
-Status: **approved 2026-12-24, in progress.** Rollback: [rollback.md](rollback.md). Slice 104 (safety net, tabs) and slice 107 (navigation) are built; slice 108 went to an owner bug fix (closed labels), so the slices still to build move up by three from their original numbers. Slices 105 and 106 went to owner fixes (costs on rests, status on rests), so the slice numbers below each move up by two when built (105 → 107 … 118 → 120).
+Status: **approved 2026-12-24, in progress.** Rollback: [rollback.md](rollback.md). Slice 104 (safety net, tabs), slice 107 (navigation) and slice 109 (Show me around, the walkthrough) are built; slice 108 went to an owner bug fix (closed labels), so the slices still to build move up by four from their original numbers (glance is 110). Slices 105 and 106 went to owner fixes (costs on rests, status on rests), so the slice numbers below each move up by two when built (105 → 107 … 118 → 120).
 Mockups (phone and desktop, synthetic data): [mockups.html](mockups.html). UX research: [ux-research.md](ux-research.md).
 Work items: [ADO/tasks-2026-12-24.md](../../ADO/tasks-2026-12-24.md), Epic 4 and PBIs 5 to 17.
 

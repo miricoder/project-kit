@@ -22,7 +22,9 @@ export type Action =
   | { type: "replace-workspace"; ws: Workspace }
   | { type: "remote"; ws: Workspace }
   | { type: "patch"; patch: Partial<Pick<Workspace, "accounts" | "transactions" | "rules" | "trips" | "presence" | "name" | "lastImport" | "planItems" | "planPages" | "goals" | "windows" | "routines" | "incomeStreams" | "dayBudget" | "cloud" | "assistant">> }
-  | { type: "reset" };
+  | { type: "reset" }
+  /** Slice 109: the walkthrough's sample workspace (memory only; never saved or synced). */
+  | { type: "tour-set"; ws: Workspace | null };
 
 interface State { ws: Workspace | null; loaded: boolean }
 export type Phase = "loading" | "setup" | "locked" | "ready";
@@ -37,6 +39,7 @@ function reducer(state: State, a: Action): State {
   if (a.type === "load") return { ws: a.ws, loaded: true };
   if (a.type === "init") return { ...state, ws: a.demo ? demoWorkspace(todayISO(), nowISO()) : emptyWorkspace(nowISO()) };
   if (a.type === "reset") return { ws: null, loaded: false };
+  if (a.type === "tour-set") return { ws: a.ws, loaded: a.ws !== null };
   const ws = state.ws;
   if (!ws) return state;
   switch (a.type) {
@@ -94,11 +97,20 @@ interface Ctx {
   receipt: Receipt | null; clearReceipt: () => void; notice: string | null;
   /** Whether a NORTH API answers at this address (false on static hosting such as Vercel today). */
   serverAvailable: boolean;
+  /**
+   * Slice 109: the walkthrough. While a sample workspace is shown, `ws` and `dispatch` are the sample's, held in memory
+   * only: the encrypted vault, device sync and the server keep the owner's own data, untouched.
+   */
+  tour: { active: boolean; start: (ws: Workspace) => void; stop: () => void };
 }
 const StoreCtx = createContext<Ctx | null>(null);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, { ws: null, loaded: false });
+  const [sample, sampleDispatch] = useReducer(reducer, { ws: null, loaded: false });
+  const touring = sample.ws !== null;
+  const touringRef = useRef(false);
+  touringRef.current = touring;
   const [phase, setPhase] = useState<Phase>("loading");
   const vault = useRef<Vault | null>(null);
   const fresh = useRef(false);
@@ -163,7 +175,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setPhase("ready");
     return null;
   }, []);
-  const lock = useCallback(() => { vault.current = null; setLink(null); dispatch({ type: "reset" }); setPhase("locked"); }, []);
+  const lock = useCallback(() => { sampleDispatch({ type: "tour-set", ws: null }); vault.current = null; setLink(null); dispatch({ type: "reset" }); setPhase("locked"); }, []);
 
   const createModule = useCallback((d: ModuleDraft) => {
     const v = validateModule(d);
@@ -177,7 +189,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     dispatch({ type: "add-module-record", moduleId: m.id, record: v.value });
     return null;
   }, []);
-  const wipeLocal = useCallback(async () => { vault.current = null; setLink(null); await destroyVault(); dispatch({ type: "reset" }); setQueued(0); setPhase("setup"); }, []);
+  const wipeLocal = useCallback(async () => { if (touringRef.current) return; vault.current = null; setLink(null); await destroyVault(); dispatch({ type: "reset" }); setQueued(0); setPhase("setup"); }, []);
 
   // ---- Private server
   const inspectVault = useCallback(async () => (vault.current ? vault.current.inspect() : null), []);
@@ -185,6 +197,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const safety = useMemo<Ctx["safety"]>(() => ({
     info: async () => { const v = vault.current; return v ? { before: await v.snapshotInfo(BEFORE_R1), undo: await v.snapshotInfo("before-restore") } : { before: null, undo: null }; },
     restore: async (label) => {
+      if (touringRef.current) return "Not during the walkthrough.";
       const v = vault.current;
       if (!v) return "NORTH is locked.";
       const doc = await v.loadSnapshot(label, ARRAYS);
@@ -261,6 +274,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setQueued(await v.outboxCount());
   }, [applyRemote, saveLink]);
   const eraseAll = useCallback(async (token: string) => {
+    if (touringRef.current) return "Not during the walkthrough.";
     const l = linkRef.current;
     if (!l) return "Sign in first.";
     try {
@@ -286,10 +300,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return () => clearInterval(t);
   }, [link?.linked, phase, syncNow]);
 
-  const value = useMemo<Ctx>(() => ({ ...state, dispatch, phase, online, savedAt, saveError, queued, createVault, unlock, lock, createModule, addModuleRecord, wipeLocal, inspectVault, storedRecord, safety,
+  const tour = useMemo<Ctx["tour"]>(() => ({ active: touring, start: (ws) => sampleDispatch({ type: "tour-set", ws }), stop: () => sampleDispatch({ type: "tour-set", ws: null }) }), [touring]);
+  const value = useMemo<Ctx>(() => ({ ...(touring ? sample : state), dispatch: touring ? sampleDispatch : dispatch, tour, phase, online, savedAt, saveError, queued, createVault, unlock, lock, createModule, addModuleRecord, wipeLocal, inspectVault, storedRecord, safety,
     server: { link, syncing, error: serverError, count: syncCount }, signInServer, serverHasData, linkThisDevice, syncNow, resolve, eraseAll,
     receipt, clearReceipt: () => setReceipt(null), notice, serverAvailable }),
-    [state, phase, online, savedAt, saveError, queued, createVault, unlock, lock, createModule, addModuleRecord, wipeLocal, inspectVault, storedRecord, safety,
+    [state, sample, touring, tour, phase, online, savedAt, saveError, queued, createVault, unlock, lock, createModule, addModuleRecord, wipeLocal, inspectVault, storedRecord, safety,
       link, syncing, syncCount, serverError, signInServer, serverHasData, linkThisDevice, syncNow, resolve, eraseAll, receipt, notice]);
   return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>;
 }

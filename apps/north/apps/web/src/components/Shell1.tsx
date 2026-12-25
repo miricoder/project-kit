@@ -22,6 +22,7 @@ const I = {
   more: () => <svg {...S}><path d="M4 6h16M4 12h16M4 18h16" /></svg>,
   data: () => <svg {...S}><ellipse cx="12" cy="5.5" rx="8" ry="3" /><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" /></svg>,
   archive: () => <svg {...S}><rect x="3" y="4" width="18" height="5" rx="1" /><path d="M5 9v10h14V9M10 13h4" /></svg>,
+  tour: () => <svg {...S}><circle cx="12" cy="12" r="9" /><path d="M15.5 8.5l-2 5-5 2 2-5z" /></svg>,
   dots: () => <svg {...S}><circle cx="5" cy="12" r="1.4" /><circle cx="12" cy="12" r="1.4" /><circle cx="19" cy="12" r="1.4" /></svg>,
 };
 
@@ -58,7 +59,7 @@ function Tile({ icon, title, note, onClick, testId }: { icon: ReactNode; title: 
   return <button type="button" className="tile" data-testid={testId} onClick={onClick}><span className="tile-i">{icon}</span><b>{title}</b><span className="small muted">{note}</span></button>;
 }
 
-export function MoreSheet({ open, onClose, go }: { open: boolean; onClose: () => void; go: (t: Tab | "goals" | "forecast") => void }) {
+export function MoreSheet({ open, onClose, go, onTour }: { open: boolean; onClose: () => void; go: (t: Tab | "goals" | "forecast") => void; onTour?: () => void }) {
   const pick = (t: Tab | "goals" | "forecast") => { onClose(); go(t); };
   return (
     <Modal open={open} onClose={onClose} title="More" className="sheet-dlg">
@@ -67,6 +68,7 @@ export function MoreSheet({ open, onClose, go }: { open: boolean; onClose: () =>
         <Tile testId="more-data" icon={<I.data />} title="Data" note="Backup, restore, what's stored" onClick={() => pick("data")} />
         <Tile testId="more-goals" icon={<I.archive />} title="Goals" note="Archive · read-only" onClick={() => pick("goals")} />
         <Tile testId="more-forecast" icon={<I.archive />} title="Forecast" note="Archive · read-only" onClick={() => pick("forecast")} />
+        {onTour && <Tile testId="more-tour" icon={<I.tour />} title="Show me around" note="Short demos on a sample day" onClick={() => { onClose(); onTour(); }} />}
       </div>
       <ClassicSwitch />
     </Modal>
@@ -83,12 +85,13 @@ export function ClassicSwitch() {
   );
 }
 
-export function MenuSheet({ open, onClose, ws, demo, theme, toggleTheme, lock, leaveDemo, onArchive }: {
-  onArchive?: () => void; open: boolean; onClose: () => void; ws: Workspace | null; demo: boolean; theme: "dark" | "light"; toggleTheme: () => void; lock: (() => void) | null; leaveDemo: () => void;
+export function MenuSheet({ open, onClose, ws, demo, theme, toggleTheme, lock, leaveDemo, onArchive, onTour }: {
+  onArchive?: () => void; onTour?: () => void; open: boolean; onClose: () => void; ws: Workspace | null; demo: boolean; theme: "dark" | "light"; toggleTheme: () => void; lock: (() => void) | null; leaveDemo: () => void;
 }) {
   return (
     <Modal open={open} onClose={onClose} title="Menu" className="sheet-dlg">
       <div className="menu-list" data-testid="menu-sheet">
+        {onTour && <button type="button" className="btn primary" data-testid="menu-tour" onClick={() => { onClose(); onTour(); }}><I.tour />Show me around</button>}
         {ws && <DevicesButton ws={ws} />}
         {ws && onArchive && <button type="button" className="btn" data-testid="menu-archive" onClick={() => { onClose(); onArchive(); }}><I.archive />Archive · Goals and Forecast, read-only</button>}
         {lock && <button type="button" className="btn" onClick={() => { onClose(); lock(); }} aria-label="Lock NORTH on this device">Lock</button>}
