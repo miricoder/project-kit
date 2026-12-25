@@ -244,16 +244,19 @@ export function windowScore(w: Pick<TimeWindow, "criteria" | "itemIds"> & { id?:
 export const heldBy = (w: Pick<TimeWindow, "id" | "itemIds">, items: readonly PlanItem[]): PlanItem[] =>
   items.filter((i) => i.windowId === w.id || (w.itemIds.includes(i.id) && (!i.windowId || !!i.log?.some((l) => l.windowId === w.id && l.outcome === "done"))));
 /**
- * Slice 112 (owner bug 2026-12-25): a plan carried 3+ times has had its decision when, after its last roll, the owner
- * clocked in to it or moved it, and it now sits in an open window that hasn't ended. An automatic roll into the
- * next window is not a decision, so such a plan still "Needs a decision".
+ * Slice 112 (owner bug 2026-12-25, reopened): a plan carried 3+ times has had its decision when it sits in an open
+ * window that hasn't ended and the owner has acted on it: clocked in to it today (before or after its last roll:
+ * work in an ended window rolls the plan on when you clock out), marked it in progress, or moved it after its last
+ * roll. An automatic roll into the next window with no work on it is not a decision, so that plan still
+ * "Needs a decision".
  */
 export function decidedSinceCarry(i: PlanItem, windows: readonly Pick<TimeWindow, "id" | "closed" | "level" | "end">[], now: string): boolean {
   const w = windows.find((x) => x.id === i.windowId);
   if (!w || w.closed || w.level || w.end <= now) return false;
+  const today = now.slice(0, 10);
   const lastCarry = (i.log ?? []).filter((l) => l.outcome === "carried").map((l) => l.at.slice(0, 16)).sort().pop() ?? "";
-  const starts = [...(i.sessions ?? []), ...(i.clock ? [i.clock] : [])].map((x) => x.in.slice(0, 16));
-  return starts.some((t) => t >= lastCarry) || (i.log ?? []).some((l) => l.outcome !== "carried" && l.at.slice(0, 16) >= lastCarry);
+  const workedToday = [...(i.sessions ?? []), ...(i.clock ? [i.clock] : [])].some((x) => x.in.slice(0, 10) === today || (x.out ?? "").slice(0, 10) === today);
+  return workedToday || statusOf(i) === "in_progress" || (i.log ?? []).some((l) => l.outcome !== "carried" && l.at.slice(0, 16) >= lastCarry);
 }
 /** Share of plans done, weighted by priority (slice 47): high 3, medium 2, low 1. */
 export function weightedDone(plans: readonly PlanItem[]): number | null {

@@ -797,8 +797,9 @@
 - **Note:** Safari with its toolbars, iPad windows and other devices keep sizing from the viewport. No data change. Release 1 slices still to build now move up by six (glance is 112).
 
 ## Slice 112: A carried plan I've given a window doesn't "need a decision"
-- **Delivers:** a plan carried 3+ times leaves "Needs a decision" once, after its last roll, I clock in to it or move it, and it sits in an open window that hasn't ended. A plan that only rolled into the next window on its own still needs a decision; so does one whose window ended or closed.
+- **Delivers:** a plan carried 3+ times leaves "Needs a decision" when it sits in an open window that hasn't ended and I've acted on it: clocked in to it today (before or after its last roll), marked it in progress, or moved it after its last roll. A plan that only rolled into the next window on its own still needs a decision; so does one whose window ended or closed.
 - **Why:** owner bug, 2026-12-25 (critical): "Resume Fine Tuning" was in window 930 (18:30–21:30) and worked 17:14–18:20, yet How I did said "Needs a decision · carried 4× · Give it a window".
+- **Reopened (same day):** the first rule only counted a clock-in after the last roll. The owner worked 17:14–18:20 in an earlier window; clocking out after that window ended rolled the plan into 930 at 18:20, so the work looked older than the roll. Work today now counts whichever came first.
 - **Scenarios:** A carried plan I clock in to in its window no longer needs a decision
 - **Touches:** packages/domain/src/windows.ts (`decidedSinceCarry`, `stats().stuck`), apps/web/src/tour/steps.ts, tests/domain/stuck112.test.ts, tests/e2e/stuck112.e2e.test.ts
 - **Decision:** ADR-0019 amendment 72

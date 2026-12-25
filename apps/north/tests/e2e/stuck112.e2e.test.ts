@@ -58,6 +58,22 @@ for (const device of ["phone", "desktop"] as const) {
       const row = page.getByTestId("win-plan").filter({ hasText: "Export project photos" });
       await row.getByTestId("row-clock-in").click();
       await expect.poll(() => page.getByTestId("analysis-stuck").count()).toBe(0);
+      // Owner's real order (reopened): set a later window, stop the plan, let its window end; it stays put while
+      // clocked in, so clock out after the end. It rolls into the later window, carried once more, and still
+      // doesn't need a decision: I worked on it today.
+      await page.getByRole("button", { name: "Set a window 19:30 to 21:30" }).click();
+      if (await page.getByRole("dialog").count()) await page.keyboard.press("Escape");
+      await page.clock.setFixedTime(new Date(`${TODAY}T17:40:00`));
+      await nav(page).getByRole("link", { name: "Compass" }).click();
+      await openPlan(page);
+      if (await page.getByRole("dialog").count()) await page.keyboard.press("Escape");
+      await page.getByTestId("win-plan").filter({ hasText: "Export project photos" }).getByTestId("row-stop").click();
+      if (await page.getByRole("dialog").count()) await page.keyboard.press("Escape");
+      await nav(page).getByRole("link", { name: "Compass" }).click();
+      await openPlan(page);
+      if (await page.getByRole("dialog").count()) await page.keyboard.press("Escape");
+      await expect.poll(() => page.getByTestId("win-plan").filter({ hasText: "Export project photos" }).innerText()).toMatch(/rolled 4×/);
+      await expect(page.getByTestId("analysis-stuck").count()).resolves.toBe(0);
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/stuck112-${device}.png` });
       expect(pageErrors(page)).toEqual([]);
       await ctx.close();

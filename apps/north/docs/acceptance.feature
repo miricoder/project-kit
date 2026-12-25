@@ -1910,3 +1910,4 @@ Feature: A carried plan with a window doesn't need a decision (slice 112)
     Given a plan that rolled over three windows on its own and shows under "Needs a decision"
     When I clock in to it in the window it is in
     Then "Needs a decision" no longer lists it
+    And after its window ends and I stop it, it rolls into my later window and is still not listed

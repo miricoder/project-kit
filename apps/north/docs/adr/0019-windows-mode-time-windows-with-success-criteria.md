@@ -729,3 +729,5 @@ pageshow and focus and again shortly after. Safari tabs, iPads (split windows) a
 or clocked in to another way stayed listed while being worked. Now a plan has had its decision when, after its last
 "carried" log entry, it was clocked in to or moved (a non-carried log entry), and its window is open and not yet
 ended. An automatic roll into the next window is not a decision. Derived only; carried and the log are unchanged.
+Reopened the same day: a clock-in before the last roll counts too (work in an ended window rolls the plan on at
+clock-out), so the test is "clocked in to it today", or status in progress, or a move after the last roll.

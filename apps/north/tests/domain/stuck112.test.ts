@@ -27,4 +27,16 @@ describe("A plan with a window doesn't need a decision (slice 112)", () => {
     expect(stats([win("w930", "18:30", "21:30")], [i], D, D, `${D}T21:45`).stuck).toHaveLength(1);
     expect(stats([win("w930", "18:30", "21:30", { closed: { at: `${D}T19:00`, focus: 3, score: 0 } })], [i], D, D, `${D}T18:21`).stuck).toHaveLength(1);
   });
+  it("owner's real order: worked 17:14–18:20 in an earlier window, clocked out, then rolled into 930 → not stuck", () => {
+    const i = rolled({
+      sessions: [{ in: `${D}T17:14`, out: `${D}T18:20` }],
+      log: [{ at: `${D}T12:00`, windowId: "w1", outcome: "carried", to: "next" }, { at: `${D}T18:20`, windowId: "w2", outcome: "carried", to: "next" }],
+    } as Partial<PlanItem>);
+    expect(stats([win("w930", "18:30", "21:30")], [i], D, D, `${D}T18:21`).stuck).toEqual([]);
+  });
+  it("marked in progress (complete by 23:00) → not stuck; work only on an earlier day doesn't count", () => {
+    expect(stats([win("w930", "18:30", "21:30")], [rolled({ status: "in_progress" } as Partial<PlanItem>)], D, D, `${D}T18:21`).stuck).toEqual([]);
+    const old = rolled({ sessions: [{ in: "2026-12-24T10:00", out: "2026-12-24T11:00" }] } as Partial<PlanItem>);
+    expect(stats([win("w930", "18:30", "21:30")], [old], D, D, `${D}T18:21`).stuck).toHaveLength(1);
+  });
 });
