@@ -1888,3 +1888,9 @@ Feature: Show me around (slice 109)
     When I play Plan a day, tick a sample plan, jump with Steps, go Back and Exit
     Then I am back on Money with my own data, stored exactly as before
     And Show me around offers to resume where I stopped
+
+Feature: A plan finished late says late (slice 110)
+  Scenario: A plan finished after its planned finish says late, not faster
+    Given a plan planned 15:10–15:40, worked 10 minutes, stopped, then 15 minutes more after a break
+    When I complete it at 15:55
+    Then it says "Finished 15 min late, at 15:55" and not "faster"

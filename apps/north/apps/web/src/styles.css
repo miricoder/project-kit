@@ -1548,3 +1548,6 @@ details.money-goals[open] > summary { margin-bottom: 12px; }
 .tour-steps button.on { background: rgba(76, 194, 255, .16); font-weight: 700; }
 .tour-card.top { bottom: auto; top: calc(env(safe-area-inset-top, 0px) + 34px); }
 @media (min-width: 900px) { .tour-card.top { top: 24px; bottom: auto; } }
+
+/* Slice 110: a plan finished after its planned finish says so */
+.plan-late { display: block; color: var(--warn-text); font-weight: 600; margin-top: 2px; }

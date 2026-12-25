@@ -66,7 +66,10 @@ describe("Start, Stop and Complete a plan (slice 63)", () => {
     // The window was clocked in at the first session, and 50 minutes is not faster than planned.
     expect(windowClock(c.windows[0]!, c.items).inAt).toBe(`${WED}T15:10`);
     expect(aheadBy({ ...done, durationMin: 45 }, c.windows[0]!).faster).toBe(0);
-    expect(aheadBy({ ...done, durationMin: 60 }, c.windows[0]!).faster).toBe(10);
+    // Slice 110: faster runs from the first start to the finish, breaks included: 15:10 → 16:20 is 70 min, so a
+    // 60-min plan is not faster (it was 10 by summed sessions). Done 40 min before the window ends, it is still early.
+    expect(aheadBy({ ...done, durationMin: 60 }, c.windows[0]!)).toMatchObject({ faster: 0, early: 40, kind: "early" });
+    expect(aheadBy({ ...done, durationMin: 90 }, c.windows[0]!).faster).toBe(20);
     // Its only plan is complete, so the window clocks out.
     expect(c.windows[0]!.clockOut).toBe(`${WED}T16:20`);
   });

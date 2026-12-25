@@ -779,3 +779,11 @@
 - **Touches:** apps/web/src/store.tsx (tour sandbox), apps/web/src/tour/steps.ts, apps/web/src/tour/sample.ts, apps/web/src/components/Tour.tsx, apps/web/src/components/Shell1.tsx, apps/web/src/App.tsx, apps/web/src/styles.css, tests/e2e/tour109.e2e.test.ts, tests/tour/tour109.test.ts
 - **Decision:** ADR-0019 amendment 69
 - **Note:** demo 2 (lever and math check) joins when the lever slice is built. Release 1 slices still to build now move up by four from their original numbers (glance is 110).
+
+## Slice 110: A plan finished late says late, not faster
+- **Delivers:** "faster" is measured from a plan's first clock-in to its finish, breaks between sessions included, against its planned length. A plan that is neither early nor faster shows "Finished 15 min late, at 10:35" (amber) and banks no minutes. A plan that started late but was done quickly is still faster.
+- **Why:** owner bug, 2026-12-25: Workout planned 08:00–10:20, two sessions of 1 h 53 min in all, completed 10:35, showed "✓ 27 min faster".
+- **Scenarios:** A plan finished after its planned finish says late, not faster
+- **Touches:** packages/domain/src/currency.ts (`aheadBy`), apps/web/src/views/Windows.tsx (`plan-late`), apps/web/src/styles.css, apps/web/src/tour/steps.ts, apps/web/src/tour/sample.ts, tests/domain/late110.test.ts, tests/domain/plans63.test.ts, tests/e2e/late110.e2e.test.ts
+- **Decision:** ADR-0019 amendment 70
+- **Note:** the time bank can show fewer minutes than before on days with such plans: those minutes were never earned. No stored data changes. Release 1 slices still to build now move up by five (glance is 111).

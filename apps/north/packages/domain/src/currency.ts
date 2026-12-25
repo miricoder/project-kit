@@ -171,17 +171,23 @@ export function streakBefore(items: readonly PlanItem[], date: string): number {
 
 /**
  * How far ahead of time a done plan finished (slice 56): `early` — minutes before its planned finish;
- * `faster` — minutes under its planned length, by its clock; `minutes` — the larger, at most its length.
+ * `faster` — minutes under its planned length; `minutes` — the larger, at most its length.
+ * Slice 110 (owner bug 2026-12-25): `faster` runs from the first clock-in to the finish, so breaks between sessions
+ * count (planned 08:00–10:20, clocked 1 h 53 min over two sessions, done 10:35 is not "27 min faster"). A plan
+ * neither early nor faster reports `late`: minutes after its planned finish. It banks nothing.
  */
-export function aheadBy(i: PlanItem, w: Pick<TimeWindow, "date" | "end" | "level">): { early: number; faster: number; minutes: number; kind: "early" | "faster" | null } {
+export function aheadBy(i: PlanItem, w: Pick<TimeWindow, "date" | "end" | "level">): { early: number; faster: number; late: number; minutes: number; kind: "early" | "faster" | null } {
   const at = doneStamp(i);
-  if (statusOf(i) !== "done" || !at) return { early: 0, faster: 0, minutes: 0, kind: null };
-  const early = Math.max(0, minutesBetween(at, dueStamp(i, w)));
-  // Every work session counts (slice 63), not only the last one.
-  const worked = i.clock?.in && i.clock.out ? [...(i.sessions ?? []), i.clock].reduce((t, x) => t + Math.max(0, minutesBetween(x.in, x.out!)), 0) : null;
-  const faster = worked !== null && worked >= 0 ? Math.max(0, plannedMinutes(i) - worked) : 0;
+  if (statusOf(i) !== "done" || !at) return { early: 0, faster: 0, late: 0, minutes: 0, kind: null };
+  const due = dueStamp(i, w);
+  const early = Math.max(0, minutesBetween(at, due));
+  // From the first session's start (slice 63: every session counts) to the finish, gaps included.
+  const first = i.clock?.in ? [...(i.sessions ?? []), i.clock].map((x) => x.in).sort()[0]! : null;
+  const span = first ? minutesBetween(first, at) : null;
+  const faster = span !== null && span >= 0 ? Math.max(0, plannedMinutes(i) - span) : 0;
   const minutes = Math.min(plannedMinutes(i), Math.max(early, faster));
-  return { early, faster, minutes, kind: minutes <= 0 ? null : early >= faster ? "early" : "faster" };
+  const late = minutes > 0 ? 0 : Math.max(0, minutesBetween(due, at));
+  return { early, faster, late, minutes, kind: minutes <= 0 ? null : early >= faster ? "early" : "faster" };
 }
 /** Minutes banked on a day: plans done ahead of time (before their planned finish, or in less time than planned), up to their length (windows with an offer are paid by the offer). */
 export function bankedOn(windows: readonly TimeWindow[], items: readonly PlanItem[], date: string): number {

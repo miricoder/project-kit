@@ -78,6 +78,9 @@ function useNow(): string {
  * with success criteria and plans, alerts before it closes, a close-out that decides where every
  * unfinished plan goes, analysis against 85%, planning styles, a what-if, and Claude round trips.
  */
+/** Slice 110: when a done plan finished, "HH:MM". */
+const doneAtOf = (i: PlanItem) => (i.doneAt ?? i.clock?.out ?? "").slice(11, 16);
+
 export function WindowsView({ ws, today: todayProp, notice, initialDate, open: openTarget, onOpened }: { ws: Workspace; today: string; notice?: { text: string; at: number } | null; initialDate?: string; open?: OpenTarget | null; onOpened?: () => void }) {
   const { dispatch } = useStore();
   const now = useNow();
@@ -457,7 +460,8 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
                                 return `${isClockedIn(i) ? "● in " : "worked "}${clockTime(i.clock.in, w.date)}${o ? `–${clockTime(o, i.clock.in.slice(0, 10) !== o.slice(0, 10) ? "" : w.date)} · ${fmtMin(Math.max(0, minutesBetween(i.clock.in, o)))}` : ""}`; })() : "",
                               i.start ? `${i.start}${i.time ? `–${i.time}` : ""}` : i.time ? `by ${i.time}` : "",
                               (i.carried ?? 0) > 0 ? `rolled ${i.carried}×` : "", badge(i)].filter(Boolean).join(" · ")}</span>
-                            {(() => { const a = aheadBy(i, w); return a.kind ? <span className="small plan-early" data-testid="plan-early">✓ {fmtMin(a.minutes)} {a.kind}</span> : null; })()}
+                            {(() => { const a = aheadBy(i, w); return a.kind ? <span className="small plan-early" data-testid="plan-early">✓ {fmtMin(a.minutes)} {a.kind}</span>
+                              : a.late > 0 ? <span className="small plan-late" data-testid="plan-late">Finished {fmtMin(a.late)} late, at {doneAtOf(i)}</span> : null; })()}
                             {!isClockedIn(i) && statusOf(i) !== "done" && (() => { const st = lastStop(i);
                               return st ? <span className="small plan-stopped" data-testid="stop-note-line">⏸ {stopLine(st, today) || `Stopped ${clockTime(i.clock!.out!, w.date)}`}</span>
                                 : needsStopNote(i) ? <span className="small plan-stopped remind" data-testid="stop-remind">⏸ Stopped {clockTime(i.clock!.out!, w.date)}, not complete · add a note 📝</span> : null; })()}

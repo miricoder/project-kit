@@ -19,7 +19,7 @@ export function sampleDay(today: string, now: Date = new Date()): Workspace {
   const items: PlanItem[] = [
     plan("tour-p1", "Read the project brief", { windowId: "tour-w1", done: true, status: "done", durationMin: 45, priority: "high" }),
     plan("tour-p2", "Sketch the home page", { windowId: "tour-w1", done: true, status: "done", durationMin: 60 }),
-    plan("tour-p3", "Pick a domain name", { windowId: "tour-w2", done: true, status: "done", durationMin: 20, start: hm(s), time: hm(s + 20),
+    plan("tour-p3", "Pick a domain name", { windowId: "tour-w2", done: true, status: "done", durationMin: 20, start: hm(s), time: hm(s + 20), clock: { in: at(s), out: at(s + 28) }, doneAt: at(s + 28),
       costs: [{ id: "tour-c1", text: "Domain name", amountMinor: 1200, kind: "work", status: "spent", at: at(s + 15) }] }),
     plan("tour-p4", "Write the about page", { windowId: "tour-w2", durationMin: 45, start: hm(s + 30), time: hm(s + 75), priority: "high",
       actions: [{ id: "tour-a1", text: "Ask for two photos", done: false, at: at(s) }] }),

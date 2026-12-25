@@ -709,3 +709,10 @@ the other side. Rule: a slice is not done until the walkthrough shows it. The e2
 desktop and fails when a part is missing; a unit test fails when `docs/backlog.md` has a slice newer than the What's
 new list. Rejected: a tour library (the plan says NORTH's own styles; none handle the sample-data sandbox) and a
 copy of the demo workspace in the vault (it would mix with real data and sync).
+
+### Amendment 70 (slice 110): faster is measured from the first start to the finish
+A done plan's "faster" was its planned length minus the minutes clocked in its sessions, so breaks between sessions
+read as speed: planned 08:00–10:20, 1 h 53 min clocked, done 10:35 showed "27 min faster". Faster now runs from the
+first clock-in to the finish, gaps included. A plan that is neither early (before its planned finish) nor faster
+shows how late it finished and banks nothing. A late start done quickly still counts as faster (slice 56's case).
+Derived numbers only; no data change.
