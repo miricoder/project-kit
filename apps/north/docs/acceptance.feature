@@ -1869,3 +1869,9 @@ Feature: Release 1 navigation (slice 107)
     When I tap Manage goals on Today's 1% strip
     Then the 1% goals open to add and edit
     And Money → Goals with a cost opens the goals with a cost to add, edit and decide
+
+Feature: Closed windows all say Closed (slice 108)
+  Scenario: Every closed window says Closed, with its score or no plans
+    Given a closed window with no plans and a closed window with a plan done
+    Then one says "Closed · no plans" and the other "Closed" with its score
+    And the Closed header says the average is over 1 scored window of 2

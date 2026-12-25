@@ -416,7 +416,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
                   {wp && <span className="win-line-mini"><Burndown burn={windowBurn(w, items, now)} tone={w.closed ? (s !== null && s >= 0.85 ? "green" : s !== null && s >= 0.5 ? "yellow" : "red") : wp.tone} label="" mini />
                     <span className={`pct ${wp.tone}`} title="Done, weighted by priority">{Math.round((weightedDone(mem) ?? 0) * 100)}%</span></span>}
                   {!isRest(w) && !isLive && (() => { const c = windowClock(w, items); return c.line ? <span className="small win-clock" data-testid="win-clock-row">{c.line}</span> : null; })()}
-                  {w.closed && <span className={`window-score ${s !== null && s >= 0.85 ? "pos" : ""}`}>{s === null ? "Closed" : pct(s)}</span>}
+                  {w.closed && <span className={`window-score ${s === null ? "none" : s >= 0.85 ? "pos" : ""}`} data-testid="window-score">{s === null ? "Closed · no plans" : `Closed · ${pct(s)}`}</span>}
                 </button>
                 {w.reward ? <span className="rel-labels"><span className={`rel-chip rel-reward${w.reward.status === "earned" ? " earned" : ""}`} data-testid="reward-label">{rewardLabel(w, windows)}</span>
                     <button type="button" className="chip rest-manage" data-testid="rest-manage" aria-label={`Change, postpone, swap or remove ${w.title}`} onClick={() => setResting(w.id)}>Change · postpone · remove</button>
@@ -694,7 +694,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
       </ol>
       {closedDay.length > 0 && <section className="win-closed" data-testid="windows-closed" aria-label="Closed windows">
         <button type="button" className="win-closed-head" aria-expanded={showClosed} data-testid="closed-toggle" onClick={() => setShowClosed((x) => !x)}>
-          <span><strong>Closed</strong> <span className="small muted">· {closedDay.length} window{closedDay.length === 1 ? "" : "s"}{(() => { const sc = closedDay.map((w) => w.closed!.score).filter((x): x is number => x !== null); return sc.length ? ` · avg ${pct(sc.reduce((a, b) => a + b, 0) / sc.length)}` : ""; })()}</span></span>
+          <span><strong>Closed</strong> <span className="small muted">· {closedDay.length} window{closedDay.length === 1 ? "" : "s"}{(() => { const sc = closedDay.map((w) => w.closed!.score).filter((x): x is number => x !== null); return sc.length ? ` · avg ${pct(sc.reduce((a, b) => a + b, 0) / sc.length)}${sc.length < closedDay.length ? ` (${sc.length} scored)` : ""}` : ""; })()}</span></span>
           <span className="small muted">{showClosed ? "Hide" : "Show"}</span>
         </button>
         {showClosed && <ol className="windows-list closed-list">{closedDay.map((w) => windowRow(w))}</ol>}

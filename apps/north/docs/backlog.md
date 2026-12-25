@@ -762,3 +762,11 @@
 - **Touches:** apps/web/src/App.tsx, apps/web/src/components/Archive.tsx (new), apps/web/src/components/Shell1.tsx, apps/web/src/components/OnePercent.tsx, apps/web/src/views/Goals.tsx, apps/web/src/views/Today.tsx, apps/web/src/styles.css, tests/e2e/r1nav107.e2e.test.ts, tests/e2e/r1104.e2e.test.ts (now waits for Today)
 - **Decision:** ADR-0019 amendment 67
 - **Note:** Compass is Money in Release 1 (bills, 30-day cash runway and the money story are already there), so the Archive holds Goals and Forecast. "Show me around" is not in the app yet; it comes with the demos slice (120).
+
+## Slice 108: Closed windows all say Closed
+- **Delivers:** every closed window's label starts with "Closed": "Closed · 100%" (green at 85% or more, amber below) when it has a score, "Closed · no plans" (grey) when it had nothing to score. The Closed header adds how many windows the average is over when some have no score ("avg 100% (1 scored)"). The label never covers the window's name.
+- **Why:** owner bug, 2026-12-25: one closed window read "Closed" and the other "100%".
+- **Scenarios:** Every closed window says Closed, with its score or no plans
+- **Touches:** apps/web/src/views/Windows.tsx, apps/web/src/styles.css, tests/e2e/closedlabel108.e2e.test.ts
+- **Decision:** ADR-0019 amendment 68
+- **Note:** Release 1 slices in `docs/release-1/plan.md` now move up by three from the original numbers (glance is 109 … 9 demos is 121).

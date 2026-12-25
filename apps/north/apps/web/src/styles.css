@@ -427,6 +427,8 @@ dialog .dlg .import-edit-actions { max-width: none; }
 .window-bar span { display: block; height: 100%; background: var(--accent); }
 .window-score { position: absolute; right: 12px; top: 10px; font-weight: 800; font-size: 13px; color: var(--warn-text); }
 .window-score.pos { color: var(--success-text); }
+.window-score.none { color: var(--muted); font-weight: 700; }
+.window-head:has(.window-score) .window-title { padding-right: 132px; }
 .window-countdown strong { font-size: 40px; font-variant-numeric: tabular-nums; }
 .window-criteria { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 0; display: grid; gap: 8px; }
 .criterion { display: flex; gap: 8px; align-items: center; min-height: 44px; }

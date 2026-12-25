@@ -693,3 +693,8 @@ and routes stay as they were, and the classic layout is unchanged. Editing moves
 Today's 1% strip, goals with a cost to a Money section that reuses the Goals view without the effort card. Rejected:
 deleting the old views (the owner asked that nothing be lost, and the classic switch must keep working) and a
 read-only flag threaded through every component (a disabled fieldset covers all native controls at once).
+
+### Amendment 68 (slice 108): a closed window's label always names its state
+The label on a closed window is "Closed · <score>" or, when there was nothing to score, "Closed · no plans". Showing
+the score alone made a scored window look as if it were not closed. The Closed header's average names how many
+windows it is over when some have no score. No data change.
