@@ -243,6 +243,18 @@ export function windowScore(w: Pick<TimeWindow, "criteria" | "itemIds"> & { id?:
  */
 export const heldBy = (w: Pick<TimeWindow, "id" | "itemIds">, items: readonly PlanItem[]): PlanItem[] =>
   items.filter((i) => i.windowId === w.id || (w.itemIds.includes(i.id) && (!i.windowId || !!i.log?.some((l) => l.windowId === w.id && l.outcome === "done"))));
+/**
+ * Slice 112 (owner bug 2026-12-25): a plan carried 3+ times has had its decision when, after its last roll, the owner
+ * clocked in to it or moved it, and it now sits in an open window that hasn't ended. An automatic roll into the
+ * next window is not a decision, so such a plan still "Needs a decision".
+ */
+export function decidedSinceCarry(i: PlanItem, windows: readonly Pick<TimeWindow, "id" | "closed" | "level" | "end">[], now: string): boolean {
+  const w = windows.find((x) => x.id === i.windowId);
+  if (!w || w.closed || w.level || w.end <= now) return false;
+  const lastCarry = (i.log ?? []).filter((l) => l.outcome === "carried").map((l) => l.at.slice(0, 16)).sort().pop() ?? "";
+  const starts = [...(i.sessions ?? []), ...(i.clock ? [i.clock] : [])].map((x) => x.in.slice(0, 16));
+  return starts.some((t) => t >= lastCarry) || (i.log ?? []).some((l) => l.outcome !== "carried" && l.at.slice(0, 16) >= lastCarry);
+}
 /** Share of plans done, weighted by priority (slice 47): high 3, medium 2, low 1. */
 export function weightedDone(plans: readonly PlanItem[]): number | null {
   const all = plans.reduce((a, i) => a + priorityWeight(i.priority), 0);
@@ -365,7 +377,7 @@ export function stats(windows: readonly TimeWindow[], items: readonly PlanItem[]
     byCategory: byCategory.filter((c) => c.plannedMin > 0),
     sleepMinPerNight: nights.length ? Math.round(nights.reduce((s, w) => s + windowMinutes(w), 0) / nights.length) : null,
     byHour, carryRate: inWindows.length ? carriedOnes.length / inWindows.length : null,
-    stuck: items.filter((i) => (i.carried ?? 0) >= 3 && !i.dropped && statusOf(i) !== "done"),
+    stuck: items.filter((i) => (i.carried ?? 0) >= 3 && !i.dropped && statusOf(i) !== "done" && !decidedSinceCarry(i, windows, now ? now.slice(0, 16) : `${to}T00:00`)),
     focus: focusVals.length ? Math.round((focusVals.reduce((a, b) => a + b, 0) / focusVals.length) * 10) / 10 : null,
   };
 }

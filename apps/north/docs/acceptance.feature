@@ -1904,3 +1904,9 @@ Feature: The tab bar stays on the bottom edge (slice 111)
     Given NORTH open on a computer
     When I come back to it
     Then the screen-height fix is not used and the side menu shows as before
+
+Feature: A carried plan with a window doesn't need a decision (slice 112)
+  Scenario: A carried plan I clock in to in its window no longer needs a decision
+    Given a plan that rolled over three windows on its own and shows under "Needs a decision"
+    When I clock in to it in the window it is in
+    Then "Needs a decision" no longer lists it

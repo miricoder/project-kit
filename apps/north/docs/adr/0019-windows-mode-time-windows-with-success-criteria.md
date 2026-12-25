@@ -723,3 +723,9 @@ frame (`position: fixed; inset: 0`) followed it, leaving the tab bar mid-screen.
 screen (`viewport-fit=cover`, translucent status bar), so on an iPhone in standalone mode the frame's height is set
 from `screen` (portrait: the longer side; landscape: the shorter) as `--app-h`, re-checked on visibilitychange,
 pageshow and focus and again shortly after. Safari tabs, iPads (split windows) and other devices keep the viewport.
+
+### Amendment 72 (slice 112): a decision is a clock-in or a move after the last roll
+"Needs a decision" listed every open plan carried 3+ times; only "Give it a window" reset the count, so a plan moved
+or clocked in to another way stayed listed while being worked. Now a plan has had its decision when, after its last
+"carried" log entry, it was clocked in to or moved (a non-carried log entry), and its window is open and not yet
+ended. An automatic roll into the next window is not a decision. Derived only; carried and the log are unchanged.
