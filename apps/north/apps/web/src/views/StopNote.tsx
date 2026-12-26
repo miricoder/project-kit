@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { addDays, fmtMin, lastStop, minutesBetween, planSessions, type PlanItem, type StopNote } from "@north/domain";
+import { addDays, fmtMin, lastStop, minutesBetween, planSessions, startChoices, type PlanItem, type SessionTimes, type StopNote, type TimeWindow } from "@north/domain";
 import { Modal } from "../components/ui.tsx";
 
 const WHY = ["Interrupted", "Blocked", "Taking a break", "Out of time", "Switched task"];
@@ -67,8 +67,9 @@ export function StopNoteSheet({ item, now, onSave, onLater }: {
   );
 }
 
-/** The plan's work log (slice 63): every start and stop, with the note left at each stop. */
-export function WorkLog({ item, today }: { item: PlanItem; today: string }) {
+/** The plan's work log (slice 63): every start and stop, with the note left at each stop. Slice 113: ✎ fixes a start or end. */
+export function WorkLog({ item, today, now, onEdit }: { item: PlanItem; today: string; now?: string; onEdit?: (k: number, t: SessionTimes) => string | null }) {
+  const [open, setOpen] = useState<number | null>(null);
   const ss = planSessions(item), notes = item.stops ?? [];
   if (!ss.length && !notes.length) return null;
   const total = ss.reduce((t, s) => t + (s.out ? Math.max(0, minutesBetween(s.in, s.out)) : 0), 0);
@@ -80,12 +81,57 @@ export function WorkLog({ item, today }: { item: PlanItem; today: string }) {
         {ss.map((s, k) => {
           const note = s.out ? notes.find((x) => x.at >= s.out! && (k === ss.length - 1 || x.at < ss[k + 1]!.in)) : undefined;
           return (
-            <li key={s.in} data-testid="work-session">
-              <span>{day(s.in)}{s.in.slice(11, 16)}–{s.out ? s.out.slice(11, 16) : "now"}{s.out ? ` · ${fmtMin(Math.max(0, minutesBetween(s.in, s.out)))}` : " · running"}</span>
+            <li key={`${k}-${s.in}`} data-testid="work-session">
+              <span>{day(s.in)}{s.in.slice(11, 16)}–{s.out ? s.out.slice(11, 16) : "now"}{s.out ? ` · ${fmtMin(Math.max(0, minutesBetween(s.in, s.out)))}` : " · running"}
+                {s.edited && <span className="small muted" data-testid="session-edited"> · edited</span>}
+                {onEdit && now && open !== k && <button type="button" className="chip work-edit" data-testid="work-session-edit" onClick={() => setOpen(k)}
+                  aria-label={`Fix the times of the session from ${s.in.slice(11, 16)}`} title="Fix the times" />}</span>
               {note && <span className="small muted">⏸ {stopLine(note, today)}</span>}
+              {onEdit && now && open === k && <SessionEditor session={s} onCancel={() => setOpen(null)}
+                onSave={(t) => { const bad = onEdit(k, t); if (!bad) setOpen(null); return bad; }} />}
             </li>);
         })}
       </ol>
     </section>
+  );
+}
+
+/** Slice 113: the start (and, for a finished session, the end) of one work session, as times of its day. */
+export function SessionEditor({ session, onSave, onCancel }: { session: { in: string; out?: string }; onSave: (t: SessionTimes) => string | null; onCancel: () => void }) {
+  const [from, setFrom] = useState(session.in.slice(11, 16));
+  const [to, setTo] = useState(session.out?.slice(11, 16) ?? "");
+  const [err, setErr] = useState<string | null>(null);
+  const outDay = (session.out ?? session.in).slice(0, 10);
+  return (
+    <div className="session-edit" data-testid="session-editor">
+      <label className="field">Started<input type="time" value={from} onChange={(e) => setFrom(e.target.value)} data-testid="session-in" /></label>
+      {session.out && <label className="field">Ended<input type="time" value={to} onChange={(e) => setTo(e.target.value)} data-testid="session-out" /></label>}
+      {err && <span className="small over-text" role="alert" data-testid="session-error">{err}</span>}
+      <span className="controls">
+        <button type="button" className="btn primary" data-testid="session-save"
+          onClick={() => setErr(onSave({ in: `${session.in.slice(0, 10)}T${from}`, ...(session.out ? { out: `${outDay}T${to}` } : {}) }))}>Save</button>
+        <button type="button" className="btn ghost" onClick={onCancel}>Cancel</button>
+      </span>
+    </div>
+  );
+}
+
+/** Slice 113: "When did you start?" for the plan running now: quick picks, or any time. */
+export function RealStartSheet({ item, window, now, onSave, onClose }: {
+  item: PlanItem; window?: Pick<TimeWindow, "start">; now: string; onSave: (at: string) => string | null; onClose: () => void;
+}) {
+  const ss = planSessions(item), cur = ss.at(-1);
+  const [err, setErr] = useState<string | null>(null);
+  if (!cur) return null;
+  const pick = (at: string) => setErr(onSave(at));
+  return (
+    <Modal open onClose={onClose} title="When did you start?">
+      <p className="small muted">You clocked in at {cur.in.slice(11, 16)}. If the work began earlier, pick when, so the time you worked is right.</p>
+      <div className="start-picks" role="group" aria-label="When it started">
+        {startChoices(item, window, now).map((c) => <button key={c.at} type="button" className="chip" data-testid="start-pick" onClick={() => pick(c.at)}>{c.label}</button>)}
+      </div>
+      {err && <span className="small over-text" role="alert" data-testid="start-error">{err}</span>}
+      <SessionEditor session={{ in: cur.in }} onCancel={onClose} onSave={(t) => onSave(t.in)} />
+    </Modal>
   );
 }

@@ -117,5 +117,6 @@ provider, not from someone who controls your Vercel account.
 | Costs on rests and time-bank windows (slice 105: stored on the window record, optional; counted with plan costs) | `packages/domain/src/plancosts.ts` (`withWindowCosts`), `apps/web/src/views/Windows.tsx` |
 | How a rest went (slice 106: `restDone` on the window record, optional; read by the time bank and the Timeline story) | `packages/domain/src/currency.ts` |
 | Compass money story (income streams, spending classes) | `packages/domain/src/moneystory.ts`, `apps/web/src/components/MoneyStory.tsx`; stream types are stored as `incomeStreams`, synced and backed up like plans |
+| Expenses outside windows (slice 114) | `packages/domain/src/plancosts.ts`, `apps/web/src/components/DaySummary.tsx`; stored as `dayCosts`, synced and backed up like plans, counted with plan costs on their day |
 | Server | `api/north.js` |
 | Tests | `tests/domain` (rules), `tests/e2e` (whole app in a browser, synthetic data only) |

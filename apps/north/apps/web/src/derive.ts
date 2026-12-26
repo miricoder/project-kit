@@ -178,6 +178,6 @@ export function moneyInput(ws: Workspace, today: string): MoneyInput {
   for (const g of ws.goals ?? []) if (g.tripId && !tripNames[g.tripId]) tripNames[g.tripId] = g.name;
   return { rules: allRules(ws),
     transactions: ws.transactions, currency: ws.currency, today, livingPerDayMinor: ws.livingPerDayMinor, awayDays: awayDays(ws.goals ?? []), tripNames,
-    plans: withWindowCosts(ws.planItems ?? [], ws.windows), // fix 2026-12-24: rest-window costs count too
+    plans: withWindowCosts(ws.planItems ?? [], ws.windows, ws.dayCosts), // fix 2026-12-24: rest-window costs count too
     spans: (ws.windows ?? []).filter((w) => w.level === "span").map((w) => ({ from: w.start.slice(0, 10), to: spanLastDay(w), title: w.title, budgeted: !!(w.budget?.on && w.budget.approvedAt && !w.closed) })) };
 }

@@ -1911,3 +1911,25 @@ Feature: A carried plan with a window doesn't need a decision (slice 112)
     When I clock in to it in the window it is in
     Then "Needs a decision" no longer lists it
     And after its window ends and I stop it, it rolls into my later window and is still not listed
+
+Feature: Set when I really started (slice 113)
+  Scenario: I set the real start after pressing play late, and the time worked counts from it
+    Given I started work at 09:10 but pressed play at 10:15
+    When I set the start to 09:10 and stop at 10:30
+    Then 80 minutes count as worked, the window's clock-in is 09:10, and the session is marked edited
+  Scenario: A session's times can't be in the future, backwards or overlap another session
+    Given a plan with a session 09:20–09:40 and one running since 10:00
+    When I try a start in the future, a start before 09:40, an end before its start, or an end after 10:00
+    Then each is refused with the reason, and a fix inside the rules is saved
+  Scenario: I forgot to press play, set the real start, and fix a session later
+    Given a window from 09:10 and a plan I press play on at 10:15
+    When I tap "Started earlier? Fix the start" and pick "When the window started, 09:10"
+    Then the plan shows "● in 09:10" and 1 h 5 min worked
+    And after I stop at 10:35 I can fix the end to 10:30 in the work log, which shows 1 h 20 min
+
+Feature: An expense outside any window (slice 114)
+  Scenario: I add a mobile data bill to today with no window or plan, and the daily limit counts it
+    Given a $100 daily limit and a $5.25 coffee on a plan in a window
+    When I add "Mobile data" $69 spent from Today at a glance
+    Then today shows $74.25 spent and $25.75 left, with Mobile data under "Not in a window"
+    And the plan still shows only its own $5.25, and removing the bill takes the day back to $5.25

@@ -411,7 +411,7 @@ export function runningNow(items: readonly PlanItem[], windows: readonly TimeWin
 /** End a plan's clock session at `n`: the ring stops, and 2 minutes or more is a show-up (slice 46). */
 function endSession(i: PlanItem, n: string): PlanItem {
   const from = i.clock?.in ?? n;
-  let out: PlanItem = { ...i, clock: { in: from, out: n } };
+  let out: PlanItem = { ...i, clock: { in: from, out: n, ...(i.clock?.edited ? { edited: i.clock.edited } : {}) } };
   if (out.habit?.ringAt) { const { ringAt: _r, ...h } = out.habit; out = { ...out, habit: h }; }
   // The show-up belongs to the day the session started (a session ending at 00:00 is the day before's).
   return minutesBetween(from, n) >= 2 ? showUp([out], out.id, from.slice(0, 10))[0]! : out;
@@ -420,7 +420,7 @@ function endSession(i: PlanItem, n: string): PlanItem {
 function keepSession(i: PlanItem): Pick<PlanItem, "sessions"> {
   const c = i.clock;
   if (!c?.out) return i.sessions ? { sessions: i.sessions } : {};
-  return { sessions: [...(i.sessions ?? []), { in: c.in, out: c.out }].slice(-50) };
+  return { sessions: [...(i.sessions ?? []), { in: c.in, out: c.out, ...(c.edited ? { edited: c.edited } : {}) }].slice(-50) };
 }
 /**
  * Stop (slices 46 and 63): the session ends and is recorded, but the plan is not done. It stays open
@@ -434,8 +434,57 @@ export function planPause(items: readonly PlanItem[], id: string, now: string): 
   });
 }
 export const planStop = planPause;
+
+// ---------------------------------------------------------------- the real start (slice 113)
+/**
+ * Owner 2026-12-26: work began before ▶ was pressed, so the app counted 35 minutes for 80 minutes
+ * of work. A session's start (and a finished session's end) can be set to when it really happened.
+ * Rules: nothing in the future, a start before its end, and no overlap with the plan's other
+ * sessions. The window's clock-in moves earlier with it. Each fix keeps the time it was made.
+ */
+export interface SessionTimes { in: string; out?: string }
+export function sessionProblem(i: Pick<PlanItem, "sessions" | "clock">, k: number, t: SessionTimes, now: string): string | null {
+  const ss = planSessions(i), s = ss[k], n = now.slice(0, 16);
+  if (!s) return "That session is gone";
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(t.in) || (t.out !== undefined && !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(t.out))) return "Enter a time";
+  if (t.in > n) return "The start can't be in the future";
+  if (s.out !== undefined && t.out === undefined) return "Enter when it ended";
+  if (t.out !== undefined && t.out > n) return "The end can't be in the future";
+  if (t.out !== undefined && t.out <= t.in) return "The end must be after the start";
+  const prev = ss[k - 1], next = ss[k + 1];
+  if (prev?.out && t.in < prev.out) return `It can't start before the last session ended (${prev.out.slice(11, 16)})`;
+  if (next && t.out !== undefined && t.out > next.in) return `It can't end after the next session started (${next.in.slice(11, 16)})`;
+  return null;
+}
+/** Set session `k` of plan `id` (0 = oldest; the last one is the running or latest session). */
+export function editSession(items: readonly PlanItem[], windows: readonly TimeWindow[], id: string, k: number, t: SessionTimes, now: string): { items: PlanItem[]; windows: TimeWindow[] } {
+  const it = items.find((i) => i.id === id);
+  if (!it) throw new Error("That plan is gone");
+  const bad = sessionProblem(it, k, t, now);
+  if (bad) throw new Error(bad);
+  const edited = now.slice(0, 16), past = it.sessions ?? [];
+  const set = { in: t.in, ...(t.out !== undefined ? { out: t.out } : {}), edited };
+  const next: PlanItem = k < past.length
+    ? { ...it, sessions: past.map((s, x) => (x === k ? { ...set, out: t.out! } : s)) }
+    : { ...it, clock: set };
+  const its = items.map((i) => (i.id === id ? next : i));
+  // The window was clocked in at its first plan's start: an earlier start moves it earlier.
+  const ws = windows.map((w) => (w.id === it.windowId && w.clockIn && t.in < w.clockIn ? { ...w, clockIn: t.in } : w));
+  return { items: its, windows: ws };
+}
+/** Quick picks for "when did you start?": the window's start and 15, 30 and 60 minutes ago, inside the rules. */
+export function startChoices(i: Pick<PlanItem, "sessions" | "clock">, w: Pick<TimeWindow, "start"> | undefined, now: string): Array<{ label: string; at: string }> {
+  const k = planSessions(i).length - 1, n = now.slice(0, 16), cur = planSessions(i)[k];
+  if (!cur) return [];
+  const back = (m: number) => { const d = new Date(`${n}:00`); d.setMinutes(d.getMinutes() - m); const p = (x: number) => String(x).padStart(2, "0");
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
+  const out: Array<{ label: string; at: string }> = [];
+  if (w && w.start.slice(0, 16) < cur.in && w.start.slice(0, 10) === n.slice(0, 10)) out.push({ label: `When the window started, ${w.start.slice(11, 16)}`, at: w.start.slice(0, 16) });
+  for (const m of [15, 30, 60]) out.push({ label: `${m} min ago, ${back(m).slice(11, 16)}`, at: back(m) });
+  return out.filter((c, x, all) => c.at < cur.in && all.findIndex((y) => y.at === c.at) === x && !sessionProblem(i, k, { in: c.at, ...(cur.out ? { out: cur.out } : {}) }, now));
+}
 /** Every work session of a plan, oldest first (the running one has no `out`). */
-export function planSessions(i: Pick<PlanItem, "sessions" | "clock">): Array<{ in: string; out?: string }> {
+export function planSessions(i: Pick<PlanItem, "sessions" | "clock">): Array<{ in: string; out?: string; edited?: string }> {
   return [...(i.sessions ?? []), ...(i.clock ? [i.clock] : [])];
 }
 /** Minutes worked across every session; a running one counts up to `now`. */

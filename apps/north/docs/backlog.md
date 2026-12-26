@@ -804,3 +804,19 @@
 - **Touches:** packages/domain/src/windows.ts (`decidedSinceCarry`, `stats().stuck`), apps/web/src/tour/steps.ts, tests/domain/stuck112.test.ts, tests/e2e/stuck112.e2e.test.ts
 - **Decision:** ADR-0019 amendment 72
 - **Note:** derived only; no stored data changes (the carry count and history stay). Release 1 slices still to build now move up by seven (glance is 113).
+
+## Slice 113: Set when I really started, and fix a session later
+- **Delivers:** after ▶, "Started earlier? Fix the start" (and "✎ Started earlier?" on the running plan's card) opens "When did you start?": the window's start, 15, 30 or 60 minutes ago, or any time. The plan's work log has ✎ on each session to fix its start or end. A time in the future, an end before its start, or an overlap with another session is refused with the reason. The window's clock-in moves earlier with the start. A fixed session shows "edited".
+- **Why:** owner, 2026-12-26 (urgent, PBI 31): work began an hour before ▶ was pressed, so 80 minutes of work counted as 35.
+- **Scenarios:** I set the real start after pressing play late, and the time worked counts from it; A session's times can't be in the future, backwards or overlap another session; I forgot to press play, set the real start, and fix a session later
+- **Touches:** packages/domain/src/focus.ts (`editSession`, `sessionProblem`, `startChoices`), packages/domain/src/plan.ts, apps/web/src/views/StopNote.tsx (`WorkLog`, `SessionEditor`, `RealStartSheet`), apps/web/src/views/Windows.tsx, apps/web/src/views/PlanParts.tsx, tests/domain/realstart113.test.ts, tests/e2e/realstart113.e2e.test.ts
+- **Decision:** ADR-0019 amendment 73
+- **Note:** adds one optional field (`edited`, when the fix was made) to a session; existing sessions are unchanged. PBI 31 part 3 (a nudge when a window runs with no plan started) is not in this slice.
+
+## Slice 114: An expense on today with no window or plan
+- **Delivers:** "+ Expense" on Today at a glance adds what it was, the amount, and spent or still to pay. It counts in the day's spending and daily limit, and in Timeline and Money totals, like a plan cost. The card lists it under "Not in a window" with ✕ to remove it.
+- **Why:** owner, 2026-12-26 (PBI 30): a $69 mobile data bill paid today belongs to no window or plan, yet should count against the day's $100 alongside a $5.25 coffee in a window.
+- **Scenarios:** I add a mobile data bill to today with no window or plan, and the daily limit counts it
+- **Touches:** packages/domain/src/plancosts.ts (`DayCost`, `newDayCost`, `dayCostItems`, `withWindowCosts`), apps/web/src/components/DaySummary.tsx, apps/web/src/views/Windows.tsx, apps/web/src/views/Focus.tsx, apps/web/src/derive.ts, apps/web/src/store.tsx, apps/web/src/sync.ts, packages/storage/src/devicesync.ts, packages/storage/src/archive.ts, tests/domain/dayexpense114.test.ts, tests/e2e/dayexpense114.e2e.test.ts
+- **Decision:** ADR-0019 amendment 74
+- **Note:** a new list, `dayCosts`, stored, synced and backed up like plans; empty for every workspace until used, so nothing existing changes. Design A of the PBI 30 canvas (add from the budget card). Repeating bills (Topic 33) are not in this slice. Release 1 slices still to build move up by two more (glance is 115).

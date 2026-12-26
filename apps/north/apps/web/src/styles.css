@@ -998,6 +998,11 @@ dialog.ahead-dialog { width: min(640px, calc(100vw - 16px)); min-height: min(720
 .work-log { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
 .work-log ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .work-log li { display: grid; gap: 2px; font-variant-numeric: tabular-nums; }
+.work-edit { margin-left: 6px; padding: 0 8px; min-height: 24px; }
+.work-edit::before { content: "✎"; }
+.session-edit { display: grid; gap: 8px; padding: 8px 0; }
+.session-edit .field input { max-width: 9rem; }
+.start-picks { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
 .work-log li .small { overflow-wrap: anywhere; }
 /* Slice 64: windows over several days. */
 .span-banners { display: grid; gap: 8px; margin-bottom: 10px; }
@@ -1553,3 +1558,10 @@ details.money-goals[open] > summary { margin-bottom: 12px; }
 
 /* Slice 110: a plan finished after its planned finish says so */
 .plan-late { display: block; color: var(--warn-text); font-weight: 600; margin-top: 2px; }
+/* Slice 114: expenses outside windows, on the day summary. */
+.day-sum-add { justify-self: start; margin-top: 4px; }
+.day-sum-own { display: grid; gap: 4px; padding-top: 8px; border-top: 1px solid var(--line); margin-top: 8px; }
+.day-sum-own ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.day-sum-own li { display: grid; grid-template-columns: 1fr auto auto auto; gap: 8px; align-items: center; font-variant-numeric: tabular-nums; }
+.day-sum-own li .chip { padding: 0 8px; min-height: 26px; }
+.fix-start-row { margin: -4px 0 8px; }

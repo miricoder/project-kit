@@ -731,3 +731,14 @@ or clocked in to another way stayed listed while being worked. Now a plan has ha
 ended. An automatic roll into the next window is not a decision. Derived only; carried and the log are unchanged.
 Reopened the same day: a clock-in before the last roll counts too (work in an ended window rolls the plan on at
 clock-out), so the test is "clocked in to it today", or status in progress, or a move after the last roll.
+
+### Amendment 73 (slice 113): a session's start and end can be set to when they really happened
+A session started when ▶ was pressed, so work begun earlier was lost. `editSession` sets a session's start (and a
+finished session's end) with three rules: nothing in the future, the end after the start, and no overlap with the
+plan's other sessions. The window's clock-in moves earlier with an earlier start. The fix adds `edited` (when it
+was made, local stamp) to that session; worked time, show-ups and every total keep being derived from sessions.
+
+### Amendment 74 (slice 114): expenses on a day that belong to no window or plan
+A bill paid today with no window or plan had nowhere to go. It is kept in a new list, `dayCosts` (a plan cost plus
+its `day`), stored, synced and backed up like plans. `withWindowCosts` turns each into a plan-shaped row on its day,
+so the daily limit, Timeline and Money count it with plan and window costs. Empty until used; nothing migrates.

@@ -15,14 +15,14 @@ const tid = (...ids: string[]) => ids.map((i) => `[data-testid="${i}"]`);
 
 /** Newest first. `slice` is the backlog slice; each entry is also a step of the "What's new" demo. */
 export const WHATS_NEW: Array<{ slice: number; title: string; body: string; go: TourGo; target: string[] }> = [
+  { slice: 114, title: "Expenses with no window", body: "Paid a bill that isn't part of a window or plan? Tap + Expense on Today at a glance. It counts in today's spending and daily limit.", go: "today", target: tid("sum-add-expense", "day-summary") },
+  { slice: 113, title: "Forgot to press play?", body: "Tap \"Started earlier? Fix the start\" after ▶ to set when you really began. Fix any start or end later with ✎ in the plan's work log.", go: "today", target: tid("win-plan") },
   { slice: 112, title: "Started means decided", body: "A plan that keeps rolling over leaves \"Needs a decision\" once you start it or move it into a window yourself.", go: "today", target: tid("win-plan") },
   { slice: 111, title: "Tab bar stays put", body: "Come back to the app from another one and the tab bar is still on the bottom edge of the screen.", go: "today", target: tid("bar-r1", "nav-r1") },
   { slice: 110, title: "Late is late", body: "A plan done after its planned finish says \"Finished 8 min late\". Faster counts from your first start to the finish, breaks included, so it's never \"faster\" when it ended late.", go: "today", target: tid("plan-late") },
   { slice: 109, title: "Show me around", body: "This walkthrough. Find it in ⋯, in More and in Settings. It plays on a sample day, so your own data is never shown or changed.", go: "today", target: tid("menu-btn") },
   { slice: 108, title: "Closed windows say Closed", body: "Every closed window reads \"Closed · 100%\" with its score, or \"Closed · no plans\" when there was nothing to score.", go: "today", target: tid("window-score") },
   { slice: 107, title: "Opens on Today, old pages in the Archive", body: "NORTH opens on Today. Goals and Forecast are in ⋯ → Archive to look at and export. Goals are edited from Today and Money.", go: "archive", target: tid("archive-banner") },
-  { slice: 106, title: "How a rest went", body: "Mark a rest Taken, Shorter, Longer or Skipped. Unused minutes go back to your time bank; going over past the bank counts as lost time.", go: "today", target: tid("rest-status") },
-  { slice: 105, title: "Costs on rests", body: "A rest can carry what you spent in it. It counts in the day's spending and the daily limit like any plan cost.", go: "today", target: tid("rest-cost") },
 ];
 
 /**

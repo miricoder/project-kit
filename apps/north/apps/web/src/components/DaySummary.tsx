@@ -4,7 +4,7 @@
  * side, with the owner's daily spending limit and an alert when the day goes over it.
  */
 import { useEffect, useState } from "react";
-import { budgetStatus, dayRests, fmtMin, type TimeWindow, limitFor, setDayLimit, type SpendLimit, type Ledger, type PlanItem } from "@north/domain";
+import { budgetStatus, dayCostsOn, dayRests, fmtMin, newDayCost, type DayCost, type TimeWindow, limitFor, setDayLimit, type SpendLimit, type Ledger, type PlanItem } from "@north/domain";
 import { usd } from "../fmt.ts";
 import { Modal } from "./ui.tsx";
 import { notify } from "../reminders.ts";
@@ -12,10 +12,14 @@ import { prettyDate } from "../time.ts";
 
 const ALERTED = "north-budget-alerted";
 
-export function DaySummary({ items, windows = [], budget, date, today, book, onBudget }: {
+export function DaySummary({ items, windows = [], budget, date, today, book, onBudget, dayCosts, onDayCosts }: {
   items: readonly PlanItem[]; windows?: readonly TimeWindow[]; budget: SpendLimit | undefined; date: string; today: string; book: Ledger; onBudget: (b: SpendLimit, note: string) => void;
+  /** Slice 114: expenses on a day outside any window or plan (already counted in `items`). */
+  dayCosts?: readonly DayCost[]; onDayCosts?: (next: DayCost[], note: string) => void;
 }) {
   const [edit, setEdit] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const own = dayCostsOn(dayCosts, date);
   const s = budgetStatus(budget, items, date);
   const isToday = date === today;
   const eff = book.scheduled ? Math.round((book.done / book.scheduled) * 100) : null;
@@ -64,10 +68,21 @@ export function DaySummary({ items, windows = [], budget, date, today, book, onB
               : s.left! >= 0 ? <><b className={tone === "ok" ? "pos" : "warn-text"}>{usd(s.left!)}</b> <span className="muted">left of {usd(s.limit)}</span></>
                 : <b className="over-text">{usd(-s.left!)} over {usd(s.limit)}</b>}
           </span>
+          {onDayCosts && <button type="button" className="chip day-sum-add" data-testid="sum-add-expense" onClick={() => setAdding(true)}>+ Expense</button>}
         </div>
       </div>
+      {own.length > 0 && <div className="day-sum-own" data-testid="sum-own">
+        <span className="small muted">Not in a window</span>
+        <ul>{own.map((c) => <li key={c.id} data-testid="sum-own-line">
+          <span>{c.text}</span><span className="small muted">{c.status === "spent" ? "spent" : "planned"}</span><b>{usd(c.amountMinor)}</b>
+          {onDayCosts && <button type="button" className="chip" aria-label={`Remove ${c.text} ${usd(c.amountMinor)}`} data-testid="sum-own-remove"
+            onClick={() => onDayCosts((dayCosts ?? []).filter((x) => x.id !== c.id), `${c.text} ${usd(c.amountMinor)} removed.`)}>✕</button>}
+        </li>)}</ul>
+      </div>}
       {s.state === "over" && <p className="day-sum-alert over" role="alert" data-testid="budget-alert">Over the daily limit by <b>{usd(-s.left!)}</b>. {s.planned > 0 ? `${usd(s.planned)} more is still planned ${day}.` : "Hold off on more spending to get back on track."}</p>}
       {s.state === "warn" && <p className="day-sum-alert warn" role="status" data-testid="budget-alert">Heads up: with {usd(s.planned)} still planned, {day} would end <b>{usd(s.total - s.limit!)}</b> over the limit.</p>}
+      {adding && onDayCosts && <ExpenseSheet day={date} today={today} onClose={() => setAdding(false)}
+        onSave={(c) => { onDayCosts([...(dayCosts ?? []), c], `${c.text} ${usd(c.amountMinor)} ${c.status === "spent" ? "spent" : "planned"} ${day}. It counts in the daily limit.`); setAdding(false); }} />}
       {edit && <LimitSheet date={date} today={today} current={limitFor(budget, date)} onClose={() => setEdit(false)}
         onSave={(minor, scope) => {
           onBudget(setDayLimit(budget, date, minor, scope), minor > 0
@@ -96,6 +111,36 @@ function LimitSheet({ date, today, current, onClose, onSave }: { date: string; t
       <div className="controls">
         <button type="button" className="btn primary" disabled={!ok} data-testid="budget-limit-save" onClick={() => onSave(minor, scope)}>Save limit</button>
         {current !== null && <button type="button" className="btn ghost" data-testid="budget-limit-remove" onClick={() => onSave(0, scope)}>Remove limit</button>}
+        <button type="button" className="btn ghost" onClick={onClose}>Cancel</button>
+      </div>
+    </Modal>
+  );
+}
+
+/** Slice 114: an expense on the day that belongs to no window or plan (a bill, a top-up). */
+function ExpenseSheet({ day, today, onClose, onSave }: { day: string; today: string; onClose: () => void; onSave: (c: DayCost) => void }) {
+  const [text, setText] = useState("");
+  const [amt, setAmt] = useState("");
+  const [status, setStatus] = useState<"spent" | "planned">("spent");
+  const [err, setErr] = useState<string | null>(null);
+  const minor = Math.round(Number(amt.replace(/[$,\s]/g, "")) * 100);
+  const ok = text.trim().length > 0 && Number.isFinite(minor) && minor > 0;
+  const when = day === today ? "today" : prettyDate(day, false);
+  return (
+    <Modal open onClose={onClose} title={`Add an expense ${day === today ? "today" : `on ${when}`}`}>
+      <p className="small muted">For money that isn't part of a window or plan. It counts in {when}'s total and daily limit.</p>
+      <label className="field">What was it?<input value={text} onChange={(e) => setText(e.target.value)} placeholder="Mobile data" maxLength={80} data-autofocus data-testid="expense-text" /></label>
+      <label className="field">Amount (USD)<input inputMode="decimal" value={amt} onChange={(e) => setAmt(e.target.value)} placeholder="69" data-testid="expense-amount" /></label>
+      <div className="day-sum-scope" role="radiogroup" aria-label="Paid yet?">
+        <label className="check"><input type="radio" name="expense-status" checked={status === "spent"} onChange={() => setStatus("spent")} data-testid="expense-spent" /> Spent</label>
+        <label className="check"><input type="radio" name="expense-status" checked={status === "planned"} onChange={() => setStatus("planned")} data-testid="expense-planned" /> Still to pay</label>
+      </div>
+      {err && <span className="small over-text" role="alert">{err}</span>}
+      <div className="controls">
+        <button type="button" className="btn primary" disabled={!ok} data-testid="expense-save" onClick={() => {
+          try { onSave(newDayCost({ id: crypto.randomUUID(), day, text, amountMinor: minor, status, at: new Date().toISOString().slice(0, 16) })); }
+          catch (e) { setErr(e instanceof Error ? e.message : "That can't be saved"); }
+        }}>Add expense</button>
         <button type="button" className="btn ghost" onClick={onClose}>Cancel</button>
       </div>
     </Modal>

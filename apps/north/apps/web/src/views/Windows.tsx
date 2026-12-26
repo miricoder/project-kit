@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState, type TextareaHTMLAttributes } fro
 import type { Workspace } from "@north/test-fixtures";
 import {
   WINDOW_LENGTHS, blocksOf, daySlots, fitTimes, earned, isRest, layoutDay, membersOf, heldBy, refreshLabels, startWindow, suggestLabel, trayFor, windowForSlot,
-  parseQuickAdd, PLAN_MAX, windowOrder, reorderPlans, cyclePriority, weightedDone, windowLoad, multitaskWith, multitaskWins, clockTime, windowWhen, extendWindow, clockTarget, markScheduled, planClockIn, planClockOut, planPause, addStopNote, needsStopNote, lastStop, planSessions, workedMin, windowClock, isClockedIn, runningNow, wonOn, fmtMin,
+  parseQuickAdd, PLAN_MAX, windowOrder, reorderPlans, cyclePriority, weightedDone, windowLoad, multitaskWith, multitaskWins, clockTime, windowWhen, extendWindow, clockTarget, markScheduled, planClockIn, planClockOut, planPause, editSession, type SessionTimes, addStopNote, needsStopNote, lastStop, planSessions, workedMin, windowClock, isClockedIn, runningNow, wonOn, fmtMin,
   needsStarter, setStarter, startRing, stopRing, showUp, ringMinutes, hasStarter, canUnlock, levelUp, stayAtLevel, missedYesterday, levelOf, showUpsOn, LEVEL_NAMES, giveChoices, giveTo,
   windowPace, windowBurn, lineStart, autoName, spanLastDay, spansOn, spanTimes, spanDays, windowPlans, type Level, type Period, daySummary, carryOver, sortPlans, PRIORITIES, STATUSES, autoTarget, moveTo, followUpLine, spawnRepeats, REPEATS,
   type MoveTarget,
@@ -27,7 +27,7 @@ import { allPresence, story } from "../derive.ts";
 import { RingCard, ShowedUpCard, StarterField, StarterSheet, UnlockCard } from "./Focus.tsx";
 import { notify } from "../reminders.ts";
 import { QuickUpdate } from "./QuickUpdate.tsx";
-import { StopNoteSheet, stopLine } from "./StopNote.tsx";
+import { RealStartSheet, StopNoteSheet, stopLine } from "./StopNote.tsx";
 import { SpanBanner, spanRange } from "./SpanBanner.tsx";
 import { UploadCosts } from "./UploadCosts.tsx";
 import { WindowPage } from "./WindowPage.tsx";
@@ -279,11 +279,22 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
   // Slice 63: Stop ends the session without marking the plan done, then asks for a stop note.
   const [stopFor, setStopFor] = useState<string | null>(null);
   const ringFor = (i: PlanItem) => (missedYesterday(i, today) ? 2 : ringMinutes(i));
+  // Slice 113: the real start. After ▶ the owner can say the work began earlier; any session can be fixed later.
+  const [fixOffer, setFixOffer] = useState<string | null>(null);
+  const [fixStart, setFixStart] = useState<string | null>(null);
+  const doFixSession = (id: string, k: number, t: SessionTimes): string | null => {
+    try {
+      const r = editSession(items, windows, id, k, t, now);
+      save(r); const it = r.items.find((x) => x.id === id)!;
+      setMsg(`${short(it.text)}: ${t.out ? `session set to ${t.in.slice(11, 16)}–${t.out.slice(11, 16)}` : `started at ${t.in.slice(11, 16)}`}. ${fmtMin(workedMin(it, now))} worked in all.`);
+      setFixOffer(null); return null;
+    } catch (e) { return e instanceof Error ? e.message : "That time can't be used"; }
+  };
   const doPlanIn = (id: string, base: PlanItem[] = items) => {
     const i = base.find((x) => x.id === id); if (!i) return;
     const r = planClockIn(base, windows, id, now);
     save({ items: hasStarter(i) ? startRing(r.items, id, nowISO(), ringFor(i)) : r.items, windows: r.windows });
-    setShowed(null);
+    setShowed(null); setFixOffer(id);
     const w = r.window;
     const others = items.filter((x) => x.id !== id && isClockedIn(x)).length;
     const head = others ? `${others} other plan${others === 1 ? "" : "s"} still running. ` : "";
@@ -531,8 +542,9 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
         <button type="button" className="btn ghost" data-testid="windows-settings-open" aria-label="Windows settings" onClick={() => setSettings(true)} style={{ marginLeft: "auto" }}><Icon.settings /></button>
       </div>
       {/* Slice 95: the day at a glance: time and money, with the daily spending limit. */}
-      <DaySummary items={withWindowCosts(items, windows)} windows={windows} budget={ws.dayBudget} date={date} today={today} book={book}
-        onBudget={(b, note) => { dispatch({ type: "patch", patch: { dayBudget: b } }); setMsg(note); }} />
+      <DaySummary items={withWindowCosts(items, windows, ws.dayCosts)} windows={windows} budget={ws.dayBudget} date={date} today={today} book={book}
+        onBudget={(b, note) => { dispatch({ type: "patch", patch: { dayBudget: b } }); setMsg(note); }}
+        dayCosts={ws.dayCosts} onDayCosts={(next, note) => { dispatch({ type: "patch", patch: { dayCosts: next } }); setMsg(note); }} />
       <div className="ahead-actions">
         <button type="button" className="btn primary ahead-open" data-testid="plan-ahead-open" onClick={() => setAhead(true)}><Icon.calendar /> Plan ahead</button>
         <button type="button" className="btn email-open" data-testid="email-windows-open" onClick={() => setEmailFor({})}>✉ Email windows</button>
@@ -587,7 +599,8 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
                 {hasStarter(cur) && <span className="starter-line" data-testid="starter-line">2-minute start: <b>{cur.habit!.starter}</b> <button type="button" className="chip" onClick={() => setStarterFor({ id: cur.id, editing: true })} aria-label={`Edit the 2-minute start of ${cur.text}`}>edit</button></span>}
                 {!hasStarter(cur) && !isClockedIn(cur) && <button type="button" className="chip starter-add" data-testid="starter-add" onClick={() => setStarterFor({ id: cur.id, editing: true })}>+ 2-min start</button>}
                 <span className="small muted">{cur.time ? `until ${cur.time}` : cur.durationMin ? formatMin(cur.durationMin) : ""}{after ? ` · then ${short(after.text, 40)}` : ""}</span>
-                {isClockedIn(cur) && <span className="small clock-on" data-testid="plan-clocked">● Clocked in {cur.clock!.in.slice(11, 16)} · {fmtMin(Math.max(0, minutesBetween(cur.clock!.in, now.slice(0, 16))))}</span>}
+                {isClockedIn(cur) && <span className="small clock-on" data-testid="plan-clocked">● Clocked in {cur.clock!.in.slice(11, 16)} · {fmtMin(Math.max(0, minutesBetween(cur.clock!.in, now.slice(0, 16))))}
+                  {" "}<button type="button" className="chip" data-testid="plan-fix-start" onClick={() => setFixStart(cur.id)} aria-label={`Fix when ${cur.text} started`}>✎ Started earlier?</button></span>}
                 <span className="controls">
                   {isClockedIn(cur)
                     ? <>
@@ -742,6 +755,8 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
           </span>
         </div>)}
       {msg && !level && <p className="small muted" role="status" data-testid="windows-msg">{msg}</p>}
+      {msg && !level && fixOffer && items.some((x) => x.id === fixOffer && isClockedIn(x)) && <p className="fix-start-row">
+        <button type="button" className="chip" data-testid="fix-start" onClick={() => setFixStart(fixOffer)}>Started earlier? Fix the start</button></p>}
       {!level && (() => {
         // Slice 91: opening Windows notices a window or plan from today on that names a city in another time zone.
         const home = homeZone();
@@ -867,7 +882,11 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
       {stopFor && (() => { const it = items.find((x) => x.id === stopFor); return it ? <StopNoteSheet key={stopFor} item={it} now={now}
         onSave={(note) => { save({ items: addStopNote(items, it.id, note, now) }); setStopFor(null); setMsg(`Note saved for ${short(it.text)}.`); }}
         onLater={() => { setStopFor(null); setMsg(`${short(it.text)}: tap it later to add a note.`); }} /> : null; })()}
-      {sheetItem && <PlanSheet key={sheetItem.id} item={sheetItem} isNew={!!sheet?.isNew} today={today} windows={windows}
+      {fixStart && (() => { const it = items.find((x) => x.id === fixStart && isClockedIn(x)); if (!it) return null;
+        return <RealStartSheet key={fixStart} item={it} window={windows.find((w) => w.id === it.windowId)} now={now} onClose={() => setFixStart(null)}
+          onSave={(at) => { const bad = doFixSession(it.id, planSessions(it).length - 1, { in: at }); if (!bad) setFixStart(null); return bad; }} />; })()}
+      {sheetItem && <PlanSheet key={sheetItem.id} item={sheetItem} isNew={!!sheet?.isNew} today={today} windows={windows} now={now}
+        onEditSession={(k, t) => doFixSession(sheetItem.id, k, t)}
         categories={[...new Set(items.map((i) => i.category).filter((c): c is string => !!c))]}
         goals={(ws.goals ?? []).filter((g) => g.effort && !g.effort.closed)}
         north={sheetItem.ref ? northCard(ws, sheetItem.ref, today, schengenLeft) : undefined}

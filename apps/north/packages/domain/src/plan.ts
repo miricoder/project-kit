@@ -65,10 +65,10 @@ export interface PlanItem {
   repeatNext?: string;
   /** Slice 44: when it was marked done (local stamp), for the burndown line. */
   doneAt?: string;
-  /** Slice 45: clocked in to (and out of) this plan, local stamps "YYYY-MM-DDTHH:MM". */
-  clock?: { in: string; out?: string };
+  /** Slice 45: clocked in to (and out of) this plan, local stamps "YYYY-MM-DDTHH:MM". Slice 113: `edited` is when a start or end was fixed by hand. */
+  clock?: { in: string; out?: string; edited?: string };
   /** Slice 63: earlier work sessions (the latest one is `clock`), oldest first. */
-  sessions?: Array<{ in: string; out: string }>;
+  sessions?: Array<{ in: string; out: string; edited?: string }>;
   /** Slice 63: notes left when a plan was stopped without being complete, oldest first. */
   stops?: StopNote[];
   /** Slice 46: the 2-minute start, show-ups and level (a repeating plan carries it to its next repeat). */

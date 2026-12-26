@@ -64,11 +64,13 @@ export function northCard(ws: Workspace, ref: NorthRef, today: string, schengenL
   return { title: a.name, sub: `${usd0(bal)} now`, accent: "#87d4ff" };
 }
 
-export function PlanSheet({ item, isNew, windows, north, categories, goals = [], today, onClose, onSave, onDelete, onMove }: {
+export function PlanSheet({ item, isNew, windows, north, categories, goals = [], today, now, onEditSession, onClose, onSave, onDelete, onMove }: {
   item: PlanItem; isNew: boolean; today: string; windows: TimeWindow[]; north?: { title: string; sub: string }; categories: string[];
   /** Slice 92: effort goals and labels this plan can count toward. */
   goals?: Goal[];
   onClose: () => void; onSave: (next: PlanItem) => void; onDelete: () => void; onMove?: (draft: PlanItem) => void;
+  /** Slice 113: fix a work session's start or end; returns why not, or null when saved. */
+  now?: string; onEditSession?: (k: number, t: import("@north/domain").SessionTimes) => string | null;
 }) {
   const [text, setText] = useState(item.text);
   const [starter, setStarterText] = useState(item.habit?.starter ?? "");
@@ -183,7 +185,7 @@ export function PlanSheet({ item, isNew, windows, north, categories, goals = [],
         {!north && noteLines > 0 && <button type="button" className="btn" data-testid="notes-to-actions"
           onClick={() => { setActions(addActions(actions, notes, new Date().toISOString(), () => crypto.randomUUID())); setNotes(""); }}>
           📝 Turn {noteLines === 1 ? "this line" : `these ${noteLines} lines`} into action items</button>}
-        {!north && <WorkLog item={item} today={today} />}
+        {!north && <WorkLog item={item} today={today} now={now} onEdit={onEditSession} />}
         <fieldset className="plan-prio" aria-label="Status"><legend className="small muted">Status</legend>
           {STATUSES.map((x) => (
             <label key={x.id} className="check"><input type="radio" name="status" checked={status === x.id} onChange={() => setStatus(x.id)} /> {x.label}</label>))}

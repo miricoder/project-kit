@@ -82,9 +82,23 @@ export function windowCostItems(windows: readonly Pick<TimeWindow, "id" | "title
     id: `win-cost:${w.id}`, kind: "task" as const, text: w.title, due: w.start.slice(0, 10), costs: w.costs, windowId: w.id, createdAt: w.createdAt,
   }));
 }
-/** Plans plus the costs kept on windows, for every money total. */
-export const withWindowCosts = (items: readonly PlanItem[], windows: readonly Pick<TimeWindow, "id" | "title" | "start" | "costs" | "createdAt">[] | undefined): PlanItem[] =>
-  windows?.some((w) => (w.costs?.length ?? 0) > 0) ? [...items, ...windowCostItems(windows)] : [...items];
+/**
+ * Slice 114 (owner 2026-12-26): an expense that belongs to a day but to no window or plan, such as a
+ * $69 mobile data bill paid today. Kept in its own list and counted like a plan cost on its day.
+ */
+export interface DayCost extends PlanCost { day: string }
+export function newDayCost(o: { id: string; day: string; text: string; amountMinor: number; status: "spent" | "planned"; at: string }): DayCost {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(o.day)) throw new Error("Pick a day");
+  const c = newPlanCost({ ...o, kind: guessCostKind(o.text) });
+  return { ...c, day: o.day };
+}
+export function dayCostItems(costs: readonly DayCost[]): PlanItem[] {
+  return costs.map((c) => ({ id: `day-cost:${c.id}`, kind: "task" as const, text: c.text, due: c.day, costs: [c], createdAt: c.at }));
+}
+export const dayCostsOn = (costs: readonly DayCost[] | undefined, day: string) => (costs ?? []).filter((c) => c.day === day);
+/** Plans plus the costs kept on windows (and, slice 114, on days), for every money total. */
+export const withWindowCosts = (items: readonly PlanItem[], windows: readonly Pick<TimeWindow, "id" | "title" | "start" | "costs" | "createdAt">[] | undefined, dayCosts?: readonly DayCost[]): PlanItem[] =>
+  [...items, ...(windows?.some((w) => (w.costs?.length ?? 0) > 0) ? windowCostItems(windows) : []), ...(dayCosts?.length ? dayCostItems(dayCosts) : [])];
 
 /** "$4.06 spent + $25.00 planned = $29.06", "$14.50 spent" or "$16.00 planned". */
 export function costLabel(s: CostSum, fmt: (minor: number) => string): string {
