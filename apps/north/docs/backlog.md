@@ -844,3 +844,11 @@
 - **Touches:** apps/web/src/views/Windows.tsx (`doStopHere`, `doPlanOut`, `closeFix`), apps/web/src/views/StopNote.tsx (`RealStartSheet`), tests/e2e/helpers.ts (`yesStarted`), the e2e tests that stop or complete a plan
 - **Decision:** ADR-0019 amendment 77
 - **Note:** no new data. Tests that stop or complete a plan now answer the question with "Yes, started"; their checks are unchanged. Release 1 slices still to build move up by one more (glance is 118).
+
+## Slice 118: head start, work begun before its window
+- **Delivers:** a plan that starts before its window and finishes inside it is a head start, not a warning: the plan reads "Planned to start early, 11:09 (21 min head start)" in place of ⚠, and the window's load line no longer says it runs outside. Once ▶ time before the window is real, a slim band above the window says "Head start · 11:09–11:30 · for 230". Only free time counts: minutes inside another window stay that window's. Same day only; rest, week, month, year and multi-day windows have none. The minutes count as worked for the plan, the window's clock-in reads "21 min early", and time won still needs the window to finish early (nothing counted twice).
+- **Why:** owner, 2026-12-27 (PBI 34): starting a window's plan early is a good habit, but the card showed it as a mistake.
+- **Scenarios:** A plan planned to start before its window is a planned head start, not a warning; Real work before the window counts as a head start, in free time only; Rest, week and multi-day windows have no head start; A plan started before its window shows as a head start, not outside the window
+- **Touches:** packages/domain/src/headstart.ts (`headStart`, `startsEarly`), packages/domain/src/daywindows.ts (`windowLoad`), apps/web/src/views/Windows.tsx, apps/web/src/styles.css
+- **Decision:** ADR-0019 amendment 78
+- **Note:** nothing new is stored; head starts are worked out from the sessions already kept. A plan that ends before its window starts, or runs past its end, keeps the ⚠.

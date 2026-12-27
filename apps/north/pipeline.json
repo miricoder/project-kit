@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "north",
   "created_at": "2026-11-29T17:18:26+00:00",
-  "updated_at": "2026-12-27T16:34:31+00:00",
+  "updated_at": "2026-12-27T16:58:37+00:00",
   "mode": "yolo",
   "budget": {
     "max_usd": 25.0,
@@ -53,7 +53,7 @@
     "build": {
       "status": "complete",
       "artifacts": [],
-      "completed_at": "2026-12-27T16:34:31+00:00"
+      "completed_at": "2026-12-27T16:58:37+00:00"
     },
     "devops": {
       "status": "blocked",
@@ -827,6 +827,12 @@
       "name": "every \u23f8 and \u2713 confirms when the work started",
       "started_at": "2026-12-27T16:25:59+00:00",
       "completed_at": "2026-12-27T16:34:31+00:00"
+    },
+    "118": {
+      "status": "complete",
+      "name": "head start, work begun before its window",
+      "started_at": "2026-12-27T16:41:55+00:00",
+      "completed_at": "2026-12-27T16:58:37+00:00"
     }
   },
   "ship": {

@@ -757,3 +757,11 @@ Slice 115 asked only on ✓; ⏸ "Stop here" in the same minute as ▶ still sav
 The owner wants the start confirmed at every ⏸ and ✓, not only when under 2 minutes were logged. The stop or complete
 is saved first (nothing is lost if the sheet is closed); "When did you start?" then opens with "Yes, started HH:MM" as
 the one-tap answer. After ⏸, closing it opens the stop note.
+
+### Amendment 78 (slice 118): head start, work begun before its window
+Owner, 2026-12-27 (PBI 34). A head start is real ▶ time on a window's plans before the window starts, in free time:
+minutes inside any other window of that day stay that window's. A plan planned to start before its window and end
+inside it is a planned head start: it is not "outside the window" and shows "Planned to start early, HH:MM (N head
+start)". Planned times alone are never worked time. Same day only; rest, level and multi-day windows have none. The
+minutes stay on the plan's sessions (worked once), the clock-in reads early, and time won still needs an early finish.
+Nothing is stored. Rejected: storing head starts (they would drift from the sessions they come from).

@@ -201,7 +201,8 @@ export function windowLoad(w: Pick<TimeWindow, "start" | "end" | "level">, plans
     if (!sp) { loose += plannedMinutes(i); continue; }
     const [s, e] = sp;
     spans.push([s, e]);
-    if (statusOf(i) !== "done" && (e > we || (s < ws && (!now || now.slice(0, 16) < w.start)))) outside.push(i);
+    // Slice 118: a plan that starts before the window and finishes inside it is a head start, not outside.
+    if (statusOf(i) !== "done" && (e > we || (s < ws && e <= ws && (!now || now.slice(0, 16) < w.start)))) outside.push(i);
   }
   spans.sort((a, b) => a[0] - b[0]);
   let timed = 0, reach = -Infinity;

@@ -51,8 +51,10 @@ describe("slice 56: done ahead of time, never outside", () => {
     // Still to do and starting before a window that is already running: no warning either.
     const open = plan({ id: "o", text: "Open", windowId: "W", start: "15:00", time: "15:39" });
     expect(windowLoad(win, [open], "2026-12-14T16:00").outside).toEqual([]);
-    // Before the window starts it is pointed out; running past the end always is.
-    expect(windowLoad(win, [open], "2026-12-14T14:00").outside.map((i) => i.text)).toEqual(["Open"]);
+    // Slice 118 (owner 2026-12-27): starting before the window and ending inside it is a head start, not outside;
+    // ending before the window starts is still pointed out, and running past the end always is.
+    expect(windowLoad(win, [open], "2026-12-14T14:00").outside).toEqual([]);
+    expect(windowLoad(win, [{ ...open, time: "15:20" }], "2026-12-14T14:00").outside.map((i) => i.text)).toEqual(["Open"]);
     expect(windowLoad(win, [{ ...open, time: "19:45" }], "2026-12-14T16:00").outside.map((i) => i.text)).toEqual(["Open"]);
     // Done before its planned finish: early, and the bank gets the same minutes.
     const draft = plan({ id: "d", text: "Draft", windowId: "W", start: "16:00", time: "17:00", done: true, status: "done", doneAt: "2026-12-14T16:40" });

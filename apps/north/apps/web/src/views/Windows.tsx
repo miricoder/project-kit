@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState, type TextareaHTMLAttributes } fro
 import type { Workspace } from "@north/test-fixtures";
 import {
   WINDOW_LENGTHS, blocksOf, daySlots, fitTimes, earned, isRest, layoutDay, membersOf, heldBy, refreshLabels, startWindow, suggestLabel, trayFor, windowForSlot,
-  parseQuickAdd, PLAN_MAX, windowOrder, reorderPlans, cyclePriority, weightedDone, windowLoad, multitaskWith, multitaskWins, clockTime, windowWhen, extendWindow, clockTarget, markScheduled, planClockIn, planClockOut, planPause, editSession, type SessionTimes, addStopNote, needsStopNote, lastStop, planSessions, workedMin, windowClock, isClockedIn, runningNow, wonOn, fmtMin,
+  parseQuickAdd, PLAN_MAX, windowOrder, reorderPlans, cyclePriority, weightedDone, windowLoad, multitaskWith, multitaskWins, clockTime, windowWhen, extendWindow, clockTarget, markScheduled, planClockIn, planClockOut, planPause, headStart, startsEarly, editSession, type SessionTimes, addStopNote, needsStopNote, lastStop, planSessions, workedMin, windowClock, isClockedIn, runningNow, wonOn, fmtMin,
   needsStarter, setStarter, startRing, stopRing, showUp, ringMinutes, hasStarter, canUnlock, levelUp, stayAtLevel, missedYesterday, levelOf, showUpsOn, LEVEL_NAMES, giveChoices, giveTo,
   windowPace, windowBurn, lineStart, autoName, spanLastDay, spansOn, spanTimes, spanDays, windowPlans, type Level, type Period, daySummary, carryOver, sortPlans, PRIORITIES, STATUSES, autoTarget, moveTo, followUpLine, spawnRepeats, REPEATS,
   type MoveTarget,
@@ -428,6 +428,8 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
               onDrop={(ev) => { ev.preventDefault(); setDragOver(null); const id = ev.dataTransfer.getData("text/plain"); if (id) place(id, w.id); }}>
               <span className="window-time">{time(w.start)}</span>
               <div className={`window-card${w.reward ? " reward" : ""}${!w.reward && windowRelations(w, windows, now).some((r) => r.kind === "overlap") ? " overlap" : !w.reward && windowRelations(w, windows, now).some((r) => r.kind === "inside" || r.kind === "holds") ? " inside" : ""}`} style={{ borderLeftColor: w.reward ? "var(--success)" : isRest(w) ? "var(--muted)" : categoryOf(w.category).color }}>
+                {(() => { const h = headStart(w, items, windows, now); return h?.worked ? <div className="headstart-band" data-testid="headstart-band" title={`${fmtMin(h.minutes)} worked before ${w.title} started`}>
+                  Head start · {time(h.from)}–{time(h.to)} · for {short(w.title, 30)}</div> : null; })()}
                 <button type="button" className="window-head" onClick={() => (w.reward ? setResting(w.id) : setOpen({ id: w.id }))} aria-label={`${w.title}, ${time(w.start)} to ${time(w.end)}${isLive ? ", now" : ""}. ${w.reward ? "Manage rest" : "Edit window"}`}>
                   {isLive && <span className="badge window-now">NOW · {left(Math.max(0, mins))} left</span>}
                   <span className="window-title">{w.title}</span>
@@ -482,6 +484,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
                             {!isClockedIn(i) && statusOf(i) !== "done" && (() => { const st = lastStop(i);
                               return st ? <span className="small plan-stopped" data-testid="stop-note-line">⏸ {stopLine(st, today) || `Stopped ${clockTime(i.clock!.out!, w.date)}`}</span>
                                 : needsStopNote(i) ? <span className="small plan-stopped remind" data-testid="stop-remind">⏸ Stopped {clockTime(i.clock!.out!, w.date)}, not complete · add a note 📝</span> : null; })()}
+                            {!outsideIds.has(i.id) && statusOf(i) !== "done" && !w.closed && startsEarly(i, w) && <span className="small plan-headstart" data-testid="plan-headstart">Planned to start early, {i.start} ({fmtMin(minutesBetween(`${w.date}T${i.start}`, w.start))} head start)</span>}
                             {outsideIds.has(i.id) && <span className="small plan-outside" data-testid="plan-outside">⚠ {i.start}{i.time ? `–${i.time}` : ""} is outside {time(w.start)}–{time(w.end)}: tap to change</span>}</span>
                           </button>
                           <span className="win-plan-acts">

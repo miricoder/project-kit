@@ -1954,3 +1954,24 @@ Feature: An expense outside any window (slice 114)
     When I add "Mobile data" $69 spent from Today at a glance
     Then today shows $74.25 spent and $25.75 left, with Mobile data under "Not in a window"
     And the plan still shows only its own $5.25, and removing the bill takes the day back to $5.25
+
+Feature: Head start, work begun before its window (slice 118)
+  Scenario: A plan planned to start before its window is a planned head start, not a warning
+    Given a window from 11:30 to 14:30 and a plan in it planned 11:09–11:40
+    Then the plan is not outside the window and its planned head start is 21 min, 11:09–11:30
+    And a plan that ends before the window starts, or runs past its end, is still outside it
+
+  Scenario: Real work before the window counts as a head start, in free time only
+    Given I worked on the plan from 11:09 to 11:40
+    Then the head start is 21 min of worked time, the window reads "Clocked in 11:09 · 21 min early"
+    And minutes inside another window are not counted, nor sessions from another day
+
+  Scenario: Rest, week and multi-day windows have no head start
+    Given a rest window, a week window or a window over two days
+    Then none of them has a head start
+
+  Scenario: A plan started before its window shows as a head start, not outside the window
+    Given a window "230" from 11:30 to 14:30 and "North App Enhancements 11:09-11:40" in it
+    Then the plan says "Planned to start early, 11:09 (21 min head start)" and there is no ⚠
+    When I press play at 11:09 and complete it at 11:40
+    Then the window shows "Head start · 11:09–11:30 · for 230"

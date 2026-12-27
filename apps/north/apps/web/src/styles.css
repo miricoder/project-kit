@@ -1565,3 +1565,6 @@ details.money-goals[open] > summary { margin-bottom: 12px; }
 .day-sum-own li { display: grid; grid-template-columns: 1fr auto auto auto; gap: 8px; align-items: center; font-variant-numeric: tabular-nums; }
 .day-sum-own li .chip { padding: 0 8px; min-height: 26px; }
 .fix-start-row { margin: -4px 0 8px; }
+/* Slice 118: head start, work begun before its window. */
+.headstart-band { font-size: .8rem; font-weight: 600; color: var(--success); background: color-mix(in srgb, var(--success) 12%, transparent); border-radius: 8px; padding: 4px 10px; margin: 0 0 8px; }
+.plan-headstart { display: block; color: var(--success); }
