@@ -65,3 +65,67 @@ export function headStart(w: TimeWindow, items: readonly PlanItem[], windows: re
   if (!minutes) return null;
   return { minutes, from: at(day, got[0]![0]), to: at(day, got.at(-1)![1]), worked, plans: mem.filter((i) => who.has(i.id)) };
 }
+
+// ---------------------------------------------------------------- slice 119: the habit record and the nudge
+export interface HeadStartRecord {
+  /** Finished windows with a worked head start, and how many of them finished on time. */
+  withHs: { windows: number; onTime: number };
+  /** Finished windows without one. */
+  without: { windows: number; onTime: number };
+}
+/** Every plan of the window done, the last by the window's end. */
+export function finishedOnTime(w: TimeWindow, items: readonly PlanItem[]): boolean {
+  const mem = w.closed ? items.filter((i) => w.itemIds.includes(i.id) && !i.dropped) : membersOf(w, items);
+  if (!mem.length || mem.some((i) => statusOf(i) !== "done")) return false;
+  const last = mem.map((i) => (i.doneAt ?? i.clock?.out ?? "").slice(0, 16)).sort().pop();
+  return !!last && last <= w.end.slice(0, 16);
+}
+/**
+ * Day windows from `from` to `to` (dates) that are over by `now` and had plans: how many had a worked head start,
+ * and how often each kind finished on time. From the owner's own sessions only; nothing is stored.
+ */
+export function headStartRecord(windows: readonly TimeWindow[], items: readonly PlanItem[], from: string, to: string, now: string): HeadStartRecord {
+  const rec: HeadStartRecord = { withHs: { windows: 0, onTime: 0 }, without: { windows: 0, onTime: 0 } };
+  for (const w of windows) {
+    if (w.level || isRest(w) || w.reward || w.date < from || w.date > to || w.start.slice(0, 10) !== w.end.slice(0, 10) || w.end.slice(0, 16) > now.slice(0, 16)) continue;
+    const mem = w.closed ? items.filter((i) => w.itemIds.includes(i.id) && !i.dropped) : membersOf(w, items);
+    if (!mem.length) continue;
+    const k = headStart(w, items, windows, now)?.worked ? rec.withHs : rec.without;
+    k.windows += 1;
+    if (finishedOnTime(w, items)) k.onTime += 1;
+  }
+  return rec;
+}
+/** "3 head starts · on time 2 of 3 with one, 1 of 4 without" (empty when no window is over yet). */
+export function headStartLine(r: HeadStartRecord): string {
+  if (!r.withHs.windows && !r.without.windows) return "";
+  const n = r.withHs.windows;
+  const parts = [`${n} head start${n === 1 ? "" : "s"}`];
+  if (n) parts.push(`on time ${r.withHs.onTime} of ${n} with one${r.without.windows ? `, ${r.without.onTime} of ${r.without.windows} without` : ""}`);
+  else parts.push(`on time ${r.without.onTime} of ${r.without.windows}`);
+  return parts.join(" · ");
+}
+
+export interface HeadStartNudge { window: TimeWindow; freeMin: number; record: HeadStartRecord }
+/** Fewest past head starts before NORTH uses them as evidence (owner rule, 2026-12-27). */
+export const NUDGE_MIN_HEADSTARTS = 3;
+/** Fewest free minutes before a window worth a nudge. */
+export const NUDGE_MIN_FREE = 15;
+/**
+ * The next window today that has plans still to do, when there are at least 15 free minutes before it (outside every
+ * other window) and at least 3 past head starts to point to. Nothing when the head start has already begun.
+ */
+export function headStartNudge(windows: readonly TimeWindow[], items: readonly PlanItem[], now: string): HeadStartNudge | null {
+  const n = now.slice(0, 16), day = n.slice(0, 10), nm = toMin(n);
+  const next = windows.filter((w) => !w.level && !isRest(w) && !w.reward && !w.closed && w.date === day && w.start.slice(0, 10) === day && w.end.slice(0, 10) === day && w.start.slice(0, 16) > n)
+    .sort((a, b) => a.start.localeCompare(b.start))[0];
+  if (!next || !membersOf(next, items).some((i) => statusOf(i) !== "done") || headStart(next, items, windows, now)?.worked) return null;
+  const busy = windows.filter((o) => o.id !== next.id && !o.level && o.start.slice(0, 10) === day)
+    .map((o): [number, number] => [toMin(o.start), o.end.slice(0, 10) === day ? toMin(o.end) : 24 * 60]);
+  const gap = free([[nm, toMin(next.start)]], busy).filter(([, b]) => b === toMin(next.start));
+  const freeMin = gap.reduce((t, [a, b]) => t + b - a, 0);
+  if (freeMin < NUDGE_MIN_FREE) return null;
+  const record = headStartRecord(windows, items, "0000-01-01", day, now);
+  if (record.withHs.windows < NUDGE_MIN_HEADSTARTS) return null;
+  return { window: next, freeMin, record };
+}

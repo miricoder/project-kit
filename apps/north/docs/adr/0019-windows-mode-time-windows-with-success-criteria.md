@@ -765,3 +765,9 @@ inside it is a planned head start: it is not "outside the window" and shows "Pla
 start)". Planned times alone are never worked time. Same day only; rest, level and multi-day windows have none. The
 minutes stay on the plan's sessions (worked once), the clock-in reads early, and time won still needs an early finish.
 Nothing is stored. Rejected: storing head starts (they would drift from the sessions they come from).
+
+### Amendment 79 (slice 119): head starts as a habit, with my own record
+Owner, 2026-12-27 (PBI 34): urge head starts with historical evidence, creative but realistic. The evidence is the
+owner's own finished day windows: with and without a worked head start, and how many finished on time (every plan
+done by the window's end). The nudge needs at least 3 past head starts and 15 free minutes right before the next
+window with plans still to do, and stops once the head start begins. No invented figures, no streaks, nothing stored.

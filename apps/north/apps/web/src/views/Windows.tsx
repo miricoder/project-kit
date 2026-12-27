@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState, type TextareaHTMLAttributes } fro
 import type { Workspace } from "@north/test-fixtures";
 import {
   WINDOW_LENGTHS, blocksOf, daySlots, fitTimes, earned, isRest, layoutDay, membersOf, heldBy, refreshLabels, startWindow, suggestLabel, trayFor, windowForSlot,
-  parseQuickAdd, PLAN_MAX, windowOrder, reorderPlans, cyclePriority, weightedDone, windowLoad, multitaskWith, multitaskWins, clockTime, windowWhen, extendWindow, clockTarget, markScheduled, planClockIn, planClockOut, planPause, headStart, startsEarly, editSession, type SessionTimes, addStopNote, needsStopNote, lastStop, planSessions, workedMin, windowClock, isClockedIn, runningNow, wonOn, fmtMin,
+  parseQuickAdd, PLAN_MAX, windowOrder, reorderPlans, cyclePriority, weightedDone, windowLoad, multitaskWith, multitaskWins, clockTime, windowWhen, extendWindow, clockTarget, markScheduled, planClockIn, planClockOut, planPause, headStart, startsEarly, headStartNudge, headStartRecord, headStartLine, editSession, type SessionTimes, addStopNote, needsStopNote, lastStop, planSessions, workedMin, windowClock, isClockedIn, runningNow, wonOn, fmtMin,
   needsStarter, setStarter, startRing, stopRing, showUp, ringMinutes, hasStarter, canUnlock, levelUp, stayAtLevel, missedYesterday, levelOf, showUpsOn, LEVEL_NAMES, giveChoices, giveTo,
   windowPace, windowBurn, lineStart, autoName, spanLastDay, spansOn, spanTimes, spanDays, windowPlans, type Level, type Period, daySummary, carryOver, sortPlans, PRIORITIES, STATUSES, autoTarget, moveTo, followUpLine, spawnRepeats, REPEATS,
   type MoveTarget,
@@ -399,6 +399,8 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
         <details className="qa-help-wrap"><summary className="small muted">How to type a plan</summary><p className="small muted qa-help">Type naturally: a time (10:30 or 9-11am), a length (30m, 1h), !high or !low, #category, tomorrow, a weekday, next week, a date (dec 20, 12/20), every day / weekday / week / month, or later.</p></details>
       </form>
   );
+  // Slice 119: free time before the next window, with the owner's own head start record as the reason.
+  const nudge = date === today ? headStartNudge(windows, items, now) : null;
   const windowRow = (w: TimeWindow) => {
     const isLive = !w.closed && live?.id === w.id, mins = minutesBetween(now, w.end);
           const mem = w.closed ? heldBy(w, items) : membersOf(w, items);
@@ -430,6 +432,8 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
               <div className={`window-card${w.reward ? " reward" : ""}${!w.reward && windowRelations(w, windows, now).some((r) => r.kind === "overlap") ? " overlap" : !w.reward && windowRelations(w, windows, now).some((r) => r.kind === "inside" || r.kind === "holds") ? " inside" : ""}`} style={{ borderLeftColor: w.reward ? "var(--success)" : isRest(w) ? "var(--muted)" : categoryOf(w.category).color }}>
                 {(() => { const h = headStart(w, items, windows, now); return h?.worked ? <div className="headstart-band" data-testid="headstart-band" title={`${fmtMin(h.minutes)} worked before ${w.title} started`}>
                   Head start · {time(h.from)}–{time(h.to)} · for {short(w.title, 30)}</div> : null; })()}
+                {nudge?.window.id === w.id && <div className="headstart-band nudge" data-testid="headstart-nudge">
+                  {fmtMin(nudge.freeMin)} free before {short(w.title, 30)}. With a head start you finished on time {nudge.record.withHs.onTime} of {nudge.record.withHs.windows} times.</div>}
                 <button type="button" className="window-head" onClick={() => (w.reward ? setResting(w.id) : setOpen({ id: w.id }))} aria-label={`${w.title}, ${time(w.start)} to ${time(w.end)}${isLive ? ", now" : ""}. ${w.reward ? "Manage rest" : "Edit window"}`}>
                   {isLive && <span className="badge window-now">NOW · {left(Math.max(0, mins))} left</span>}
                   <span className="window-title">{w.title}</span>
@@ -1200,6 +1204,7 @@ function Analysis({ ws, today, now, note: given, onGive, onDrop }: { ws: Workspa
         <span className="small"><span className="muted" data-testid="analysis-range">{range === "day" ? `Today, ${prettyDate(today)}` : `${prettyDate(from)} – ${prettyDate(today)}`} · windows that have started</span><br />{s.score === null ? "A score shows once a window with plans ends." : s.score >= 0.85 ? "At or above your 85% bar." : `${Math.round(85 - s.score * 100)} points under your 85% bar.`}<br />
           <span className="muted">{s.met} of {s.planned} points · {s.windowsClosed} of {s.windowsTotal} windows closed{s.focus ? ` · focus ${s.focus}/5` : ""}</span><br />
           {mt.length > 0 && <><span className="multi-win" data-testid="analysis-multi">⚡ {mt.length} multitasking win{mt.length === 1 ? "" : "s"}: {mt.slice(0, 2).map((m) => `${m.a.title} + ${m.b.title} (${fmtMin(m.minutes)} together)`).join("; ")}{mt.length > 2 ? ` and ${mt.length - 2} more` : ""}</span><br /></>}
+          {(() => { const l = headStartLine(headStartRecord(ws.windows ?? [], ws.planItems ?? [], from, today, now)); return l ? <><span className="muted" data-testid="analysis-headstart">Windows: {l}</span><br /></> : null; })()}
           <span className="muted">Each done plan scores by priority: high 3, medium 2, low 1.</span></span>
       </div>
       {s.byCategory.length > 0 && <><h3 className="small muted">Planned vs closed time</h3>

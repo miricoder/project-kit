@@ -15,6 +15,7 @@ const tid = (...ids: string[]) => ids.map((i) => `[data-testid="${i}"]`);
 
 /** Newest first. `slice` is the backlog slice; each entry is also a step of the "What's new" demo. */
 export const WHATS_NEW: Array<{ slice: number; title: string; body: string; go: TourGo; target: string[] }> = [
+  { slice: 119, title: "Head starts pay off", body: "How I did and the Timeline count your head starts and how often you finished on time with and without one. After three, free time before your next window says so, with your own figures.", go: "today", target: tid("win-plan") },
   { slice: 118, title: "Head start", body: "A plan planned to start before its window and finish inside it says \"Planned to start early\" instead of ⚠. Work on it before the window starts and the window shows \"Head start\" above it.", go: "today", target: tid("win-plan") },
   { slice: 117, title: "When did you start?", body: "Every ⏸ and ✓ asks when you really started: one tap if it was when you pressed ▶, or pick an earlier start, planned start first. Fix any start or end later with ✎ in the plan's work log.", go: "today", target: tid("win-plan") },
   { slice: 114, title: "Expenses with no window", body: "Paid a bill that isn't part of a window or plan? Tap + Expense on Today at a glance. It counts in today's spending and daily limit.", go: "today", target: tid("sum-add-expense", "day-summary") },
@@ -22,7 +23,6 @@ export const WHATS_NEW: Array<{ slice: number; title: string; body: string; go: 
   { slice: 111, title: "Tab bar stays put", body: "Come back to the app from another one and the tab bar is still on the bottom edge of the screen.", go: "today", target: tid("bar-r1", "nav-r1") },
   { slice: 110, title: "Late is late", body: "A plan done after its planned finish says \"Finished 8 min late\". Faster counts from your first start to the finish, breaks included, so it's never \"faster\" when it ended late.", go: "today", target: tid("plan-late") },
   { slice: 109, title: "Show me around", body: "This walkthrough. Find it in ⋯, in More and in Settings. It plays on a sample day, so your own data is never shown or changed.", go: "today", target: tid("menu-btn") },
-  { slice: 108, title: "Closed windows say Closed", body: "Every closed window reads \"Closed · 100%\" with its score, or \"Closed · no plans\" when there was nothing to score.", go: "today", target: tid("window-score") },
 ];
 
 /**

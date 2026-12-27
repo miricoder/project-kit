@@ -1975,3 +1975,20 @@ Feature: Head start, work begun before its window (slice 118)
     Then the plan says "Planned to start early, 11:09 (21 min head start)" and there is no ⚠
     When I press play at 11:09 and complete it at 11:40
     Then the window shows "Head start · 11:09–11:30 · for 230"
+
+Feature: Head starts as a habit (slice 119)
+  Scenario: Head starts are counted, with on-time finishes with and without one
+    Given four finished windows: three begun early (two done by their end, one late) and one not begun early and late
+    Then the record says "3 head starts · on time 2 of 3 with one, 0 of 1 without"
+
+  Scenario: Free time before the next window points to my record, only with 3 head starts and 15 free minutes
+    Given 30 free minutes before the next window, which has a plan to do
+    Then that window is nudged with my record
+    And there is no nudge with 10 free minutes, with only 2 past head starts, or once the head start has begun
+
+  Scenario: After three head starts, free time before the next window points to my record
+    Given three windows each begun 10 minutes early and finished on time, and a window W4 at 16:00
+    When it is 15:30
+    Then W4 says "30 min free before W4. With a head start you finished on time 3 of 3 times."
+    And How I did and the Timeline say "3 head starts · on time 3 of 3 with one"
+

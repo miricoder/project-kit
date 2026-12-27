@@ -1,5 +1,5 @@
 import { Measures } from "../components/Measures.tsx";
-import { budgetStats, costLabel, costsBetween, planCostSum, sumCosts, windowPlans as plansInWindow, withWindowCosts } from "@north/domain";
+import { budgetStats, costLabel, headStartLine, headStartRecord, costsBetween, planCostSum, sumCosts, windowPlans as plansInWindow, withWindowCosts } from "@north/domain";
 import { usd as usdC } from "../fmt.ts";
 import { useEffect, useMemo, useState } from "react";
 import type { Workspace } from "@north/test-fixtures";
@@ -367,6 +367,8 @@ export function StoryView({ ws, today, onOpenDay, onOpenWindows }: { ws: Workspa
         </div>); })()}
       {/* Slice 96: did the days keep to the daily spending limit, and how much was saved or overspent. */}
       <LimitStats ws={ws} from={p.from} to={p.to} today={today} scale={scale} />
+      {/* Slice 119: head starts in this period, and on-time finishes with and without one. */}
+      {(() => { const l = headStartLine(headStartRecord(windows, items, p.from, p.to, now)); return l ? <p className="small muted" data-testid="story-headstart">Windows {title === "Today" ? "today" : "here"}: {l}</p> : null; })()}
       <Measures here="currency" currency={story.headline} currencyScope={`All windows · ${title}`}
         velocity={velocitySummary(windows, items, today)} velocityScope="Trip and event windows" />
       {story.chapters.length === 0 ? (

@@ -1568,3 +1568,4 @@ details.money-goals[open] > summary { margin-bottom: 12px; }
 /* Slice 118: head start, work begun before its window. */
 .headstart-band { font-size: .8rem; font-weight: 600; color: var(--success); background: color-mix(in srgb, var(--success) 12%, transparent); border-radius: 8px; padding: 4px 10px; margin: 0 0 8px; }
 .plan-headstart { display: block; color: var(--success); }
+.headstart-band.nudge { color: var(--text); background: color-mix(in srgb, var(--accent, var(--success)) 12%, transparent); font-weight: 500; }

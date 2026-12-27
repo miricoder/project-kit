@@ -852,3 +852,11 @@
 - **Touches:** packages/domain/src/headstart.ts (`headStart`, `startsEarly`), packages/domain/src/daywindows.ts (`windowLoad`), apps/web/src/views/Windows.tsx, apps/web/src/styles.css
 - **Decision:** ADR-0019 amendment 78
 - **Note:** nothing new is stored; head starts are worked out from the sessions already kept. A plan that ends before its window starts, or runs past its end, keeps the ⚠.
+
+## Slice 119: head starts as a habit, with my own record
+- **Delivers:** How I did (Today, 7 days) and the Timeline story (Day, Week, Month) count head starts and compare on-time finishes with and without one: "Windows: 3 head starts · on time 2 of 3 with one, 0 of 1 without". With 15 free minutes or more right before the next window that still has plans, and at least 3 past head starts, that window says "30 min free before W4. With a head start you finished on time 3 of 3 times." It goes once the head start begins, or under 15 free minutes.
+- **Why:** owner, 2026-12-27 (PBI 34): a head start is a positive habit and should be urged with real evidence from my own history.
+- **Scenarios:** Head starts are counted, with on-time finishes with and without one; Free time before the next window points to my record, only with 3 head starts and 15 free minutes; After three head starts, free time before the next window points to my record
+- **Touches:** packages/domain/src/headstart.ts (`headStartRecord`, `finishedOnTime`, `headStartLine`, `headStartNudge`), apps/web/src/views/Windows.tsx (window row, How I did), apps/web/src/views/Focus.tsx (`StoryView`), apps/web/src/styles.css
+- **Decision:** ADR-0019 amendment 79
+- **Note:** nothing new is stored. On time means every plan of the window done by the window's end. Only windows that are over count.
