@@ -1569,3 +1569,38 @@ details.money-goals[open] > summary { margin-bottom: 12px; }
 .headstart-band { font-size: .8rem; font-weight: 600; color: var(--success); background: color-mix(in srgb, var(--success) 12%, transparent); border-radius: 8px; padding: 4px 10px; margin: 0 0 8px; }
 .plan-headstart { display: block; color: var(--success); }
 .headstart-band.nudge { color: var(--text); background: color-mix(in srgb, var(--accent, var(--success)) 12%, transparent); font-weight: 500; }
+
+/* Slice 120 (PBI 37, design A): the pressure calendar on the Timeline story. */
+.pressure { display: flex; flex-direction: column; gap: 10px; }
+.pgrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.pgrid.head span { text-align: center; font-size: 11px; color: var(--muted); }
+.pgrid.hours { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.pgrid.hours .pcell { aspect-ratio: auto; height: 30px; }
+.pcell { position: relative; aspect-ratio: 1; border-radius: 8px; border: 1px solid var(--line); padding: 4px; text-align: left; font: inherit; font-size: 11px; color: var(--text); cursor: pointer; display: block; min-width: 0; }
+span.pcell { cursor: default; }
+.pcell .pnum { position: absolute; left: 5px; top: 3px; }
+.h0 { background: var(--inset); }
+.h1 { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); border-color: transparent; }
+.h2 { background: color-mix(in srgb, var(--accent) 34%, var(--panel)); border-color: transparent; }
+.h3 { background: color-mix(in srgb, var(--accent) 58%, var(--panel)); border-color: transparent; }
+.h4 { background: color-mix(in srgb, var(--accent) 88%, var(--panel)); border-color: transparent; color: var(--on-accent); }
+.pcell.future { opacity: 0.55; border-style: dashed; }
+.pcell[aria-pressed="true"] { outline: 2px solid var(--text); outline-offset: -2px; }
+.pring { position: absolute; right: 4px; bottom: 4px; width: 10px; height: 10px; border-radius: 50%; background: conic-gradient(var(--success-text) var(--p), rgba(0, 0, 0, 0.35) 0); }
+.pring.key { position: static; display: inline-block; }
+.plegend { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.plegend i { width: 16px; height: 10px; border-radius: 2px; display: inline-block; }
+.pyear { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 900px) { .pyear { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.pmonth { background: none; border: 1px solid var(--line); border-radius: 10px; padding: 6px; display: flex; flex-direction: column; gap: 4px; color: var(--text); cursor: pointer; font: inherit; text-align: left; }
+.pmini { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.pmini i { aspect-ratio: 1; border-radius: 2px; }
+.pday { background: var(--inset); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.pday-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.pstats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; font-size: 12px; color: var(--muted); }
+.pstats b { display: block; font-size: 16px; color: var(--text); }
+.pstats b.pos { color: var(--success-text); }
+.pstats b.mid { color: var(--warn-text); }
+.pstats b.over-text { color: var(--danger-text); }
+.psum p { margin: 2px 0; }
+.pressure .pgrid:not(.hours), .pressure .pyear, .pressure .pday { width: 100%; max-width: 560px; box-sizing: border-box; }

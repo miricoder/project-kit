@@ -1,5 +1,5 @@
 import { Measures } from "../components/Measures.tsx";
-import { budgetStats, costLabel, headStartLine, headStartRecord, costsBetween, planCostSum, sumCosts, windowPlans as plansInWindow, withWindowCosts } from "@north/domain";
+import { budgetStats, costLabel, hourPressure, pressure, pressureRange, type DayPressure, headStartLine, headStartRecord, costsBetween, planCostSum, sumCosts, windowPlans as plansInWindow, withWindowCosts } from "@north/domain";
 import { usd as usdC } from "../fmt.ts";
 import { useEffect, useMemo, useState } from "react";
 import type { Workspace } from "@north/test-fixtures";
@@ -324,22 +324,22 @@ export function SpanSheet({ w, period, items, now, onSave, onDelete, onAddPlan, 
 }
 
 // ---------------------------------------------------------------- the story (Timeline, design E)
-type StoryScale = "day" | "week" | "month";
+type StoryScale = "day" | "week" | "month" | "year";
 const STORY_KEY = "north.plan.story";
 export function StoryView({ ws, today, onOpenDay, onOpenWindows }: { ws: Workspace; today: string; onOpenDay: (d: string) => void; onOpenWindows?: () => void }) {
-  const [scale, setScaleState] = useState<StoryScale>(() => { try { const v = localStorage.getItem(STORY_KEY); return v === "week" || v === "month" ? v : "day"; } catch { return "day"; } });
+  const [scale, setScaleState] = useState<StoryScale>(() => { try { const v = localStorage.getItem(STORY_KEY); return v === "week" || v === "month" || v === "year" ? v : "day"; } catch { return "day"; } });
   const [anchor, setAnchor] = useState(today);
   const [now, setNow] = useState(() => localNow());
   useEffect(() => { const t = setInterval(() => setNow(localNow()), 20_000); return () => clearInterval(t); }, []);
   const setScale = (s: StoryScale) => transition(() => { setScaleState(s); setAnchor(today); try { localStorage.setItem(STORY_KEY, s); } catch { /* per-device */ } });
   const items = ws.planItems ?? [], windows = ws.windows ?? [];
   const story = useMemo(() => (scale === "day" ? dayStory(windows, items, anchor, now) : periodStory(scale, anchor, items, now, windows)), [scale, anchor, windows, items, now]);
-  const step = (k: number) => setAnchor(scale === "day" ? addDays(anchor, k) : scale === "week" ? addDays(anchor, 7 * k) : (() => { const y = +anchor.slice(0, 4), m = +anchor.slice(5, 7) - 1 + k; const yy = y + Math.floor(m / 12), mm = ((m % 12) + 12) % 12; return `${yy}-${String(mm + 1).padStart(2, "0")}-01`; })());
+  const step = (k: number) => setAnchor(scale === "day" ? addDays(anchor, k) : scale === "week" ? addDays(anchor, 7 * k) : scale === "year" ? `${+anchor.slice(0, 4) + k}-01-01` : (() => { const y = +anchor.slice(0, 4), m = +anchor.slice(5, 7) - 1 + k; const yy = y + Math.floor(m / 12), mm = ((m % 12) + 12) % 12; return `${yy}-${String(mm + 1).padStart(2, "0")}-01`; })());
   const p = scale === "day" ? periodOf("day", anchor) : periodOf(scale, anchor);
-  const title = scale === "day" ? (anchor === today ? "Today" : p.label) : scale === "week" ? p.label : `${p.label} ${anchor.slice(0, 4)}`;
+  const title = scale === "day" ? (anchor === today ? "Today" : p.label) : scale === "week" || scale === "year" ? p.label : `${p.label} ${anchor.slice(0, 4)}`;
   const sum = story.earnedMin + story.lostMin + story.leftMin;
   const here = story.chapters.findIndex((c) => c.when === "now");
-  const open = (c: (typeof story.chapters)[number]) => (scale === "day" ? (c.date === today && onOpenWindows ? onOpenWindows() : onOpenDay(c.date!)) : scale === "week" ? onOpenDay(c.date!) : transition(() => { setScaleState("week"); setAnchor(c.date!); }));
+  const open = (c: (typeof story.chapters)[number]) => (scale === "day" ? (c.date === today && onOpenWindows ? onOpenWindows() : onOpenDay(c.date!)) : scale === "week" ? onOpenDay(c.date!) : transition(() => { setScaleState(scale === "year" ? "month" : "week"); setAnchor(c.date!); }));
   return (
     <section className="card story" data-testid="tl-story" aria-label="The story">
       <div className="story-head">
@@ -349,9 +349,11 @@ export function StoryView({ ws, today, onOpenDay, onOpenWindows }: { ws: Workspa
           <button type="button" className="btn ghost" aria-label={`Next ${scale}`} onClick={() => step(1)}>›</button>
         </div>
         <div className="seg" role="tablist" aria-label="Story scale">
-          {(["day", "week", "month"] as StoryScale[]).map((s) => <button key={s} type="button" role="tab" aria-selected={scale === s} onClick={() => setScale(s)}>{s[0]!.toUpperCase() + s.slice(1)}</button>)}
+          {(["day", "week", "month", "year"] as StoryScale[]).map((s) => <button key={s} type="button" role="tab" aria-selected={scale === s} onClick={() => setScale(s)}>{s[0]!.toUpperCase() + s.slice(1)}</button>)}
         </div>
       </div>
+      {/* Slice 120 (PBI 37, design A): how busy each day was and how much got done under it. */}
+      <PressureCalendar ws={ws} today={today} scale={scale} anchor={anchor} onOpenDay={onOpenDay} onZoom={(s, d) => transition(() => { setScaleState(s); setAnchor(d); })} />
       <div className="budget" data-testid="story-budget">
         <span className="small muted">Time as currency</span>
         <strong className="budget-big">{story.headline}</strong>
@@ -475,6 +477,78 @@ export function UnlockCard({ item, onUp, onStay }: { item: PlanItem; onUp: () =>
       <button type="button" className="btn" data-testid="level-stay" onClick={onStay}>Stay at {LEVEL_NAMES[lvl - 1]} for now</button>
     </div>
   );
+}
+
+// ---------------------------------------------------------------- slice 120: the pressure calendar (PBI 37, design A)
+const WDAY = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const MONTH3 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const wdOf = (d: string) => (new Date(`${d}T00:00:00Z`).getUTCDay() + 6) % 7;
+const dayName = (d: string) => `${WDAY[wdOf(d)]} ${+d.slice(8, 10)} ${MONTH3[+d.slice(5, 7) - 1]}`;
+const pctOf = (done: number, of: number) => `${Math.round((done / of) * 100)}%`;
+function PressureCell({ d, pick, picked, label }: { d: DayPressure; pick: (d: string) => void; picked: boolean; label: string }) {
+  const ring = d.donePct === null ? null : Math.round(d.donePct * 100);
+  return (
+    <button type="button" className={`pcell h${d.heat}${d.future ? " future" : ""}`} data-testid="pressure-cell" data-date={d.date} data-heat={d.heat} aria-pressed={picked}
+      aria-label={`${dayName(d.date)}: ${fmtMin(d.busyMin)} busy${ring === null ? "" : `, ${ring}% done`}`} onClick={() => pick(d.date)}>
+      <span className="pnum">{label}</span>
+      {ring !== null && <span className="pring" style={{ ["--p" as string]: `${ring}%` }} aria-hidden="true" />}
+    </button>);
+}
+export function PressureCalendar({ ws, today, scale, anchor, onOpenDay, onZoom }: { ws: Workspace; today: string; scale: StoryScale; anchor: string; onOpenDay: (d: string) => void; onZoom: (s: StoryScale, d: string) => void }) {
+  const windows = ws.windows ?? [], items = ws.planItems ?? [];
+  const { from, to } = pressureRange(scale, anchor);
+  const costItems = useMemo(() => withWindowCosts(items, windows, ws.dayCosts), [items, windows, ws.dayCosts]);
+  const r = useMemo(() => pressure(windows, items, costItems, ws.dayBudget, from, to, today), [windows, items, costItems, ws.dayBudget, from, to, today]);
+  const [picked, setPicked] = useState<string | null>(null);
+  const inView = (d: string | null) => !!d && d >= from && d <= to;
+  const sel = inView(picked) ? picked! : inView(today) ? today : (r.busiest?.date ?? from);
+  const day = r.days.find((d) => d.date === sel)!;
+  const goalName = (id: string) => (ws.goals ?? []).find((g) => g.id === id)?.name ?? "A goal";
+  const hours = scale === "day" ? hourPressure(windows, anchor) : [];
+  const lead = scale === "month" ? wdOf(from) : 0;
+  return (
+    <section className="pressure" data-testid="story-pressure" aria-label="How busy each day was">
+      {scale === "day" ? (
+        <div className="pgrid hours" aria-label="Busy by the hour">
+          {hours.map((m, h) => <span key={h} className={`pcell h${m <= 0 ? 0 : Math.max(1, Math.ceil((m / 60) * 4))}`} data-testid="pressure-hour" data-min={m} title={`${String(h).padStart(2, "0")}:00 · ${m} min busy`}><span className="pnum">{h}</span></span>)}
+        </div>
+      ) : scale === "year" ? (
+        <div className="pyear">
+          {MONTH3.map((m, k) => { const mm = `${from.slice(0, 4)}-${String(k + 1).padStart(2, "0")}`; const ds = r.days.filter((d) => d.date.startsWith(mm));
+            return (
+              <button key={m} type="button" className="pmonth" data-testid="pressure-month" aria-label={`Open ${m}`} onClick={() => onZoom("month", `${mm}-01`)}>
+                <span className="small muted">{m}</span>
+                <span className="pmini">{Array.from({ length: wdOf(`${mm}-01`) }, (_, i) => <i key={`b${i}`} />)}{ds.map((d) => <i key={d.date} className={`h${d.heat}`} />)}</span>
+              </button>); })}
+        </div>
+      ) : (
+        <>
+          <div className="pgrid head" aria-hidden="true">{WDAY.map((w) => <span key={w}>{w[0]}</span>)}</div>
+          <div className="pgrid">
+            {Array.from({ length: lead }, (_, i) => <span key={`b${i}`} />)}
+            {r.days.map((d) => <PressureCell key={d.date} d={d} pick={setPicked} picked={d.date === sel} label={String(+d.date.slice(8, 10))} />)}
+          </div>
+        </>)}
+      <div className="plegend small muted" aria-hidden="true"><span>Calm</span>{[0, 1, 2, 3, 4].map((h) => <i key={h} className={`h${h}`} />)}<span>Busiest</span><span className="pring key" style={{ ["--p" as string]: "70%" }} /> <span>done</span></div>
+      {day && (
+        <div className="pday" data-testid="pressure-day">
+          <div className="pday-head"><strong>{dayName(day.date)}{r.busiest?.date === day.date ? " · busiest day" : ""}</strong>
+            <button type="button" className="btn ghost small" onClick={() => onOpenDay(day.date)}>Open day</button></div>
+          <div className="pstats">
+            <span><b>{fmtMin(day.busyMin)}</b> planned{day.windows ? ` in ${day.windows} window${day.windows === 1 ? "" : "s"}` : ""}</span>
+            <span><b className={day.donePct === null ? "" : day.donePct >= 0.75 ? "pos" : day.donePct >= 0.5 ? "mid" : "over-text"}>{day.plans ? pctOf(day.done, day.plans) : "—"}</b> done{day.plans ? ` · ${day.done} of ${day.plans} plans` : ""}</span>
+            <span><b className={day.limit !== null && day.spent > day.limit ? "over-text" : ""}>{usdC(day.spent)}</b> spent{day.limit !== null ? ` · limit ${usdC(day.limit)}` : ""}</span>
+          </div>
+          {day.goals.length > 0 && <p className="small" data-testid="pressure-goals">Goals moved: {day.goals.map((g) => `${goalName(g.goalId)} +${fmtMin(g.minutes)}`).join(", ")}</p>}
+        </div>)}
+      {scale !== "day" && (
+        <div className="psum small" data-testid="pressure-summary">
+          {r.busiest && <p>Busiest: <b>{dayName(r.busiest.date)}</b>, {fmtMin(r.busiest.busyMin)}{r.busiest.plans ? `, ${pctOf(r.busiest.done, r.busiest.plans)} done` : ""}.</p>}
+          {r.underPressure && r.otherDays && r.underPressure.plans > 0 && r.otherDays.plans > 0 && <p data-testid="pressure-under">On your {r.underPressure.days === 1 ? "busiest day" : `${r.underPressure.days} busiest days`} you finished <b>{pctOf(r.underPressure.done, r.underPressure.plans)}</b> of plans; on the other days <b>{pctOf(r.otherDays.done, r.otherDays.plans)}</b>.</p>}
+          {r.goalMin > 0 && <p>{fmtMin(r.goalMin)} toward goals.</p>}
+          {r.limited > 0 && <p className="muted">Within the daily limit {r.within} of {r.limited} days · {usdC(r.spent)} spent.</p>}
+        </div>)}
+    </section>);
 }
 
 function LimitStats({ ws, from, to, today, scale }: { ws: Workspace; from: string; to: string; today: string; scale: StoryScale }) {

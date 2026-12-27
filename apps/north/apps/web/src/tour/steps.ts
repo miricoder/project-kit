@@ -15,6 +15,7 @@ const tid = (...ids: string[]) => ids.map((i) => `[data-testid="${i}"]`);
 
 /** Newest first. `slice` is the backlog slice; each entry is also a step of the "What's new" demo. */
 export const WHATS_NEW: Array<{ slice: number; title: string; body: string; go: TourGo; target: string[] }> = [
+  { slice: 120, title: "How busy, how much done", body: "Timeline's story opens with a calendar: the bluer the day, the busier it was, and its ring shows how much got done. Tap a day for its time, plans, costs and goals; Year shows all twelve months.", go: "timeline", target: tid("story-pressure", "view-timeline") },
   { slice: 119, title: "Head starts pay off", body: "How I did and the Timeline count your head starts and how often you finished on time with and without one. After three, free time before your next window says so, with your own figures.", go: "today", target: tid("win-plan") },
   { slice: 118, title: "Head start", body: "A plan planned to start before its window and finish inside it says \"Planned to start early\" instead of ⚠. Work on it before the window starts and the window shows \"Head start\" above it.", go: "today", target: tid("win-plan") },
   { slice: 117, title: "When did you start?", body: "Every ⏸ and ✓ asks when you really started: one tap if it was when you pressed ▶, or pick an earlier start, planned start first. Fix any start or end later with ✎ in the plan's work log.", go: "today", target: tid("win-plan") },
@@ -22,7 +23,6 @@ export const WHATS_NEW: Array<{ slice: number; title: string; body: string; go: 
   { slice: 112, title: "Started means decided", body: "A plan that keeps rolling over leaves \"Needs a decision\" once you start it or move it into a window yourself.", go: "today", target: tid("win-plan") },
   { slice: 111, title: "Tab bar stays put", body: "Come back to the app from another one and the tab bar is still on the bottom edge of the screen.", go: "today", target: tid("bar-r1", "nav-r1") },
   { slice: 110, title: "Late is late", body: "A plan done after its planned finish says \"Finished 8 min late\". Faster counts from your first start to the finish, breaks included, so it's never \"faster\" when it ended late.", go: "today", target: tid("plan-late") },
-  { slice: 109, title: "Show me around", body: "This walkthrough. Find it in ⋯, in More and in Settings. It plays on a sample day, so your own data is never shown or changed.", go: "today", target: tid("menu-btn") },
 ];
 
 /**

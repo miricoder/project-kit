@@ -860,3 +860,11 @@
 - **Touches:** packages/domain/src/headstart.ts (`headStartRecord`, `finishedOnTime`, `headStartLine`, `headStartNudge`), apps/web/src/views/Windows.tsx (window row, How I did), apps/web/src/views/Focus.tsx (`StoryView`), apps/web/src/styles.css
 - **Decision:** ADR-0019 amendment 79
 - **Note:** nothing new is stored. On time means every plan of the window done by the window's end. Only windows that are over count.
+
+## Slice 120: the pressure calendar, how busy I was and what got done under it
+- **Delivers:** the Timeline story opens with a pressure calendar (PBI 37, design A, owner-approved 2026-12-27). Each day is a cell whose colour shows how busy it was (calm to busiest, against the busiest day in view) with a small ring for the share of its plans done. Day shows busy minutes hour by hour; Week shows 7 days; Month the calendar; Year 12 small months, and a month opens its calendar. Tapping a day shows its planned time and windows, % done (2 of 4 plans), what it cost against the daily limit and which goals moved, with Open day. Below it: the busiest day, "On your busiest days you finished 25% of plans; on the other days 100%.", time toward goals and days within the daily limit. The story gains a Year scale.
+- **Why:** owner, 2026-12-27 (PBI 37): see the story of my day, week, month and year in one map of plans, costs and velocity, to tell when I was busiest and how much progress I made under that pressure.
+- **Scenarios:** A day's busy time counts overlapping windows once and leaves rest out; The busiest days are compared with the others, and heat is against the busiest day; The pressure calendar shows busy time and what got done, by hour, week, month and year
+- **Touches:** packages/domain/src/pressure.ts (`dayPressure`, `pressure`, `hourPressure`, `pressureRange`), packages/domain/src/focus.ts (`periodStory` by year), apps/web/src/views/Focus.tsx (`PressureCalendar`, `StoryView`), apps/web/src/styles.css
+- **Decision:** ADR-0019 amendment 80
+- **Note:** nothing new is stored. Busy is the minutes the day's timed windows cover (overlaps once; rest and day/week/month windows left out), or its plans' planned minutes when more. The busiest days are the top fifth of days with plans (at least one).

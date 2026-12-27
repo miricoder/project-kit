@@ -771,3 +771,11 @@ Owner, 2026-12-27 (PBI 34): urge head starts with historical evidence, creative 
 owner's own finished day windows: with and without a worked head start, and how many finished on time (every plan
 done by the window's end). The nudge needs at least 3 past head starts and 15 free minutes right before the next
 window with plans still to do, and stops once the head start begins. No invented figures, no streaks, nothing stored.
+
+### Amendment 80 (slice 120): the pressure calendar on the Timeline story
+Owner, 2026-12-27 (PBI 37): one map of the day, week, month and year showing when I was busiest and how much I got
+done under that pressure, with plans, costs and velocity. Of three designs (pressure calendar, load and progress lanes,
+busy against progress map) the owner chose A, the pressure calendar. Busy is window coverage (overlaps once, rest and
+span windows left out) or planned plan minutes when more; heat is relative to the busiest day in view so a quiet month
+still shows its peaks; progress is plans done of plans dated that day, as the story river already judges days. Nothing is
+stored. Rejected: an absolute busy scale (a light month would look blank), and counting rest as busy.

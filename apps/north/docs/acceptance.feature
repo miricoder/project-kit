@@ -1992,3 +1992,21 @@ Feature: Head starts as a habit (slice 119)
     Then W4 says "30 min free before W4. With a head start you finished on time 3 of 3 times."
     And How I did and the Timeline say "3 head starts · on time 3 of 3 with one"
 
+
+Feature: The pressure calendar (slice 120)
+
+  Scenario: A day's busy time counts overlapping windows once and leaves rest out
+    Given windows 09:00–11:00 and 10:00–12:00, a sleep window and a month window on one day
+    Then the day is 3 hours busy in 2 windows
+    And a done plan linked to a goal moves that goal by its real worked minutes
+
+  Scenario: The busiest days are compared with the others, and heat is against the busiest day
+    Given a week whose Monday is the busiest day, with 1 of 4 plans done, and other days with every plan done
+    Then Monday has the top heat and is the busiest day
+    And the busiest days finished 1 of 4 plans against 8 of 8 on the other days
+
+  Scenario: The pressure calendar shows busy time and what got done, by hour, week, month and year
+    Given a 4-hour window with three plans and a 1-hour window with one, one plan done in each
+    When I open the Timeline story
+    Then Day shows each hour's busy minutes and "5 h planned in 2 windows", "50% done · 2 of 4 plans"
+    And Week shows 7 days with today the busiest, Month 31 days, and Year 12 months that open their month

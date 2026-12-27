@@ -357,7 +357,7 @@ export function dayStory(windows: readonly TimeWindow[], items: readonly PlanIte
 }
 
 /** A week (by day) or month (by week) as chapters, judged by plans done against plans due. */
-export function periodStory(level: "week" | "month", date: string, items: readonly PlanItem[], now: string, windows: readonly TimeWindow[] = []): Story {
+export function periodStory(level: "week" | "month" | "year", date: string, items: readonly PlanItem[], now: string, windows: readonly TimeWindow[] = []): Story {
   const p = periodOf(level, date), n = now.slice(0, 16), today = n.slice(0, 10);
   let earnedMin = 0, lostMin = 0, leftMin = 0;
   const chapters = childPeriods(p).map((c): Chapter => {
@@ -368,7 +368,7 @@ export function periodStory(level: "week" | "month", date: string, items: readon
     for (const i of plans) if (statusOf(i) !== "done") { if (i.due! < today) lostMin += plannedMinutes(i); else leftMin += plannedMinutes(i); }
     const pace = when === "now" ? levelPace(c, items, n).pace : undefined;
     const tone = when === "past" ? judge(done.length, plans.length) : when === "now" ? pace!.tone : "idle";
-    const title = level === "week" ? `${c.label}` : `${c.label} · ${c.from.slice(8)}–${c.to.slice(8)}`;
+    const title = level === "week" || level === "year" ? `${c.label}` : `${c.label} · ${c.from.slice(8)}–${c.to.slice(8)}`;
     return { key: c.key, from: `${c.from}T00:00`, to: `${addDays(c.to, 1)}T00:00`, title, tone, when, caption: caption(tone, when, done.length, plans.length, pace), detail: "", done: done.length, total: plans.length, date: c.from };
   });
   // Slice 106: rest past the time bank, day by day up to today.
