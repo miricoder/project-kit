@@ -15,7 +15,7 @@ const tid = (...ids: string[]) => ids.map((i) => `[data-testid="${i}"]`);
 
 /** Newest first. `slice` is the backlog slice; each entry is also a step of the "What's new" demo. */
 export const WHATS_NEW: Array<{ slice: number; title: string; body: string; go: TourGo; target: string[] }> = [
-  { slice: 116, title: "Forgot to press play?", body: "Tap \"Started earlier? Fix the start\" after ▶. Press ✓ or ⏸ right away and NORTH asks when you began, planned start first. Fix any start or end later with ✎ in the plan's work log.", go: "today", target: tid("win-plan") },
+  { slice: 117, title: "When did you start?", body: "Every ⏸ and ✓ asks when you really started: one tap if it was when you pressed ▶, or pick an earlier start, planned start first. Fix any start or end later with ✎ in the plan's work log.", go: "today", target: tid("win-plan") },
   { slice: 114, title: "Expenses with no window", body: "Paid a bill that isn't part of a window or plan? Tap + Expense on Today at a glance. It counts in today's spending and daily limit.", go: "today", target: tid("sum-add-expense", "day-summary") },
   { slice: 112, title: "Started means decided", body: "A plan that keeps rolling over leaves \"Needs a decision\" once you start it or move it into a window yourself.", go: "today", target: tid("win-plan") },
   { slice: 111, title: "Tab bar stays put", body: "Come back to the app from another one and the tab bar is still on the bottom edge of the screen.", go: "today", target: tid("bar-r1", "nav-r1") },

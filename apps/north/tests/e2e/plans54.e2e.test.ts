@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest";
 import type { Locator, Page } from "playwright";
-import { baseURL, closeBrowser, launch, PASSPHRASE } from "./helpers.ts";
+import { baseURL, closeBrowser, launch, PASSPHRASE, yesStarted } from "./helpers.ts";
 
 afterAll(closeBrowser);
 
@@ -123,6 +123,7 @@ async function aheadOfTime(phone: boolean) {
   await (await mid(row.getByTestId("win-plan").filter({ hasText: "CMTS" }).getByTestId("row-clock-in"))).click();
   await tick(page, 9);
   await (await mid(row.getByTestId("win-plan").filter({ hasText: "CMTS" }).getByTestId("row-complete"))).click();
+  await yesStarted(page);
   await expect.poll(() => row.getByTestId("win-plan").filter({ hasText: "CMTS" }).getByTestId("plan-early").textContent()).toBe("✓ 30 min faster");
   expect(await load.textContent()).not.toContain("outside");
   // Tick Draft done at 15:30, 40 min before its 16:10 finish: early.

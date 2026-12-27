@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest";
 import type { Locator, Page } from "playwright";
-import { baseURL, closeBrowser, launch, PASSPHRASE, pageErrors } from "./helpers.ts";
+import { baseURL, closeBrowser, launch, PASSPHRASE, pageErrors, yesStarted } from "./helpers.ts";
 
 afterAll(closeBrowser);
 
@@ -158,6 +158,7 @@ describe("Focus windows, clock in and the Timeline story", () => {
     // Clock out when done: it is done at that minute.
     await page.clock.runFor(15 * 60_000);
     await (await mid(page.getByRole("button", { name: "Complete Email the printer" }))).click();
+    await yesStarted(page);
     await expect(page.getByRole("checkbox", { name: "Email the printer done" }).isChecked()).resolves.toBe(true);
     await expect(page.getByTestId("windows-msg").innerText()).resolves.toMatch(/^Email the printer complete at 15:25\./);
     // The first plan is still running.
@@ -207,10 +208,12 @@ describe("Focus windows, clock in and the Timeline story", () => {
     await clockInSkip(page, page.getByTestId("win-focus").getByTestId("plan-clock-in"));
     await page.clock.runFor(15 * 60_000);
     await page.getByTestId("win-focus").getByTestId("plan-complete").click();
+    await yesStarted(page);
     await clockInSkip(page, page.getByTestId("win-focus").getByTestId("plan-clock-in"));
     await expect(page.getByTestId("win-clock").innerText()).resolves.toBe("Clocked in 15:10 · 10 min late · on Email the printer since 15:25 · 1 show-up");
     await page.clock.runFor(15 * 60_000);
     await page.getByTestId("win-focus").getByTestId("plan-complete").click();
+    await yesStarted(page);
     await expect(page.getByTestId("win-clock").innerText()).resolves.toBe("Clocked in 15:10 · 10 min late · out 15:40 · 20 min early · 20 min won · 2 show-ups");
     await expect(page.getByTestId("dash-won").innerText()).resolves.toBe("20 min");
     await expect(page.getByTestId("dash-showups").innerText()).resolves.toBe("2");

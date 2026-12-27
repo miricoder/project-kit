@@ -752,3 +752,8 @@ chosen start is saved with `editSession` and the end stays at the minute of ✓.
 Slice 115 asked only on ✓; ⏸ "Stop here" in the same minute as ▶ still saved a 0-minute session. Stopping with under
 2 minutes logged now opens "When did you start?" before the stop note. `startChoices` puts the plan's planned start
 (same day) first. The app still never guesses: the owner picks.
+
+### Amendment 77 (slice 117): every stop and complete confirms the start
+The owner wants the start confirmed at every ⏸ and ✓, not only when under 2 minutes were logged. The stop or complete
+is saved first (nothing is lost if the sheet is closed); "When did you start?" then opens with "Yes, started HH:MM" as
+the one-tap answer. After ⏸, closing it opens the stop note.

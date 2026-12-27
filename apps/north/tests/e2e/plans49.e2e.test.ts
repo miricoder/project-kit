@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest";
 import type { Locator, Page } from "playwright";
-import { baseURL, closeBrowser, launch, PASSPHRASE, pageErrors } from "./helpers.ts";
+import { baseURL, closeBrowser, launch, PASSPHRASE, pageErrors, yesStarted } from "./helpers.ts";
 
 afterAll(closeBrowser);
 
@@ -94,6 +94,7 @@ describe("Plans running in several windows (slice 49)", () => {
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/49-after-end.png`, fullPage: true });
     // Clock out of one from Running now: the other keeps going.
     await run.getByRole("button", { name: "Complete Write the report" }).click();
+    await yesStarted(page);
     await expect(run.getByTestId("running-item").count()).resolves.toBe(1);
     await expect(run.innerText()).resolves.toMatch(/Gym session/);
     await expect(later.getByTestId("row-complete").count()).resolves.toBe(1);

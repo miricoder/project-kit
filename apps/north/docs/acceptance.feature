@@ -1934,6 +1934,13 @@ Feature: Completing right after play asks for the real start (slice 115)
     Then the work log shows 21:00–22:11 · 1 h 11 min · edited
     And "Keep 0 min" leaves another plan as it is, and a plan worked 19 minutes is not asked
 
+Feature: Every stop confirms the start (slice 117)
+  Scenario: With real time logged, completing still asks and one tap confirms the start
+    Given a plan I press play on at 22:11
+    When I complete it at 22:30
+    Then "When did you start?" says "You completed it at 22:30 after 19 min. Did you start at 22:11?"
+    And "Yes, started 22:11" closes it and the plan is complete
+
 Feature: Stopping right after play asks for the real start (slice 116)
   Scenario: I press play and stop in the same minute, and set the start to the planned start
     Given a window from 08:30 and WoD morning planned 09:00–10:30

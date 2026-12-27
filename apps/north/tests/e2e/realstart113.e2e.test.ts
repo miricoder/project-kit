@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest";
 import type { Page } from "playwright";
-import { baseURL, closeBrowser, launch, PASSPHRASE, pageErrors } from "./helpers.ts";
+import { baseURL, closeBrowser, launch, PASSPHRASE, pageErrors, yesStarted } from "./helpers.ts";
 
 afterAll(closeBrowser);
 const SHOTS = process.env.NORTH_SHOTS;
@@ -62,7 +62,8 @@ for (const device of ["phone", "desktop"] as const) {
       // I stop at 10:35, then see I really stopped at 10:30 and fix it in the work log.
       await at(page, "10:35");
       await row().getByTestId("row-stop").click();
-      if (await page.getByRole("dialog").count()) await page.getByTestId("stop-later").click();
+      await yesStarted(page);
+      await page.getByTestId("stop-later").click();
       await row().locator(".win-plan-main").click();
       const log = page.getByTestId("work-log");
       await expect(log.innerText()).resolves.toMatch(/09:10–10:35 · 1 h 25 min · edited/);

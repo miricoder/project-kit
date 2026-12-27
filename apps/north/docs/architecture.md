@@ -311,6 +311,7 @@ to them.
 | Installed iPhone app as tall as the screen, so the tab bar can't float after a return (slice 111, ADR-0019 am. 71) | `apps/web/src/viewportPin.ts` (`fullScreenHeight`), `apps/web/src/styles.css` |
 | Needs a decision skips a carried plan clocked in to or moved into an open window (slice 112, ADR-0019 am. 72) | `packages/domain/src/windows.ts` (`decidedSinceCarry`) |
 | Set when work really started; fix a session's start or end (slice 113, ADR-0019 am. 73) | `packages/domain/src/focus.ts` (`editSession`, `sessionProblem`, `startChoices`), `apps/web/src/views/StopNote.tsx` |
+| Every stop and complete confirms the start (slice 117, ADR-0019 am. 77) | `apps/web/src/views/Windows.tsx` (`doStopHere`, `doPlanOut`), `apps/web/src/views/StopNote.tsx` (`RealStartSheet`) |
 | Stopping with under 2 min logged asks too; planned start offered (slice 116, ADR-0019 am. 76) | `packages/domain/src/focus.ts` (`startChoices`), `apps/web/src/views/Windows.tsx` (`doStopHere`) |
 | Completing with under 2 min logged asks when work started (slice 115, ADR-0019 am. 75) | `apps/web/src/views/Windows.tsx` (`doPlanOut`), `apps/web/src/views/StopNote.tsx` (`RealStartSheet`) |
 | Expenses on a day outside any window or plan count in the day (slice 114, ADR-0019 am. 74) | `packages/domain/src/plancosts.ts` (`DayCost`, `withWindowCosts`), `apps/web/src/components/DaySummary.tsx`; stored as `dayCosts` |

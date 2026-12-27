@@ -127,14 +127,17 @@ export function RealStartSheet({ item, window, now, onSave, onClose }: {
   return (
     <Modal open onClose={onClose} title="When did you start?">
       {cur.out
-        ? <p className="small muted" data-testid="start-done-note">You {item.done ? "completed" : "stopped"} it at {cur.out.slice(11, 16)}, but only {fmtMin(Math.max(0, minutesBetween(cur.in, cur.out)))} were logged. If you worked on it before, pick when you started.</p>
+        ? <p className="small muted" data-testid="start-done-note">{minutesBetween(cur.in, cur.out) < 2
+          ? <>You {item.done ? "completed" : "stopped"} it at {cur.out.slice(11, 16)}, but only {fmtMin(Math.max(0, minutesBetween(cur.in, cur.out)))} were logged. If you worked on it before, pick when you started.</>
+          : <>You {item.done ? "completed" : "stopped"} it at {cur.out.slice(11, 16)} after {fmtMin(minutesBetween(cur.in, cur.out))}. Did you start at {cur.in.slice(11, 16)}?</>}</p>
         : <p className="small muted">You clocked in at {cur.in.slice(11, 16)}. If the work began earlier, pick when, so the time you worked is right.</p>}
+      {cur.out && <button type="button" className="btn primary" data-testid="start-keep" onClick={onClose}>Yes, started {cur.in.slice(11, 16)}</button>}
+      {cur.out && startChoices(item, window, now).length > 0 && <p className="small muted">Or earlier:</p>}
       <div className="start-picks" role="group" aria-label="When it started">
         {startChoices(item, window, now).map((c) => <button key={c.at} type="button" className="chip" data-testid="start-pick" onClick={() => pick(c.at)}>{c.label}</button>)}
       </div>
       {err && <span className="small over-text" role="alert" data-testid="start-error">{err}</span>}
       <SessionEditor session={{ in: cur.in }} onCancel={onClose} onSave={(t) => onSave(t.in)} />
-      {cur.out && <button type="button" className="btn ghost" data-testid="start-keep" onClick={onClose}>Keep {fmtMin(Math.max(0, minutesBetween(cur.in, cur.out)))}</button>}
     </Modal>
   );
 }

@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest";
 import type { Locator, Page } from "playwright";
-import { baseURL, closeBrowser, launch, PASSPHRASE, pageErrors } from "./helpers.ts";
+import { baseURL, closeBrowser, launch, PASSPHRASE, pageErrors, yesStarted } from "./helpers.ts";
 
 afterAll(closeBrowser);
 
@@ -61,6 +61,7 @@ const showUpAndFinish = async (page: Page) => {
   await page.clock.runFor(125_000);
   await page.getByTestId("showed-up").getByTestId("keep-going").click();
   await focus(page).getByTestId("plan-complete").click();
+  await yesStarted(page);
 };
 
 describe("The 2-minute start", () => {
@@ -134,6 +135,7 @@ describe("The 2-minute start", () => {
     await focus(page).getByTestId("plan-clock-in").click();
     await page.clock.runFor(125_000);
     await page.getByTestId("showed-up").getByTestId("stop-here").click();
+    await yesStarted(page);
     await expect(page.getByTestId("windows-msg").innerText()).resolves.toMatch(/Not complete: it stays in the window\. Today's show-up counts\./);
     await page.getByTestId("stop-note").getByTestId("stop-later").click();   // the stop note (slice 63)
     await expect(page.getByRole("checkbox", { name: "Write the newsletter done" }).isChecked()).resolves.toBe(false);
@@ -154,6 +156,7 @@ describe("The 2-minute start", () => {
     await page.clock.runFor(125_000);
     await page.getByTestId("showed-up").getByTestId("keep-going").click();
     await focus(page).getByTestId("plan-complete").click();
+    await yesStarted(page);
     // Four more days, one show-up each: the level carries to each repeat.
     for (let d = 2; d <= 5; d++) {
       await page.clock.fastForward("23:55:00");
@@ -186,6 +189,7 @@ describe("The 2-minute start", () => {
     await page.clock.runFor(125_000);
     await page.getByTestId("showed-up").getByTestId("keep-going").click();
     await focus(page).getByTestId("plan-complete").click();
+    await yesStarted(page);
     // Thursday slips by; Friday NORTH asks about Thursday's unfinished plan: move it to today.
     await page.clock.fastForward("47:55:00");
     const ask = page.getByRole("dialog");

@@ -836,3 +836,11 @@
 - **Touches:** packages/domain/src/focus.ts (`startChoices`), apps/web/src/views/Windows.tsx (`doStopHere`), apps/web/src/views/StopNote.tsx (`RealStartSheet`), tests/e2e/realstart116.e2e.test.ts
 - **Decision:** ADR-0019 amendment 76
 - **Note:** no new data. A plan already logged at 0 min can be fixed with ✎ in its work log. Release 1 slices still to build move up by one more (glance is 117).
+
+## Slice 117: every ⏸ and ✓ confirms when the work started
+- **Delivers:** stopping (⏸) or completing (✓) a plan that was clocked in always opens "When did you start?" first: "You completed it at 22:30 after 19 min. Did you start at 22:11?" with one tap on "Yes, started 22:11", or an earlier start (planned start, window start, 15/30/60 min ago, any time). After ⏸ the stop note follows. Under 2 minutes logged keeps slice 115's wording.
+- **Why:** owner, 2026-12-27 (PBI 31.12): the start should be confirmed before every pause too, not only when almost no time was logged.
+- **Scenarios:** With real time logged, completing still asks and one tap confirms the start
+- **Touches:** apps/web/src/views/Windows.tsx (`doStopHere`, `doPlanOut`, `closeFix`), apps/web/src/views/StopNote.tsx (`RealStartSheet`), tests/e2e/helpers.ts (`yesStarted`), the e2e tests that stop or complete a plan
+- **Decision:** ADR-0019 amendment 77
+- **Note:** no new data. Tests that stop or complete a plan now answer the question with "Yes, started"; their checks are unchanged. Release 1 slices still to build move up by one more (glance is 118).

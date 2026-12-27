@@ -282,6 +282,9 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
   // Slice 113: the real start. After ▶ the owner can say the work began earlier; any session can be fixed later.
   const [fixOffer, setFixOffer] = useState<string | null>(null);
   const [fixStart, setFixStart] = useState<string | null>(null);
+  const [noteAfter, setNoteAfter] = useState<string | null>(null);
+  // Slice 117: closing "When did you start?" after ⏸ goes on to the stop note.
+  const closeFix = () => { const id = noteAfter; setFixStart(null); setNoteAfter(null); if (id) setStopFor(id); };
   const doFixSession = (id: string, k: number, t: SessionTimes): string | null => {
     try {
       const r = editSession(items, windows, id, k, t, now);
@@ -309,9 +312,8 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
   const doStopHere = (id: string) => {
     const i = items.find((x) => x.id === id);
     const next = planPause(items, id, now), s = next.find((x) => x.id === id)?.clock;
-    // Slice 116: ▶ then ⏸ in the same minute logs 0 min, as ✓ did (slice 115): ask when the work began first.
-    const short0 = !!s?.out && minutesBetween(s.in, s.out) < 2;
-    save({ items: next }); setShowed(null); if (short0) setFixStart(id); else setStopFor(id);
+    // Slice 117 (owner 2026-12-27): every ⏸ first confirms when the work began; the stop note follows.
+    save({ items: next }); setShowed(null); setFixStart(id); setNoteAfter(id);
     setMsg(`Stopped ${short(i?.text ?? "the plan")} at ${time(now)}${s?.out ? ` after ${fmtMin(Math.max(0, minutesBetween(s.in, s.out)))}` : ""}. Not complete: it stays in the window.${s?.out && minutesBetween(s.in, s.out) >= 2 ? " Today's show-up counts." : ""}`);
   };
   const doPlanOut = (id: string) => {
@@ -320,9 +322,8 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
     const w = r.windows.find((x) => x.id === i.windowId);
     const c = w ? windowClock(w, r.items) : null;
     setMsg(`${short(i.text)} complete at ${time(now)}.${c?.outAt ? ` ${w!.title}: ${c.line}.` : ""}`);
-    // Slice 115 (owner 2026-12-27): ▶ then ✓ in the same minute logs 0 min. Ask when the work really began.
-    const last = planSessions(r.items.find((x) => x.id === id)!).at(-1);
-    if (last?.out && minutesBetween(last.in, last.out) < 2) setFixStart(id);
+    // Slices 115 and 117 (owner 2026-12-27): every ✓ after ▶ confirms when the work really began.
+    if (planSessions(r.items.find((x) => x.id === id)!).at(-1)?.out) { setFixStart(id); setNoteAfter(null); }
   };
   // Slice 51: combine two overlapping windows into the earlier one (undo puts both back).
   const doCombine = (a: string, b: string) => {
@@ -888,8 +889,8 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
         onSave={(note) => { save({ items: addStopNote(items, it.id, note, now) }); setStopFor(null); setMsg(`Note saved for ${short(it.text)}.`); }}
         onLater={() => { setStopFor(null); setMsg(`${short(it.text)}: tap it later to add a note.`); }} /> : null; })()}
       {fixStart && (() => { const it = items.find((x) => x.id === fixStart); const cur = it && planSessions(it).at(-1); if (!it || !cur) return null;
-        return <RealStartSheet key={fixStart} item={it} window={windows.find((w) => w.id === it.windowId)} now={now} onClose={() => setFixStart(null)}
-          onSave={(at) => { const bad = doFixSession(it.id, planSessions(it).length - 1, { in: at, ...(cur.out ? { out: cur.out } : {}) }); if (!bad) setFixStart(null); return bad; }} />; })()}
+        return <RealStartSheet key={fixStart} item={it} window={windows.find((w) => w.id === it.windowId)} now={now} onClose={closeFix}
+          onSave={(at) => { const bad = doFixSession(it.id, planSessions(it).length - 1, { in: at, ...(cur.out ? { out: cur.out } : {}) }); if (!bad) closeFix(); return bad; }} />; })()}
       {sheetItem && <PlanSheet key={sheetItem.id} item={sheetItem} isNew={!!sheet?.isNew} today={today} windows={windows} now={now}
         onEditSession={(k, t) => doFixSession(sheetItem.id, k, t)}
         categories={[...new Set(items.map((i) => i.category).filter((c): c is string => !!c))]}

@@ -64,12 +64,6 @@ for (const device of ["phone", "desktop"] as const) {
       await row("Tidy notes").getByTestId("row-complete").click();
       await sheet.getByTestId("start-keep").click();
       await expect(sheet.count()).resolves.toBe(0);
-      // Real time logged with ▶ is not questioned.
-      await f.getByLabel("New plan").fill("Read paper"); await f.getByRole("button", { name: "Add", exact: true }).click();
-      await row("Read paper").getByTestId("row-clock-in").click();
-      await at(page, "22:30");
-      await row("Read paper").getByTestId("row-complete").click();
-      await expect(sheet.count()).resolves.toBe(0);
       expect(pageErrors(page)).toEqual([]);
       await ctx.close();
     });

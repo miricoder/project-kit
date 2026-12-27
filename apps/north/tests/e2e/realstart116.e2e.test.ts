@@ -55,6 +55,8 @@ for (const device of ["phone", "desktop"] as const) {
       await sheet.getByTestId("start-pick").first().click();
       await expect(sheet.count()).resolves.toBe(0);
       await expect(page.getByTestId("windows-msg").innerText()).resolves.toMatch(/WoD morning: session set to 09:00–10:39\. 1 h 39 min worked in all\./);
+      // Slice 117: the stop note follows the start question.
+      await page.getByTestId("stop-note").getByTestId("stop-later").click();
       await expect(row().innerText()).resolves.toMatch(/worked 09:00–10:39 · 1 h 39 min/);
       await row().locator(".win-plan-main").click();
       await expect(page.getByTestId("work-log").innerText()).resolves.toMatch(/09:00–10:39 · 1 h 39 min · edited/);

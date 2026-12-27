@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest";
 import type { Page } from "playwright";
-import { baseURL, closeBrowser, launch, PASSPHRASE, pageErrors } from "./helpers.ts";
+import { baseURL, closeBrowser, launch, PASSPHRASE, pageErrors, yesStarted } from "./helpers.ts";
 
 afterAll(closeBrowser);
 const SHOTS = process.env.NORTH_SHOTS;
@@ -68,6 +68,7 @@ for (const device of ["phone", "desktop"] as const) {
       await openPlan(page);
       if (await page.getByRole("dialog").count()) await page.keyboard.press("Escape");
       await page.getByTestId("win-plan").filter({ hasText: "Export project photos" }).getByTestId("row-stop").click();
+      await yesStarted(page);
       if (await page.getByRole("dialog").count()) await page.keyboard.press("Escape");
       await nav(page).getByRole("link", { name: "Compass" }).click();
       await openPlan(page);

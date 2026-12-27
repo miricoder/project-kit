@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest";
 import type { Locator, Page } from "playwright";
-import { baseURL, closeBrowser, launch, PASSPHRASE } from "./helpers.ts";
+import { baseURL, closeBrowser, launch, PASSPHRASE, yesStarted } from "./helpers.ts";
 
 afterAll(closeBrowser);
 
@@ -52,11 +52,13 @@ for (const phone of [true, false]) describe(phone ? "phone" : "desktop", () => {
     await (await mid(row.getByRole("button", { name: `Clock in to ${PLAN}`, exact: true }))).click();
     await page.clock.runFor(10 * 60_000);
     await (await mid(row.getByTestId("row-stop"))).click();
+    await yesStarted(page);
     await page.getByTestId("stop-note").getByTestId("stop-later").click();
     await page.clock.runFor(20 * 60_000);
     await (await mid(row.getByRole("button", { name: `Clock in to ${PLAN}`, exact: true }))).click();
     await page.clock.runFor(15 * 60_000);
     await (await mid(row.getByTestId("row-complete"))).click();
+    await yesStarted(page);
     await expect.poll(() => row.getByRole("checkbox").isChecked()).toBe(true);
     // It was "5 min faster" by clocked minutes; it finished 15 minutes after 15:40.
     expect(await row.getByTestId("plan-early").count()).toBe(0);

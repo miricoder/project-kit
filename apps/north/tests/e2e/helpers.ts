@@ -52,3 +52,8 @@ export async function unlock(page: Page) {
 }
 
 export const pageErrors = (page: Page): string[] => (page as Page & { errors: string[] }).errors ?? [];
+
+/** Slice 117: every ⏸ and ✓ first asks "When did you start?"; answer "Yes, started HH:MM". */
+export async function yesStarted(page: Page) {
+  await page.getByRole("dialog", { name: "When did you start?" }).getByTestId("start-keep").click();
+}

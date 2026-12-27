@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest";
 import type { Locator, Page } from "playwright";
-import { baseURL, closeBrowser, launch, PASSPHRASE } from "./helpers.ts";
+import { baseURL, closeBrowser, launch, PASSPHRASE, yesStarted } from "./helpers.ts";
 
 afterAll(closeBrowser);
 
@@ -55,6 +55,7 @@ async function stopComplete(phone: boolean, part: "stop" | "complete") {
   expect(await row.getByTestId("row-complete").count()).toBe(1);
   await page.clock.runFor(30 * 60_000);
   await (await mid(row.getByTestId("row-stop"))).click();
+  await yesStarted(page);
   const note = page.getByTestId("stop-note");
   await note.waitFor();
   expect(await note.getByTestId("stop-note-head").innerText()).toMatch(/Write the quarterly report\s*Worked 15:10–15:40 · 30 min\. Leave a note so you know where to pick up\./);
@@ -100,6 +101,7 @@ async function stopComplete(phone: boolean, part: "stop" | "complete") {
     expect(await row.getByTestId("stop-note-line").count()).toBe(0);
     await page.clock.runFor(5 * 60_000);
     await (await mid(row.getByTestId("row-complete"))).click();
+    await yesStarted(page);
     await expect.poll(() => row.getAttribute("class")).toMatch(/\bdone\b/);
     expect(await row.getByRole("checkbox").isChecked()).toBe(true);
     expect(await page.getByTestId("windows-msg").innerText()).toMatch(/^Write the quarterly report complete at 16:05\. Window 1 · 15:10: Clocked in 15:10 · on time · out 16:05/);
