@@ -820,3 +820,11 @@
 - **Touches:** packages/domain/src/plancosts.ts (`DayCost`, `newDayCost`, `dayCostItems`, `withWindowCosts`), apps/web/src/components/DaySummary.tsx, apps/web/src/views/Windows.tsx, apps/web/src/views/Focus.tsx, apps/web/src/derive.ts, apps/web/src/store.tsx, apps/web/src/sync.ts, packages/storage/src/devicesync.ts, packages/storage/src/archive.ts, tests/domain/dayexpense114.test.ts, tests/e2e/dayexpense114.e2e.test.ts
 - **Decision:** ADR-0019 amendment 74
 - **Note:** a new list, `dayCosts`, stored, synced and backed up like plans; empty for every workspace until used, so nothing existing changes. Design A of the PBI 30 canvas (add from the budget card). Repeating bills (Topic 33) are not in this slice. Release 1 slices still to build move up by two more (glance is 115).
+
+## Slice 115: ✓ right after ▶ asks when I really started
+- **Delivers:** completing a plan with under 2 minutes logged (▶ then ✓ in the same minute) opens "When did you start?" with the window's start, 15, 30 or 60 minutes ago, or any time; the end stays at the minute of ✓. "Keep 0 min" leaves it as it is. A plan worked for 2 minutes or more is not asked.
+- **Why:** owner, 2026-12-27 (PBI 31 reopened): after an hour of work, ▶ and ✓ in the same minute logged "22:11–22:11 · 0 min"; slice 113's offer only showed while the plan was running.
+- **Scenarios:** I press play and complete in the same minute, and the app asks when I really started
+- **Touches:** apps/web/src/views/Windows.tsx (`doPlanOut`), apps/web/src/views/StopNote.tsx (`RealStartSheet`), tests/e2e/realstart115.e2e.test.ts
+- **Decision:** ADR-0019 amendment 75
+- **Note:** no new data; uses slice 113's `editSession`. A plan already logged at 0 min can be fixed with ✎ in its work log. Release 1 slices still to build move up by one more (glance is 116).

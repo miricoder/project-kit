@@ -742,3 +742,8 @@ was made, local stamp) to that session; worked time, show-ups and every total ke
 A bill paid today with no window or plan had nowhere to go. It is kept in a new list, `dayCosts` (a plan cost plus
 its `day`), stored, synced and backed up like plans. `withWindowCosts` turns each into a plan-shaped row on its day,
 so the daily limit, Timeline and Money count it with plan and window costs. Empty until used; nothing migrates.
+
+### Amendment 75 (slice 115): completing with almost no time logged asks for the real start
+Slice 113 offered "Started earlier?" only while a plan was running, so ▶ then ✓ in the same minute saved a 0-minute
+session. Completing a plan whose last session is under 2 minutes now opens the same "When did you start?" sheet; the
+chosen start is saved with `editSession` and the end stays at the minute of ✓. The app still never guesses a start.

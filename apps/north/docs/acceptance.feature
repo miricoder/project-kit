@@ -1927,6 +1927,13 @@ Feature: Set when I really started (slice 113)
     Then the plan shows "● in 09:10" and 1 h 5 min worked
     And after I stop at 10:35 I can fix the end to 10:30 in the work log, which shows 1 h 20 min
 
+Feature: Completing right after play asks for the real start (slice 115)
+  Scenario: I press play and complete in the same minute, and the app asks when I really started
+    Given a window from 21:00 and a plan I press play on and complete at 22:11
+    When "When did you start?" opens and I pick "When the window started, 21:00"
+    Then the work log shows 21:00–22:11 · 1 h 11 min · edited
+    And "Keep 0 min" leaves another plan as it is, and a plan worked 19 minutes is not asked
+
 Feature: An expense outside any window (slice 114)
   Scenario: I add a mobile data bill to today with no window or plan, and the daily limit counts it
     Given a $100 daily limit and a $5.25 coffee on a plan in a window

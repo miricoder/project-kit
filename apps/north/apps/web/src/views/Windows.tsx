@@ -318,6 +318,9 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
     const w = r.windows.find((x) => x.id === i.windowId);
     const c = w ? windowClock(w, r.items) : null;
     setMsg(`${short(i.text)} complete at ${time(now)}.${c?.outAt ? ` ${w!.title}: ${c.line}.` : ""}`);
+    // Slice 115 (owner 2026-12-27): ▶ then ✓ in the same minute logs 0 min. Ask when the work really began.
+    const last = planSessions(r.items.find((x) => x.id === id)!).at(-1);
+    if (last?.out && minutesBetween(last.in, last.out) < 2) setFixStart(id);
   };
   // Slice 51: combine two overlapping windows into the earlier one (undo puts both back).
   const doCombine = (a: string, b: string) => {
@@ -882,9 +885,9 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
       {stopFor && (() => { const it = items.find((x) => x.id === stopFor); return it ? <StopNoteSheet key={stopFor} item={it} now={now}
         onSave={(note) => { save({ items: addStopNote(items, it.id, note, now) }); setStopFor(null); setMsg(`Note saved for ${short(it.text)}.`); }}
         onLater={() => { setStopFor(null); setMsg(`${short(it.text)}: tap it later to add a note.`); }} /> : null; })()}
-      {fixStart && (() => { const it = items.find((x) => x.id === fixStart && isClockedIn(x)); if (!it) return null;
+      {fixStart && (() => { const it = items.find((x) => x.id === fixStart); const cur = it && planSessions(it).at(-1); if (!it || !cur) return null;
         return <RealStartSheet key={fixStart} item={it} window={windows.find((w) => w.id === it.windowId)} now={now} onClose={() => setFixStart(null)}
-          onSave={(at) => { const bad = doFixSession(it.id, planSessions(it).length - 1, { in: at }); if (!bad) setFixStart(null); return bad; }} />; })()}
+          onSave={(at) => { const bad = doFixSession(it.id, planSessions(it).length - 1, { in: at, ...(cur.out ? { out: cur.out } : {}) }); if (!bad) setFixStart(null); return bad; }} />; })()}
       {sheetItem && <PlanSheet key={sheetItem.id} item={sheetItem} isNew={!!sheet?.isNew} today={today} windows={windows} now={now}
         onEditSession={(k, t) => doFixSession(sheetItem.id, k, t)}
         categories={[...new Set(items.map((i) => i.category).filter((c): c is string => !!c))]}
