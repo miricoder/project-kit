@@ -309,7 +309,9 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
   const doStopHere = (id: string) => {
     const i = items.find((x) => x.id === id);
     const next = planPause(items, id, now), s = next.find((x) => x.id === id)?.clock;
-    save({ items: next }); setShowed(null); setStopFor(id);
+    // Slice 116: ▶ then ⏸ in the same minute logs 0 min, as ✓ did (slice 115): ask when the work began first.
+    const short0 = !!s?.out && minutesBetween(s.in, s.out) < 2;
+    save({ items: next }); setShowed(null); if (short0) setFixStart(id); else setStopFor(id);
     setMsg(`Stopped ${short(i?.text ?? "the plan")} at ${time(now)}${s?.out ? ` after ${fmtMin(Math.max(0, minutesBetween(s.in, s.out)))}` : ""}. Not complete: it stays in the window.${s?.out && minutesBetween(s.in, s.out) >= 2 ? " Today's show-up counts." : ""}`);
   };
   const doPlanOut = (id: string) => {

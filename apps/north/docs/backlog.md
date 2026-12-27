@@ -828,3 +828,11 @@
 - **Touches:** apps/web/src/views/Windows.tsx (`doPlanOut`), apps/web/src/views/StopNote.tsx (`RealStartSheet`), tests/e2e/realstart115.e2e.test.ts
 - **Decision:** ADR-0019 amendment 75
 - **Note:** no new data; uses slice 113's `editSession`. A plan already logged at 0 min can be fixed with ✎ in its work log. Release 1 slices still to build move up by one more (glance is 116).
+
+## Slice 116: ⏸ right after ▶ asks too, and the planned start is a choice
+- **Delivers:** stopping a plan (⏸, not complete) with under 2 minutes logged opens "When did you start?" before the stop note, as ✓ does (slice 115). When the plan has a planned start that day, "Planned start, HH:MM" is the first choice.
+- **Why:** owner, 2026-12-27 (PBI 31 reopened again): WoD morning planned 09:00–10:30 in a window from 08:30; the workout began, ▶ and ⏸ were pressed together at 10:39, and the plan showed "worked 10:39–10:39 · 0 min". Slice 115 only covered ✓.
+- **Scenarios:** I press play and stop in the same minute, and set the start to the planned start
+- **Touches:** packages/domain/src/focus.ts (`startChoices`), apps/web/src/views/Windows.tsx (`doStopHere`), apps/web/src/views/StopNote.tsx (`RealStartSheet`), tests/e2e/realstart116.e2e.test.ts
+- **Decision:** ADR-0019 amendment 76
+- **Note:** no new data. A plan already logged at 0 min can be fixed with ✎ in its work log. Release 1 slices still to build move up by one more (glance is 117).

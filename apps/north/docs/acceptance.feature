@@ -1934,6 +1934,13 @@ Feature: Completing right after play asks for the real start (slice 115)
     Then the work log shows 21:00–22:11 · 1 h 11 min · edited
     And "Keep 0 min" leaves another plan as it is, and a plan worked 19 minutes is not asked
 
+Feature: Stopping right after play asks for the real start (slice 116)
+  Scenario: I press play and stop in the same minute, and set the start to the planned start
+    Given a window from 08:30 and WoD morning planned 09:00–10:30
+    When I press play and stop at 10:39
+    Then "When did you start?" opens with "Planned start, 09:00" first
+    And picking it shows worked 09:00–10:39 · 1 h 39 min, edited, and the plan stays not complete
+
 Feature: An expense outside any window (slice 114)
   Scenario: I add a mobile data bill to today with no window or plan, and the daily limit counts it
     Given a $100 daily limit and a $5.25 coffee on a plan in a window

@@ -473,12 +473,14 @@ export function editSession(items: readonly PlanItem[], windows: readonly TimeWi
   return { items: its, windows: ws };
 }
 /** Quick picks for "when did you start?": the window's start and 15, 30 and 60 minutes ago, inside the rules. */
-export function startChoices(i: Pick<PlanItem, "sessions" | "clock">, w: Pick<TimeWindow, "start"> | undefined, now: string): Array<{ label: string; at: string }> {
+export function startChoices(i: Pick<PlanItem, "sessions" | "clock" | "start" | "due">, w: Pick<TimeWindow, "start"> | undefined, now: string): Array<{ label: string; at: string }> {
   const k = planSessions(i).length - 1, n = now.slice(0, 16), cur = planSessions(i)[k];
   if (!cur) return [];
   const back = (m: number) => { const d = new Date(`${n}:00`); d.setMinutes(d.getMinutes() - m); const p = (x: number) => String(x).padStart(2, "0");
     return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
   const out: Array<{ label: string; at: string }> = [];
+  // Slice 116: the plan's own planned start first (owner 2026-12-27: planned 09:00, ▶ only at 10:39).
+  if (i.start && (i.due ?? cur.in.slice(0, 10)) === cur.in.slice(0, 10)) out.push({ label: `Planned start, ${i.start}`, at: `${cur.in.slice(0, 10)}T${i.start}` });
   if (w && w.start.slice(0, 16) < cur.in && w.start.slice(0, 10) === n.slice(0, 10)) out.push({ label: `When the window started, ${w.start.slice(11, 16)}`, at: w.start.slice(0, 16) });
   for (const m of [15, 30, 60]) out.push({ label: `${m} min ago, ${back(m).slice(11, 16)}`, at: back(m) });
   return out.filter((c, x, all) => c.at < cur.in && all.findIndex((y) => y.at === c.at) === x && !sessionProblem(i, k, { in: c.at, ...(cur.out ? { out: cur.out } : {}) }, now));

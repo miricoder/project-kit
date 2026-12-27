@@ -747,3 +747,8 @@ so the daily limit, Timeline and Money count it with plan and window costs. Empt
 Slice 113 offered "Started earlier?" only while a plan was running, so ▶ then ✓ in the same minute saved a 0-minute
 session. Completing a plan whose last session is under 2 minutes now opens the same "When did you start?" sheet; the
 chosen start is saved with `editSession` and the end stays at the minute of ✓. The app still never guesses a start.
+
+### Amendment 76 (slice 116): stopping with almost no time logged asks too; the planned start is offered
+Slice 115 asked only on ✓; ⏸ "Stop here" in the same minute as ▶ still saved a 0-minute session. Stopping with under
+2 minutes logged now opens "When did you start?" before the stop note. `startChoices` puts the plan's planned start
+(same day) first. The app still never guesses: the owner picks.
