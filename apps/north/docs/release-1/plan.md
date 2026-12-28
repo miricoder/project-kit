@@ -11,7 +11,7 @@ Work items: [ADO/tasks-2026-12-24.md](../../ADO/tasks-2026-12-24.md), Epic 4 and
 | 0 | In-app walkthrough, built first. ⋯ → Show me around plays one sample day on demo data. You can play, pause, go back or forward, jump to any step and exit. Each later slice adds its step. | Tour | 104 |
 | 1 | Plan becomes the app. The tabs become Today · Timeline · Money · Trips · Settings. The header buttons fold into one ⋯ menu. What you used in Compass, Goals and Forecast moves into Today and Money; the rest is read-only under ⋯ → Archive for Release 1. | M1 | 105 |
 | 2 | A 5-second glance row at the top of Today: Time left · Money left · 1% today · Next. | M2 | 106 |
-| 3 | The 1% rule, rebuilt: one rule, a ring, "Do it now" / "Plan it", and a streak with one pause day a week. | M3 | 107 |
+| 3 | The 1% rule, rebuilt: one rule, a ring, "Do it now" / "Plan it", and a streak with one pause day a week. Merged into PBI 36 (owner, 2026-12-28): the rule and the ring are built in slices 121 to 123; "Do it now", "Plan it" into the next free slot, the pause day and the compounding line are left. | M3 | 107 |
 | 4 | A Money tab inside Plan: cash "as of", due this week, spent vs limit, "Still right?" checks, and a Needs a check list. | M4 | 108–109 |
 | 5 | Decisions as plans: options, conditions, stage, deadline, and the monthly and one-off difference. Real data changes only on Apply. | M5 | 110–111 |
 | 6 | Look back ("This week in 10 seconds") and a change log with undo on plans and windows. | M6 | 112 |
