@@ -1632,3 +1632,35 @@ span.pcell { cursor: default; }
   .goalstab .glist { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .gtiles { max-width: 720px; }
 }
+
+/* Slice 122: one goal's page */
+.gpage { display: grid; gap: 14px; align-content: start; }
+.gpage-back { justify-self: start; }
+.gpage-head { display: flex; gap: 14px; align-items: center; }
+.gpage-pct { flex: none; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; border: 5px solid var(--accent); }
+.gtiles.g4 { grid-template-columns: repeat(2, 1fr); }
+.gchart { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px; }
+.gchart svg { width: 100%; height: auto; display: block; margin-top: 6px; }
+.gchart text { font-size: 10px; fill: var(--muted); }
+.gchart-grid { stroke: var(--line); stroke-width: 1; }
+.gchart-need { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.gchart-work { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; }
+.gchart-today { stroke: var(--accent); stroke-width: 1; opacity: .5; }
+.gsess { list-style: none; margin: 0 0 6px; padding: 0; }
+.gsess li { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 10px 0; border-top: 1px solid var(--line); }
+.gsess-min { color: var(--pos, var(--accent)); }
+.gsess-share { text-align: right; }
+.gdone { display: grid; gap: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; }
+.gdone .gsub { margin: 0; }
+.gdone-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.gacts { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; }
+.gacts li { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.goalstab-wrap.has-open > .goalstab { display: none; }
+@media (min-width: 900px) {
+  .goalstab-wrap.has-open { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 20px; align-items: start; }
+  .goalstab-wrap.has-open > .goalstab { display: grid; }
+  .goalstab-wrap.has-open > .goalstab .glist { grid-template-columns: 1fr; }
+  .goalstab-wrap.has-open .gpage-back { display: none; }
+  .gtiles.g4 { grid-template-columns: repeat(4, 1fr); }
+}
+.gchart-dot { fill: var(--accent); }

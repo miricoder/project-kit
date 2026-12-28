@@ -140,8 +140,10 @@ describe("Day at a glance and daily spending limit (slice 95)", () => {
         await closeCosts(page);
         const plans = await page.getByTestId("win-plan").count();
         const windows = await page.getByTestId("window-row").count();
+        const before = await page.getByTestId("saved-chip").getAttribute("data-saved");
         await setLimit(page, "25", "from");
-        // Reload: the encrypted vault keeps the limit, and nothing else changed.
+        // Reload once the encrypted save has finished: the vault keeps the limit, and nothing else changed.
+        await expect.poll(() => page.getByTestId("saved-chip").getAttribute("data-saved")).not.toBe(before);
         await page.reload();
         await page.getByLabel("Local passphrase", { exact: true }).fill(PASSPHRASE);
         await page.getByRole("button", { name: /^unlock/i }).click();

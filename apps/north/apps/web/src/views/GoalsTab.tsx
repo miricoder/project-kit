@@ -7,12 +7,13 @@
  * rule's sheets (slice 92), so nothing about how goals are stored changes.
  */
 import { useState } from "react";
+import { pageScroller } from "../shell.ts";
 import type { Workspace } from "@north/test-fixtures";
 import {
-  applyTarget, dayWord, fullDate, effortText, goalList, goalsWeek, isEffort, promoteLabel, type GoalCard, type GoalGroup,
+  applyTarget, dailyGoal, dayWord, effortText, goalList, goalPace, goalsWeek, isEffort, type GoalCard, type GoalGroup,
 } from "@north/domain";
-import { AddEffort, ClaudeTarget, EffortRow, useEffortSave } from "../components/OnePercent.tsx";
-import { Modal } from "../components/ui.tsx";
+import { AddEffort, ClaudeTarget, useEffortSave } from "../components/OnePercent.tsx";
+import { GoalPage, goalTargetText } from "./GoalPage.tsx";
 
 const uid = () => crypto.randomUUID();
 const nowISO = () => new Date().toISOString();
@@ -33,11 +34,7 @@ function Ring({ pct }: { pct: number }) {
 }
 
 /** "120 h by Sun 27 Jun 2027", "120 h", "By Sat 1 May 2027 · no target yet". */
-export function targetLine(c: GoalCard): string {
-  const e = c.goal.effort!, by = e.deadline ? `by ${fullDate(e.deadline)}` : "";
-  if (!c.report.total) return [by ? `By ${fullDate(e.deadline!)}` : "", "no target yet"].filter(Boolean).join(" · ");
-  return [effortText(c.report.total), by].filter(Boolean).join(" ");
-}
+export const targetLine = goalTargetText;
 /** "Today 11:09–11:40 in 230 · +31 min". */
 export function lastLine(c: GoalCard, today: string): string | null {
   const s = c.sessions[0];
@@ -46,7 +43,7 @@ export function lastLine(c: GoalCard, today: string): string | null {
 }
 
 function Card({ c, today, onOpen }: { c: GoalCard; today: string; onOpen: () => void }) {
-  const r = c.report, st = STATUS[r.status]!, last = lastLine(c, today);
+  const r = c.report, st = STATUS[r.status]!, last = lastLine(c, today), daily = dailyGoal(c.goal.effort), p = goalPace(c, today);
   const max = Math.max(1, ...c.days14);
   return (
     <li className="gcard" data-testid="goal-card" data-name={c.goal.name}>
@@ -55,9 +52,9 @@ function Card({ c, today, onOpen }: { c: GoalCard; today: string; onOpen: () => 
         <span className="gcard-main">
           <span className="gcard-top"><strong>{c.goal.name}</strong><span className={`effort-chip ${st.tone}`} data-testid="goal-status">{st.label}</span></span>
           <span className="small muted" data-testid="goal-target">{targetLine(c)}</span>
-          {r.total ? <span className="small" data-testid="goal-progress">{effortText(r.doneMin)} of {effortText(r.total)}{r.streak > 1 ? ` · ${r.streak}-day streak` : ""}</span> : null}
+          {r.total ? <span className="small" data-testid="goal-progress">{daily && p.daysMet !== null ? `${p.daysMet} of ${p.spanDays} days` : `${effortText(r.doneMin)} of ${effortText(r.total)}`}{r.streak > 1 ? ` · ${r.streak}-day streak` : ""}</span> : null}
           {last && <span className="small muted" data-testid="goal-last">{last}</span>}
-          {r.floor && r.day.min > 0 ? <span className="small gcard-today" data-testid="goal-today">{Math.round((r.day.min / r.floor) * 100)}% of today’s 1%</span> : null}
+          {r.floor && r.day.min > 0 ? <span className="small gcard-today" data-testid="goal-today">{Math.round((r.day.min / r.floor) * 100)}% of {daily ? "today’s minutes" : "today’s 1%"}</span> : null}
           <span className="gbars" aria-label="Last 14 days" data-testid="goal-bars">{c.days14.map((m, k) => (
             <span key={k} className={`gbar${m > 0 ? " on" : ""}${r.floor && m >= r.floor - 1e-9 ? " met" : ""}`} data-min={m} style={{ height: `${m > 0 ? Math.max(18, Math.round((m / max) * 100)) : 8}%` }} />))}</span>
         </span>
@@ -84,18 +81,20 @@ export function GoalsTab({ ws, today, onToday }: { ws: Workspace; today: string;
   const week = goalsWeek(cards, items, today);
   const [only, setOnly] = useState<GoalGroup | null>(null);
   const [adding, setAdding] = useState(false);
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpenId] = useState<string | null>(null);
+  const setOpen = (id: string | null) => { setOpenId(id); requestAnimationFrame(() => pageScroller().scrollTo?.({ top: 0 })); };
   const [asking, setAsking] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const put = (g: (typeof all)[number], extra?: typeof items) => save(all.map((x) => (x.id === g.id ? g : x)), extra ? [...items, ...extra] : undefined);
   const by = (g: GoalGroup) => cards.filter((c) => c.group === g);
   const active = by("active"), nowin = by("nowindow"), done = by("done");
   const show = (g: GoalGroup) => only === null ? g !== "done" : only === g;
-  const opened = open ? all.find((g) => g.id === open) : undefined, asked = asking ? all.find((g) => g.id === asking) : undefined;
+  const opened = open ? cards.find((c) => c.goal.id === open) : undefined, asked = asking ? all.find((g) => g.id === asking) : undefined;
   const chip = (g: GoalGroup, label: string, n: number) => (
     <button type="button" className="chip chip-btn" aria-pressed={only === g} data-testid={`goals-filter-${g}`} onClick={() => setOnly(only === g ? null : g)}>{label} <b>{n}</b></button>);
   return (
-    <div className="grid goalstab" data-testid="view-mygoals">
+    <div className={`goalstab-wrap${opened ? " has-open" : ""}`} data-testid="view-mygoals">
+    <div className="grid goalstab">
       <div className="goalstab-head">
         <span className="small muted">Whatever you do in Today counts here.</span>
         <button type="button" className="btn primary" data-testid="goal-add" onClick={() => setAdding(true)}>+ Goal</button>
@@ -120,12 +119,10 @@ export function GoalsTab({ ws, today, onToday }: { ws: Workspace; today: string;
         {only !== null && by(only).length === 0 && <p className="small muted">None here.</p>}
       </>}
       {adding && <AddEffort kind="goal" today={today} onClose={() => setAdding(false)} onAdd={(g) => { save([...all, g]); setAdding(false); setMsg(`${g.name} added.${g.effort!.totalMin ? "" : " Set a target to see your 1%."}`); }} />}
-      {opened && <Modal open onClose={() => setOpen(null)} title={opened.name} className="sheet-dlg">
-        <ul className="effort-list" data-testid="goal-sheet"><EffortRow goal={opened} items={items} today={today} period="day" onAsk={() => setAsking(opened.id)} onSave={(g) => put(g)}
-          onPromote={() => { const p = promoteLabel(opened, items, nowISO()); save(all.map((x) => (x.id === opened.id ? p.goal : x)), p.items); }} /></ul>
-      </Modal>}
       {asked && <ClaudeTarget goal={asked} items={items} today={today} onClose={() => setAsking(null)}
         onApprove={(r) => { const a = applyTarget(asked, r, today, uid, nowISO()); put(a.goal, a.plans); setAsking(null); setMsg(`Target set: ${effortText(r.totalMin)}.`); }} />}
+    </div>
+    {opened && <GoalPage key={opened.goal.id} c={opened} today={today} onBack={() => setOpen(null)} onSave={(g) => put(g)} onAsk={() => setAsking(opened.goal.id)} />}
     </div>
   );
 }

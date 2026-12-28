@@ -2023,3 +2023,19 @@ Feature: Goals, a tab of its own (slice 121)
     When a plan for Quantum Computing in window 230 is worked 11:30–12:01 and ticked done
     Then the Goals tab shows "120 h by Sun 27 Jun 2027", "31 min of 120 h", "Today 11:30–12:01 in 230 · +31 min" and "43% of today’s 1%"
     And "Learn to sail" waits under "No window yet" until its target is set
+
+Feature: One goal's page (slice 122)
+
+  Scenario: Done when sets the target, real minutes count past the 1%, and a goal keeps its own action items
+    Given a goal of 120 hours by 27 June with 31 min and 1 h 35 min worked today
+    Then its 1% a day is 72 min, both sessions count in full, 54 min past the 1%, and the last 7 days' pace finishes on 30 March 2028
+    When Done when is set to 365 days of 15 min a day
+    Then the day is met by 15 min and the goal is done only when the 365 days are over
+    And a bad entry changes nothing, and the goal's action items are added, ticked and removed
+
+  Scenario: A goal's page counts real worked minutes past the 1%, and Done when and action items change it
+    Given the goal "Quantum Computing" (120 h by 27 June) worked 11:30–12:01 and 12:05–13:40 in window 230
+    When its card is tapped
+    Then its page shows "Target: 120 h by Sun 27 Jun 2027", 2 h 6 min done, 1 h 12 min a day, and "132% · 23 min past the 1% counted"
+    When two action items are added and one is ticked, and Done when is set to 365 days of 15 min a day
+    Then it shows "1 of 2 done", "Target: 365 days of 15 min a day" and "1 of 365 days met", and its card reads "1 of 365 days"

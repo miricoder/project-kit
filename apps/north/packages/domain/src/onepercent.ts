@@ -28,7 +28,19 @@ export interface GoalEffort {
   source?: "owner" | "claude";
   /** Closed on this day (finished or stopped). */
   closed?: string;
+  /**
+   * Slice 122 (PBI 36): how the goal is done. Hours: `amount` hours of work (by `deadline` if set). Days, weeks, months,
+   * years or a date: keep at it that long, `dailyMin` a day; the day is met by those minutes, not by 1% (owner, 2026-12-28).
+   * Unset on goals saved before: they read as hours.
+   */
+  doneWhen?: DoneWhen;
+  /** Slice 122: the goal's own action items, with no day or window yet. */
+  actions?: import("./actions.ts").ActionItem[];
 }
+export type DoneWhenUnit = "hours" | "days" | "weeks" | "months" | "years" | "date";
+export interface DoneWhen { unit: DoneWhenUnit; amount?: number; dailyMin?: number }
+/** A goal kept at for a span (days to years, or to a date) is met each day by its minutes a day. */
+export const dailyGoal = (e: GoalEffort | undefined): boolean => !!e?.doneWhen && e.doneWhen.unit !== "hours" && (e.doneWhen.dailyMin ?? 0) > 0;
 
 export const isEffort = (g: Pick<Goal, "effort">): boolean => !!g.effort;
 /** Money goals only (trips, races): what the forecast and money views show. */
@@ -86,8 +98,8 @@ export function effortReport(g: Pick<Goal, "id" | "name" | "effort">, items: rea
   const sumFrom = (from: string) => done.filter((x) => x.day >= from && x.day <= today).reduce((s, x) => s + x.min, 0);
   const on = (d: string) => done.filter((x) => x.day === d).reduce((s, x) => s + x.min, 0);
   const doneMin = done.reduce((s, x) => s + x.min, 0);
-  const floor = total ? total / 100 : null;
-  const line = (min: number, share: number): PeriodLine => ({ min, target: total ? (total * share) / 100 : null, met: total ? min >= (total * share) / 100 - 1e-9 : null });
+  const floor = total ? (dailyGoal(e) ? e!.doneWhen!.dailyMin! : total / 100) : null;
+  const line = (min: number, days: number): PeriodLine => ({ min, target: floor ? floor * days : null, met: floor ? min >= floor * days - 1e-9 : null });
   const day = line(on(today), 1), week = line(sumFrom(addDays(today, -6)), 7), month = line(sumFrom(addDays(today, -29)), 30);
   const year = { min: sumFrom(`${today.slice(0, 4)}-01-01`), pct: total ? sumFrom(`${today.slice(0, 4)}-01-01`) / total : null };
   const left = total ? Math.max(0, total - doneMin) : null;
@@ -99,13 +111,13 @@ export function effortReport(g: Pick<Goal, "id" | "name" | "effort">, items: rea
   let status: EffortStatus;
   if (e?.closed) status = "closed";
   else if (!total) status = "no-target";
-  else if (doneMin >= total) status = "done";
+  else if (doneMin >= total && !(dailyGoal(e) && e!.deadline && today < e!.deadline)) status = "done";
   else if (daysLeft !== null && daysLeft <= 0) status = "overdue";
   else if (e?.deadline) {
     const span = Math.max(1, diffDays(e.deadline, e.start) + 1), gone = Math.min(span, Math.max(0, diffDays(today, e.start)));
     const expected = (total * gone) / span;
-    status = doneMin + 1e-9 < expected ? "behind" : todayPct! > 0.01 + 1e-9 ? "ahead" : "on-pace";
-  } else status = week.met ? (todayPct! > 0.01 + 1e-9 ? "ahead" : "on-pace") : "behind";
+    status = doneMin + 1e-9 < expected ? "behind" : day.min > floor! + 1e-9 ? "ahead" : "on-pace";
+  } else status = week.met ? (day.min > floor! + 1e-9 ? "ahead" : "on-pace") : "behind";
   return {
     total, doneMin, pct: total ? Math.min(1, doneMin / total) : null, floor, day, week, month, year,
     paceMin, pacePct: paceMin !== null && total ? paceMin / total : null, daysLeft,

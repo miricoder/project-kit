@@ -786,3 +786,13 @@ bar; Trips moves into More (the computer's side list has room for both). Each ca
 counts: done plans linked to the goal, with their sessions and windows. A goal with no plan in any window yet is listed
 apart so it comes up when a window is planned. Nothing is stored. Rejected: a sixth slot in the bar (it would cut the
 labels on a 320-pixel phone) and a separate goals store (the effort goals of slice 92 already hold them).
+
+### Amendment 82 (slice 122): One goal's page and Done when
+Owner, 2026-12-27 (PBI 36, design approved) and 2026-12-28: "Done when" is set in Hours (that much work, by a date if
+given) or as a span kept at so many minutes a day (Days, Weeks, Months, Years, By a date). For a span, the day's target
+is those minutes, not 1% of the total, and the goal is done only when the span is over and the minutes are in; hours goals
+keep the 1% rule. Every real worked minute counts, past the day's target too. The target is still held as total minutes
+and a deadline, so the list, Today and the 1% strip read it as before; `doneWhen` and the goal's `actions` are optional
+fields on the goal's effort. Rejected: a separate store for goal targets (sync and backups already carry the goals list)
+and counting planned minutes instead of worked ones.
+

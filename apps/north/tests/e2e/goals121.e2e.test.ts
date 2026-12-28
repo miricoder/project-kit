@@ -111,10 +111,10 @@ for (const device of ["phone", "desktop"] as const) {
         await expect(view.getByText("None here.").count()).resolves.toBe(1);
         await view.getByTestId("goals-filter-done").click();
         await nw.getByRole("button", { name: "Set target" }).click();
-        await page.getByTestId("goal-sheet").getByRole("button", { name: "Set it myself" }).click();
-        await page.getByTestId("goal-sheet").getByLabel("Target effort (hours)").fill("40");
-        await page.getByTestId("goal-sheet").getByRole("button", { name: "Save target" }).click();
-        await page.keyboard.press("Escape");
+        const dw = page.getByTestId("goal-page").getByTestId("goal-done-when");
+        await dw.getByLabel("Hours", { exact: true }).fill("40");
+        await dw.getByRole("button", { name: "Save target" }).click();
+        if (phone) await page.getByTestId("goal-back").click();
         await expect(nw.getByTestId("goal-nowindow").innerText()).resolves.toMatch(/Learn to sail\s*40 h\s*Plan it/);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
         expect(errors).toEqual([]);
