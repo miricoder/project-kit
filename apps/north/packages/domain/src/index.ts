@@ -54,3 +54,4 @@ export * from "./goalnow.ts";
 export * from "./glance.ts";
 export * from "./schengenstatus.ts";
 export * from "./schengenvisit.ts";
+export * from "./schengenstay.ts";

@@ -15,7 +15,7 @@ import type { AssistantEntry, AssistantKeep } from "./assistantlog.ts";
 export const DATA_KIND_LABEL: Record<string, string> = {
   planItems: "Plans", windows: "Windows", goals: "Goals and habits", transactions: "Transactions", accounts: "Accounts",
   rules: "Recurring income and bills", trips: "Trips", presence: "Schengen stays", modules: "Custom modules", planPages: "Plan pages",
-  routines: "Day routine", incomeStreams: "Income types", dayCosts: "Expenses outside windows",
+  routines: "Day routine", incomeStreams: "Income types", dayCosts: "Expenses outside windows", stayReplies: "Schengen stay answers",
   "doc/assistant": "Assistant notes", "doc/dayBudget": "Daily spending limit", "doc/cloud": "Sync and email link (this device only)",
   "doc/lastImport": "Last file import", "doc/name": "Workspace name", "doc/currency": "Currency", "doc/livingPerDayMinor": "Daily living cost",
   "doc/updatedAt": "Last saved time", "doc/schemaVersion": "Data format version", "doc/demo": "Demo flag",

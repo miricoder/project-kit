@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import { localStamp, planSnapshot, pushNudges, defaultRoutine, type Proposal } from "@north/domain";
+import { localStamp, planSnapshot, pushNudges, defaultRoutine, stayTarget, windowPresence, type AlertTarget, type Proposal } from "@north/domain";
+import { allPresence } from "./derive.ts";
 import type { Workspace } from "@north/test-fixtures";
 import { todayISO } from "./time.ts";
 
@@ -75,12 +76,16 @@ export async function disablePush(key: string): Promise<void> {
 
 /** Sends the reminder schedule and the plan snapshot whenever plans, goals, windows or the routine change. */
 export function useCloudSync(ws: Workspace | null) {
-  const cloud = ws?.cloud, items = ws?.planItems, goals = ws?.goals, windows = ws?.windows, routines = ws?.routines;
+  const cloud = ws?.cloud, items = ws?.planItems, goals = ws?.goals, windows = ws?.windows, routines = ws?.routines, trips = ws?.trips, presence = ws?.presence;
   useEffect(() => {
     if (!cloud?.key) return;
     const t = setTimeout(() => {
       if (cloud.push) {
-        const list = pushNudges(items ?? [], goals ?? [], windows ?? [], localStamp(new Date())).map((n) => ({ ...n, at: new Date(n.at).getTime() }));
+        const now = localStamp(new Date()), day = now.slice(0, 10);
+        // Slice 128: the "Still there?" reminders before a Schengen stay ends.
+        let stay: AlertTarget | null = null;
+        try { stay = ws ? stayTarget([...allPresence(ws), ...windowPresence(windows ?? [], day)], day) : null; } catch { stay = null; }
+        const list = pushNudges(items ?? [], goals ?? [], windows ?? [], now, 30, stay ? [stay] : []).map((n) => ({ ...n, at: new Date(n.at).getTime() }));
         void cloudCall(cloud.key, "push/nudges", { nudges: list });
       }
       if (cloud.share !== false) {
@@ -88,7 +93,7 @@ export function useCloudSync(ws: Workspace | null) {
       }
     }, 2000);
     return () => clearTimeout(t);
-  }, [cloud, items, goals, windows, routines]);
+  }, [cloud, items, goals, windows, routines, trips, presence]);
 }
 
 export async function fetchProposals(key: string): Promise<Proposal[]> {

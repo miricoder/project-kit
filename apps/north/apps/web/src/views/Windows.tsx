@@ -36,6 +36,7 @@ import { GoalsForWindow } from "../components/GoalMinutes.tsx";
 import { DaySummary } from "../components/DaySummary.tsx";
 import { GlanceRow } from "../components/GlanceRow.tsx";
 import { SchengenCard, SchengenLine } from "../components/SchengenCard.tsx";
+import { StayAsk } from "../components/StayAsk.tsx";
 import { useLayout } from "../layout.ts";
 import { budgetStatus, glanceMoney, glanceNext, glanceOne, glanceTime, schengenStatus, type Glance } from "@north/domain";
 import { NewWindow } from "./NewWindow.tsx";
@@ -570,6 +571,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
       {!level && glanceOn && schSt && <SchengenLine st={schSt} onOpen={() => setSchOpen(true)} />}
       {!level && glanceOn && schSt?.onToday && <Modal open={schOpen} onClose={() => setSchOpen(false)} title="Schengen" className="sheet-dlg sch-sheet">
         <SchengenCard ws={ws} presence={schPresence} today={today} st={schSt} /></Modal>}
+      {!level && glanceOn && schSt?.inside && <StayAsk ws={ws} presence={schPresence} today={today} />}
       {!level && glanceOn && <Modal open={glanceSheet === "one"} onClose={() => setGlanceSheet(null)} title="1% today" className="sheet-dlg glance-sheet"><div data-testid="glance-one-sheet">
         <GoalStrip ws={ws} today={today} live={!!liveTarget} onNow={(g, min) => {
         // Slice 124: what is left of today's 1% starts now, in the window that is running or in a new one.

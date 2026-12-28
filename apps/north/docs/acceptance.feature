@@ -2131,3 +2131,38 @@ Feature: Plan a Schengen visit (slice 127)
     Then a window covers 13 Jun to 12 Jul with its place, counted as Schengen
     And the trip has the flights, 29 nights in Lisbon at $50 a night and the $20 entry fee, $2,110 in all, counted as estimates
     And Undo takes the window, the trip and the fee away
+
+Feature: Still there? before a Schengen stay ends (slice 128)
+
+  Scenario: NORTH asks Still there? 1 month, 1 week and 2 days before a Schengen stay ends
+    Given stays of 45 days from 5 Jan and in the area since 20 Mar 2027 with a last day of 12 Apr
+    Then on 20 Mar it asks for the 1-month reminder, on 5 Apr for the 1-week one and on 10 Apr and 12 Apr for the 2-day one
+    And on 13 Apr, and before the stay, it does not ask
+    And the notifications come at 09:00 on 13 Mar, 5 Apr and 10 Apr
+
+  Scenario: Leaving as planned answers that reminder and the next one still asks
+    Given "Leaving as planned" was answered for the 1-month reminder
+    Then it does not ask again until the 1-week reminder
+    And a changed last day asks again
+
+  Scenario: Staying longer checks the new last day and says the last allowed day when it goes over
+    Then +2 days, +1 week and +1 month from 12 Apr are 14 Apr, 19 Apr and 12 May
+    And 14 Apr is allowed at day 71 of 90 and 19 Apr at day 76
+    And 12 May is over 90 from 4 May, and the last day you can stay is 3 May
+
+  Scenario: Staying longer moves the stay's end in its trip, window and stay records and everything is counted again
+    When the stay is moved to end on 19 Apr
+    Then the trip's stay checks out and its return flight leaves on 19 Apr, the window and the stay record end on 19 Apr
+    And a trip outside the area and a window in London are not changed
+    And the stay costs 30 nights, the card says 14 days left after it, and the next reminder asks a week before 19 Apr
+
+  Scenario: Today asks Still there? before a Schengen stay ends, and staying longer is checked and moves the stay
+    Given the synthetic demo on 4 May 2027, in the area until 11 May
+    Then Today asks "Still there?" with "Your Schengen stay in Synthport ends May 11 · in 7 days."
+    When I choose Staying longer and +1 week
+    Then it says "✓ Allowed · Day 47 of 90 on May 18"
+    And a date of 30 Sep says "Over 90 from Jul 26 · the last day you can stay is Jul 25." and offers Stay to Jul 25
+    When I choose Stay to May 18
+    Then the Schengen line says leaving May 18, and Undo puts back May 11
+    When I choose Leaving as planned
+    Then it does not ask again until 9 May, 2 days before

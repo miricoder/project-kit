@@ -835,3 +835,13 @@ stay, an entry fee as a one-off cost linked to the trip and marked cost-only), s
 the forecast counts the costs as it counts any planned trip. The money lives on the trip only, not in the window's
 budget, so it is never counted twice; the window and the trip cover the same days, which the 90/180 count counts once.
 The stays total is kept as a price a night, to the cent. Undo removes all three.
+
+### Amendment 88 (slice 128): Still there? before a Schengen stay ends
+Owner, 2026-12-28 (PBI 40.5; "Proceed with all PBIs"): while in the Schengen area, Today asks "Still there?" 30, 7 and
+2 days before the stay's last day, and the same marks are notifications (kind "stay", 09:00). "Leaving as planned"
+stores one answer (`stayReplies`: the last day and the mark), so only that reminder is answered and a changed last day
+asks again. "Staying longer" checks the new last day with the slice 127 check, counting only visits that start by it,
+and offers the last allowed day when the choice goes over; it is never saved over 90. Saving moves the end of every
+record of this stay (a trip's stay and return flight, a span window counted as Schengen, a stay record), so the counts,
+the trip's nights and the forecast follow without a new kind of stay. The reminder already passed for the new last day
+counts as answered. Undo restores the records as they were.

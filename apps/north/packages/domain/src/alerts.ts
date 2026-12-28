@@ -62,7 +62,7 @@ export const shiftStamp = (s: string, minutes: number) => fromMs(toMs(s) + minut
 export interface AlertTarget {
   /** Stable key, used for event ids and to notify once. */
   key: string;
-  kind: "plan" | "goal" | "decide" | "window" | "start";
+  kind: "plan" | "goal" | "decide" | "window" | "start" | "stay";
   name: string;
   /** Second line: status, cost, place or priority. */
   detail: string;
@@ -92,12 +92,13 @@ export interface Nudge {
   minutesBefore: number | null;
 }
 
-const GLYPH: Record<AlertTarget["kind"], string> = { plan: "◆", goal: "⚑", decide: "?", window: "⏱", start: "▶" };
+const GLYPH: Record<AlertTarget["kind"], string> = { plan: "◆", goal: "⚑", decide: "?", window: "⏱", start: "▶", stay: "✈" };
 
 function relative(t: AlertTarget, min: number): string {
   if (t.kind === "window") return min === 0 ? "ended" : `closes in ${span(min)}`;
   // Clock in (slice 44): before the start, at it, and nudges after it when not clocked in.
   if (t.kind === "start") return min > 0 ? `starts in ${span(min)}` : min === 0 ? "starts now" : `started ${span(-min)} ago · not clocked in`;
+  if (t.kind === "stay") return min === 0 ? "last day" : `ends in ${span(min)}`;
   if (min === 0) return t.kind === "goal" ? "starts today" : t.kind === "decide" ? "decide today" : t.allDay ? "today" : "now";
   return t.kind === "decide" ? `decide in ${span(min)}` : `in ${span(min)}`;
 }
@@ -105,6 +106,7 @@ function relative(t: AlertTarget, min: number): string {
 function motivation(t: AlertTarget, min: number | null): string {
   if (t.kind === "start") return min !== null && min < 0 ? "Clock in now, shift the window or skip it: one tap in NORTH." : "Get set: clock in when you start and the pace line starts with you.";
   if (t.kind === "window") return min === 0 ? "Tap to close it out: mark what you met and decide where the rest goes." : min !== null && min <= 5 ? "Last minutes. Finish the one thing that moves the score." : "Check your criteria: what will you get done before it closes?";
+  if (t.kind === "stay") return "Still there? Leaving as planned or staying longer: one tap in NORTH.";
   if (t.kind === "decide") return min === 0 ? "Decision day. Going or not going — one tap in NORTH." : "A decision is coming up. Check the cost and choose before prices move.";
   if (t.kind === "goal") {
     if (t.undecided) return "Still undecided. Decide while there is time to plan it well.";
