@@ -79,8 +79,10 @@ for (const phone of [true, false]) describe(phone ? "phone" : "desktop", () => {
   it("Scenario: Goals are edited from Today's 1% strip and from Money", async () => {
     const { page, errors, close } = await start(phone);
     await page.getByTestId("view-windows").waitFor({ timeout: 30_000 });
-    // Today: the 1% strip opens the goals to add and edit.
-    await page.getByTestId("goal-strip").scrollIntoViewIfNeeded();
+    // Today: 1% today in the glance row (slice 125) opens the 1% strip, which opens the goals to add and edit.
+    await page.getByTestId("glance-row").getByTestId("glance-one").click();
+    const one = page.getByRole("dialog", { name: "1% today" });
+    await one.getByTestId("goal-strip").waitFor();
     await shot(page, `r1nav107-strip-${phone ? "phone" : "desktop"}`);
     await page.getByTestId("goal-manage").click();
     const sheet = page.getByTestId("goals-sheet");
@@ -88,6 +90,9 @@ for (const phone of [true, false]) describe(phone ? "phone" : "desktop", () => {
     expect(await sheet.locator("button:enabled").count()).toBeGreaterThan(0);
     await shot(page, `r1nav107-goals-sheet-${phone ? "phone" : "desktop"}`);
     await page.keyboard.press("Escape");
+    await sheet.waitFor({ state: "hidden" });
+    await page.keyboard.press("Escape");
+    await one.waitFor({ state: "hidden" });
     // Money: goals with a cost, editable.
     if (phone) await page.getByTestId("bar-r1").getByRole("link", { name: "Money" }).click();
     else await page.getByTestId("nav-r1").getByRole("link", { name: "Money" }).click();

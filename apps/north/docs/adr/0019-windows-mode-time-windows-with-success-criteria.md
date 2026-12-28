@@ -811,3 +811,11 @@ made, so nothing changed since is lost. The first day missed in a Monday to Sund
 day; a second miss ends it. The goal page's compounding line says what the days met really moved, in minutes and as a
 share of the target, not a compounded estimate. Nothing new is stored. Rejected: "Move it" (not asked for yet), a
 compounded "≈ 13% further" figure (it overstates what the minutes did), and a pause day you spend by hand.
+
+### Amendment 85 (slice 125): Today at a glance row
+Owner, 2026-12-28 ("Approve recommended", design A): on today, in the Release 1 layout, one row of 4 tiles, Time left ·
+Money left · 1% today · Next, replaces "Goals today" and "Today at a glance" at the top of Today, so a window shows on
+the first screen. Time left is the planned work left (the same figure as Today at a glance), Money left the daily limit
+less what is spent ("—" with no limit, never $0), 1% today the goals met and the minutes to go, Next the next window to
+start. The tiles open sheets with the old cards inside, every figure and button kept. Other days and the classic layout
+are unchanged, and nothing new is stored. Not chosen: B (a 2×2 grid) and C (one band).

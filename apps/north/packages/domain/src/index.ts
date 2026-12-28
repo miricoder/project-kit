@@ -51,3 +51,4 @@ export * from "./goallist.ts";
 export * from "./goalpage.ts";
 export * from "./goalminutes.ts";
 export * from "./goalnow.ts";
+export * from "./glance.ts";

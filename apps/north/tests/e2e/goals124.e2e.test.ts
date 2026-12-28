@@ -20,7 +20,12 @@ const at = async (page: Page, phone: boolean, stamp: string) => {
   await tab(page, phone, "Today"); await page.getByTestId("view-windows").waitFor();
   if (await page.getByRole("dialog").count()) await page.keyboard.press("Escape");
 };
-const chip = (page: Page) => page.getByTestId("goal-strip").locator('[data-testid="goal-chip"][data-name="Quantum Computing"]');
+/** The goal's chip, in the 1% today sheet the glance row's tile opens (slice 125). */
+const chip = async (page: Page) => {
+  const one = page.getByRole("dialog", { name: "1% today" });
+  if (!(await one.isVisible())) { await page.getByTestId("glance-row").getByTestId("glance-one").click(); await one.waitFor(); }
+  return one.getByTestId("goal-strip").locator('[data-testid="goal-chip"][data-name="Quantum Computing"]');
+};
 const win = (page: Page, title: string) => page.locator(`[data-testid="window-row"][data-title="${title}"]`);
 const undo = (page: Page) => page.getByTestId("goal-undo");
 const card = (page: Page) => page.getByTestId("view-mygoals").locator('[data-testid="goal-card"][data-name="Quantum Computing"]');
@@ -66,8 +71,8 @@ for (const device of ["phone", "desktop"] as const) {
 
         // Monday 11:30, no window running: "▶ Start a 72 min window" starts one, named after the goal, clocked in.
         await at(page, phone, "2027-03-01T11:30");
-        await expect(chip(page).innerText()).resolves.toMatch(/today 0 min\/1 h 12 min · 1 h 12 min to go/);
-        await chip(page).getByRole("button", { name: "Do it now: 1 h 12 min for Quantum Computing" }).click();
+        await expect((await chip(page)).innerText()).resolves.toMatch(/today 0 min\/1 h 12 min · 1 h 12 min to go/);
+        await (await chip(page)).getByRole("button", { name: "Do it now: 1 h 12 min for Quantum Computing" }).click();
         await expect(undo(page).innerText()).resolves.toMatch(/^Quantum Computing: a 1 h 12 min window started at 11:30, until 12:42\. ✓ when you stop: every minute counts\./);
         if (SHOTS) await page.screenshot({ path: `${SHOTS}/goals124-donow-${device}.png` });
         await at(page, phone, "2027-03-01T12:45");
@@ -76,7 +81,7 @@ for (const device of ["phone", "desktop"] as const) {
         // Tuesday: nothing done (the week's pause day). Wednesday morning: Plan it, then Undo.
         await at(page, phone, "2027-03-03T09:00");
         const before = await page.getByTestId("win-plan").filter({ hasText: "Quantum Computing" }).count();
-        await chip(page).getByRole("button", { name: "Plan it: 1 h 12 min for Quantum Computing" }).click();
+        await (await chip(page)).getByRole("button", { name: "Plan it: 1 h 12 min for Quantum Computing" }).click();
         await expect(undo(page).innerText()).resolves.toMatch(/^Planned: 1 h 12 min at \d\d:\d\d/);
         await expect(page.getByTestId("win-plan").filter({ hasText: "Quantum Computing" }).count()).resolves.toBe(before + 1);
         if (SHOTS) await page.screenshot({ path: `${SHOTS}/goals124-planit-${device}.png` });
@@ -94,7 +99,7 @@ for (const device of ["phone", "desktop"] as const) {
         await st.getByTestId("start-title").fill("230");
         await st.getByTestId("start-go").click();
         await st.waitFor({ state: "detached" });
-        await chip(page).getByRole("button", { name: "Do it now: 1 h 12 min for Quantum Computing" }).click();
+        await (await chip(page)).getByRole("button", { name: "Do it now: 1 h 12 min for Quantum Computing" }).click();
         await expect(undo(page).innerText()).resolves.toMatch(/^Quantum Computing: 1 h 12 min started in 230\. ✓ when you stop: every minute counts\./);
         await expect(win(page, "230").getByTestId("win-plan").filter({ hasText: "Quantum Computing" }).count()).resolves.toBe(1);
         await at(page, phone, "2027-03-03T12:45");

@@ -2084,3 +2084,18 @@ Feature: Do it now, Plan it, the pause day and the compounding line (slice 124)
     And Tue is missed and on Wed ▶ Do it now starts 1 h 12 min in window 230 that is ticked done
     Then the goal card says "2-day streak" and "Tue 2 Mar was your pause day" with one dashed bar
     And the goal page says "Met 2 of 3 days · those 3 days moved you 2.1% of the way: 2 h 30 min of 120 h"
+
+Feature: Today at a glance row (slice 125)
+
+  Scenario: The glance row shows time left, money left, today's 1% and the next window, and each tile opens its details
+    Given today with the goal "Quantum Computing" of 120 h, a window set for this evening and a $60 daily limit
+    When ▶ Do it now starts 1 h 12 min at 11:30 and $24 is spent
+    Then the row reads "1 h 12 min · of 1 h 12 min planned", "$36 · of $60 limit", "0/1 · 1 h 12 min to go" and the evening window's time and name
+    And Time left and Money left open "Today at a glance" with + Expense and the limit, 1% today opens each goal with ▶ Do it now and Plan it
+    And past the limit Money left reads "$8 over", and with the goal's plan done 1% today reads "1/1 · met ✓"
+    And Plan ahead and Email windows sit below the windows, and other days keep the page as it was
+
+  Scenario: 1% today counts goals met and the minutes still to go
+    Given a goal of 72 min a day with 31 min done today
+    Then 1% today is 0 of 1 met with minutes to go and the ring part filled
+    And with the day's minutes done it is 1 of 1 met, nothing to go and the ring full

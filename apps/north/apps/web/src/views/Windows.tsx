@@ -34,6 +34,9 @@ import { WindowPage } from "./WindowPage.tsx";
 import { GoalStrip } from "../components/OnePercent.tsx";
 import { GoalsForWindow } from "../components/GoalMinutes.tsx";
 import { DaySummary } from "../components/DaySummary.tsx";
+import { GlanceRow } from "../components/GlanceRow.tsx";
+import { useLayout } from "../layout.ts";
+import { budgetStatus, glanceMoney, glanceNext, glanceOne, glanceTime, type Glance } from "@north/domain";
 import { NewWindow } from "./NewWindow.tsx";
 import { PlanAhead } from "./PlanAhead.tsx";
 import type { OpenTarget } from "../route.ts";
@@ -156,6 +159,9 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const [showClosed, setShowClosed] = useState(true);
   const [ahead, setAhead] = useState(false);
+  // Slice 125: the glance row's sheets (Today at a glance, or 1% today).
+  const [glanceSheet, setGlanceSheet] = useState<null | "details" | "one">(null);
+  const r1Layout = useLayout() === "r1";
   /** Slice 84: the Email windows sheet (a window id when it opened from that window). */
   const [emailFor, setEmailFor] = useState<{ windowId?: string } | null>(null);
   const [upload, setUpload] = useState(false);   // slice 71
@@ -346,6 +352,13 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
   // Slice 52: the day's time ledger, the offer, rewards and the time bank.
   const dayIsOver = dayOver(windows, date, now) && date <= today;
   const book = ledger(windows, items, date, date < today ? `${date}T23:59` : now);
+  const glanceOn = r1Layout && date === today;
+  const glance: Glance | null = glanceOn ? {
+    time: glanceTime(book),
+    money: glanceMoney(budgetStatus(ws.dayBudget, withWindowCosts(items, windows, ws.dayCosts), today)),
+    one: glanceOne(ws.goals ?? [], items, today),
+    next: glanceNext(visible, today, now, routine.dayEnd ?? null),
+  } : null;
   const doAccept = (wid: string, choice: Parameters<typeof acceptOffer>[4], toCal: boolean) => {
     const r = acceptOffer(windows, items, wid, now, choice, uid(), nowISO());
     save({ windows: r.windows }); setRewardFor(null);
@@ -547,8 +560,12 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
         return { days: r.days.length, plans: added.length };
       }} />}
       <Crumbs date={date} now={now} items={items} routine={routine} current={liveTarget?.title} level={level} onLevel={(l) => goLevel(l)} />
-      {!level && <GoalStrip ws={ws} today={today} live={!!liveTarget} onNow={(g, min) => {
+      {!level && glanceOn && <GlanceRow g={glance!} onDetails={() => setGlanceSheet("details")} onOne={() => setGlanceSheet("one")}
+        onNext={(id) => { const el = id ? document.querySelector(`[data-window-id="${id}"]`) : document.querySelector('[data-testid="windows-day"]'); el?.scrollIntoView({ behavior: "smooth", block: "center" }); }} />}
+      {!level && glanceOn && <Modal open={glanceSheet === "one"} onClose={() => setGlanceSheet(null)} title="1% today" className="sheet-dlg glance-sheet"><div data-testid="glance-one-sheet">
+        <GoalStrip ws={ws} today={today} live={!!liveTarget} onNow={(g, min) => {
         // Slice 124: what is left of today's 1% starts now, in the window that is running or in a new one.
+        setGlanceSheet(null);
         const r = goalNowPlan(g, windows, items, routine, liveTarget ?? null, now, min, uid, nowISO());
         const c = planClockIn(r.items, r.windows, r.planId, now);
         save({ items: c.items, windows: c.windows }); setFixOffer(r.planId);
@@ -558,6 +575,26 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
           : `${short(g.name, 40)}: ${fmtMin(min)} started in ${short(w.title, 30)}. ✓ when you stop: every minute counts.`, planId: r.planId, windowId: r.made ? r.windowId : null, back: `${short(g.name, 40)} is not started: your day is back as it was.` });
       }} onPlan={(g, min) => {
         // Slice 124: the next free slot: room left in a window, else a gap between windows, today or else tomorrow.
+        setGlanceSheet(null);
+        const r = planGoalNext(g, windows, items, routine, now, min, uid, nowISO());
+        if (!r) { setGoalUndo(null); setMsg(`No free slot of ${fmtMin(min)} is left today or tomorrow. Add a window, or put it in one yourself.`); return; }
+        save({ windows: r.windows, items: r.items });
+        setGoalUndo({ text: r.message, planId: r.planId, windowId: r.slot.windowId ? null : r.windowId, back: `${short(g.name, 40)} is not planned: your day is back as it was.` });
+      }} />
+      </div></Modal>}
+      {!level && !glanceOn && <GoalStrip ws={ws} today={today} live={!!liveTarget} onNow={(g, min) => {
+        // Slice 124: what is left of today's 1% starts now, in the window that is running or in a new one.
+        setGlanceSheet(null);
+        const r = goalNowPlan(g, windows, items, routine, liveTarget ?? null, now, min, uid, nowISO());
+        const c = planClockIn(r.items, r.windows, r.planId, now);
+        save({ items: c.items, windows: c.windows }); setFixOffer(r.planId);
+        const w = c.windows.find((x) => x.id === r.windowId)!;
+        setGoalUndo({ text: r.made
+          ? `${short(g.name, 40)}: a ${fmtMin(min)} window started at ${time(now)}, until ${time(w.end)}. ✓ when you stop: every minute counts.`
+          : `${short(g.name, 40)}: ${fmtMin(min)} started in ${short(w.title, 30)}. ✓ when you stop: every minute counts.`, planId: r.planId, windowId: r.made ? r.windowId : null, back: `${short(g.name, 40)} is not started: your day is back as it was.` });
+      }} onPlan={(g, min) => {
+        // Slice 124: the next free slot: room left in a window, else a gap between windows, today or else tomorrow.
+        setGlanceSheet(null);
         const r = planGoalNext(g, windows, items, routine, now, min, uid, nowISO());
         if (!r) { setGoalUndo(null); setMsg(`No free slot of ${fmtMin(min)} is left today or tomorrow. Add a window, or put it in one yourself.`); return; }
         save({ windows: r.windows, items: r.items });
@@ -579,7 +616,12 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
         {date !== today && <button type="button" className="chip" onClick={() => setDate(today)}>Today</button>}
         <button type="button" className="btn ghost" data-testid="windows-settings-open" aria-label="Windows settings" onClick={() => setSettings(true)} style={{ marginLeft: "auto" }}><Icon.settings /></button>
       </div>
-      {/* Slice 95: the day at a glance: time and money, with the daily spending limit. */}
+      {/* Slice 95: the day at a glance: time and money, with the daily spending limit. Slice 125: on today, in the glance row's sheet. */}
+      {glanceOn ? <Modal open={glanceSheet === "details"} onClose={() => setGlanceSheet(null)} title="Today at a glance" className="sheet-dlg glance-sheet">
+        <DaySummary items={withWindowCosts(items, windows, ws.dayCosts)} windows={windows} budget={ws.dayBudget} date={date} today={today} book={book}
+        onBudget={(b, note) => { dispatch({ type: "patch", patch: { dayBudget: b } }); setMsg(note); }}
+        dayCosts={ws.dayCosts} onDayCosts={(next, note) => { dispatch({ type: "patch", patch: { dayCosts: next } }); setMsg(note); }} />
+      </Modal> : <>
       <DaySummary items={withWindowCosts(items, windows, ws.dayCosts)} windows={windows} budget={ws.dayBudget} date={date} today={today} book={book}
         onBudget={(b, note) => { dispatch({ type: "patch", patch: { dayBudget: b } }); setMsg(note); }}
         dayCosts={ws.dayCosts} onDayCosts={(next, note) => { dispatch({ type: "patch", patch: { dayCosts: next } }); setMsg(note); }} />
@@ -587,6 +629,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
         <button type="button" className="btn primary ahead-open" data-testid="plan-ahead-open" onClick={() => setAhead(true)}><Icon.calendar /> Plan ahead</button>
         <button type="button" className="btn email-open" data-testid="email-windows-open" onClick={() => setEmailFor({})}>✉ Email windows</button>
       </div>
+      </>}
       {/* Slice 64: windows over several days that cover this day, at the top of the day. */}
       {spansOn(windows, date).length > 0 && <div className="span-banners" data-testid="span-banners">
         {spansOn(windows, date).map((w) => <SpanBanner key={w.id} w={w} date={date} items={items} onOpen={() => setPage(w.id)} />)}
@@ -775,6 +818,10 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
       </section>}
       </div>
 
+      {glanceOn && <div className="ahead-actions ahead-below">
+        <button type="button" className="btn primary ahead-open" data-testid="plan-ahead-open" onClick={() => setAhead(true)}><Icon.calendar /> Plan ahead</button>
+        <button type="button" className="btn email-open" data-testid="email-windows-open" onClick={() => setEmailFor({})}>✉ Email windows</button>
+      </div>}
       <div className="controls" style={{ marginTop: 8 }}>
         {day.length > 0 && <button type="button" className="btn ghost" data-testid="windows-to-calendar" onClick={async () => {
           const t = [...day.map((w) => windowTarget(w, items)), ...day.map((w) => clockTarget(w, routine.clockRemind !== false))].filter((x): x is AlertTarget => !!x);
