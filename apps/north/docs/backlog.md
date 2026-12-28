@@ -908,3 +908,11 @@
 - **Touches:** packages/domain/src/glance.ts (`glanceTime`, `glanceMoney`, `glanceOne`, `glanceNext`), apps/web/src/components/GlanceRow.tsx, apps/web/src/views/Windows.tsx, apps/web/src/styles.css, apps/web/src/tour/steps.ts
 - **Decision:** ADR-0019 amendment 85
 - **Note:** nothing new is stored: every figure is worked out from today's plans, costs, limit, goals and windows. Rollback: `?classic` brings back the old layout on that device.
+
+## Slice 126: Schengen card in Trips and a Schengen line on Today (PBI 40, part 1)
+- **Delivers:** a Schengen card at the top of Trips: a ring with the days left of 90, "X of 90 used" in the 180 days to today, and, while you are in the area, "In the Schengen area since …", your last day in (or your return flight) with the days left after it, the latest exit for this stay (day 90 if you stay on) and the first day a 30-day stay fits after you leave; outside the area, the next visit with the days left after it (or "Over 90 from …") and the next 30-day stay, plus the disclaimer. Days come from past stays, trips and windows with a place. On today, in the Release 1 layout, one line under the glance row ("Schengen 52 days left · leaving Apr 5", "Schengen visit in 26 days · 50 days left after it") only while you are in the area or a visit starts within 30 days; it opens the card.
+- **Why:** owner, 2026-12-28 ("Approve my picks", deck slide 27: Schengen only on Today while in the area or within 30 days of a visit, the full card in Trips; build Schengen first); PBI 40.
+- **Scenarios:** Schengen days are counted as the EU short-stay calculator counts them; The Schengen card shows days left, the planned exit, the latest exit and the next entry
+- **Touches:** packages/domain/src/schengenstatus.ts (`schengenStatus`), apps/web/src/components/SchengenCard.tsx, apps/web/src/views/Plan.tsx, apps/web/src/views/Windows.tsx, apps/web/src/styles.css, apps/web/src/tour/steps.ts
+- **Decision:** ADR-0019 amendment 86
+- **Note:** nothing new is stored: every figure is worked out from the stays, trips and windows already saved. The count is the existing 90/180 count (entry and exit days count, the 180 days end on the day checked). Planning a visit, reminders and the other tabs follow in slices 127 to 129.

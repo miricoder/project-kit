@@ -1709,3 +1709,30 @@ span.pcell { cursor: default; }
 .glance-sheet .day-sum-head > strong { display: none; }
 .glance-sheet .day-sum-head { justify-content: flex-end; }
 .goal-undo .btn { flex: none; white-space: nowrap; }
+/* Slice 126 (PBI 40): the Schengen card and Today's Schengen line */
+.sch-card h2 { margin-bottom: 6px; }
+.sch-head { display: flex; align-items: center; gap: 14px; margin: 4px 0 10px; }
+.sch-ring-wrap { position: relative; width: 76px; height: 76px; flex: none; }
+.sch-ring-bg { stroke: var(--line); }
+.sch-ring-fill { stroke: var(--accent); }
+.sch-ring-fill.low { stroke: var(--warn); }
+.sch-left { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+.sch-left b { font-size: 22px; font-variant-numeric: tabular-nums; }
+.sch-left small { font-size: 10px; color: var(--muted); margin-top: 2px; }
+.sch-head-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sch-tiles { display: grid; gap: 8px; margin-bottom: 8px; }
+.sch-tile { display: flex; flex-direction: column; gap: 1px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.sch-k { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.sch-v { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sch-s { font-size: 12px; color: var(--muted); }
+.sch-line { display: flex; align-items: center; gap: 8px; width: 100%; margin: -4px 0 10px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--panel); color: var(--text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.sch-line-k { font-weight: 700; color: var(--accent-text, var(--accent)); }
+.sch-line-v { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sch-line.warn { border-color: color-mix(in srgb, var(--warn) 60%, var(--line)); }
+.sch-line.warn .sch-line-k { color: var(--warn-text); }
+@media (min-width: 700px) { .sch-tiles { grid-template-columns: repeat(3, 1fr); } }
+.sch-card .warn-text { color: var(--warn-text); }
+.sch-card .danger-text { color: var(--danger-text); }
+.sch-sheet .sch-card { border: 0; padding: 0; background: none; box-shadow: none; }
+.sch-sheet .sch-card > h2 { display: none; }

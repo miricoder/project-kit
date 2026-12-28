@@ -35,8 +35,9 @@ import { GoalStrip } from "../components/OnePercent.tsx";
 import { GoalsForWindow } from "../components/GoalMinutes.tsx";
 import { DaySummary } from "../components/DaySummary.tsx";
 import { GlanceRow } from "../components/GlanceRow.tsx";
+import { SchengenCard, SchengenLine } from "../components/SchengenCard.tsx";
 import { useLayout } from "../layout.ts";
-import { budgetStatus, glanceMoney, glanceNext, glanceOne, glanceTime, type Glance } from "@north/domain";
+import { budgetStatus, glanceMoney, glanceNext, glanceOne, glanceTime, schengenStatus, type Glance } from "@north/domain";
 import { NewWindow } from "./NewWindow.tsx";
 import { PlanAhead } from "./PlanAhead.tsx";
 import type { OpenTarget } from "../route.ts";
@@ -161,6 +162,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
   const [ahead, setAhead] = useState(false);
   // Slice 125: the glance row's sheets (Today at a glance, or 1% today).
   const [glanceSheet, setGlanceSheet] = useState<null | "details" | "one">(null);
+  const [schOpen, setSchOpen] = useState(false);
   const r1Layout = useLayout() === "r1";
   /** Slice 84: the Email windows sheet (a window id when it opened from that window). */
   const [emailFor, setEmailFor] = useState<{ windowId?: string } | null>(null);
@@ -353,6 +355,9 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
   const dayIsOver = dayOver(windows, date, now) && date <= today;
   const book = ledger(windows, items, date, date < today ? `${date}T23:59` : now);
   const glanceOn = r1Layout && date === today;
+  // Slice 126 (PBI 40): Schengen days on Today while in the area or a visit is near.
+  const schPresence = glanceOn ? [...allPresence(ws), ...windowPresence(windows, today)] : [];
+  const schSt = glanceOn ? schengenStatus(schPresence, today) : null;
   const glance: Glance | null = glanceOn ? {
     time: glanceTime(book),
     money: glanceMoney(budgetStatus(ws.dayBudget, withWindowCosts(items, windows, ws.dayCosts), today)),
@@ -562,6 +567,9 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
       <Crumbs date={date} now={now} items={items} routine={routine} current={liveTarget?.title} level={level} onLevel={(l) => goLevel(l)} />
       {!level && glanceOn && <GlanceRow g={glance!} onDetails={() => setGlanceSheet("details")} onOne={() => setGlanceSheet("one")}
         onNext={(id) => { const el = id ? document.querySelector(`[data-window-id="${id}"]`) : document.querySelector('[data-testid="windows-day"]'); el?.scrollIntoView({ behavior: "smooth", block: "center" }); }} />}
+      {!level && glanceOn && schSt && <SchengenLine st={schSt} onOpen={() => setSchOpen(true)} />}
+      {!level && glanceOn && schSt?.onToday && <Modal open={schOpen} onClose={() => setSchOpen(false)} title="Schengen" className="sheet-dlg sch-sheet">
+        <SchengenCard ws={ws} presence={schPresence} today={today} st={schSt} /></Modal>}
       {!level && glanceOn && <Modal open={glanceSheet === "one"} onClose={() => setGlanceSheet(null)} title="1% today" className="sheet-dlg glance-sheet"><div data-testid="glance-one-sheet">
         <GoalStrip ws={ws} today={today} live={!!liveTarget} onNow={(g, min) => {
         // Slice 124: what is left of today's 1% starts now, in the window that is running or in a new one.

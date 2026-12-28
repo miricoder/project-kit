@@ -15,6 +15,7 @@ const tid = (...ids: string[]) => ids.map((i) => `[data-testid="${i}"]`);
 
 /** Newest first. `slice` is the backlog slice; each entry is also a step of the "What's new" demo. */
 export const WHATS_NEW: Array<{ slice: number; title: string; body: string; go: TourGo; target: string[] }> = [
+  { slice: 126, title: "Schengen days", body: "While you are in the Schengen area, or a visit starts within 30 days, one line under the row shows the days left. Tap it for the full card, also at the top of Trips.", go: "today", target: tid("schengen-line") },
   { slice: 125, title: "Today at a glance", body: "One row at the top of Today: time left, money left, today's 1% and the next window. Tap a tile for its details: every figure, + Expense, the limit and each goal.", go: "today", target: tid("glance-row") },
   { slice: 124, title: "Do it now, Plan it", body: "▶ Do it now starts what is left of today's 1%; Plan it puts it in your next free slot, with Undo. The first day you miss in a week is your streak's pause day. A goal's page says what the days you met moved.", go: "today", target: tid("glance-one", "goal-strip") },
   { slice: 123, title: "Minutes for a goal", body: "Tap + Plan on a window to see the goals that need time today. Pick one and choose how many minutes: it shows the share of your 1%, when you would finish at that pace and whether it fits. After ✓ every minute you worked counts.", go: "today", target: tid("window-row") },
@@ -22,7 +23,6 @@ export const WHATS_NEW: Array<{ slice: number; title: string; body: string; go: 
   { slice: 121, title: "Goals has its own tab", body: "Every goal as a card: how far it is, its target, whether you're on pace, the last time you worked on it and the last 14 days. Trips moved into More.", go: "mygoals", target: tid("view-mygoals") },
   { slice: 120, title: "How busy, how much done", body: "Timeline's story opens with a calendar: the bluer the day, the busier it was, and its ring shows how much got done. Tap a day for its time, plans, costs and goals; Year shows all twelve months.", go: "timeline", target: tid("story-pressure", "view-timeline") },
   { slice: 119, title: "Head starts pay off", body: "How I did and the Timeline count your head starts and how often you finished on time with and without one. After three, free time before your next window says so, with your own figures.", go: "today", target: tid("win-plan") },
-  { slice: 118, title: "Head start", body: "A plan planned to start before its window and finish inside it says \"Planned to start early\" instead of ⚠. Work on it before the window starts and the window shows \"Head start\" above it.", go: "today", target: tid("win-plan") },
 ];
 
 /**

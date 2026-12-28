@@ -2099,3 +2099,19 @@ Feature: Today at a glance row (slice 125)
     Given a goal of 72 min a day with 31 min done today
     Then 1% today is 0 of 1 met with minutes to go and the ring part filled
     And with the day's minutes done it is 1 of 1 met, nothing to go and the ring full
+
+Feature: Schengen card and Today line (slice 126)
+
+  Scenario: Schengen days are counted as the EU short-stay calculator counts them
+    Given stays in the Schengen area
+    Then entry and exit days both count, so in and out on the same day is 1 day
+    And 90 days from 1 Jan to 31 Mar 2027 leave none on 31 Mar, and the next 1-day stay fits from 30 Jun
+    And days outside the area never count and overlapping records count once
+
+  Scenario: The Schengen card shows days left, the planned exit, the latest exit and the next entry
+    Given a past stay of 25 days and a booked trip in the Schengen area in 26 days, today 1 Apr 2027
+    Then Today shows "Schengen visit in 26 days · 50 days left after it", which opens the card with 65 days left
+    When a stay from 20 Mar to 5 Apr is added in Trips
+    Then the card reads "38 of 90 used", "52 days left", last day in Apr 5 with 48 days left after it
+    And the latest exit for this stay is May 23, 2027 and the next 30-day stay fits from Apr 6, 2027
+    And Today reads "Schengen 52 days left · leaving Apr 5", and with no stay now or near Today shows no Schengen line

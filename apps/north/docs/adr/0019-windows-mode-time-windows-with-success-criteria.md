@@ -819,3 +819,11 @@ the first screen. Time left is the planned work left (the same figure as Today a
 less what is spent ("—" with no limit, never $0), 1% today the goals met and the minutes to go, Next the next window to
 start. The tiles open sheets with the old cards inside, every figure and button kept. Other days and the classic layout
 are unchanged, and nothing new is stored. Not chosen: B (a 2×2 grid) and C (one band).
+
+### Amendment 86 (slice 126): Schengen card and Today line
+Owner, 2026-12-28 ("Approve my picks", PBI 40): the Schengen card lives in Trips, and Today shows one line only while
+you are in the area or a visit starts within 30 days. `schengenStatus` is built on the existing 90/180 count (every day
+in the area counts, entry and exit days included, in the 180 days ending on the day checked, as the EU short-stay
+calculator counts). In the area, the latest exit uses only the stays up to this one, so a later plan never shortens it;
+that later visit is checked on its own and says the first day it goes over 90. Days come from past stays, trips and
+windows with a place. Nothing new is stored. Not chosen: the card always on Today.
