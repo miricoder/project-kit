@@ -3,6 +3,7 @@ import type { Workspace } from "@north/test-fixtures";
 import { addDays, budgetRows, moneyGoals, goalTotal, goalWhen, needsDecision, sortGoals, spanLastDay, usd as money, windowVelocity, windowWhenLabel } from "@north/domain";
 import { useStore } from "../store.tsx";
 import { UploadCosts } from "./UploadCosts.tsx";
+import { SchengenTripCosts } from "../components/SchengenPlaces.tsx";
 import { DecisionBadge, Goals } from "./Goals.tsx";
 import { reconciliation, story, timeline } from "../derive.ts";
 import { usd, usd0 } from "../fmt.ts";
@@ -157,6 +158,8 @@ export function Today({ ws, today, onQuickAdd, go, focusId = null, r1 = false }:
           </>) : <p className="muted" style={{ marginTop: 6 }}>No trips planned. Add one in Plan → Trips.</p>}
         </article>
       </section>
+
+      <SchengenTripCosts ws={ws} today={today} />
 
       <PlanReminders ws={ws} today={today} openPlan={() => go("plan")} />
 

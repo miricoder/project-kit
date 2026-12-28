@@ -12,6 +12,8 @@ import type { Workspace } from "@north/test-fixtures";
 import { useStore } from "../store.tsx";
 import { usd } from "../fmt.ts";
 import { ImportReview } from "./ImportReview.tsx";
+import { localStamp, presenceImpact } from "@north/domain";
+import { allPresence } from "../derive.ts";
 
 /** The owner's corrections to an import, kept until it is approved or discarded. Row numbers as shown (header = 1). */
 interface Edits { original: string[][]; rows: string[][]; excluded: number[]; confirmed: string[]; edited: number[]; importId: string;
@@ -45,11 +47,21 @@ function runChecks(stage: Stage, ws: Workspace, rows?: string[][]): Checked | nu
 }
 
 /** Import center: every file is previewed; nothing changes until the owner approves. */
+// Slice 129: one tap puts everything back as it was before the last template import, until anything else changes.
+// Kept for this session only (in memory), so it is still there after switching tabs.
+type Kept = Pick<Workspace, "accounts" | "transactions" | "rules" | "trips" | "presence" | "lastImport">;
+interface LastImport { before: Kept; after: Kept; msg: string }
+let lastImport: LastImport | null = null;
+
 export function ImportCenter({ ws }: { ws: Workspace }) {
   const { dispatch } = useStore();
   const [stage, setStage] = useState<Stage>({ kind: "idle" });
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<string | null>(null);
+  const [undoImp, setUndoImpState] = useState<LastImport | null>(lastImport);
+  const setUndoImp = (u: LastImport | null) => { lastImport = u; setUndoImpState(u); };
+  const keep = (w: Kept): Kept => ({ accounts: w.accounts, transactions: w.transactions, rules: w.rules, trips: w.trips, presence: w.presence, lastImport: w.lastImport });
+  const canUndo = undoImp && (["accounts", "transactions", "rules", "trips", "presence"] as const).every((k) => ws[k] === undoImp.after[k]);
+  const [done, setDone] = useState<string | null>(canUndo ? undoImp.msg : null);
   const [map, setMap] = useState<Partial<CsvMapping>>({ dateFormat: "MM/DD/YYYY", accountId: ws.accounts[0]?.id, negativeIsExpense: true, currency: ws.currency });
 
   const onFile = async (file: File | undefined) => {
@@ -137,7 +149,9 @@ export function ImportCenter({ ws }: { ws: Workspace }) {
         <input type="file" accept=".csv,.txt,.json,text/csv,application/json" onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ""; }} />
       </label>
       {error && <p role="alert" className="error" style={{ marginTop: 8 }}>{error}</p>}
-      {done && <p role="status" className="pos" style={{ marginTop: 8 }}>{done}</p>}
+      {done && <p role="status" className="pos" style={{ marginTop: 8 }} data-testid="import-done">{done}{canUndo && <> <button type="button" className="btn ghost" data-testid="import-undo" onClick={() => {
+        dispatch({ type: "patch", patch: undoImp!.before }); setUndoImp(null); setDone("Import undone: your data is back as it was.");
+      }}>Undo</button></>}</p>}
 
       {stage.kind === "map" && (
         <form className="form-grid" style={{ marginTop: 12 }} aria-label="Map columns" onSubmit={(e) => { e.preventDefault(); runPreview(); }}>
@@ -174,6 +188,11 @@ export function ImportCenter({ ws }: { ws: Workspace }) {
 
       {stage.kind === "template" && checked?.kind === "template" && (() => { const result = checked.result; const c = result.counts; return (
         <div className="grid" style={{ marginTop: 12, gap: 10 }} data-testid="template-preview">
+          {(() => {   // slice 129: what the past travel in this file does to your Schengen days
+            const today = localStamp(new Date()).slice(0, 10), base = stage.replace ? pruneTemplateData(ws) : ws;
+            const im = presenceImpact(allPresence(ws), allPresence(applyTemplate(base, result)), today);
+            return im.usedBefore !== im.usedAfter || im.addedDays > 0 ? <p className="small" data-testid="template-schengen">Schengen: {im.addedDays} day{im.addedDays === 1 ? "" : "s"} in the area added · today {Math.max(0, 90 - im.usedBefore)} → <strong>{Math.max(0, 90 - im.usedAfter)}</strong> days left of 90</p> : null;
+          })()}
           <p>NORTH template: <strong>{c.accounts}</strong> accounts · <strong>{c.transactions}</strong> transactions · <strong>{c.recurring}</strong> recurring · <strong>{c.oneTime}</strong> one-time costs · <strong>{c.trips}</strong> trips ({c.flights} flights, {c.stays} stays) · <strong>{c.presence}</strong> Schengen stays · <strong>{c.duplicates}</strong> already imported · <strong>{result.quarantined.length}</strong> quarantined</p>
           {hasTemplateData(ws) && (
             <label className="check"><input type="checkbox" checked={stage.replace} onChange={(e) => setStage({ ...stage, replace: e.target.checked })} /> Replace my previous import (use when this is an updated version of your file; things you added by hand are kept)</label>)}
@@ -183,10 +202,13 @@ export function ImportCenter({ ws }: { ws: Workspace }) {
               const added = [plural(c.accounts, "account"), plural(c.transactions, "transaction"), plural(c.recurring, "recurring item"), plural(c.oneTime, "one-time cost"),
                 plural(c.trips, "trip"), plural(c.presence, "Schengen stay")].filter((x) => !x.startsWith("0 "));
               const confirmed = new Set(stage.confirmed);
-              dispatch({ type: "patch", patch: { ...applyTemplate(stage.replace ? pruneTemplateData(ws) : ws, result),
-                lastImport: { file: stage.name.slice(0, 80), at: new Date().toISOString(), added, warnings: result.warnings.filter((w) => !confirmed.has(`${w.row}|${w.reason}`)), reviewed: false } } });
+              const next = { ...applyTemplate(stage.replace ? pruneTemplateData(ws) : ws, result),
+                lastImport: { file: stage.name.slice(0, 80), at: new Date().toISOString(), added, warnings: result.warnings.filter((w) => !confirmed.has(`${w.row}|${w.reason}`)), reviewed: false } };
+              const msg = `Imported from ${stage.name}. Check Today and Forecast.`;
+              setUndoImp({ before: keep(ws), after: keep(next), msg });
+              dispatch({ type: "patch", patch: next });
               scrollPageTop();
-              setDone(`Imported from ${stage.name}. Check Today and Forecast.`); setStage({ kind: "idle" });
+              setDone(msg); setStage({ kind: "idle" });
             }}>Approve import</button>
             <button className="btn" type="button" onClick={() => setStage({ kind: "idle" })}>Discard</button>
           </div>

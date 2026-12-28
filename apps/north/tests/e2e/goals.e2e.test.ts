@@ -50,6 +50,8 @@ describe("Goals", () => {
     const first = (await page.getByTestId("goal-card").first().boundingBox())!;
     const h = (await handle.boundingBox())!;
     await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2); await page.mouse.down();
+    // Out of the bottom edge first (where the page scrolls itself), so the drop lands where it is aimed whatever the cards' heights.
+    await page.mouse.move(h.x + h.width / 2, Math.min(h.y, 844 - 200));
     await page.mouse.move(h.x + h.width / 2, first.y + 100, { steps: 12 }); await page.mouse.up();
     await expect.poll(() => names(page)).toEqual(["Demo festival week", "Maybe: sample marathon", "Synthetic City 10K race"]);
     await page.getByRole("button", { name: "Move Synthetic City 10K race up" }).click();

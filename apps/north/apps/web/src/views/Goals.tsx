@@ -13,6 +13,8 @@ import { usd, usd0 } from "../fmt.ts";
 import { prettyDate } from "../time.ts";
 import { AlertPicker, NotificationsCard, aheadCount, shareCalendar } from "../components/Alerts.tsx";
 import { EffortGoals } from "../components/OnePercent.tsx";
+import { schengenPresence } from "../components/SchengenPlaces.tsx";
+import { goalSchengen, type Presence, type Trip } from "@north/domain";
 
 const uid = () => crypto.randomUUID();
 const nowISO = () => new Date().toISOString();
@@ -143,7 +145,7 @@ export function Goals({ ws, today, part }: { ws: Workspace; today: string; part?
           {by === "date" && <span className="small muted">Switch to My order to rearrange.</span>}
         </div>
         {goals.length === 0 && <p className="muted" style={{ marginTop: 12 }}>No goals yet. Add a race, a trip or anything you are saving for, with what it will cost and whether you have decided.</p>}
-        <GoalList goals={shown} all={goals} today={today} incomePerDay={money.incomePerDay} canMove={by === "mine" && filter === "all"}
+        <GoalList goals={shown} all={goals} today={today} trips={ws.trips} presence={schengenPresence(ws, today)} incomePerDay={money.incomePerDay} canMove={by === "mine" && filter === "all"}
           onOpen={(id) => setEditing({ id, isNew: false })} onMove={(id, to) => save(moveGoal(goals, id, to))}
           onToggle={(g) => patchGoal(g.id, { inPlan: !g.inPlan })} />
       </section>
@@ -189,8 +191,8 @@ export function DecisionBadge({ d }: { d: GoalDecision }) {
   return <span className="goal-badge" style={{ color: x.color, borderColor: x.color }} data-testid="goal-decision">{x.label}</span>;
 }
 
-function GoalList({ goals, all, today, incomePerDay, canMove, onOpen, onMove, onToggle }: {
-  goals: Goal[]; all: Goal[]; today: string; incomePerDay: number; canMove: boolean;
+function GoalList({ goals, all, today, incomePerDay, canMove, onOpen, onMove, onToggle, trips, presence }: {
+  goals: Goal[]; all: Goal[]; today: string; incomePerDay: number; canMove: boolean; trips: readonly Trip[]; presence: readonly Presence[];
   onOpen: (id: string) => void; onMove: (id: string, to: number) => void; onToggle: (g: Goal) => void;
 }) {
   const listRef = useRef<HTMLOListElement>(null);
@@ -229,6 +231,8 @@ function GoalList({ goals, all, today, incomePerDay, canMove, onOpen, onMove, on
         const latest = g.history?.[0];
         const counted = countsInForecast(g);
         const pos = indexIn(g.id);
+        // Slice 129: a trip goal in the Schengen area shows its days, counted with every other stay.
+        const sch = g.decision === "dropped" || (g.to ?? g.from ?? today) < today ? null : goalSchengen(g, trips, presence);
         return (
           <li key={g.id} data-goal-id={g.id} data-testid="goal-card" data-name={g.name} className={`goal-card${dragging?.id === g.id ? " dragging" : ""}${g.decision === "dropped" ? " dropped" : ""}`}
             style={{ borderLeftColor: d.color, ...(dragging?.id === g.id ? { transform: `translateY(${dragging.dy}px)` } : {}) }}>
@@ -241,7 +245,7 @@ function GoalList({ goals, all, today, incomePerDay, canMove, onOpen, onMove, on
             </div>
             <button type="button" className="goal-body" onClick={() => onOpen(g.id)} aria-label={`Open ${g.name || "untitled goal"}`}>
               <span className="goal-title">{g.name || "Untitled goal"}</span>
-              <span className="small muted">{dates(g)}{g.place ? ` · ${g.place}` : ""}{g.waitingFor && g.decision === "waiting" ? ` · waiting for ${g.waitingFor}` : ""}</span>
+              <span className="small muted">{dates(g)}{g.place ? ` · ${g.place}` : ""}{sch && <> · <span className={sch.ok ? undefined : "neg"} data-testid="goal-schengen">{sch.days} Schengen day{sch.days === 1 ? "" : "s"}, {sch.ok ? `${sch.leftAfter} left` : `over 90 from ${prettyDate(sch.overOn!)}`}</span></>}{g.waitingFor && g.decision === "waiting" ? ` · waiting for ${g.waitingFor}` : ""}</span>
               <span className="goal-money"><b>{usd0(total)}</b>{perDay !== null && <span className="small"> · {usd0(perDay)}/day vs {usd0(incomePerDay)}/day income</span>}</span>
               {total > 0 && <span className="goal-bar" aria-hidden="true">{GOAL_COSTS.map((c) => (g.costs[c.id] ?? 0) > 0 && <i key={c.id} style={{ width: `${((g.costs[c.id] ?? 0) / total) * 100}%`, background: c.color }} />)}</span>}
               <span className="goal-lines small">{GOAL_COSTS.filter((c) => (g.costs[c.id] ?? 0) > 0).map((c) => <span key={c.id}><i style={{ background: c.color }} />{c.label} {usd0(g.costs[c.id]!)}</span>)}</span>

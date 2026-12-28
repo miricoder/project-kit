@@ -15,6 +15,7 @@ const tid = (...ids: string[]) => ids.map((i) => `[data-testid="${i}"]`);
 
 /** Newest first. `slice` is the backlog slice; each entry is also a step of the "What's new" demo. */
 export const WHATS_NEW: Array<{ slice: number; title: string; body: string; go: TourGo; target: string[] }> = [
+  { slice: 129, title: "Schengen everywhere", body: "Money lists each Schengen trip with its days and cost. Timeline shows a band of your days in the area. A trip goal shows its days. A CSV of past travel shows what it does to your days first, with Undo.", go: "timeline", target: tid("tl-schengen") },
   { slice: 128, title: "Still there?", body: "A month, a week and 2 days before a Schengen stay ends, Today asks. Leaving as planned, or Staying longer: +2 days, +1 week, +1 month or a date, checked against the 90 days.", go: "today", target: tid("schengen-line") },
   { slice: 127, title: "Plan a visit", body: "On the Schengen card in Trips, pick the days you enter and leave. It says if they fit, the latest you could stay and when 90 days fit again, then adds a window and a trip with its costs.", go: "trips", target: tid("sch-plan") },
   { slice: 126, title: "Schengen days", body: "While you are in the Schengen area, or a visit starts within 30 days, one line under the row shows the days left. Tap it for the full card, also at the top of Trips.", go: "today", target: tid("schengen-line") },
@@ -22,7 +23,6 @@ export const WHATS_NEW: Array<{ slice: number; title: string; body: string; go: 
   { slice: 124, title: "Do it now, Plan it", body: "▶ Do it now starts what is left of today's 1%; Plan it puts it in your next free slot, with Undo. The first day you miss in a week is your streak's pause day. A goal's page says what the days you met moved.", go: "today", target: tid("glance-one", "goal-strip") },
   { slice: 123, title: "Minutes for a goal", body: "Tap + Plan on a window to see the goals that need time today. Pick one and choose how many minutes: it shows the share of your 1%, when you would finish at that pace and whether it fits. After ✓ every minute you worked counts.", go: "today", target: tid("window-row") },
   { slice: 122, title: "One goal's page", body: "Tap a goal to see what's done and left, your pace and when it would finish, a progress chart and every session that counted, past the 1% too. Set Done when in hours, or keep at it for days, weeks, months or years at so many minutes a day.", go: "mygoals", target: tid("view-mygoals") },
-  { slice: 121, title: "Goals has its own tab", body: "Every goal as a card: how far it is, its target, whether you're on pace, the last time you worked on it and the last 14 days. Trips moved into More.", go: "mygoals", target: tid("view-mygoals") },
 ];
 
 /**

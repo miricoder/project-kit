@@ -845,3 +845,12 @@ and offers the last allowed day when the choice goes over; it is never saved ove
 record of this stay (a trip's stay and return flight, a span window counted as Schengen, a stay record), so the counts,
 the trip's nights and the forecast follow without a new kind of stay. The reminder already passed for the new last day
 counts as answered. Undo restores the records as they were.
+
+### Amendment 89 (slice 129): Schengen in Money, Timeline and Goals, and past travel from a CSV
+Owner, 2026-12-28 (PBI 40.4 and 40.6, deck slide 24; "Proceed with all PBIs"): the same count shows where it matters,
+read from the same stays (trips, span windows, stay records), so nothing new is stored. Money lists each Schengen trip
+ahead with its days, the days left after it and its cost as the forecast counts it; an optional trip counts its own days.
+Timeline shows the last and next 180 days as a band, past solid and planned faded. A money goal shows its days when its
+place is a Schengen country or city, or the city of a trip stay in the area. A template import with stays shows the
+days it adds and today's days left before and after, and can be undone in one tap until anything else changes; the
+undo is held in memory for the session, never stored.

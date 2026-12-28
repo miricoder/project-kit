@@ -2166,3 +2166,37 @@ Feature: Still there? before a Schengen stay ends (slice 128)
     Then the Schengen line says leaving May 18, and Undo puts back May 11
     When I choose Leaving as planned
     Then it does not ask again until 9 May, 2 days before
+
+Feature: Schengen in Money, Timeline and Goals, and past travel from a CSV (slice 129)
+
+  Scenario: Money lists each trip in the area ahead with its days and the days left after it
+    Given 20 days in the area in January, a booked trip 10–29 Apr and an optional one 1 Jun – 20 Aug
+    Then the April trip shows 20 days and 50 left after
+    And the summer trip shows 81 days and over 90 from 10 Aug
+    And a trip already over and a cancelled trip are not listed
+
+  Scenario: Timeline shows a band of days in the area, past solid and planned faded, with the lowest days left
+    Given today is 15 Apr, in the middle of the April trip
+    Then the band shows January and 10–15 Apr as past and 16–29 Apr as planned
+    And it says 64 days left today and the lowest is 50 on 29 Apr
+
+  Scenario: A trip goal in the area shows its days, counted with every other stay
+    Given a goal in Synthport, a city of a trip in the area
+    Then 10–14 May shows 5 days and 45 left after
+    And 10 May – 10 Jul is over 90 from 29 Jun
+    And a goal in a place not in the area shows nothing
+
+  Scenario: Past travel from a CSV shows what it does to your days before you import it
+    Given 20 days on file and a CSV visit of 20 Dec – 5 Jan
+    Then it adds 12 days, and today's days used go from 20 to 32
+
+  Scenario: Schengen days show in Money, Timeline and a trip goal, and past travel from a CSV can be previewed and undone
+    Given the synthetic demo on 1 Apr 2027
+    Then Money lists 2 Schengen trips: "Synthport conference Apr 27 – May 11 · 15 days · 50 left after" and the optional mountain week with 8 days and 67 left after
+    And the race in Synthport shows "3 Schengen days, 47 left", and the marathon outside the area shows nothing
+    And Timeline says "65 days left today" and "lowest 50 on May 11", with Dec 2 – Dec 26 past and both trips planned
+    When I import a CSV with two past visits
+    Then the preview says "Schengen: 20 days in the area added · today 65 → 48 days left of 90"
+    And after Approve import Timeline says 48 days left
+    When I tap Undo
+    Then it says "Import undone: your data is back as it was." and Timeline says 65 days left again
