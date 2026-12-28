@@ -6,6 +6,7 @@ import { UploadCosts } from "./UploadCosts.tsx";
 import { SchengenTripCosts } from "../components/SchengenPlaces.tsx";
 import { CardsCard } from "../components/Cards.tsx";
 import { YourYear } from "../components/YourYear.tsx";
+import { MoneyCalm } from "../components/MoneyCalm.tsx";
 import { DecisionBadge, Goals } from "./Goals.tsx";
 import { reconciliation, story, timeline } from "../derive.ts";
 import { usd, usd0 } from "../fmt.ts";
@@ -42,6 +43,7 @@ export function Today({ ws, today, onQuickAdd, go, focusId = null, r1 = false }:
 
   return (
     <div className="grid" data-testid="view-today" ref={root}>
+      {r1 && !isEmptyWorkspace(ws) && <MoneyCalm ws={ws} today={today} />}
       {isEmptyWorkspace(ws) && (
         <section className="card callout" aria-labelledby="start-h" data-testid="get-started">
           <span className="kicker">Get started</span>

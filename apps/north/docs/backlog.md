@@ -964,3 +964,11 @@
 - **Decision:** ADR-0019 amendment 92
 - **Note:** nothing new is stored. Every figure comes from the Compass money story (`spendItems`), the same rules and transactions the forecast uses. The CSV upload steps (PBI 39.1) come with PBI 8.
 
+## Slice 133: Money opens on one answer: safe to spend today (PBI 8, part 1, dashboard A)
+- **Delivers:** Money (Release 1) opens on "Money | April" with Safe to spend today: cash as of today (checking and cash) less the bills and planned card payments due before payday, spread over the days left ("after the bills due before payday (Mon 5)"; with no payday in sight, to the end of the month; no checking account is unknown, never $0). Three lines under it: This month ("$70 ahead of what you planned to spend", from the daily limit, else the daily living rate, against everyday spending so far; it opens Your year); Next bill ("Rent (demo) $1,850 Thu 1 · from Demo Checking", on the day it's paid; it opens Commitments); Check (a balance older than two weeks, a card due with nothing planned; tap to list each with Update balance or Open cards). Everything below in Money stays as it was, and editable.
+- **Why:** owner, 2026-12-28, "Approve my picks" on deck slide 19: dashboard A as the landing, Month first, a monthly bill counts on the day it's paid; "Proceed with all PBIs and let me test in the very end".
+- **Scenarios:** Safe to spend today is cash less the bills due before payday, over the days left; This month compares what you planned to spend so far with everyday spending; The next bill shows on the day it is paid, and where from; Check lists a balance older than two weeks and a card due with nothing planned; Money opens on safe to spend today with three lines under it.
+- **Touches:** packages/domain/src/moneycalm.ts, packages/domain/src/index.ts, apps/web/src/components/MoneyCalm.tsx, apps/web/src/views/Today.tsx, apps/web/src/styles.css, apps/web/src/tour/steps.ts, tests/domain/calm133.test.ts, tests/e2e/calm133.e2e.test.ts.
+- **Decision:** ADR-0019 amendment 93
+- **Note:** nothing new is stored. Today's Money screens stay below the dashboard and stay editable (the deck's pick was read-only under ⋯; read-only would take away adding transactions, the CSV import and card setup, so they stay as they are until the owner decides). Maybe-money is never counted.
+

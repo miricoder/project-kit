@@ -881,3 +881,14 @@ everyday, Trips & events is trips, every other class is bills. The past starts a
 before it stay empty rather than guessing bills back. Optional (maybe) costs are never counted. A month's biggest
 change is the everyday or bill group that grew most since the month before (daily living is left out). Trips are
 named from their trip and get their days from their flights and stays. Nothing new is stored.
+
+### Amendment 93 (slice 133): Money opens on one answer
+Owner, 2026-12-28 (PBI 8, deck slides 16 and 19: dashboard A as the landing, Month first, a monthly bill counts on
+the day it's paid): Release 1 Money opens on Safe to spend today = (cash as of today in checking and cash accounts,
+from real rows on known accounts) minus (bill rules due from today to the day before the next payday, less those a
+matched transaction already paid that month, plus planned card payments by then), divided by the days left. Payday is
+the next expected income rule (not optional) within 45 days; without one the period ends with the month. No checking
+account is unknown. This month = the daily limit for each day so far (else the daily living rate) minus everyday
+(Day-to-day) spending so far. Next bill = the first bill rule occurrence from today, within 62 days. Check = accounts
+whose newest real row is older than 14 days, and cards due within 31 days with nothing planned (slice 130). Maybe-money
+is never counted. The money screens below stay as they were and editable; nothing new is stored.

@@ -1848,3 +1848,22 @@ span.pcell { cursor: default; }
 .yr-trips h4 { margin: 0 0 6px; font-size: 14px; }
 .yr-trips ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .yr-trips li { display: flex; justify-content: space-between; gap: 10px; }
+
+/* Slice 133: Money dashboard A — one number first, three lines under it. */
+.calm { display: grid; gap: 12px; }
+.calm-head { display: flex; align-items: baseline; gap: 10px; }
+.calm-head h2 { margin: 0; font-size: 20px; }
+.calm-period { color: var(--muted); font-weight: 600; }
+.calm-period::before { content: "|"; margin-right: 10px; opacity: .5; }
+.calm-safe { display: grid; gap: 2px; }
+.calm-label { font-size: 14px; color: var(--muted); font-weight: 600; }
+.calm-big { font-size: 44px; line-height: 1.05; font-weight: 800; letter-spacing: -0.02em; }
+.calm-lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.calm-lines > li { border-top: 1px solid var(--line); }
+.calm-line { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "k go" "v go"; gap: 2px 10px; align-items: center; width: 100%; min-height: 56px; padding: 10px 0; background: none; border: 0; color: var(--text); text-align: left; font: inherit; }
+button.calm-line { cursor: pointer; }
+.calm-k { grid-area: k; font-size: 13px; color: var(--muted); font-weight: 700; }
+.calm-v { grid-area: v; }
+.calm-go { grid-area: go; color: var(--muted); font-size: 20px; }
+.calm-checks { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 8px; }
+.calm-checks li { display: flex; justify-content: space-between; align-items: center; gap: 10px; }

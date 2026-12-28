@@ -2293,3 +2293,33 @@ Feature: Your year: last year and the months ahead in one view (slice 132)
     When I tap March
     Then I see its bills, everyday and income (a sheet on a phone)
     And on a computer the arrow keys move between months and Enter opens one
+
+Feature: Money opens on one answer: safe to spend today (slice 133)
+
+  Scenario: Safe to spend today is cash less the bills due before payday, over the days left
+    Given $1,960 in Checking on 10 Apr, payday on the 26th, rent $1,200 on the 15th and the phone $45 on the 20th
+    Then safe to spend today is $44 a day for the 16 days to 25 Apr
+    And a maybe gig on the 12th is not a payday
+    And a card payment planned on the 20th lowers it
+    And with no checking account it is unknown
+
+  Scenario: This month compares what you planned to spend so far with everyday spending
+    Given a $30 daily limit and $40 spent on groceries by 10 Apr
+    Then this month is $260 ahead of what you planned to spend
+    And with no limit the daily living rate is the plan, and with neither there is no plan
+
+  Scenario: The next bill shows on the day it is paid, and where from
+    Then the next bill is Rent $1,200 on 15 Apr from Checking
+
+  Scenario: Check lists a balance older than two weeks and a card due with nothing planned
+    Then Check lists "Savings balance is 40 days old" and the Travel card due 9 May with nothing planned
+    And once a payment is planned only the savings balance is listed
+
+  Scenario: Money opens on safe to spend today with three lines under it
+    Given the synthetic demo on 1 Apr 2027
+    When I open Money
+    Then it opens on "Money | April" and "Safe to spend today $1,422 after the bills due before payday (Mon 5)"
+    And under it This month, "Next bill Rent (demo) $1,850 Thu 1 · from Demo Checking" and "Check Nothing needs a look."
+    When I tap This month it opens Your year, and Next bill opens Commitments
+    When I set up Demo Card due on the 9th
+    Then Check shows "Check 1 thing Demo Card due Apr 9, nothing planned", and tapping it offers Open cards
