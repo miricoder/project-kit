@@ -956,3 +956,11 @@
 - **Decision:** ADR-0019 amendment 91
 - **Note:** nothing new is stored beyond slice 130's `cardPayments`; Paid adds one card-payment transaction. The Undo is held in memory for the session.
 
+## Slice 132: Your year: last year and the months ahead in one view (PBI 39, part 1)
+- **Delivers:** Money shows "Last year and the months ahead in one view": one bar a month of everyday, bills and trips (kept apart), the last 12 months solid and the next 6 faded, with 2026 | Next 6 months | Both (the past label is the calendar year when the 12 months sit in one, else its first and last month). A line says how much more came in than went out, with trips kept apart (how many, how much). Tap a month (a sheet on a phone) for its bills, everyday, each trip with its days, income and its biggest change. Trips are listed with their days and cost a day. Months before your first record stay empty: nothing is guessed back before it. Maybe-money is never counted.
+- **Why:** owner, 2026-12-28 (PBI 39.2 and 39.3, deck slides 15 and 23; "Approve my picks": the year view shows both, past solid and ahead faded); "Proceed with all PBIs and let me test in the very end".
+- **Scenarios:** The year shows twelve months back solid and six ahead faded; Everyday, bills and trips are kept apart in each month; Months before your first record stay empty; Maybe-money ahead is never counted; Trips are listed apart with their days and cost a day; See the past year solid and the months ahead faded, then open one month.
+- **Touches:** packages/domain/src/yearview.ts, packages/domain/src/index.ts, apps/web/src/components/YourYear.tsx, apps/web/src/views/Today.tsx, apps/web/src/styles.css, apps/web/src/tour/steps.ts, tests/domain/year132.test.ts, tests/e2e/year132.e2e.test.ts.
+- **Decision:** ADR-0019 amendment 92
+- **Note:** nothing new is stored. Every figure comes from the Compass money story (`spendItems`), the same rules and transactions the forecast uses. The CSV upload steps (PBI 39.1) come with PBI 8.
+

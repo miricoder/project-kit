@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "north",
   "created_at": "2026-11-29T17:18:26+00:00",
-  "updated_at": "2026-12-28T21:33:04+00:00",
+  "updated_at": "2026-12-28T22:16:23+00:00",
   "mode": "yolo",
   "budget": {
     "max_usd": 25.0,
@@ -53,7 +53,7 @@
     "build": {
       "status": "complete",
       "artifacts": [],
-      "completed_at": "2026-12-28T21:33:04+00:00"
+      "completed_at": "2026-12-28T22:16:23+00:00"
     },
     "devops": {
       "status": "blocked",
@@ -911,6 +911,12 @@
       "name": "The card payment on its day: in its window, on the Next tile, Paid and Move date (PBI 38, part 2)",
       "started_at": "2026-12-28T21:24:15+00:00",
       "completed_at": "2026-12-28T21:33:04+00:00"
+    },
+    "132": {
+      "status": "complete",
+      "name": "Your year: last year and the months ahead in one view (PBI 39, part 1)",
+      "started_at": "2026-12-28T21:43:06+00:00",
+      "completed_at": "2026-12-28T22:16:23+00:00"
     }
   },
   "ship": {

@@ -57,3 +57,4 @@ export * from "./schengenvisit.ts";
 export * from "./schengenstay.ts";
 export * from "./schengenplaces.ts";
 export * from "./cards.ts";
+export * from "./yearview.ts";

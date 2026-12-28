@@ -15,6 +15,7 @@ const tid = (...ids: string[]) => ids.map((i) => `[data-testid="${i}"]`);
 
 /** Newest first. `slice` is the backlog slice; each entry is also a step of the "What's new" demo. */
 export const WHATS_NEW: Array<{ slice: number; title: string; body: string; go: TourGo; target: string[] }> = [
+  { slice: 132, title: "Your year", body: "Money shows last year and the months ahead in one view: everyday, bills and trips apart, past solid and ahead faded. Tap a month for what it held and what changed most.", go: "money", target: tid("your-year") },
   { slice: 131, title: "Card payment day", body: "A planned card payment lands on its day in amber, on top of that day's first window or on Today, and on the Next tile. A note comes the day before and on the day. Paid records it, with Undo.", go: "today", target: tid("view-windows") },
   { slice: 130, title: "Cards", body: "Money shows each card: what you owe, the statement, due date and minimum. Plan a card payment once. A card due with nothing planned is listed in Check with a one-tap plan. Nothing is paid by itself.", go: "money", target: tid("money-cards") },
   { slice: 129, title: "Schengen everywhere", body: "Money lists each Schengen trip with its days and cost. Timeline shows a band of your days in the area. A trip goal shows its days. A CSV of past travel shows what it does to your days first, with Undo.", go: "timeline", target: tid("tl-schengen") },
@@ -22,7 +23,6 @@ export const WHATS_NEW: Array<{ slice: number; title: string; body: string; go: 
   { slice: 127, title: "Plan a visit", body: "On the Schengen card in Trips, pick the days you enter and leave. It says if they fit, the latest you could stay and when 90 days fit again, then adds a window and a trip with its costs.", go: "trips", target: tid("sch-plan") },
   { slice: 126, title: "Schengen days", body: "While you are in the Schengen area, or a visit starts within 30 days, one line under the row shows the days left. Tap it for the full card, also at the top of Trips.", go: "today", target: tid("schengen-line") },
   { slice: 125, title: "Today at a glance", body: "One row at the top of Today: time left, money left, today's 1% and the next window. Tap a tile for its details: every figure, + Expense, the limit and each goal.", go: "today", target: tid("glance-row") },
-  { slice: 124, title: "Do it now, Plan it", body: "▶ Do it now starts what is left of today's 1%; Plan it puts it in your next free slot, with Undo. The first day you miss in a week is your streak's pause day. A goal's page says what the days you met moved.", go: "today", target: tid("glance-one", "goal-strip") },
 ];
 
 /**

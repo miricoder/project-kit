@@ -1811,3 +1811,40 @@ span.pcell { cursor: default; }
 .pay-today { margin: 0 0 10px; }
 .glance-tile.pay { border-color: rgba(245,158,11,.6); background: rgba(245,158,11,.12); }
 .glance-tile.pay .glance-big { color: #f59e0b; }
+
+/* Slice 132: Your year — past solid, ahead faded; one bar a month of everyday, bills and trips (validated slots 1–3). */
+.your-year { --yr-1: #338ced; --yr-2: #e76624; --yr-3: #00a888; display: grid; gap: 10px; }
+[data-theme="light"] .your-year { --yr-1: #257de0; --yr-2: #f47230; --yr-3: #00b894; }
+.yr-head { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; }
+.yr-head h3 { margin: 0; font-size: 16px; }
+.yr-line { margin: 0; }
+.yr-legend { display: flex; gap: 14px; list-style: none; margin: 0; padding: 0; font-size: 13px; color: var(--muted); }
+.yr-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.yr-key { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.yr-s1 { background: var(--yr-1); }
+.yr-s2 { background: var(--yr-2); }
+.yr-s3 { background: var(--yr-3); }
+.yr-bar.none { background: var(--line); opacity: .6; }
+.your-year > * { min-width: 0; }
+.your-year .seg { flex-wrap: nowrap; max-width: 100%; }
+@media (max-width: 380px) { .your-year .seg button { white-space: normal; line-height: 1.15; } }
+.your-year .seg button { flex: 1 1 auto; min-height: 44px; padding: 6px 8px; font-size: 13px; white-space: nowrap; }
+.yr-chart { display: flex; align-items: stretch; gap: 4px; height: 150px; padding-top: 4px; }
+.yr-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; gap: 4px; background: none; border: 0; padding: 0 0 0; cursor: pointer; color: var(--muted); border-radius: 6px; }
+.yr-col.on { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.yr-chart:focus-visible { outline: none; }
+.yr-chart:focus-visible .yr-col.cur { outline: 2px dashed var(--accent-2); outline-offset: 2px; }
+.yr-bar { display: flex; flex-direction: column-reverse; gap: 2px; border-radius: 4px 4px 0 0; overflow: hidden; min-height: 2px; }
+.yr-bar i { display: block; min-height: 2px; flex-basis: 0; }
+.yr-col.ahead .yr-bar { opacity: .42; }
+.yr-col.now .yr-letter { color: var(--text); font-weight: 700; }
+.yr-letter { font-size: 11px; text-align: center; line-height: 14px; }
+.yr-note { margin: 0; }
+.yr-detail { border-top: 1px solid var(--line); padding-top: 10px; }
+.yr-month h4 { margin: 0 0 6px; }
+.yr-month dl { margin: 0; display: grid; gap: 4px; }
+.yr-month dl > div { display: flex; justify-content: space-between; gap: 10px; }
+.yr-month dd { margin: 0; font-weight: 600; }
+.yr-trips h4 { margin: 0 0 6px; font-size: 14px; }
+.yr-trips ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.yr-trips li { display: flex; justify-content: space-between; gap: 10px; }

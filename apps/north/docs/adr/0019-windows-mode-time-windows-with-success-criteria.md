@@ -871,3 +871,13 @@ date shows on Today until it is paid or moved. On its day the Next tile shows it
 and on the day at 09:00, sent like other reminders (in the app while open, or by NORTH's server once its notifications
 are on). Paid adds one actual card-payment transaction dated today (checking down, owed down) and marks the plan paid;
 Move date changes its date. Both can be undone in one tap for the session. Nothing is ever paid by itself.
+
+### Amendment 92 (slice 132): Your year
+Owner, 2026-12-28 (PBI 39.2 and 39.3, deck slides 15 and 23; the year view shows both, past solid and ahead faded):
+Money shows the last 12 months and the next 6 as one bar a month of everyday, bills and trips, kept apart. Every
+figure comes from the Compass money story (`spendItems`): rule occurrences less what matched transactions paid, real
+transactions, plan costs and daily living ahead, so the year agrees with the rest of Money. Day-to-day spending is
+everyday, Trips & events is trips, every other class is bills. The past starts at the first real transaction: months
+before it stay empty rather than guessing bills back. Optional (maybe) costs are never counted. A month's biggest
+change is the everyday or bill group that grew most since the month before (daily living is left out). Trips are
+named from their trip and get their days from their flights and stays. Nothing new is stored.

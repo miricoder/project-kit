@@ -2262,3 +2262,34 @@ Feature: The card payment on its day: in its window, on the Next tile, Paid and 
     Then Money shows Demo Card owing $860 less, and Undo puts it back
     When I start a window today
     Then the payment is on top of that window
+
+Feature: Your year: last year and the months ahead in one view (slice 132)
+
+  Scenario: The year shows twelve months back solid and six ahead faded
+    Given today is 1 Apr 2027
+    Then the year runs from May 2026 to Oct 2027: eleven months past, April now and six ahead
+
+  Scenario: Everyday, bills and trips are kept apart in each month
+    Given in March $440 eating out, the $45 phone bill, a $1,420 spring trip and $3,100 salary
+    Then March shows everyday $440, bills $45, trips $1,420 and income $3,100
+    And its biggest change is eating out +$140
+
+  Scenario: Months before your first record stay empty
+    Given the first record is on 12 Feb 2027
+    Then January is empty and February counts from the 12th
+
+  Scenario: Maybe-money ahead is never counted
+    Given a maybe $990 course in June
+    Then June counts only the $45 phone bill
+
+  Scenario: Trips are listed apart with their days and cost a day
+    Then "Spring trip · 9 days $1,420 $158/d" is listed
+
+  Scenario: See the past year solid and the months ahead faded, then open one month
+    Given the synthetic demo on 1 Apr 2027
+    When I open Money
+    Then "Last year and the months ahead in one view" shows 18 months with "Faded = ahead, from bills, income and planned trips"
+    When I pick "Next 6 months" it shows 6, the past 12, and Both 18
+    When I tap March
+    Then I see its bills, everyday and income (a sheet on a phone)
+    And on a computer the arrow keys move between months and Enter opens one
