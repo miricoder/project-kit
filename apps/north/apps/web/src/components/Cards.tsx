@@ -6,7 +6,7 @@
  */
 import { useState } from "react";
 import type { Workspace } from "@north/test-fixtures";
-import { basisAmount, cardChecks, cardLines, parseAmount, snapshot, type Account, type CardLine, type CardPayment, type PayBasis } from "@north/domain";
+import { basisAmount, cardChecks, cardLines, nextDue, parseAmount, payWhen, snapshot, type Account, type CardLine, type CardPayment, type PayBasis } from "@north/domain";
 import { useStore } from "../store.tsx";
 import { usd } from "../fmt.ts";
 import { prettyDate } from "../time.ts";
@@ -174,5 +174,37 @@ function PlanSheet({ ws, lines, today, start, onClose, onSave, onRemove }: {
         </div>
       </form>
     </Modal>
+  );
+}
+
+/**
+ * Slice 131 (PBI 38.4, deck slide 21, design A): the payment on its day, an amber card on top of its window (or on
+ * Today). Paid records it; Move date picks another day. Amber is used only for money that must leave on a date.
+ */
+export function PayCard({ p, ws, today, onPaid, onMove }: { p: CardPayment; ws: Workspace; today: string; onPaid: () => void; onMove: (date: string) => void }) {
+  const [moving, setMoving] = useState(false);
+  const [to, setTo] = useState(p.date < today ? today : p.date);
+  const card = ws.accounts.find((a) => a.id === p.cardId);
+  const from = ws.accounts.find((a) => a.id === p.fromId)?.name ?? "account";
+  const due = card?.card?.dueDay ? nextDue(card.card.dueDay, p.date) : null;
+  const w = payWhen(p.date, today);
+  const when = w === "today" ? "today" : w === "tomorrow" ? "tomorrow" : w === "overdue" ? `was ${prettyDate(p.date)}` : prettyDate(p.date);
+  return (
+    <div className="pay-card" data-testid="pay-card" role="group" aria-label={`Card payment ${usd(p.amountMinor)} to ${card?.name ?? "card"}, ${when}`}>
+      <span className="pay-kicker"><b aria-hidden="true">$</b> Card payment · {when}</span>
+      <strong className="pay-amount">{usd(p.amountMinor)} → {card?.name ?? "card"}</strong>
+      <span className="small pay-from">from {from}{due ? ` · due ${prettyDate(due)}` : ""}</span>
+      <div className="controls pay-actions">
+        <button type="button" className="btn pay-paid" onClick={onPaid}>Paid</button>
+        <button type="button" className="btn ghost" onClick={() => setMoving(true)}>Move date</button>
+      </div>
+      {moving && <Modal open onClose={() => setMoving(false)} title="Move date">
+        <form className="grid" style={{ gap: 10 }} aria-label="Move date" onSubmit={(e) => { e.preventDefault(); if (to && to >= today) { setMoving(false); onMove(to); } }}>
+          <label className="field">New date<input type="date" value={to} min={today} onChange={(e) => setTo(e.target.value)} /></label>
+          {due && <p className="small muted">{card?.name} is due {prettyDate(due)}.</p>}
+          <button className="btn primary" type="submit">Move to {to ? prettyDate(to) : "…"}</button>
+        </form>
+      </Modal>}
+    </div>
   );
 }

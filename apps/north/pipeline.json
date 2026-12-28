@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "north",
   "created_at": "2026-11-29T17:18:26+00:00",
-  "updated_at": "2026-12-28T21:14:53+00:00",
+  "updated_at": "2026-12-28T21:33:04+00:00",
   "mode": "yolo",
   "budget": {
     "max_usd": 25.0,
@@ -53,7 +53,7 @@
     "build": {
       "status": "complete",
       "artifacts": [],
-      "completed_at": "2026-12-28T21:14:53+00:00"
+      "completed_at": "2026-12-28T21:33:04+00:00"
     },
     "devops": {
       "status": "blocked",
@@ -905,6 +905,12 @@
       "name": "Cards as of today, plan a card payment, and the Check line (PBI 38, part 1)",
       "started_at": "2026-12-28T21:05:55+00:00",
       "completed_at": "2026-12-28T21:14:53+00:00"
+    },
+    "131": {
+      "status": "complete",
+      "name": "The card payment on its day: in its window, on the Next tile, Paid and Move date (PBI 38, part 2)",
+      "started_at": "2026-12-28T21:24:15+00:00",
+      "completed_at": "2026-12-28T21:33:04+00:00"
     }
   },
   "ship": {

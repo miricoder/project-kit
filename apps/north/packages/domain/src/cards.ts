@@ -9,6 +9,7 @@
  */
 import { addDays, diffDays } from "./plaindate.ts";
 import type { Account, Transaction } from "./ledger.ts";
+import type { AlertTarget } from "./alerts.ts";
 
 /** Card details on an account. Credit (kind "card"): statement, due day, minimum. Debit: a card name on checking. */
 export interface CardSetup { statementMinor?: number; dueDay?: number; minimumMinor?: number; debitName?: string }
@@ -95,5 +96,55 @@ export function plannedPaymentTxns(payments: readonly CardPayment[], accounts: r
   return payments.filter((p) => p.status === "planned" && ids.has(p.cardId) && ids.has(p.fromId) && p.amountMinor > 0).map((p) => ({
     id: `cardpay-${p.id}`, type: "card-payment" as const, date: p.date < from ? from : p.date, payee: "Card payment", status: "projected" as const,
     postings: [{ accountId: p.fromId, amountMinor: -p.amountMinor }, { accountId: p.cardId, amountMinor: p.amountMinor }],
+  }));
+}
+
+/*
+ * Slice 131 (PBI 38.4 and 38.5, deck slide 21, design A): the payment lands on its day as an amber card on top of
+ * the window on that date (the first one that is not a rest), or on Today if there is none; it is also on the Next
+ * tile. A note comes the day before and on the day. Paid records the payment (checking down, owed down), with undo.
+ */
+export interface PayWindow { id: string; date: string; start: string; rest?: boolean; level?: string; closed?: boolean }
+
+/** Planned payments that show on `date`: those dated that day, and on today those overdue too. */
+export function paymentsOn(payments: readonly CardPayment[], date: string, today: string): CardPayment[] {
+  return payments.filter((p) => p.status === "planned" && (p.date === date || (date === today && p.date < today))).sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt));
+}
+
+/** The window a payment lands in: the first open window on its date by start that is not a rest, else null (Today). Overdue ones go on Today. */
+export function paymentWindow(p: CardPayment, windows: readonly PayWindow[], today: string): string | null {
+  if (p.date < today) return null;
+  const on = windows.filter((w) => w.date === p.date && !w.rest && !w.level && !w.closed).sort((a, b) => a.start.localeCompare(b.start));
+  return on[0]?.id ?? null;
+}
+
+/** "today", "tomorrow", "was Apr 7" style label, from ISO dates. */
+export function payWhen(date: string, today: string): "today" | "tomorrow" | "overdue" | "later" {
+  return date === today ? "today" : date < today ? "overdue" : date === addDays(today, 1) ? "tomorrow" : "later";
+}
+
+/** Paid: a card payment from its account to the card, today; the plan is marked paid. Undo puts both back. */
+export function payNow(payments: readonly CardPayment[], transactions: readonly Transaction[], id: string, today: string, at: string):
+  { payments: CardPayment[]; transactions: Transaction[] } | null {
+  const p = payments.find((x) => x.id === id && x.status === "planned");
+  if (!p) return null;
+  const tx: Transaction = { id: `cardpay-paid-${p.id}`, type: "card-payment", date: today, payee: "Card payment", status: "actual",
+    postings: [{ accountId: p.fromId, amountMinor: -p.amountMinor }, { accountId: p.cardId, amountMinor: p.amountMinor }] };
+  return { payments: payments.map((x) => (x.id === id ? { ...x, status: "paid" as const, paidAt: at, txId: tx.id } : x)), transactions: [...transactions.filter((t) => t.id !== tx.id), tx] };
+}
+
+/** Move date: the plan moves to another day (today or later). */
+export function movePayment(payments: readonly CardPayment[], id: string, date: string): CardPayment[] {
+  return payments.map((x) => (x.id === id && x.status === "planned" ? { ...x, date } : x));
+}
+
+const dollars = (m: number) => `$${(m / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+/** The reminders: a note the day before and on the day, at 09:00, for each payment still planned from today on. */
+export function payTargets(payments: readonly CardPayment[], accounts: readonly Account[], today: string): AlertTarget[] {
+  const name = (id: string) => accounts.find((a) => a.id === id)?.name ?? "card";
+  return payments.filter((p) => p.status === "planned" && p.date >= today).map((p) => ({
+    key: `pay:${p.id}:${p.date}`, kind: "pay" as const, name: `Card payment ${dollars(p.amountMinor)} → ${name(p.cardId)}`,
+    detail: `From ${name(p.fromId)} on ${p.date}.`, deadline: `${p.date}T09:00`, allDay: true, alerts: [1440, 0], route: "#/plan",
   }));
 }

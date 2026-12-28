@@ -2229,3 +2229,36 @@ Feature: Cards as of today, plan a card payment, and the Check line (slice 130)
     When I plan the minimum from Demo Checking on Apr 8 in Plan a card payment
     Then it shows "Payment planned: $35.00 on Apr 8"
     And after a reload it is still planned and what I owe is unchanged
+
+Feature: The card payment on its day: in its window, on the Next tile, Paid and Move date (slice 131)
+
+  Scenario: The payment lands on top of the first open window that day, or on Today if there is none
+    Given $860 planned from Checking to the Travel card on 7 Jan
+    And on 7 Jan a closed window at 07:00, a rest at 08:00, Admin at 09:00 and Deep work at 11:00
+    Then it lands on top of Admin
+    And on a day with no open window it is on Today
+    And still planned after 7 Jan it stays on Today
+
+  Scenario: A note comes the day before and on the day
+    Then at 09:00 on 6 Jan "$ Card payment $860.00 → Travel card · tomorrow"
+    And at 09:00 on 7 Jan "$ Card payment $860.00 → Travel card · today"
+
+  Scenario: Paid records the payment, checking down and owed down, and Undo puts it back
+    When I tap Paid on 7 Jan
+    Then checking is $860 lower, the card owes $860 less and it is no longer listed in Check
+    And tapping Paid again does nothing
+
+  Scenario: Move date moves a planned payment and never a paid one
+    When I move it to 8 Jan
+    Then it is planned for 8 Jan
+
+  Scenario: A card payment shows on its day in its window and on the Next tile, and Paid records it with Undo
+    Given Demo Card is set up and $860 is planned from Demo Checking today
+    Then Today shows "$ Card payment · today $860.00 → Demo Card from Demo Checking · due Apr 9" with Paid and Move date
+    And the Next tile shows "Next · pay $860 → Demo Card"
+    When I move it to Apr 2
+    Then it shows on Apr 2 as tomorrow, and Undo puts it back
+    When I tap Paid
+    Then Money shows Demo Card owing $860 less, and Undo puts it back
+    When I start a window today
+    Then the payment is on top of that window

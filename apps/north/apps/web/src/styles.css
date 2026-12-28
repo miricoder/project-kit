@@ -1800,3 +1800,14 @@ span.pcell { cursor: default; }
 .card-check { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(245,158,11,.45); background: rgba(245,158,11,.08); }
 .pay-basis { display: grid; gap: 6px; border: 0; padding: 0; margin: 0; }
 .pay-basis legend { margin-bottom: 4px; }
+
+/* Slice 131: the payment card on its day (design A). */
+.pay-card { display: grid; gap: 2px; padding: 10px 12px; margin: 0 0 8px; border-radius: 12px; border: 1px solid rgba(245,158,11,.6); background: rgba(245,158,11,.12); }
+.pay-kicker { font-size: .78rem; font-weight: 600; color: #f59e0b; letter-spacing: .02em; }
+.pay-amount { font-size: 1.05rem; }
+.pay-from { color: var(--muted, #9aa4b2); }
+.pay-actions { margin-top: 6px; }
+.pay-card .pay-paid { background: #f59e0b; color: #1a1205; border-color: #f59e0b; font-weight: 600; }
+.pay-today { margin: 0 0 10px; }
+.glance-tile.pay { border-color: rgba(245,158,11,.6); background: rgba(245,158,11,.12); }
+.glance-tile.pay .glance-big { color: #f59e0b; }

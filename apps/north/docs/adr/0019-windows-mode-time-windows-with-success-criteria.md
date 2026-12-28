@@ -863,3 +863,11 @@ spending already leaves checking that day and no ledger change is needed. A card
 payment on its date, never in today's balances. A credit card due within 31 days with something to pay and nothing
 planned on or before its due date is listed in Check, offering the statement (else all owed) 2 days before the due
 date, never before today. Nothing is ever paid by itself: only the owner's Paid (slice 131) records a payment.
+
+### Amendment 91 (slice 131): The card payment on its day
+Owner, 2026-12-28 (PBI 38.4 and 38.5, deck slide 21, design A): a planned card payment shows on its date as an amber
+card on top of the first open window that day that is not a rest, else on top of Today; one still planned after its
+date shows on Today until it is paid or moved. On its day the Next tile shows it. Reminders are a note the day before
+and on the day at 09:00, sent like other reminders (in the app while open, or by NORTH's server once its notifications
+are on). Paid adds one actual card-payment transaction dated today (checking down, owed down) and marks the plan paid;
+Move date changes its date. Both can be undone in one tap for the session. Nothing is ever paid by itself.

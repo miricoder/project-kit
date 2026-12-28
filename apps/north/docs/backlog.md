@@ -948,3 +948,11 @@
 - **Decision:** ADR-0019 amendment 90
 - **Note:** a new list, `cardPayments`, is stored, synced and backed up like plans. Card details are an optional `card` field on an account; existing accounts and transactions are unchanged. The payment card in the window, Paid and its reminders are slice 131.
 
+## Slice 131: The card payment on its day: in its window, on the Next tile, Paid and Move date (PBI 38, part 2)
+- **Delivers:** a planned card payment lands on its day as an amber card ("$ Card payment · today", "$860 → Travel card", "from Checking · due 9 Jan") on top of the first open window that day, or on top of Today when there is none; one still planned after its day stays on Today. On that day the Next tile shows it until it is paid. A note comes the day before and on the day at 09:00 (open or, with server notifications, closed). Paid records the card payment today (checking down, owed down); Move date picks another day; both say what they did, with Undo.
+- **Why:** owner, 2026-12-28 (PBI 38.4 and 38.5, deck slide 21, design A: "A card payment lands on its day, and you can't miss it"; "Amber is used only for money that must leave on a date"); "Proceed with all PBIs".
+- **Scenarios:** The payment lands on top of the first open window that day, or on Today if there is none; A note comes the day before and on the day; Paid records the payment, checking down and owed down, and Undo puts it back; Move date moves a planned payment and never a paid one; A card payment shows on its day in its window and on the Next tile, and Paid records it with Undo.
+- **Touches:** packages/domain/src/cards.ts, packages/domain/src/alerts.ts, apps/web/src/components/Cards.tsx, apps/web/src/components/GlanceRow.tsx, apps/web/src/views/Windows.tsx, apps/web/src/reminders.ts, apps/web/src/cloud.ts, apps/web/src/styles.css, apps/web/src/tour/steps.ts, tests/domain/cards131.test.ts, tests/e2e/cards131.e2e.test.ts.
+- **Decision:** ADR-0019 amendment 91
+- **Note:** nothing new is stored beyond slice 130's `cardPayments`; Paid adds one card-payment transaction. The Undo is held in memory for the session.
+

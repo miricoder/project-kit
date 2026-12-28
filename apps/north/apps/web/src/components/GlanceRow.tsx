@@ -19,7 +19,9 @@ function Ring({ pct, met }: { pct: number; met: boolean }) {
   );
 }
 
-export function GlanceRow({ g, onDetails, onOne, onNext }: { g: Glance; onDetails: () => void; onOne: () => void; onNext: (windowId: string | null) => void }) {
+/** Slice 131: on the day a card payment is planned, the Next tile shows it (amber) until it is paid. */
+export function GlanceRow({ g, onDetails, onOne, onNext, pay, onPay }: { g: Glance; onDetails: () => void; onOne: () => void; onNext: (windowId: string | null) => void;
+  pay?: { amountMinor: number; card: string }; onPay?: () => void }) {
   const t = g.time;
   const timeSmall = t.planned === 0 ? "nothing planned" : t.left === 0 ? `all ${fmtMin(t.planned)} done` : `of ${fmtMin(t.planned)} planned`;
   const m = g.money;
@@ -50,11 +52,15 @@ export function GlanceRow({ g, onDetails, onOne, onNext }: { g: Glance; onDetail
           <span className={`glance-small${allMet ? " met" : ""}`} data-testid="glance-one-small">{allMet ? "met ✓" : `${fmtMin(o.toGo)} to go`}</span></>
           : <><b className="glance-big" data-testid="glance-one-big">—</b><span className="glance-small" data-testid="glance-one-small">Add a goal</span></>}
       </button>
-      <button type="button" className="glance-tile" data-testid="glance-next" onClick={() => onNext("free" in n ? null : n.windowId)}
+      {pay ? <button type="button" className="glance-tile pay" data-testid="glance-next" onClick={onPay}
+        aria-label={`Next: card payment ${money(pay.amountMinor)} to ${pay.card}`}>
+        <span className="glance-label">Next · pay</span><b className="glance-big" data-testid="glance-next-big">{money(pay.amountMinor)}</b>
+        <span className="glance-small glance-next-small" data-testid="glance-next-small">→ {pay.card}</span>
+      </button> : <button type="button" className="glance-tile" data-testid="glance-next" onClick={() => onNext("free" in n ? null : n.windowId)}
         aria-label={"free" in n ? `Next: free ${nextSmall}` : `Next: ${n.title} at ${n.start}`}>
         <span className="glance-label">Next</span><b className="glance-big" data-testid="glance-next-big">{nextBig}</b>
         <span className="glance-small glance-next-small" data-testid="glance-next-small">{nextSmall}</span>
-      </button>
+      </button>}
     </div>
   );
 }

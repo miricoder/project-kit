@@ -35,6 +35,8 @@ import { GoalStrip } from "../components/OnePercent.tsx";
 import { GoalsForWindow } from "../components/GoalMinutes.tsx";
 import { DaySummary } from "../components/DaySummary.tsx";
 import { GlanceRow } from "../components/GlanceRow.tsx";
+import { PayCard } from "../components/Cards.tsx";
+import { movePayment, payNow, paymentWindow, paymentsOn, type CardPayment } from "@north/domain";
 import { SchengenCard, SchengenLine } from "../components/SchengenCard.tsx";
 import { StayAsk } from "../components/StayAsk.tsx";
 import { useLayout } from "../layout.ts";
@@ -88,6 +90,10 @@ function useNow(): string {
 /** Slice 110: when a done plan finished, "HH:MM". */
 const doneAtOf = (i: PlanItem) => (i.doneAt ?? i.clock?.out ?? "").slice(11, 16);
 
+/** Slice 131: the last Paid or Move date, with what was there before it. */
+type PayUndo = { text: string; cardPayments: CardPayment[]; transactions: Workspace["transactions"]; after: CardPayment[] };
+let lastPayUndo: PayUndo | null = null;
+
 export function WindowsView({ ws, today: todayProp, notice, initialDate, open: openTarget, onOpened }: { ws: Workspace; today: string; notice?: { text: string; at: number } | null; initialDate?: string; open?: OpenTarget | null; onOpened?: () => void }) {
   const { dispatch } = useStore();
   const now = useNow();
@@ -135,6 +141,11 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
   // Slice 124: Do it now and Plan it say what they did right under the goal strip, with Undo.
   const [goalUndo, setGoalUndo] = useState<{ text: string; planId: string; windowId: string | null; back: string } | null>(null);
   const [rewardFor, setRewardFor] = useState<string | null>(null);
+  // Slice 131: Paid and Move date say what they did, with Undo.
+  // Kept for the session (like an import's Undo), so it is still there after a tab switch, until anything else changes the payments.
+  const [payUndoState, setPayUndoState] = useState<PayUndo | null>(lastPayUndo);
+  const setPayUndo = (u: PayUndo | null) => { lastPayUndo = u; setPayUndoState(u); };
+  const payUndo = payUndoState && payUndoState.after === ws.cardPayments ? payUndoState : null;
   const [spending, setSpending] = useState(false);
   // Windows v2 (slice 39): empty windows NORTH once generated from the routine are no longer shown.
   const visible = windows.filter((w) => !w.level && !(w.source === "routine" && !w.must && w.category === "growth" && !w.closed && w.itemIds.length === 0 && w.criteria.length === 0 && !membersOf(w, items).length));
@@ -359,6 +370,25 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
   // Slice 126 (PBI 40): Schengen days on Today while in the area or a visit is near.
   const schPresence = glanceOn ? [...allPresence(ws), ...windowPresence(windows, today)] : [];
   const schSt = glanceOn ? schengenStatus(schPresence, today) : null;
+  // Slice 131 (PBI 38.4): a card payment lands on its day, on top of the first open window that day, else on Today.
+  const pays = ws.cardPayments ?? [];
+  const dayPays = paymentsOn(pays, date, today);
+  const payWins = visible.map((w) => ({ id: w.id, date: w.date, start: w.start, rest: isRest(w), closed: !!w.closed }));
+  const homeOf = new Map(dayPays.map((p) => [p.id, paymentWindow(p, payWins, today)]));
+  const cardName = (id: string) => ws.accounts.find((a) => a.id === id)?.name ?? "card";
+  const payCard = (p: CardPayment) => <PayCard key={p.id} p={p} ws={ws} today={today}
+    onPaid={() => {
+      const r = payNow(pays, ws.transactions, p.id, today, nowISO());
+      if (!r) return;
+      setPayUndo({ text: `Paid: ${usdC(p.amountMinor)} from ${cardName(p.fromId)} to ${cardName(p.cardId)}. Checking and what you owe are updated.`, cardPayments: pays, transactions: ws.transactions, after: r.payments });
+      dispatch({ type: "patch", patch: { cardPayments: r.payments, transactions: r.transactions } });
+    }}
+    onMove={(d) => {
+      const moved = movePayment(pays, p.id, d);
+      setPayUndo({ text: `Card payment moved to ${prettyDate(d)}.`, cardPayments: pays, transactions: ws.transactions, after: moved });
+      dispatch({ type: "patch", patch: { cardPayments: moved } });
+    }} />;
+  const todayPay = glanceOn ? paymentsOn(pays, today, today)[0] : undefined;
   const glance: Glance | null = glanceOn ? {
     time: glanceTime(book),
     money: glanceMoney(budgetStatus(ws.dayBudget, withWindowCosts(items, windows, ws.dayCosts), today)),
@@ -461,6 +491,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
               onDrop={(ev) => { ev.preventDefault(); setDragOver(null); const id = ev.dataTransfer.getData("text/plain"); if (id) place(id, w.id); }}>
               <span className="window-time">{time(w.start)}</span>
               <div className={`window-card${w.reward ? " reward" : ""}${!w.reward && windowRelations(w, windows, now).some((r) => r.kind === "overlap") ? " overlap" : !w.reward && windowRelations(w, windows, now).some((r) => r.kind === "inside" || r.kind === "holds") ? " inside" : ""}`} style={{ borderLeftColor: w.reward ? "var(--success)" : isRest(w) ? "var(--muted)" : categoryOf(w.category).color }}>
+                {dayPays.filter((p) => homeOf.get(p.id) === w.id).map(payCard)}
                 {(() => { const h = headStart(w, items, windows, now); return h?.worked ? <div className="headstart-band" data-testid="headstart-band" title={`${fmtMin(h.minutes)} worked before ${w.title} started`}>
                   Head start · {time(h.from)}–{time(h.to)} · for {short(w.title, 30)}</div> : null; })()}
                 {nudge?.window.id === w.id && <div className="headstart-band nudge" data-testid="headstart-nudge">
@@ -566,7 +597,8 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
         return { days: r.days.length, plans: added.length };
       }} />}
       <Crumbs date={date} now={now} items={items} routine={routine} current={liveTarget?.title} level={level} onLevel={(l) => goLevel(l)} />
-      {!level && glanceOn && <GlanceRow g={glance!} onDetails={() => setGlanceSheet("details")} onOne={() => setGlanceSheet("one")}
+      {!level && glanceOn && <GlanceRow g={glance!} pay={todayPay ? { amountMinor: todayPay.amountMinor, card: cardName(todayPay.cardId) } : undefined}
+        onPay={() => document.querySelector('[data-testid="pay-card"]')?.scrollIntoView({ behavior: "smooth", block: "center" })} onDetails={() => setGlanceSheet("details")} onOne={() => setGlanceSheet("one")}
         onNext={(id) => { const el = id ? document.querySelector(`[data-window-id="${id}"]`) : document.querySelector('[data-testid="windows-day"]'); el?.scrollIntoView({ behavior: "smooth", block: "center" }); }} />}
       {!level && glanceOn && schSt && <SchengenLine st={schSt} onOpen={() => setSchOpen(true)} />}
       {!level && glanceOn && schSt?.onToday && <Modal open={schOpen} onClose={() => setSchOpen(false)} title="Schengen" className="sheet-dlg sch-sheet">
@@ -626,6 +658,12 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
         {date !== today && <button type="button" className="chip" onClick={() => setDate(today)}>Today</button>}
         <button type="button" className="btn ghost" data-testid="windows-settings-open" aria-label="Windows settings" onClick={() => setSettings(true)} style={{ marginLeft: "auto" }}><Icon.settings /></button>
       </div>
+      {/* Slice 131: a card payment with no open window that day (or overdue) is on top of the day; Paid and Move date say what they did. */}
+      {payUndo && <div className="callout combine-undo" role="status" data-testid="pay-undo">
+        <span>{payUndo.text}</span>
+        <button type="button" className="btn" onClick={() => { dispatch({ type: "patch", patch: { cardPayments: payUndo.cardPayments, transactions: payUndo.transactions } }); setPayUndo(null); setMsg("Undone: the card payment is back as it was."); }}>Undo</button>
+      </div>}
+      {dayPays.some((p) => !homeOf.get(p.id)) && <div className="pay-today" data-testid="pay-today">{dayPays.filter((p) => !homeOf.get(p.id)).map(payCard)}</div>}
       {/* Slice 95: the day at a glance: time and money, with the daily spending limit. Slice 125: on today, in the glance row's sheet. */}
       {glanceOn ? <Modal open={glanceSheet === "details"} onClose={() => setGlanceSheet(null)} title="Today at a glance" className="sheet-dlg glance-sheet">
         <DaySummary items={withWindowCosts(items, windows, ws.dayCosts)} windows={windows} budget={ws.dayBudget} date={date} today={today} book={book}
