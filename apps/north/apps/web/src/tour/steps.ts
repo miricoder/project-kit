@@ -7,7 +7,7 @@
  *  - tests/web/tour109.test.ts fails when docs/backlog.md has a slice newer than the last "What's new" entry below,
  *    so every new slice must add its line (and its step) before it can be finished.
  */
-export type TourGo = "today" | "timeline" | "money" | "trips" | "settings" | "data" | "archive" | "forecast";
+export type TourGo = "today" | "timeline" | "money" | "mygoals" | "trips" | "settings" | "data" | "archive" | "forecast";
 export interface TourStep { id: string; title: string; body: string; go: TourGo; target: string[] }
 export interface TourDemo { id: string; title: string; blurb: string; steps: TourStep[] }
 
@@ -15,6 +15,7 @@ const tid = (...ids: string[]) => ids.map((i) => `[data-testid="${i}"]`);
 
 /** Newest first. `slice` is the backlog slice; each entry is also a step of the "What's new" demo. */
 export const WHATS_NEW: Array<{ slice: number; title: string; body: string; go: TourGo; target: string[] }> = [
+  { slice: 121, title: "Goals has its own tab", body: "Every goal as a card: how far it is, its target, whether you're on pace, the last time you worked on it and the last 14 days. Trips moved into More.", go: "mygoals", target: tid("view-mygoals") },
   { slice: 120, title: "How busy, how much done", body: "Timeline's story opens with a calendar: the bluer the day, the busier it was, and its ring shows how much got done. Tap a day for its time, plans, costs and goals; Year shows all twelve months.", go: "timeline", target: tid("story-pressure", "view-timeline") },
   { slice: 119, title: "Head starts pay off", body: "How I did and the Timeline count your head starts and how often you finished on time with and without one. After three, free time before your next window says so, with your own figures.", go: "today", target: tid("win-plan") },
   { slice: 118, title: "Head start", body: "A plan planned to start before its window and finish inside it says \"Planned to start early\" instead of ⚠. Work on it before the window starts and the window shows \"Head start\" above it.", go: "today", target: tid("win-plan") },
@@ -22,7 +23,6 @@ export const WHATS_NEW: Array<{ slice: number; title: string; body: string; go: 
   { slice: 114, title: "Expenses with no window", body: "Paid a bill that isn't part of a window or plan? Tap + Expense on Today at a glance. It counts in today's spending and daily limit.", go: "today", target: tid("sum-add-expense", "day-summary") },
   { slice: 112, title: "Started means decided", body: "A plan that keeps rolling over leaves \"Needs a decision\" once you start it or move it into a window yourself.", go: "today", target: tid("win-plan") },
   { slice: 111, title: "Tab bar stays put", body: "Come back to the app from another one and the tab bar is still on the bottom edge of the screen.", go: "today", target: tid("bar-r1", "nav-r1") },
-  { slice: 110, title: "Late is late", body: "A plan done after its planned finish says \"Finished 8 min late\". Faster counts from your first start to the finish, breaks included, so it's never \"faster\" when it ended late.", go: "today", target: tid("plan-late") },
 ];
 
 /**

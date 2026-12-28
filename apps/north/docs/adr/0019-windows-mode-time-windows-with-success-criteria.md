@@ -779,3 +779,10 @@ busy against progress map) the owner chose A, the pressure calendar. Busy is win
 span windows left out) or planned plan minutes when more; heat is relative to the busiest day in view so a quiet month
 still shows its peaks; progress is plans done of plans dated that day, as the story river already judges days. Nothing is
 stored. Rejected: an absolute busy scale (a light month would look blank), and counting rest as busy.
+
+### Amendment 81 (slice 121): Goals, a tab of its own
+Owner, 2026-12-27 (PBI 35, design approved with "Start Goals"): the list is called Goals and takes a slot in the phone
+bar; Trips moves into More (the computer's side list has room for both). Each card reads only what the 1% rule already
+counts: done plans linked to the goal, with their sessions and windows. A goal with no plan in any window yet is listed
+apart so it comes up when a window is planned. Nothing is stored. Rejected: a sixth slot in the bar (it would cut the
+labels on a 320-pixel phone) and a separate goals store (the effort goals of slice 92 already hold them).

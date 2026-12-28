@@ -35,11 +35,11 @@ for (const phone of [true, false]) describe(phone ? "phone" : "desktop", () => {
     const { page, errors, close } = await start(phone, phone ? 320 : 1280);
     if (phone) {
       const bar = page.getByTestId("bar-r1");
-      await expect(bar.getByRole("link").allInnerTexts()).resolves.toEqual(["Today", "Timeline", "Money", "Trips", "More"]);
+      await expect(bar.getByRole("link").allInnerTexts()).resolves.toEqual(["Today", "Timeline", "Money", "Goals", "More"]);
       // The bar fits the screen: five equal slots, none cut off.
       const box = await bar.boundingBox();
       for (const l of await bar.getByRole("link").all()) { const b = (await l.boundingBox())!; expect(b.x).toBeGreaterThanOrEqual(box!.x - 1); expect(b.x + b.width).toBeLessThanOrEqual(box!.x + box!.width + 1); }
-      for (const [tab, h] of [["Today", "Today"], ["Timeline", "Timeline"], ["Money", "Money"], ["Trips", "Trips"]] as const) {
+      for (const [tab, h] of [["Today", "Today"], ["Timeline", "Timeline"], ["Money", "Money"], ["Goals", "Goals"]] as const) {
         await bar.getByRole("link", { name: tab }).click();
         await expect.poll(() => title(page)).toContain(h);
         await expect.poll(() => bar.getByRole("link", { name: tab }).getAttribute("aria-current")).toBe("page");
@@ -48,8 +48,13 @@ for (const phone of [true, false]) describe(phone ? "phone" : "desktop", () => {
       expect(await page.getByRole("group", { name: "Plan mode" }).count()).toBe(0);   // the bar replaces Plan's own tabs
       await bar.getByRole("link", { name: "More" }).click();
       const more = page.getByTestId("more-sheet");
-      await expect(more.getByRole("button").allInnerTexts().then((t) => t.map((x) => x.split("\n")[0]))).resolves.toEqual(["Settings", "Data", "Goals", "Forecast", "Show me around"]);
+      await expect(more.getByRole("button").allInnerTexts().then((t) => t.map((x) => x.split("\n")[0]))).resolves.toEqual(["Trips", "Settings", "Data", "Goals (archive)", "Forecast", "Show me around"]);
       await shot(page, `r1104-more-${phone ? "phone" : "desktop"}`);
+      // Slice 121: Trips moved to More; it opens Trips and More stays lit.
+      await more.getByTestId("more-trips").click();
+      await expect.poll(() => title(page)).toContain("Trips");
+      await expect.poll(() => bar.getByRole("link", { name: "More" }).getAttribute("aria-current")).toBe("page");
+      await bar.getByRole("link", { name: "More" }).click();
       await more.getByTestId("more-data").click();
       await expect.poll(() => title(page)).toContain("Data");
       await expect.poll(() => bar.getByRole("link", { name: "More" }).getAttribute("aria-current")).toBe("page");
@@ -57,8 +62,8 @@ for (const phone of [true, false]) describe(phone ? "phone" : "desktop", () => {
       expect(await noSideways(page)).toBe(true);
     } else {
       const side = page.getByTestId("nav-r1");
-      await expect(side.getByRole("link").allInnerTexts()).resolves.toEqual(["Today", "Timeline", "Money", "Trips", "Settings", "Data", "Goals and Forecast"]);
-      for (const tab of ["Today", "Timeline", "Money", "Trips", "Settings", "Data"]) {
+      await expect(side.getByRole("link").allInnerTexts()).resolves.toEqual(["Today", "Timeline", "Money", "Goals", "Trips", "Settings", "Data", "Goals and Forecast"]);
+      for (const tab of ["Today", "Timeline", "Money", "Goals", "Trips", "Settings", "Data"]) {
         await side.getByRole("link", { name: tab, exact: true }).click();
         await expect.poll(() => title(page)).toContain(tab);
         expect(await noSideways(page)).toBe(true);

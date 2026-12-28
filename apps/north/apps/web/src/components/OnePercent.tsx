@@ -26,7 +26,7 @@ const STATUS: Record<EffortReport["status"], { label: string; tone: string }> = 
 };
 
 /** Save the effort goals back, keeping the money goals as they are. */
-function useEffortSave(ws: Workspace) {
+export function useEffortSave(ws: Workspace) {
   const { dispatch } = useStore();
   return (goals: Goal[], items?: PlanItem[]) => dispatch({ type: "patch", patch: { goals: [...moneyGoals(ws.goals ?? []), ...goals], ...(items ? { planItems: items } : {}) } });
 }
@@ -86,7 +86,7 @@ export function EffortGoals({ ws, today }: { ws: Workspace; today: string }) {
   );
 }
 
-function EffortRow({ goal, items, today, period, onAsk, onSave, onPromote }: {
+export function EffortRow({ goal, items, today, period, onAsk, onSave, onPromote }: {
   goal: Goal; items: PlanItem[]; today: string; period: Period; onAsk: () => void; onSave: (g: Goal) => void; onPromote: () => void;
 }) {
   const r = effortReport(goal, items, today);
@@ -137,7 +137,7 @@ function EffortRow({ goal, items, today, period, onAsk, onSave, onPromote }: {
   );
 }
 
-function AddEffort({ kind, today, onClose, onAdd }: { kind: "goal" | "label"; today: string; onClose: () => void; onAdd: (g: Goal) => void }) {
+export function AddEffort({ kind, today, onClose, onAdd }: { kind: "goal" | "label"; today: string; onClose: () => void; onAdd: (g: Goal) => void }) {
   const [name, setName] = useState(""), [deadline, setDeadline] = useState(""), [hours, setHours] = useState(""), [weekly, setWeekly] = useState("");
   const ok = name.trim().length > 0 && (!deadline || deadline >= today);
   return (
@@ -157,7 +157,7 @@ function AddEffort({ kind, today, onClose, onAdd }: { kind: "goal" | "label"; to
   );
 }
 
-function ClaudeTarget({ goal, items, today, onClose, onApprove }: { goal: Goal; items: PlanItem[]; today: string; onClose: () => void; onApprove: (r: TargetReply) => void }) {
+export function ClaudeTarget({ goal, items, today, onClose, onApprove }: { goal: Goal; items: PlanItem[]; today: string; onClose: () => void; onApprove: (r: TargetReply) => void }) {
   const message = targetMessage(goal, items, today);
   const [copied, setCopied] = useState<string | null>(null);
   const [reply, setReply] = useState("");

@@ -2010,3 +2010,16 @@ Feature: The pressure calendar (slice 120)
     When I open the Timeline story
     Then Day shows each hour's busy minutes and "5 h planned in 2 windows", "50% done · 2 of 4 plans"
     And Week shows 7 days with today the busiest, Month 31 days, and Year 12 months that open their month
+
+Feature: Goals, a tab of its own (slice 121)
+
+  Scenario: A goal's card counts its done sessions, and goals with no plan in a window are listed apart
+    Given a goal of 120 hours by 27 June with three done plans and one not done
+    Then its card counts the three done sessions, latest first, with their windows and the last 14 days
+    And a goal with no plan in a window is under "No window yet" and a finished goal is under Done
+
+  Scenario: The Goals tab lists each goal with its target, status, last session and last 14 days
+    Given the goals "Quantum Computing" (120 h by 27 June) and "Learn to sail" with no target
+    When a plan for Quantum Computing in window 230 is worked 11:30–12:01 and ticked done
+    Then the Goals tab shows "120 h by Sun 27 Jun 2027", "31 min of 120 h", "Today 11:30–12:01 in 230 · +31 min" and "43% of today’s 1%"
+    And "Learn to sail" waits under "No window yet" until its target is set

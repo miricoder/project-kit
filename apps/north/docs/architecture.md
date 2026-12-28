@@ -315,6 +315,7 @@ to them.
 | Head start: work begun before its window (slice 118, ADR-0019 am. 78) | `packages/domain/src/headstart.ts` (`headStart`, `startsEarly`), `packages/domain/src/daywindows.ts` (`windowLoad`), `apps/web/src/views/Windows.tsx` |
 | Head starts as a habit: record and nudge (slice 119, ADR-0019 am. 79) | `packages/domain/src/headstart.ts` (`headStartRecord`, `headStartNudge`), `apps/web/src/views/Windows.tsx`, `apps/web/src/views/Focus.tsx` (`StoryView`) |
 | The pressure calendar on the Timeline story (slice 120, ADR-0019 am. 80) | `packages/domain/src/pressure.ts` (`pressure`, `dayPressure`, `hourPressure`), `apps/web/src/views/Focus.tsx` (`PressureCalendar`) |
+| Goals tab and list (slice 121, ADR-0019 am. 81) | `packages/domain/src/goallist.ts` (`goalList`, `goalsWeek`), `apps/web/src/views/GoalsTab.tsx`, `apps/web/src/components/Shell1.tsx` |
 | Stopping with under 2 min logged asks too; planned start offered (slice 116, ADR-0019 am. 76) | `packages/domain/src/focus.ts` (`startChoices`), `apps/web/src/views/Windows.tsx` (`doStopHere`) |
 | Completing with under 2 min logged asks when work started (slice 115, ADR-0019 am. 75) | `apps/web/src/views/Windows.tsx` (`doPlanOut`), `apps/web/src/views/StopNote.tsx` (`RealStartSheet`) |
 | Expenses on a day outside any window or plan count in the day (slice 114, ADR-0019 am. 74) | `packages/domain/src/plancosts.ts` (`DayCost`, `withWindowCosts`), `apps/web/src/components/DaySummary.tsx`; stored as `dayCosts` |

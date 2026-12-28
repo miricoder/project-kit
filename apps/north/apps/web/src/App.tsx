@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactElement } from "react";
 import { useStore } from "./store.tsx";
+import { GoalsTab } from "./views/GoalsTab.tsx";
 import { isOldWorkspaceLink, useRoute, type Route } from "./route.ts";
 import { openMoney } from "./moneyNav.ts";
 import { todayISO, prettyDate, prettyTime } from "./time.ts";
@@ -39,7 +40,7 @@ const NAV: Array<{ r: Route; label: string; icon: () => ReactElement }> = [
   { r: "forecast", label: "Forecast", icon: Icon.forecast },
   { r: "settings", label: "Settings", icon: Icon.settings },
 ];
-const TITLES: Record<Route, string> = { today: "Compass", goals: "Goals and habits", plan: "Plan", forecast: "Forecast", settings: "Settings" };
+const TITLES: Record<Route, string> = { today: "Compass", goals: "Goals and habits", plan: "Plan", forecast: "Forecast", settings: "Settings", mygoals: "Goals" };
 
 function readTheme(): "dark" | "light" {
   try { const t = localStorage.getItem("north.theme"); if (t === "light" || t === "dark") return t; } catch { /* storage unavailable */ }
@@ -110,6 +111,7 @@ export function App() {
       goto("plan");
     } else if (t === "money") goto("today");
     else if (t === "settings" || t === "data") { setSettingsTab(t); goto("settings"); if (t === "data") scrollToWhenReady("priv-h"); }
+    else if (t === "mygoals") goto("mygoals");
     else goto(t === "archive" ? "goals" : t);
   }, [goto]);
   // Slice 107: Release 1 opens on Today (Plan → windows). The installed app starts at "#/today", which is Money in Release 1.
@@ -206,6 +208,7 @@ export function App() {
               : !ws ? <StartChoice onStart={(demo) => dispatch({ type: "init", demo })} />
               : route === "today" ? <Today ws={ws} today={today} onQuickAdd={() => setQuick(true)} go={goto} focusId={focusId} r1={r1} />
               : route === "goals" ? (r1 ? <Archive ws={ws} today={today} route="goals" go={goto}><Goals ws={ws} today={today} /></Archive> : <Goals ws={ws} today={today} />)
+              : route === "mygoals" ? <GoalsTab ws={ws} today={today} onToday={() => openTab("today")} />
               : route === "plan" ? <Plan ws={ws} today={today} focusId={focusId} r1={r1} />
               : route === "forecast" ? (r1 ? <Archive ws={ws} today={today} route="forecast" go={goto}><Forecast ws={ws} today={today} /></Archive> : <Forecast ws={ws} today={today} />)
               : <>{r1 ? <><TourCard onOpen={() => setTourList(true)} /><SafetyCard /></> : <NewLayoutCard />}<Settings ws={ws} go={goto} theme={theme} toggleTheme={toggleTheme} /></>}
