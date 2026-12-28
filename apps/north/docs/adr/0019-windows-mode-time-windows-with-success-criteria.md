@@ -803,3 +803,11 @@ fit in the window after the other plans. It adds an ordinary plan linked to the 
 the real worked minutes count, past the plan and past the 1% too. Rejected: rounding the minutes to the plan, and adding
 the goal without asking for minutes (the window would not know how much time it takes).
 
+### Amendment 84 (slice 124): Do it now, Plan it, the pause day and the compounding line
+Owner, 2026-12-28 ("Approve recommended"): ▶ Do it now adds what is left of today's 1% to the running window and
+clocks it in, or starts a window named after the goal; Plan it puts the minutes in the next free slot (room in a
+window first, else a gap, today or else tomorrow). Both offer Undo, which removes only the plan and the window it
+made, so nothing changed since is lost. The first day missed in a Monday to Sunday week keeps the streak as its pause
+day; a second miss ends it. The goal page's compounding line says what the days met really moved, in minutes and as a
+share of the target, not a compounded estimate. Nothing new is stored. Rejected: "Move it" (not asked for yet), a
+compounded "≈ 13% further" figure (it overstates what the minutes did), and a pause day you spend by hand.

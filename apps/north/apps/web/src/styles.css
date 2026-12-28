@@ -1424,6 +1424,9 @@ dialog.ahead-dialog { width: min(640px, calc(100vw - 16px)); min-height: min(720
 .goal-chip-text strong { font-size: 13px; max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
 .goal-chip-text .small { color: var(--muted); font-size: 11px; }
 .goal-chip-add { min-height: 36px; min-width: 36px; padding: 0; border-radius: 999px; font-size: 18px; }
+/* Slice 124: Do it now and Plan it on each goal chip. */
+.goal-chip-acts { display: flex; gap: 4px; }
+.goal-chip-acts .btn { min-height: 36px; padding: 4px 12px; border-radius: 999px; font-size: 13px; white-space: nowrap; }
 .claude-msg { width: 100%; background: var(--inset); color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; }
 
 /* Slice 93: Compass money hub (Workspace retired) */
@@ -1625,6 +1628,10 @@ span.pcell { cursor: default; }
 .gbar { display: block; background: var(--line); border-radius: 3px; }
 .gbar.on { background: color-mix(in srgb, var(--accent) 55%, var(--panel)); }
 .gbar.met { background: var(--accent); }
+/* Slice 124: the pause day (kept the streak) is dashed. */
+.gbar.pause { background: transparent; border: 2px dashed color-mix(in srgb, var(--accent) 70%, var(--muted)); box-sizing: border-box; height: 40% !important; }
+.gmoved { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; background: var(--panel-2); }
+.gmoved-how summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; }
 .gsub { margin: 6px 0 8px; font-size: 15px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 .gnowin { display: flex; gap: 10px; align-items: center; justify-content: space-between; background: var(--panel); border: 1px dashed var(--line); border-radius: 14px; padding: 10px 12px; }
 .gnowin-name { all: unset; cursor: pointer; display: grid; gap: 2px; min-width: 0; }

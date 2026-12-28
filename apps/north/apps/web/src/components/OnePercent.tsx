@@ -8,7 +8,7 @@
 import { useState } from "react";
 import type { Workspace } from "@north/test-fixtures";
 import {
-  addDays, applyTarget, closeGoal, effortReport, effortText, extendGoal, habitWeeks, isEffort, moneyGoals, newEffortGoal, parseTarget, pctText,
+  addDays, applyTarget, closeGoal, goalNowMinutes, leftToday, effortReport, effortText, extendGoal, habitWeeks, isEffort, moneyGoals, newEffortGoal, parseTarget, pctText,
   promoteLabel, targetMessage, todayGoals, type EffortReport, type Goal, type PlanItem, type TargetReply,
 } from "@north/domain";
 import { useStore } from "../store.tsx";
@@ -191,7 +191,11 @@ export function ClaudeTarget({ goal, items, today, onClose, onApprove }: { goal:
 }
 
 /** Plan mode's strip: today's goals and labels, the rest folded; one tap adds a linked plan for today. */
-export function GoalStrip({ ws, today, onAdd }: { ws: Workspace; today: string; onAdd: (plan: PlanItem, goal: Goal) => void }) {
+/**
+ * Slice 124 (owner-approved design 2026-12-28): each chip has "▶ Do it now" (what is left of today's 1%, started at once in
+ * the window that is running, else in a new window of that many minutes) and "Plan it" (the next free slot).
+ */
+export function GoalStrip({ ws, today, live, onNow, onPlan }: { ws: Workspace; today: string; live: boolean; onNow: (goal: Goal, min: number) => void; onPlan: (goal: Goal, min: number) => void }) {
   const [more, setMore] = useState(false);
   // Slice 107: in Release 1 the goals (the 1% rule) are added and edited here, from Today, not from a Goals tab.
   const r1 = useLayout() === "r1";
@@ -207,11 +211,11 @@ export function GoalStrip({ ws, today, onAdd }: { ws: Workspace; today: string; 
   const chip = ({ goal, report: r }: { goal: Goal; report: EffortReport }) => (
     <li key={goal.id} className={`goal-chip ${STATUS[r.status].tone}`} data-testid="goal-chip" data-name={goal.name}>
       <span className="goal-chip-text"><strong>{goal.name}</strong>
-        <span className="small">{r.total ? `today ${effortText(r.day.min)}/${effortText(r.floor!)}${r.day.met ? " ✓" : ""}` : "no target yet"}{r.pacePct !== null && r.pacePct > 0.01 ? ` · pace ${pctText(r.pacePct)}` : ""}</span></span>
-      <button type="button" className="btn goal-chip-add" aria-label={`Plan for ${goal.name} today`} title="Add a plan for this today" onClick={() => {
-        const min = Math.max(15, Math.min(120, Math.ceil((r.paceMin && r.pacePct! > 0.01 ? r.paceMin : r.floor ?? 30) / 5) * 5));
-        onAdd({ id: uid(), kind: "task", text: goal.name, due: today, durationMin: min, goalId: goal.id, status: "committed", createdAt: nowISO() }, goal);
-      }}>+</button>
+        <span className="small">{r.total ? `today ${effortText(r.day.min)}/${effortText(r.floor!)}${r.day.met ? " ✓" : ` · ${effortText(leftToday(r) ?? 0)} to go`}` : "no target yet"}{r.pacePct !== null && r.pacePct > 0.01 ? ` · pace ${pctText(r.pacePct)}` : ""}</span></span>
+      <span className="goal-chip-acts">
+        <button type="button" className="btn primary goal-chip-now" data-testid="goal-now" aria-label={`Do it now: ${effortText(goalNowMinutes(r))} for ${goal.name}`} onClick={() => onNow(goal, goalNowMinutes(r))}>{live ? "▶ Do it now" : `▶ Start a ${goalNowMinutes(r)} min window`}</button>
+        <button type="button" className="btn goal-chip-plan" data-testid="goal-plan" aria-label={`Plan it: ${effortText(goalNowMinutes(r))} for ${goal.name}`} onClick={() => onPlan(goal, goalNowMinutes(r))}>Plan it</button>
+      </span>
     </li>);
   return (
     <section className="goal-strip" aria-label="Goals today" data-testid="goal-strip">

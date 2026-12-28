@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState, type TextareaHTMLAttributes } fro
 import type { Workspace } from "@north/test-fixtures";
 import {
   WINDOW_LENGTHS, blocksOf, daySlots, fitTimes, earned, isRest, layoutDay, membersOf, heldBy, refreshLabels, startWindow, suggestLabel, trayFor, windowForSlot,
-  parseQuickAdd, PLAN_MAX, windowOrder, reorderPlans, cyclePriority, weightedDone, windowLoad, multitaskWith, multitaskWins, clockTime, windowWhen, extendWindow, clockTarget, markScheduled, planClockIn, planClockOut, planPause, headStart, startsEarly, headStartNudge, headStartRecord, headStartLine, editSession, type SessionTimes, addStopNote, needsStopNote, lastStop, planSessions, workedMin, windowClock, isClockedIn, runningNow, wonOn, fmtMin,
+  parseQuickAdd, PLAN_MAX, windowOrder, reorderPlans, cyclePriority, weightedDone, windowLoad, multitaskWith, multitaskWins, clockTime, windowWhen, extendWindow, clockTarget, markScheduled, planClockIn, goalNowPlan, planGoalNext, undoGoalPlan, planClockOut, planPause, headStart, startsEarly, headStartNudge, headStartRecord, headStartLine, editSession, type SessionTimes, addStopNote, needsStopNote, lastStop, planSessions, workedMin, windowClock, isClockedIn, runningNow, wonOn, fmtMin,
   needsStarter, setStarter, startRing, stopRing, showUp, ringMinutes, hasStarter, canUnlock, levelUp, stayAtLevel, missedYesterday, levelOf, showUpsOn, LEVEL_NAMES, giveChoices, giveTo,
   windowPace, windowBurn, lineStart, autoName, spanLastDay, spansOn, spanTimes, spanDays, windowPlans, type Level, type Period, daySummary, carryOver, sortPlans, PRIORITIES, STATUSES, autoTarget, moveTo, followUpLine, spawnRepeats, REPEATS,
   type MoveTarget,
@@ -127,6 +127,8 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
   // Slice 102: the rest from the time bank (or reward) being managed.
   const [resting, setResting] = useState<string | null>(null);
   const [undo, setUndo] = useState<{ text: string; windows: TimeWindow[]; items: PlanItem[] } | null>(null);
+  // Slice 124: Do it now and Plan it say what they did right under the goal strip, with Undo.
+  const [goalUndo, setGoalUndo] = useState<{ text: string; planId: string; windowId: string | null; back: string } | null>(null);
   const [rewardFor, setRewardFor] = useState<string | null>(null);
   const [spending, setSpending] = useState(false);
   // Windows v2 (slice 39): empty windows NORTH once generated from the routine are no longer shown.
@@ -545,13 +547,26 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
         return { days: r.days.length, plans: added.length };
       }} />}
       <Crumbs date={date} now={now} items={items} routine={routine} current={liveTarget?.title} level={level} onLevel={(l) => goLevel(l)} />
-      {!level && <GoalStrip ws={ws} today={today} onAdd={(it, g) => {
-        // Slice 92: one tap adds a plan for the goal today; it joins the window that is running, if any.
-        const next = [...items, it];
-        const into = liveTarget && !liveTarget.closed && !liveTarget.level ? liveTarget : undefined;
-        save(into ? assignToWindow(windows, next, it.id, into.id) : { items: next });
-        setMsg(`Added ${it.durationMin} min for ${short(g.name, 40)} today${into ? ` in ${into.title}` : ""}. Finish it to count toward the 1%.`);
+      {!level && <GoalStrip ws={ws} today={today} live={!!liveTarget} onNow={(g, min) => {
+        // Slice 124: what is left of today's 1% starts now, in the window that is running or in a new one.
+        const r = goalNowPlan(g, windows, items, routine, liveTarget ?? null, now, min, uid, nowISO());
+        const c = planClockIn(r.items, r.windows, r.planId, now);
+        save({ items: c.items, windows: c.windows }); setFixOffer(r.planId);
+        const w = c.windows.find((x) => x.id === r.windowId)!;
+        setGoalUndo({ text: r.made
+          ? `${short(g.name, 40)}: a ${fmtMin(min)} window started at ${time(now)}, until ${time(w.end)}. ✓ when you stop: every minute counts.`
+          : `${short(g.name, 40)}: ${fmtMin(min)} started in ${short(w.title, 30)}. ✓ when you stop: every minute counts.`, planId: r.planId, windowId: r.made ? r.windowId : null, back: `${short(g.name, 40)} is not started: your day is back as it was.` });
+      }} onPlan={(g, min) => {
+        // Slice 124: the next free slot: room left in a window, else a gap between windows, today or else tomorrow.
+        const r = planGoalNext(g, windows, items, routine, now, min, uid, nowISO());
+        if (!r) { setGoalUndo(null); setMsg(`No free slot of ${fmtMin(min)} is left today or tomorrow. Add a window, or put it in one yourself.`); return; }
+        save({ windows: r.windows, items: r.items });
+        setGoalUndo({ text: r.message, planId: r.planId, windowId: r.slot.windowId ? null : r.windowId, back: `${short(g.name, 40)} is not planned: your day is back as it was.` });
       }} />}
+      {!level && goalUndo && items.some((i) => i.id === goalUndo.planId && statusOf(i) !== "done") && <div className="callout combine-undo goal-undo" role="status" data-testid="goal-undo">
+        <span>{goalUndo.text}</span>
+        <button type="button" className="btn" data-testid="goal-undo-btn" onClick={() => { save(undoGoalPlan(windows, items, goalUndo.planId, goalUndo.windowId)); setMsg(goalUndo.back); setGoalUndo(null); }}>Undo</button>
+      </div>}
       {level && level !== "day" && <LevelView key={level} level={level} date={date} today={today} now={now} ws={ws} note={msg ?? undefined}
         onNav={(d) => { setDate(d); setMsg(null); }} onLevel={(l, d) => goLevel(l === "day" ? null : l, d)} onDay={(d) => goLevel(null, d)}
         onOpenSpan={(id) => (windows.find((x) => x.id === id)?.level === "span" ? setPage(id) : setSpan({ id }))} onNewWindow={(d) => setNewWin({ date: d, atMonth: level !== "year" })} onOpenPlan={(id) => setSheet({ id })}

@@ -68,8 +68,9 @@ for (const phone of [true, false]) {
         const chip = strip.getByTestId("goal-chip").filter({ hasText: "Learn quantum computing" });
         await expect(chip.innerText()).resolves.toMatch(/today 0 min\/1 h 48 min/);
         await shot(page, `op92-strip-${dev}`);
-        await chip.getByRole("button", { name: "Plan for Learn quantum computing today" }).click();
-        await expect(page.getByText(/Added 110 min for Learn quantum computing today/).innerText()).resolves.toMatch(/Finish it to count toward the 1%\./);
+        // Slice 124: Plan it puts today's 1% (1 h 48 min) in the next free slot.
+        await chip.getByRole("button", { name: "Plan it: 1 h 48 min for Learn quantum computing" }).click();
+        await expect(page.getByTestId("goal-undo").innerText()).resolves.toMatch(/^Planned: 1 h 48 min at \d\d:\d\d/);
 
         // Not finished yet: nothing counts.
         await goals();
@@ -79,7 +80,7 @@ for (const phone of [true, false]) {
         await plan();
         const p = page.locator(".win-plan-main, .tray-item").filter({ hasText: "Learn quantum computing" }).first();
         await (await mid(p)).click();
-        // No window is running at 09:10, so it waits in "No window yet"; tapping it offers Edit.
+        // It is in a window set for later; tapping it may offer Edit.
         const edit = page.getByRole("dialog").getByRole("button", { name: "Edit", exact: true });
         if (await edit.waitFor({ timeout: 3_000 }).then(() => true, () => false)) await edit.click();
         const sheet = page.getByRole("dialog");
@@ -90,13 +91,13 @@ for (const phone of [true, false]) {
         await top(page);
         await expect(page.getByTestId("goal-strip").innerText()).resolves.toMatch(/Today's 1% is met for every goal\.|\+1 more/);
         await strip.getByTestId("goal-more").click();
-        await expect(chip.innerText()).resolves.toMatch(/today 1 h 50 min\/1 h 48 min ✓/);
+        await expect(chip.innerText()).resolves.toMatch(/today 1 h 48 min\/1 h 48 min ✓/);
 
         await goals();
-        await expect(row.getByTestId("effort-line").innerText()).resolves.toBe("Today 1 h 50 min of 1 h 48 min (1%) · met ✓");
-        await expect(row.getByTestId("effort-meta").innerText()).resolves.toMatch(/1 h 50 min of 180 h done \(1%\).*1-day streak · 1% today, 2 min over/);
+        await expect(row.getByTestId("effort-line").innerText()).resolves.toBe("Today 1 h 48 min of 1 h 48 min (1%) · met ✓");
+        await expect(row.getByTestId("effort-meta").innerText()).resolves.toMatch(/1 h 48 min of 180 h done \(1%\).*1-day streak$/);
         await page.getByTestId("effort-period").getByRole("button", { name: "Week" }).click();
-        await expect(row.getByTestId("effort-line").innerText()).resolves.toBe("Last 7 days 1 h 50 min of 12.6 h (7%) · not met yet");
+        await expect(row.getByTestId("effort-line").innerText()).resolves.toBe("Last 7 days 1 h 48 min of 12.6 h (7%) · not met yet");
         await shot(page, `op92-met-${dev}`);
         expect(errors).toEqual([]);
         expect(outside).toEqual([]);
@@ -151,8 +152,8 @@ for (const phone of [true, false]) {
         await expect(row.getByTestId("effort-line").innerText()).resolves.toBe("Today 0 min of 12 min (1%) · not met yet");
         // A plan with the label counts toward it by the label alone.
         await plan();
-        await page.getByTestId("goal-strip").getByRole("button", { name: "Plan for Mother's housing today" }).click();
-        await expect(page.getByText(/Added 15 min for Mother's housing today/).count()).resolves.toBe(1);
+        await page.getByTestId("goal-strip").getByRole("button", { name: "Plan it: 12 min for Mother's housing" }).click();
+        await expect(page.getByTestId("goal-undo").innerText()).resolves.toMatch(/^Planned: 12 min at \d\d:\d\d/);
         await goals();
         await (await mid(row.getByRole("button", { name: "Make it a goal" }))).click();
         await expect(page.getByTestId("effort-msg").innerText()).resolves.toBe("Mother's housing is now a goal; its done minutes stay.");

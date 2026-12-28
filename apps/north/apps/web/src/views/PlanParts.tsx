@@ -168,7 +168,7 @@ export function PlanSheet({ item, isNew, windows, north, categories, goals = [],
           <label className="field">Starts<input type="time" value={start} onChange={(e) => { setDuration(followSpan(duration, start, time, e.target.value, time)); setStart(e.target.value); }} /></label>
           <label className="field">Finish or deadline<input type="time" value={time} onChange={(e) => { setDuration(followSpan(duration, start, time, start, e.target.value)); setTime(e.target.value); }} /></label>
           <label className="field">Remind me at<input type="datetime-local" value={remindAt} onChange={(e) => setRemindAt(e.target.value)} /></label>
-          <label className="field">Duration (minutes)<input type="number" min={0} step={5} inputMode="numeric" value={duration} onChange={(e) => setDuration(e.target.value)} placeholder="e.g. 30" /></label>
+          <label className="field">Duration (minutes)<input type="number" min={0} step={1} inputMode="numeric" value={duration} onChange={(e) => setDuration(e.target.value)} placeholder="e.g. 30" /></label>
           {due && <label className="field">Window<select data-testid="plan-window" value={winOk ? windowId : ""} onChange={(e) => setWindowId(e.target.value)}>
             <option value="">{due === today ? "Auto: the next window when it starts" : "Auto: a window on the day"}</option>
             {dayWindows.map((w) => <option key={w.id} value={w.id}>{w.level ? `${w.title} · whole ${w.level === "span" ? "range" : w.level}` : `${w.start.slice(11)}–${w.end.slice(11)} · ${w.title}`}</option>)}

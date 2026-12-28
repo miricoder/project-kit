@@ -2055,3 +2055,32 @@ Feature: How many minutes for this goal? (slice 123)
     When 30 min is added to 230, worked 11:30–12:01 and ticked done
     Then Today says "worked 31 min (planned 30 min). All 31 count." and the goal shows "31 min of 120 h"
 
+Feature: Do it now, Plan it, the pause day and the compounding line (slice 124)
+
+  Scenario: Do it now starts what is left of today's 1% in the window that is running, or in a new window
+    Given the goal "Quantum Computing" of 120 h with 1 h 12 min of today's 1% left
+    When ▶ Do it now is tapped while window 230 is running
+    Then a 1 h 12 min plan for the goal is added to 230 and clocked in
+    And with no window running a 1 h 12 min window named "Quantum Computing" starts now
+
+  Scenario: Plan it puts the minutes in the next free slot, today or else tomorrow
+    Given windows for today with room in some and gaps between them
+    When Plan it is tapped
+    Then the plan goes in the earliest window with room, else the earliest gap, today or else tomorrow
+    And Undo takes away only that plan and the window it made
+
+  Scenario: The first day missed in a week keeps the streak as its pause day; a second miss that week ends it
+    Given a goal met every day but one day in a Monday to Sunday week
+    Then the streak goes on and that day is its pause day
+    And a second day missed in the same week ends the streak
+
+  Scenario: Met N of 14 days says what those days really moved
+    Given a goal met on some of the last 14 days
+    Then its page says "Met N of M days · those M days moved you X% of the way: <minutes> of <total>"
+
+  Scenario: Do it now and Plan it start or plan today's 1%, the pause day keeps the streak, and the goal page says what the days moved
+    Given the goal "Quantum Computing" of 120 h by 27 June added on Mon 1 Mar
+    When Plan it is tapped and undone, and ▶ Do it now starts a 1 h 12 min window that is ticked done
+    And Tue is missed and on Wed ▶ Do it now starts 1 h 12 min in window 230 that is ticked done
+    Then the goal card says "2-day streak" and "Tue 2 Mar was your pause day" with one dashed bar
+    And the goal page says "Met 2 of 3 days · those 3 days moved you 2.1% of the way: 2 h 30 min of 120 h"

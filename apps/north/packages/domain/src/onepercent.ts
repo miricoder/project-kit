@@ -89,6 +89,31 @@ export interface EffortReport {
   /** Today's done effort as a share of E, and minutes over the floor today. */
   todayPct: number | null; surplusMin: number;
   status: EffortStatus; streak: number;
+  /** Slice 124: pause days kept in the streak (the first day missed in a week), newest first. */
+  pauses: string[];
+}
+
+/** Monday of the week a day falls in. */
+export function weekStart(day: string): string {
+  const wd = new Date(Date.UTC(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10))).getUTCDay();
+  return addDays(day, -((wd + 6) % 7));
+}
+/**
+ * The streak with one pause day a week: counted back from today (or yesterday, while today is not met yet), a day
+ * not met keeps the streak when it is the first day missed in its week (Monday to Sunday) since the goal started;
+ * any other miss ends it. Pause days are not counted as streak days.
+ */
+export function streakWithPause(minByDay: (d: string) => number, floor: number, start: string, today: string): { streak: number; pauses: string[] } {
+  const met = (d: string) => minByDay(d) >= floor - 1e-9;
+  const firstMiss = (d: string) => { for (let x = (weekStart(d) > start ? weekStart(d) : start); x < d; x = addDays(x, 1)) if (!met(x)) return false; return true; };
+  let streak = 0; const pauses: string[] = [], pending: string[] = [];
+  for (let d = met(today) ? today : addDays(today, -1), k = 0; d >= start && k < 4000; d = addDays(d, -1), k++) {
+    if (met(d)) { streak++; pauses.push(...pending); pending.length = 0; }
+    else if (firstMiss(d)) pending.push(d);
+    else break;
+  }
+  // A pause with no met day before it keeps nothing, so it is not shown.
+  return { streak, pauses };
 }
 
 export function effortReport(g: Pick<Goal, "id" | "name" | "effort">, items: readonly PlanItem[], today: string): EffortReport {
@@ -105,8 +130,8 @@ export function effortReport(g: Pick<Goal, "id" | "name" | "effort">, items: rea
   const left = total ? Math.max(0, total - doneMin) : null;
   const daysLeft = e?.deadline ? diffDays(e.deadline, today) + 1 : null;
   const paceMin = left !== null && daysLeft !== null && daysLeft > 0 ? left / daysLeft : null;
-  let streak = 0;
-  if (floor) for (let d = day.met ? today : addDays(today, -1); on(d) >= floor - 1e-9; d = addDays(d, -1)) streak++;
+  const first = done.reduce((m, x) => (x.day < m ? x.day : m), e?.start ?? today);
+  const { streak, pauses } = floor ? streakWithPause(on, floor, first, today) : { streak: 0, pauses: [] as string[] };
   const todayPct = total ? day.min / total : null;
   let status: EffortStatus;
   if (e?.closed) status = "closed";
@@ -121,7 +146,7 @@ export function effortReport(g: Pick<Goal, "id" | "name" | "effort">, items: rea
   return {
     total, doneMin, pct: total ? Math.min(1, doneMin / total) : null, floor, day, week, month, year,
     paceMin, pacePct: paceMin !== null && total ? paceMin / total : null, daysLeft,
-    todayPct, surplusMin: floor ? Math.max(0, day.min - floor) : 0, status, streak,
+    todayPct, surplusMin: floor ? Math.max(0, day.min - floor) : 0, status, streak, pauses,
   };
 }
 

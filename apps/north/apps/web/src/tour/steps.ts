@@ -15,6 +15,7 @@ const tid = (...ids: string[]) => ids.map((i) => `[data-testid="${i}"]`);
 
 /** Newest first. `slice` is the backlog slice; each entry is also a step of the "What's new" demo. */
 export const WHATS_NEW: Array<{ slice: number; title: string; body: string; go: TourGo; target: string[] }> = [
+  { slice: 124, title: "Do it now, Plan it", body: "▶ Do it now starts what is left of today's 1%; Plan it puts it in your next free slot, with Undo. The first day you miss in a week is your streak's pause day. A goal's page says what the days you met moved.", go: "today", target: tid("goal-strip") },
   { slice: 123, title: "Minutes for a goal", body: "Tap + Plan on a window to see the goals that need time today. Pick one and choose how many minutes: it shows the share of your 1%, when you would finish at that pace and whether it fits. After ✓ every minute you worked counts.", go: "today", target: tid("window-row") },
   { slice: 122, title: "One goal's page", body: "Tap a goal to see what's done and left, your pace and when it would finish, a progress chart and every session that counted, past the 1% too. Set Done when in hours, or keep at it for days, weeks, months or years at so many minutes a day.", go: "mygoals", target: tid("view-mygoals") },
   { slice: 121, title: "Goals has its own tab", body: "Every goal as a card: how far it is, its target, whether you're on pace, the last time you worked on it and the last 14 days. Trips moved into More.", go: "mygoals", target: tid("view-mygoals") },
@@ -22,7 +23,6 @@ export const WHATS_NEW: Array<{ slice: number; title: string; body: string; go: 
   { slice: 119, title: "Head starts pay off", body: "How I did and the Timeline count your head starts and how often you finished on time with and without one. After three, free time before your next window says so, with your own figures.", go: "today", target: tid("win-plan") },
   { slice: 118, title: "Head start", body: "A plan planned to start before its window and finish inside it says \"Planned to start early\" instead of ⚠. Work on it before the window starts and the window shows \"Head start\" above it.", go: "today", target: tid("win-plan") },
   { slice: 117, title: "When did you start?", body: "Every ⏸ and ✓ asks when you really started: one tap if it was when you pressed ▶, or pick an earlier start, planned start first. Fix any start or end later with ✎ in the plan's work log.", go: "today", target: tid("win-plan") },
-  { slice: 114, title: "Expenses with no window", body: "Paid a bill that isn't part of a window or plan? Tap + Expense on Today at a glance. It counts in today's spending and daily limit.", go: "today", target: tid("sum-add-expense", "day-summary") },
 ];
 
 /**
@@ -32,7 +32,7 @@ export const WHATS_NEW: Array<{ slice: number; title: string; body: string; go: 
 export const DEMOS: TourDemo[] = [
   { id: "day", title: "Plan a day", blurb: "A window, its plans, action items and costs", steps: [
     { id: "day-crumbs", go: "today", title: "Which day you're on", body: "Year › Month › Week › Day. Tap a level to zoom out.", target: tid("crumbs", "level-title") },
-    { id: "day-goals", go: "today", title: "Goals today · 1%", body: "Each goal shows the 1% to move today. + adds a plan for it. Manage goals adds and edits them.", target: tid("goal-strip") },
+    { id: "day-goals", go: "today", title: "Goals today · 1%", body: "Each goal shows the 1% to move today. ▶ Do it now starts it; Plan it puts it in your next free slot. Manage goals adds and edits them.", target: tid("goal-strip") },
     { id: "day-glance", go: "today", title: "Today at a glance", body: "Time done against planned, and money spent against your daily limit.", target: tid("day-summary") },
     { id: "day-window", go: "today", title: "A window", body: "A block of time with plans in it. Tap its name to change the times, plans and what success looks like.", target: ['[data-testid="window-row"][data-title="Build portfolio site"]', ...tid("window-row")] },
     { id: "day-plan", go: "today", title: "Plans in the window", body: "Tick a plan when it's done. Drag ⋮⋮ to reorder. Try ticking “Write the about page”: it's the sample, not yours.", target: ['[data-plan-id="tour-p4"]', "[data-plan-id]"] },

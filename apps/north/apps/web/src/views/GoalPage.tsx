@@ -7,8 +7,8 @@
  */
 import { useState } from "react";
 import {
-  applyDoneWhen, burnUp, closeGoal, dailyGoal, dayWord, diffDays, doneWhenWords, effortText, fullDate, goalActions, goalPace,
-  type DoneWhenUnit, type Goal, type GoalCard,
+  applyDoneWhen, burnUp, closeGoal, dailyGoal, dayWord, daysMoved, diffDays, doneWhenWords, effortText, fullDate, goalActions, goalPace, goalStreak,
+  type DoneWhenUnit, type PlanItem, type Goal, type GoalCard,
 } from "@north/domain";
 
 const uid = () => crypto.randomUUID();
@@ -87,7 +87,7 @@ function DoneWhenForm({ goal, today, onSave }: { goal: Goal; today: string; onSa
   );
 }
 
-export function GoalPage({ c, today, onBack, onSave, onAsk }: { c: GoalCard; today: string; onBack: () => void; onSave: (g: Goal) => void; onAsk: () => void }) {
+export function GoalPage({ c, items, today, onBack, onSave, onAsk }: { c: GoalCard; items: readonly PlanItem[]; today: string; onBack: () => void; onSave: (g: Goal) => void; onAsk: () => void }) {
   const g = c.goal, e = g.effort!, r = c.report, p = goalPace(c, today), daily = dailyGoal(e);
   const [all, setAll] = useState(false);
   const [text, setText] = useState("");
@@ -101,6 +101,8 @@ export function GoalPage({ c, today, onBack, onSave, onAsk }: { c: GoalCard; tod
     return pct > 100 ? `${pct}% · ${effortText(past)} past ${daily ? "the day's minutes" : "the 1%"} counted` : daily ? `${pct}% of the day's ${effortText(floor)}` : `${pct}% of the day's 1%`;
   };
   const pct = r.pct ?? 0;
+  // Slice 124: what the last 14 days moved, and the streak with its pause day.
+  const moved = daysMoved(g, items, today), streak = goalStreak(g, items, today);
   return (
     <section className="gpage" data-testid="goal-page" aria-labelledby="gpage-h">
       <button type="button" className="btn ghost gpage-back" onClick={onBack} data-testid="goal-back">‹ Goals</button>
@@ -114,6 +116,14 @@ export function GoalPage({ c, today, onBack, onSave, onAsk }: { c: GoalCard; tod
         <div className="gtile"><b>{effortText(Math.round(p.avg7))}</b><span className="small muted">a day, last 7 days</span></div>
         <div className="gtile"><b>{p.finish ? (p.finish.slice(0, 4) === today.slice(0, 4) ? short(p.finish) : `${short(p.finish)} ${p.finish.slice(0, 4)}`) : "—"}</b><span className="small muted">{!p.finish ? "work on it to see when it would finish" : p.early === null ? "finish at this pace" : p.early >= 0 ? `finish at this pace, ${p.early} day${p.early === 1 ? "" : "s"} early` : `finish at this pace, ${-p.early} day${p.early === -1 ? "" : "s"} late`}</span></div>
       </div> : <p className="small muted">Set a target below to see your 1% and pace.</p>}
+      {moved && <div className="gmoved" data-testid="goal-moved">
+        <p style={{ margin: 0 }}><b data-testid="goal-moved-line">{moved.line}</b> <span className="small muted" data-testid="goal-moved-detail">· {moved.detail}</span></p>
+        {streak.line && <p className="small" style={{ margin: "4px 0 0" }} data-testid="goal-streak">{streak.line}</p>}
+        <details className="small muted gmoved-how"><summary>ⓘ How this is counted</summary>
+          <p style={{ margin: "4px 0" }}>{daily ? "The minutes you really worked on those days. A day is met by the day's minutes." : `The minutes you really worked on those days, out of the goal's ${effortText(r.total!)}. Each day you meet your 1% adds at least 1%; days you go past it add more.`} Today counts once it is met.</p>
+          <p style={{ margin: "4px 0" }}>Pause day: the first day you miss in a week (Monday to Sunday) keeps your streak by itself. A second missed day that week ends it.</p>
+        </details>
+      </div>}
       <Chart c={c} today={today} />
       <section aria-labelledby="gsrc-h" data-testid="goal-sessions">
         <h3 id="gsrc-h" className="gsub">Where the time came from <span className="small muted">from Today and Plan</span></h3>
