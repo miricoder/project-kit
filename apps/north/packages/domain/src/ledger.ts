@@ -4,7 +4,9 @@
  * counterpart is the category. Transfers and card payments must balance to zero.
  */
 export type AccountKind = "checking" | "cash" | "card" | "savings";
-export interface Account { id: string; kind: AccountKind; currency: string; name: string; reserveMinor?: number }
+import type { CardSetup } from "./cards.ts";
+/** `card` (slice 130): a credit card's statement, due day and minimum, or a debit card's name on checking. */
+export interface Account { id: string; kind: AccountKind; currency: string; name: string; reserveMinor?: number; card?: CardSetup }
 
 export type TransactionType = "expense" | "income" | "transfer" | "card-payment" | "refund" | "opening-balance";
 export interface Posting { accountId: string; amountMinor: number }

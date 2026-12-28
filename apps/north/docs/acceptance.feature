@@ -2200,3 +2200,32 @@ Feature: Schengen in Money, Timeline and Goals, and past travel from a CSV (slic
     And after Approve import Timeline says 48 days left
     When I tap Undo
     Then it says "Import undone: your data is back as it was." and Timeline says 65 days left again
+
+Feature: Cards as of today, plan a card payment, and the Check line (slice 130)
+
+  Scenario: Each card says what it is, what you owe and when it's due
+    Given a travel card owing $1,090 with a statement of $860 due on the 9th and a minimum of $35
+    Then it shows $1,090 owed, statement $860, due 9 Jan and minimum $35
+    And a debit card on checking says it spends straight from checking
+
+  Scenario: Plan a card payment of the full amount, the statement, the minimum or your own
+    Then Full is $1,090, Statement $860, Minimum $35, and Own is the amount I type
+
+  Scenario: A card due with nothing planned is listed in Check and offers a payment 2 days before
+    Given nothing is planned for the travel card
+    Then Check lists "Travel card due 9 Jan, nothing planned" with "Plan $860 on 7 Jan?"
+    And a card with a $0 statement is not listed
+
+  Scenario: A planned card payment counts like a bill on its date and is never paid by itself
+    Given $860 planned from checking on 7 Jan
+    Then the forecast shows checking $860 lower from 7 Jan and the card owing $860 less
+    And it is not counted as spending
+
+  Scenario: Set up a card, plan its payment from Check or the sheet, and nothing is paid by itself
+    When I set up Demo Card with statement $860, due day 9 and minimum $35
+    Then Check lists "Demo Card due Apr 9, nothing planned" with "Plan $860.00 on Apr 7?"
+    When I tap it
+    Then it shows "Payment planned: $860.00 on Apr 7", and Undo takes it back
+    When I plan the minimum from Demo Checking on Apr 8 in Plan a card payment
+    Then it shows "Payment planned: $35.00 on Apr 8"
+    And after a reload it is still planned and what I owe is unchanged

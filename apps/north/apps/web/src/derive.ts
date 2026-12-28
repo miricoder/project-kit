@@ -1,7 +1,7 @@
 import {
   addDays, diffDays, forecast, journeyPresence, maxStay, monthKey, remainingDays, schengen, snapshot, tripCosts, tripPresence, tripRules, windowRules,
   usedOn, presenceSet, reconcile, goalRules, awayDays, pricedItems, spanLastDay, ENGINE_VERSION, type Reconciliation, type ForecastResult, type Presence, type Rule, type Scenario, type MoneyInput,
-  withWindowCosts,
+  withWindowCosts, plannedPaymentTxns,
 } from "@north/domain";
 import type { Workspace } from "@north/test-fixtures";
 import { monthName, prettyDate } from "./time.ts";
@@ -53,7 +53,8 @@ export function allPresence(ws: Workspace, opts: { includeOptional?: boolean } =
 
 export function runForecast(ws: Workspace, today: string, horizonDays: number, s: Scenario, from = today): ForecastResult {
   return forecast({
-    accounts: ws.accounts, transactions: ws.transactions, rules: allRules(ws), currency: ws.currency,
+    // Slice 130: a planned card payment counts like a bill on its date (checking down, owed down) until it is paid.
+    accounts: ws.accounts, transactions: ws.cardPayments?.length ? [...ws.transactions, ...plannedPaymentTxns(ws.cardPayments, ws.accounts, from)] : ws.transactions, rules: allRules(ws), currency: ws.currency,
     from, to: addDays(today, horizonDays), today, scenario: { ...s, livingAwayDays: awayDays(ws.goals ?? []) }, rates: [],
   });
 }

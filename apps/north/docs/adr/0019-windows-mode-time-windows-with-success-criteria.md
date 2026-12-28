@@ -854,3 +854,12 @@ Timeline shows the last and next 180 days as a band, past solid and planned fade
 place is a Schengen country or city, or the city of a trip stay in the area. A template import with stays shows the
 days it adds and today's days left before and after, and can be undone in one tap until anything else changes; the
 undo is held in memory for the session, never stored.
+
+### Amendment 90 (slice 130): Cards as of today, plan a card payment, and the Check line
+Owner, 2026-12-28 (PBI 38.1 to 38.3, deck slides 20 and 21; "Approve my picks"): a credit card keeps its statement,
+due day and minimum as an optional `card` field on its account; a debit card is a name on its checking account, so its
+spending already leaves checking that day and no ledger change is needed. A card payment is planned once, stored in
+`cardPayments` (card, from account, amount, basis, date, planned or paid), and counts in the forecast as a projected card
+payment on its date, never in today's balances. A credit card due within 31 days with something to pay and nothing
+planned on or before its due date is listed in Check, offering the statement (else all owed) 2 days before the due
+date, never before today. Nothing is ever paid by itself: only the owner's Paid (slice 131) records a payment.
