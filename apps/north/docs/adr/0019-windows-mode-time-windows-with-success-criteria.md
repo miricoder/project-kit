@@ -796,3 +796,10 @@ and a deadline, so the list, Today and the 1% strip read it as before; `doneWhen
 fields on the goal's effort. Rejected: a separate store for goal targets (sync and backups already carry the goals list)
 and counting planned minutes instead of worked ones.
 
+### Amendment 83 (slice 123): How many minutes for this goal?
+Owner, 2026-12-27 (PBIs 35 and 36, design approved): + Plan on a window lists the goals that need time today and asks
+how many minutes for the one picked, with its share of today's 1%, the finish date at that many minutes a day and the
+fit in the window after the other plans. It adds an ordinary plan linked to the goal, so nothing new is stored. After ✓
+the real worked minutes count, past the plan and past the 1% too. Rejected: rounding the minutes to the plan, and adding
+the goal without asking for minutes (the window would not know how much time it takes).
+

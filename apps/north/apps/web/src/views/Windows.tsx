@@ -32,12 +32,14 @@ import { SpanBanner, spanRange } from "./SpanBanner.tsx";
 import { UploadCosts } from "./UploadCosts.tsx";
 import { WindowPage } from "./WindowPage.tsx";
 import { GoalStrip } from "../components/OnePercent.tsx";
+import { GoalsForWindow } from "../components/GoalMinutes.tsx";
 import { DaySummary } from "../components/DaySummary.tsx";
 import { NewWindow } from "./NewWindow.tsx";
 import { PlanAhead } from "./PlanAhead.tsx";
 import type { OpenTarget } from "../route.ts";
 import { CombineSheet, DayEnd, OverlapLabels, OverlapNote, RestSheet, RestStatusSheet, restStatusLabel, RewardSheet, SpendSheet, Wallet, rewardLabel, rewardTarget } from "./Currency.tsx";
 import { windowPresence } from "@north/domain";
+import { goalDoneLine, type Goal } from "@north/domain";
 import { acceptOffer, addAhead, changeRest, dropRest, postponeRest, swapRests, aheadBy, aheadDate, canCombine, combineWindows, dayOver, declineOffer, keepApart, ledger, spendBank, windowRelations } from "@north/domain";
 import { Burndown, Crumbs, GiveSheet, LevelView, PacePill, SpanSheet, transition, zone } from "./Focus.tsx";
 import type { Proposal } from "@north/domain";
@@ -289,7 +291,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
     try {
       const r = editSession(items, windows, id, k, t, now);
       save(r); const it = r.items.find((x) => x.id === id)!;
-      setMsg(`${short(it.text)}: ${t.out ? `session set to ${t.in.slice(11, 16)}–${t.out.slice(11, 16)}` : `started at ${t.in.slice(11, 16)}`}. ${fmtMin(workedMin(it, now))} worked in all.`);
+      setMsg(`${short(it.text)}: ${t.out ? `session set to ${t.in.slice(11, 16)}–${t.out.slice(11, 16)}` : `started at ${t.in.slice(11, 16)}`}. ${fmtMin(workedMin(it, now))} worked in all.${goalLine(r, id)}`);
       setFixOffer(null); return null;
     } catch (e) { return e instanceof Error ? e.message : "That time can't be used"; }
   };
@@ -316,12 +318,20 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
     save({ items: next }); setShowed(null); setFixStart(id); setNoteAfter(id);
     setMsg(`Stopped ${short(i?.text ?? "the plan")} at ${time(now)}${s?.out ? ` after ${fmtMin(Math.max(0, minutesBetween(s.in, s.out)))}` : ""}. Not complete: it stays in the window.${s?.out && minutesBetween(s.in, s.out) >= 2 ? " Today's show-up counts." : ""}`);
   };
+  // Slice 123: a goal added to a window as a plan of so many minutes, linked to the goal.
+  const doAddGoal = (g: Goal, min: number) => {
+    const w = addWin; if (!w) return;
+    const it: PlanItem = { id: uid(), kind: "task", text: g.name, due: w.date, durationMin: min, goalId: g.id, status: "committed", createdAt: nowISO() };
+    save(assignToWindow(windows, [...items, it], it.id, w.id));
+    setAddTo(null); setMsg(`${short(g.name)}: ${fmtMin(min)} added to ${w.title}.`);
+  };
+  const goalLine = (r: { items: PlanItem[] }, id: string) => { const l = goalDoneLine(ws.goals ?? [], r.items, id, today); return l ? ` ${l}` : ""; };
   const doPlanOut = (id: string) => {
     const i = items.find((x) => x.id === id); if (!i) return;
     const r = planClockOut(items, windows, id, now); save(r);
     const w = r.windows.find((x) => x.id === i.windowId);
     const c = w ? windowClock(w, r.items) : null;
-    setMsg(`${short(i.text)} complete at ${time(now)}.${c?.outAt ? ` ${w!.title}: ${c.line}.` : ""}`);
+    setMsg(`${short(i.text)} complete at ${time(now)}.${c?.outAt ? ` ${w!.title}: ${c.line}.` : ""}${goalLine(r, id)}`);
     // Slices 115 and 117 (owner 2026-12-27): every ✓ after ▶ confirms when the work really began.
     if (planSessions(r.items.find((x) => x.id === id)!).at(-1)?.out) { setFixStart(id); setNoteAfter(null); }
   };
@@ -678,6 +688,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
       </div>}
 
       {composer}
+      {addWin && !addWin.level && !addWin.closed && !isRest(addWin) && addWin.date >= today && <GoalsForWindow goals={ws.goals ?? []} items={items} window={addWin} today={today} now={now} onAdd={doAddGoal} />}
       <div className="controls qa-summary">
         <span className="muted" data-testid="plan-day-summary-full">{summary.text}</span>
         {dayPlans.length > 0 && <button type="button" className="btn ghost" onClick={() => setResched("day")}>Move plans to other days…</button>}

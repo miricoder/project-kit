@@ -2039,3 +2039,19 @@ Feature: One goal's page (slice 122)
     Then its page shows "Target: 120 h by Sun 27 Jun 2027", 2 h 6 min done, 1 h 12 min a day, and "132% · 23 min past the 1% counted"
     When two action items are added and one is ticked, and Done when is set to 365 days of 15 min a day
     Then it shows "1 of 2 done", "Target: 365 days of 15 min a day" and "1 of 365 days met", and its card reads "1 of 365 days"
+
+Feature: How many minutes for this goal? (slice 123)
+
+  Scenario: A goal's minutes in a window show the share of the 1%, the finish date and the fit, and the real minutes count after ✓
+    Given the goal "Quantum Computing" of 120 h by 27 June and window 230 from 11:30 to 14:30 with a 50 min plan
+    Then the goals that need time today come first by today's 1%, and the choices are 15, 72 · your 1%, 30, 45 and 60
+    And 72 min finishes on Thu 10 Jun, 17 days before Sun 27 Jun, and fits in 230 with 2 h 10 min free
+    And after ✓ on 31 min worked of 30 planned, all 31 count
+
+  Scenario: Adding a goal to a window asks how many minutes, and the real worked minutes count after ✓
+    Given the goal "Quantum Computing" of 120 h by 27 June and window 230 started at 11:30
+    When + Plan on 230 is tapped and Quantum Computing is picked
+    Then it asks "How many minutes for this goal?" and shows "30 min is 42% of today’s 1% (1 h 12 min)."
+    When 30 min is added to 230, worked 11:30–12:01 and ticked done
+    Then Today says "worked 31 min (planned 30 min). All 31 count." and the goal shows "31 min of 120 h"
+

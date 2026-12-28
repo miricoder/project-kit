@@ -49,3 +49,4 @@ export * from "./daybudget.ts";
 export * from "./mydata.ts";
 export * from "./goallist.ts";
 export * from "./goalpage.ts";
+export * from "./goalminutes.ts";

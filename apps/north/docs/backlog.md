@@ -884,3 +884,12 @@
 - **Touches:** packages/domain/src/goalpage.ts (`applyDoneWhen`, `spanEnd`, `doneWhenWords`, `goalPace`, `burnUp`, `goalActions`), packages/domain/src/onepercent.ts (`doneWhen`, `actions`, `dailyGoal`), apps/web/src/views/GoalPage.tsx, apps/web/src/views/GoalsTab.tsx, apps/web/src/styles.css
 - **Decision:** ADR-0019 amendment 82
 - **Note:** two optional fields are added to a goal's effort, `doneWhen` and `actions`, inside the locked vault. Goals without them read exactly as before (1% of the total a day); nothing existing is changed or removed.
+
+## Slice 123: How many minutes for this goal? when a goal goes into a window
+- **Delivers:** + Plan on a window lists the goals that need time today ("1% today: 1 h 12 min · 0 min so far"), the ones not met today first. Picking one asks "How many minutes for this goal?" with 15, the day's 1% ("72 · your 1%", or "15 · a day" for a goal kept at day by day), 30, 45, 60 and Other. The choice shows its share of today's 1% ("30 min is 42% of today’s 1% (1 h 12 min)."), when the goal would finish at that many minutes a day ("At 1 h 12 min a day you finish Thu 10 Jun, 17 days before Sun 27 Jun.") and whether it fits in the window after the other plans. "Add 30 min to 230" adds a plan for the goal. After ✓ Today says what counted: "Quantum Computing: worked 31 min (planned 30 min). All 31 count. 43% of today’s 1% · goal now 31 min of 120 h (0%)."
+- **Why:** owner, 2026-12-27 (PBIs 35 and 36, design approved with "Start Goals"): adding a goal to a window asks how many minutes, and the real minutes count, over the 1% included.
+- **Scenarios:** A goal's minutes in a window show the share of the 1%, the finish date and the fit, and the real minutes count after ✓; Adding a goal to a window asks how many minutes, and the real worked minutes count after ✓
+- **Touches:** packages/domain/src/goalminutes.ts (`goalsNeedingTime`, `minuteChoices`, `goalMinutesPreview`, `goalDoneLine`, `dayText`), apps/web/src/components/GoalMinutes.tsx, apps/web/src/views/Windows.tsx, apps/web/src/styles.css
+- **Decision:** ADR-0019 amendment 83
+- **Note:** nothing new is stored: the plan is an ordinary plan with `goalId`, `durationMin` and the window, as the plan sheet already makes.
+
