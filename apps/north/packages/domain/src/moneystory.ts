@@ -60,6 +60,7 @@ export function yearlyOf(rule: Rule): number {
     case "monthly": return rule.amountMinor * 12;
     case "daily": return rule.amountMinor * 365;
     case "every-n-days": return s.interval % 7 === 0 ? rule.amountMinor * (52 / (s.interval / 7)) : Math.round(rule.amountMinor * 365 / s.interval);
+    case "yearly": return rule.amountMinor;
     case "once": return 0;
   }
 }

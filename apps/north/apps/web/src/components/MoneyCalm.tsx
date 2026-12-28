@@ -5,7 +5,8 @@
  */
 import { useMemo, useState } from "react";
 import type { Workspace } from "@north/test-fixtures";
-import { addDays, moneyCalm, type CalmCheck } from "@north/domain";
+import { addDays, answerBill, billQuestions, ordinal, billQuestionText, moneyCalm, type BillQuestion, type CalmCheck } from "@north/domain";
+import { useStore } from "../store.tsx";
 import { moneyInput } from "../derive.ts";
 import { usd, usd0 } from "../fmt.ts";
 import { prettyDate } from "../time.ts";
@@ -20,9 +21,19 @@ const scrollTo = (testId: string) => document.querySelector(`[data-testid="${tes
 
 export function MoneyCalm({ ws, today, children }: { ws: Workspace; today: string; children?: React.ReactNode }) {
   const c = useMemo(() => moneyCalm({ input: moneyInput(ws, today), accounts: ws.accounts, payments: ws.cardPayments ?? [], limit: ws.dayBudget }), [ws, today]);
+  // Slice 135: a line seen three months running near the same day asks once (deck slide 14); never made a bill by itself.
+  const qs = useMemo(() => billQuestions({ transactions: ws.transactions, dayCosts: ws.dayCosts ?? [], rules: ws.rules, today }), [ws, today]);
+  const { dispatch } = useStore();
   const [checksOpen, setChecksOpen] = useState(false);
+  const [said, setSaid] = useState<{ text: string; undo?: Workspace["rules"] } | null>(null);
   const safe = c.safe;
-  const n = c.checks.length;
+  const n = c.checks.length + qs.length;
+  const first = qs[0] ? billQuestionText(qs[0]) : c.checks[0] ? checkText(c.checks[0]) : "";
+  const answer = (q: BillQuestion, a: "bill" | "not") => {
+    const r = answerBill(q, a, ws.accounts.find((x) => x.kind === "checking")?.id ?? "chk");
+    setSaid({ text: a === "bill" ? `${q.name} is a monthly bill: ${usd0(q.amountMinor)} near the ${ordinal(q.day)}.` : `${q.name} stays a one-off. It won't be asked again.`, undo: ws.rules });
+    dispatch({ type: "patch", patch: { rules: [...ws.rules, r] } });
+  };
   return (
     <section className="card calm" data-testid="money-calm" aria-labelledby="calm-h">
       <header className="calm-head"><h2 id="calm-h">Money</h2><span className="calm-period" data-testid="calm-period">{MONTH[Number(c.month.slice(5, 7)) - 1]}</span></header>
@@ -51,14 +62,20 @@ export function MoneyCalm({ ws, today, children }: { ws: Workspace; today: strin
         <li>{n
           ? <button type="button" className="calm-line" data-testid="calm-check" aria-expanded={checksOpen} onClick={() => setChecksOpen(!checksOpen)}>
               <span className="calm-k">Check {n} thing{n === 1 ? "" : "s"}</span>
-              {!checksOpen && <span className="calm-v">{checkText(c.checks[0]!)}{n > 1 ? ` · and ${n - 1} more` : ""}</span>}
+              {!checksOpen && <span className="calm-v">{first}{n > 1 ? ` · and ${n - 1} more` : ""}</span>}
               <span className="calm-go" aria-hidden="true">{checksOpen ? "⌃" : "›"}</span></button>
           : <div className="calm-line" data-testid="calm-check"><span className="calm-k">Check</span><span className="calm-v muted">Nothing needs a look.</span></div>}
-          {checksOpen && n > 0 && <ul className="calm-checks" data-testid="calm-checks">{c.checks.map((x) => (
+          {checksOpen && n > 0 && <ul className="calm-checks" data-testid="calm-checks">{qs.map((q) => (
+            <li key={q.key} className="calm-ask" data-testid="bill-ask"><span>{billQuestionText(q)}</span>
+              <span className="calm-ask-acts"><button type="button" className="btn small primary" onClick={() => answer(q, "bill")}>Monthly bill</button>
+                <button type="button" className="btn small" onClick={() => answer(q, "not")}>Not a bill</button></span></li>))}
+            {c.checks.map((x) => (
             <li key={x.id}><span>{checkText(x)}</span>
               {x.kind === "stale"
                 ? <button type="button" className="btn small" onClick={() => openMoney("accounts", "acct-h")}>Update balance</button>
                 : <button type="button" className="btn small" onClick={() => scrollTo("money-cards")}>Open cards</button>}</li>))}</ul>}
+          {said && <p className="small" role="status" data-testid="bill-said">{said.text}{said.undo && <> <button type="button" className="btn ghost" onClick={() => {
+            dispatch({ type: "patch", patch: { rules: said.undo! } }); setSaid({ text: "Undone." }); }}>Undo</button></>}</p>}
         </li>
       </ul>
       {children}

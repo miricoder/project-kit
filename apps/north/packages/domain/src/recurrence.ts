@@ -4,7 +4,8 @@ export type Schedule =
   | { type: "once"; date: string }
   | { type: "daily" }
   | { type: "monthly"; day: number }               // day beyond month end clips to the last day
-  | { type: "every-n-days"; anchor: string; interval: number };
+  | { type: "every-n-days"; anchor: string; interval: number }
+  | { type: "yearly"; month: number; day: number };      // slice 135; 29 Feb clips to 28 Feb in other years
 export type Certainty = "actual" | "committed" | "estimate" | "optional" | "unverified";
 
 export interface Rule {
@@ -39,6 +40,15 @@ export function occurrences(rule: Rule, from: string, to: string): string[] {
         if (iso > hi) break;
         if (iso >= lo) out.push(iso);
         m += 1; if (m > 12) { m = 1; y += 1; }
+      }
+      return out;
+    }
+    case "yearly": {
+      const out: string[] = [];
+      for (let y = parts(lo)[0]; ; y++) {
+        const iso = `${y}-${String(s.month).padStart(2, "0")}-${String(Math.min(s.day, daysInMonth(y, s.month))).padStart(2, "0")}`;
+        if (iso > hi) break;
+        if (iso >= lo) out.push(iso);
       }
       return out;
     }

@@ -901,3 +901,13 @@ and moving $200 from checking to savings when both exist (yes = a transfer today
 `applyPath` is pure, so trying recomputes the same forecast (checking at the end of the choice's month) and Safe to
 spend today (amendment 93) on a copy. Apply saves that same result into goals, card payments and transactions, and
 Undo restores the three lists as they were. Optional (maybe) money is never a choice and never counted.
+
+### Amendment 95 (slice 135): Repeats, and asking once
+Owner, 2026-12-28 (PBI 8, deck slide 14: "You say once; it asks, never guesses"). A bill is still a recurring rule;
+nothing new is stored. Add an expense takes Repeats? (Once, Weekly, Every 4 weeks, Monthly, Yearly); anything but
+Once adds a committed expense rule starting the day after, so today's expense is never counted twice. The schedule
+type gains `yearly` (month and day; 29 February falls on the 28th in other years). The question is derived: one
+entry of the same thing (first three words, letters only) in each of three months running, ending this month or
+last, within 20% of their median amount and 6 days of each other, and no non-one-off rule of that name already.
+Monthly bill adds a committed monthly rule on the median day; Not a bill adds a paused rule (category "not a bill")
+so the question never comes back, and both can be undone or edited in Commitments.

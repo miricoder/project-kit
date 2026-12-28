@@ -36,7 +36,7 @@ import { GoalsForWindow } from "../components/GoalMinutes.tsx";
 import { DaySummary } from "../components/DaySummary.tsx";
 import { GlanceRow } from "../components/GlanceRow.tsx";
 import { PayCard } from "../components/Cards.tsx";
-import { movePayment, payNow, paymentWindow, paymentsOn, type CardPayment } from "@north/domain";
+import { movePayment, repeatRule, payNow, paymentWindow, paymentsOn, type CardPayment } from "@north/domain";
 import { SchengenCard, SchengenLine } from "../components/SchengenCard.tsx";
 import { StayAsk } from "../components/StayAsk.tsx";
 import { useLayout } from "../layout.ts";
@@ -668,11 +668,13 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
       {glanceOn ? <Modal open={glanceSheet === "details"} onClose={() => setGlanceSheet(null)} title="Today at a glance" className="sheet-dlg glance-sheet">
         <DaySummary items={withWindowCosts(items, windows, ws.dayCosts)} windows={windows} budget={ws.dayBudget} date={date} today={today} book={book}
         onBudget={(b, note) => { dispatch({ type: "patch", patch: { dayBudget: b } }); setMsg(note); }}
-        dayCosts={ws.dayCosts} onDayCosts={(next, note) => { dispatch({ type: "patch", patch: { dayCosts: next } }); setMsg(note); }} />
+        dayCosts={ws.dayCosts} onDayCosts={(next, note) => { dispatch({ type: "patch", patch: { dayCosts: next } }); setMsg(note); }}
+        onRepeat={(o) => { const r = repeatRule({ ...o, id: `rule-${crypto.randomUUID().slice(0, 8)}`, accountId: ws.accounts.find((a) => a.kind === "checking")?.id ?? "chk" }); if (r) dispatch({ type: "patch", patch: { rules: [...ws.rules, r] } }); }} />
       </Modal> : <>
       <DaySummary items={withWindowCosts(items, windows, ws.dayCosts)} windows={windows} budget={ws.dayBudget} date={date} today={today} book={book}
         onBudget={(b, note) => { dispatch({ type: "patch", patch: { dayBudget: b } }); setMsg(note); }}
-        dayCosts={ws.dayCosts} onDayCosts={(next, note) => { dispatch({ type: "patch", patch: { dayCosts: next } }); setMsg(note); }} />
+        dayCosts={ws.dayCosts} onDayCosts={(next, note) => { dispatch({ type: "patch", patch: { dayCosts: next } }); setMsg(note); }}
+        onRepeat={(o) => { const r = repeatRule({ ...o, id: `rule-${crypto.randomUUID().slice(0, 8)}`, accountId: ws.accounts.find((a) => a.kind === "checking")?.id ?? "chk" }); if (r) dispatch({ type: "patch", patch: { rules: [...ws.rules, r] } }); }} />
       <div className="ahead-actions">
         <button type="button" className="btn primary ahead-open" data-testid="plan-ahead-open" onClick={() => setAhead(true)}><Icon.calendar /> Plan ahead</button>
         <button type="button" className="btn email-open" data-testid="email-windows-open" onClick={() => setEmailFor({})}>✉ Email windows</button>

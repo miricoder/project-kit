@@ -2351,3 +2351,34 @@ Feature: Try a what-if, one tap under Safe to spend today (slice 134)
     And nothing is real until Apply
     When I tap Apply it says "Applied 1 choice to Money and Plan." and the festival week is counted
     When I tap Undo it says "Undone: Money and Plan are back as they were."
+
+Feature: Repeats? on Add an expense, and the gentle question for a bill (slice 135)
+  You say once that something repeats; NORTH asks once when a line looks like a bill, and never guesses.
+
+  Scenario: Once is no bill; Repeats makes a bill on its real due days from the next one
+    Given rent of $900 typed on 1 Apr
+    When it repeats Once, no bill is made
+    When it repeats Monthly, Weekly or Every 4 weeks, a committed bill starts on its next due day, not today
+    And every 4 weeks lands on 4 dates by July, and a yearly $1,000 counts as $1,000 a year
+
+  Scenario: A yearly bill lands once a year, and 29 February falls on the 28th in other years
+    Then a yearly bill from 29 Feb 2028 lands on 28 Feb 2029 and 29 Feb 2032
+
+  Scenario: The same thing, about the same amount, near the same day, three months running asks once
+    Given mobile data near the 1st and Phone Co. near the 20th, once in each of three months running
+    Then both are asked, newest first, as "Phone, about $45, near the 20th, 3 months running. Make it a monthly bill?"
+    And lunch twice a month, a gym that jumps in price and a taxi on scattered days are not asked
+    And Monthly bill makes a committed monthly bill from the next due day, and Not a bill stops the question
+    And three months that ended before last month are not asked
+
+  Scenario: The demo has no line that looks like a new bill
+    Then the synthetic demo asks nothing
+
+  Scenario: I say an expense repeats, and a line three months running asks once
+    Given the synthetic demo, and Mobile data about $20 typed on 1 Feb, 2 Mar and 1 Apr 2027
+    When I add "Studio rent" $900 today and pick Repeats Monthly
+    Then it says "It repeats monthly, as a bill from the next due day."
+    And Money's Check asks "Mobile data, about $20, near the 1st, 3 months running. Make it a monthly bill?"
+    When I tap Monthly bill it says "Mobile data is a monthly bill: $20 near the 1st."
+    And Studio rent and Mobile data are in Recurring commitments, monthly on day 1
+    When I tap Undo it asks again, and Not a bill says "Mobile data stays a one-off. It won't be asked again."

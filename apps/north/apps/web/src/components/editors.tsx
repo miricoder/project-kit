@@ -90,10 +90,11 @@ function AddAccount({ open, onClose, ws }: { open: boolean; onClose: () => void;
   );
 }
 
-type Freq = "monthly" | "weekly" | "biweekly" | "every-n" | "once";
+type Freq = "monthly" | "weekly" | "biweekly" | "every-n" | "once" | "yearly";
 function freqOf(s: Schedule): { f: Freq; n: string } {
   if (s.type === "monthly") return { f: "monthly", n: "" };
   if (s.type === "once") return { f: "once", n: "" };
+  if (s.type === "yearly") return { f: "yearly", n: "" };
   if (s.type === "every-n-days") return s.interval === 7 ? { f: "weekly", n: "" } : s.interval === 14 ? { f: "biweekly", n: "" } : { f: "every-n", n: String(s.interval) };
   return { f: "monthly", n: "" };
 }
@@ -102,9 +103,10 @@ function firstDateOf(r: Rule): string {
   if (s.type === "once") return s.date;
   if (s.type === "every-n-days") return s.anchor;
   if (s.type === "monthly") return r.effectiveFrom ?? `${todayISO().slice(0, 8)}${String(s.day).padStart(2, "0")}`;
+  if (s.type === "yearly") return r.effectiveFrom ?? `${todayISO().slice(0, 4)}-${String(s.month).padStart(2, "0")}-${String(s.day).padStart(2, "0")}`;
   return todayISO();
 }
-const describe = (r: Rule) => r.schedule.type === "monthly" ? `monthly, day ${r.schedule.day}` : r.schedule.type === "every-n-days" ? (r.schedule.interval === 14 ? "every 2 weeks" : r.schedule.interval === 7 ? "weekly" : `every ${r.schedule.interval} days`) : r.schedule.type === "once" ? `once, ${prettyDate(r.schedule.date, true)}` : "daily";
+const describe = (r: Rule) => r.schedule.type === "yearly" ? `yearly, ${prettyDate(`2000-${String(r.schedule.month).padStart(2, "0")}-${String(r.schedule.day).padStart(2, "0")}`)}` : r.schedule.type === "monthly" ? `monthly, day ${r.schedule.day}` : r.schedule.type === "every-n-days" ? (r.schedule.interval === 14 ? "every 2 weeks" : r.schedule.interval === 7 ? "weekly" : `every ${r.schedule.interval} days`) : r.schedule.type === "once" ? `once, ${prettyDate(r.schedule.date, true)}` : "daily";
 
 export function CommitmentsEditor({ ws, focusId }: { ws: Workspace; focusId: string | null }) {
   const { dispatch } = useStore();
@@ -166,7 +168,7 @@ function RuleForm({ ws, rule, onClose }: { ws: Workspace; rule: Rule | null; onC
           if (!/^\d{4}-\d{2}-\d{2}$/.test(first)) throw new Error("Choose the first date");
           const interval = freq === "weekly" ? 7 : freq === "biweekly" ? 14 : Number(every);
           if (freq === "every-n" && (!Number.isInteger(interval) || interval < 1 || interval > 366)) throw new Error("Every N days needs a whole number from 1 to 366");
-          const schedule: Schedule = freq === "monthly" ? { type: "monthly", day: Number(first.slice(8, 10)) } : freq === "once" ? { type: "once", date: first } : { type: "every-n-days", anchor: first, interval };
+          const schedule: Schedule = freq === "monthly" ? { type: "monthly", day: Number(first.slice(8, 10)) } : freq === "yearly" ? { type: "yearly", month: Number(first.slice(5, 7)), day: Number(first.slice(8, 10)) } : freq === "once" ? { type: "once", date: first } : { type: "every-n-days", anchor: first, interval };
           const next: Rule = { id: rule?.id ?? `rule-${crypto.randomUUID().slice(0, 8)}`, name: n, kind, amountMinor: amt, currency: "USD", accountId: account, schedule, certainty,
             category: rule?.category ?? (kind === "income" ? "income" : "general"), ...(rule?.status ? { status: rule.status } : {}),
             ...(freq !== "once" ? { effectiveFrom: first } : {}), ...(end && freq !== "once" ? { effectiveTo: end } : {}) };
@@ -179,7 +181,7 @@ function RuleForm({ ws, rule, onClose }: { ws: Workspace; rule: Rule | null; onC
         <label className="field">Amount (USD)<input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
         <label className="field">Account<select value={account} onChange={(e) => setAccount(e.target.value)}>{ws.accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
         <label className="field">Frequency<select value={freq} onChange={(e) => setFreq(e.target.value as Freq)}>
-          <option value="monthly">Monthly</option><option value="biweekly">Every 2 weeks</option><option value="weekly">Weekly</option><option value="every-n">Every N days</option><option value="once">Once</option></select></label>
+          <option value="monthly">Monthly</option><option value="biweekly">Every 2 weeks</option><option value="weekly">Weekly</option><option value="every-n">Every N days</option><option value="yearly">Yearly</option><option value="once">Once</option></select></label>
         {freq === "every-n" && <label className="field">Every how many days<input inputMode="numeric" value={every} onChange={(e) => setEvery(e.target.value)} /></label>}
         <label className="field">First date<input type="date" value={first} onChange={(e) => setFirst(e.target.value)} /></label>
         {freq !== "once" && <label className="field">End date (optional)<input type="date" value={end} min={first} onChange={(e) => setEnd(e.target.value)} /></label>}

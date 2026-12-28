@@ -1886,3 +1886,11 @@ button.calm-line { cursor: pointer; }
 .wi-acts { display: flex; gap: 8px; flex-wrap: wrap; }
 .wi-acts .btn, .wi-foot .btn { min-height: 44px; }
 .wi-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+/* Slice 135: Repeats? on Add an expense; the gentle question in Check. */
+.repeats { border: 0; margin: 0; padding: 0; display: grid; gap: 6px; min-width: 0; }
+.repeats-seg { display: flex; flex-wrap: wrap; }
+.repeats-seg button { flex: 1 1 auto; padding: 8px 10px; }
+.calm-checks li.calm-ask { flex-wrap: wrap; }
+.calm-ask-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.calm-ask-acts .btn, .calm-checks .btn { min-height: 44px; }

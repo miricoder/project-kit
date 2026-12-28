@@ -4,7 +4,7 @@
  * side, with the owner's daily spending limit and an alert when the day goes over it.
  */
 import { useEffect, useState } from "react";
-import { budgetStatus, dayCostsOn, dayRests, fmtMin, newDayCost, type DayCost, type TimeWindow, limitFor, setDayLimit, type SpendLimit, type Ledger, type PlanItem } from "@north/domain";
+import { budgetStatus, dayCostsOn, dayRests, fmtMin, newDayCost, BILL_REPEATS, type BillRepeat, type DayCost, type TimeWindow, limitFor, setDayLimit, type SpendLimit, type Ledger, type PlanItem } from "@north/domain";
 import { usd } from "../fmt.ts";
 import { Modal } from "./ui.tsx";
 import { notify } from "../reminders.ts";
@@ -12,10 +12,12 @@ import { prettyDate } from "../time.ts";
 
 const ALERTED = "north-budget-alerted";
 
-export function DaySummary({ items, windows = [], budget, date, today, book, onBudget, dayCosts, onDayCosts }: {
+export function DaySummary({ items, windows = [], budget, date, today, book, onBudget, dayCosts, onDayCosts, onRepeat }: {
   items: readonly PlanItem[]; windows?: readonly TimeWindow[]; budget: SpendLimit | undefined; date: string; today: string; book: Ledger; onBudget: (b: SpendLimit, note: string) => void;
   /** Slice 114: expenses on a day outside any window or plan (already counted in `items`). */
   dayCosts?: readonly DayCost[]; onDayCosts?: (next: DayCost[], note: string) => void;
+  /** Slice 135: an expense that repeats also becomes a bill from the next due day (Once is no bill). */
+  onRepeat?: (o: { name: string; amountMinor: number; day: string; repeat: BillRepeat }) => void;
 }) {
   const [edit, setEdit] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -82,7 +84,12 @@ export function DaySummary({ items, windows = [], budget, date, today, book, onB
       {s.state === "over" && <p className="day-sum-alert over" role="alert" data-testid="budget-alert">Over the daily limit by <b>{usd(-s.left!)}</b>. {s.planned > 0 ? `${usd(s.planned)} more is still planned ${day}.` : "Hold off on more spending to get back on track."}</p>}
       {s.state === "warn" && <p className="day-sum-alert warn" role="status" data-testid="budget-alert">Heads up: with {usd(s.planned)} still planned, {day} would end <b>{usd(s.total - s.limit!)}</b> over the limit.</p>}
       {adding && onDayCosts && <ExpenseSheet day={date} today={today} onClose={() => setAdding(false)}
-        onSave={(c) => { onDayCosts([...(dayCosts ?? []), c], `${c.text} ${usd(c.amountMinor)} ${c.status === "spent" ? "spent" : "planned"} ${day}. It counts in the daily limit.`); setAdding(false); }} />}
+        repeats={!!onRepeat}
+        onSave={(c, repeat) => {
+          const again = repeat !== "once" && onRepeat ? ` It repeats ${BILL_REPEATS.find(([r]) => r === repeat)![1].toLowerCase()}, as a bill from the next due day.` : "";
+          onDayCosts([...(dayCosts ?? []), c], `${c.text} ${usd(c.amountMinor)} ${c.status === "spent" ? "spent" : "planned"} ${day}. It counts in the daily limit.${again}`);
+          if (again) onRepeat!({ name: c.text, amountMinor: c.amountMinor, day: date, repeat });
+          setAdding(false); }} />}
       {edit && <LimitSheet date={date} today={today} current={limitFor(budget, date)} onClose={() => setEdit(false)}
         onSave={(minor, scope) => {
           onBudget(setDayLimit(budget, date, minor, scope), minor > 0
@@ -118,8 +125,9 @@ function LimitSheet({ date, today, current, onClose, onSave }: { date: string; t
 }
 
 /** Slice 114: an expense on the day that belongs to no window or plan (a bill, a top-up). */
-function ExpenseSheet({ day, today, onClose, onSave }: { day: string; today: string; onClose: () => void; onSave: (c: DayCost) => void }) {
+function ExpenseSheet({ day, today, repeats, onClose, onSave }: { day: string; today: string; repeats: boolean; onClose: () => void; onSave: (c: DayCost, repeat: BillRepeat) => void }) {
   const [text, setText] = useState("");
+  const [repeat, setRepeat] = useState<BillRepeat>("once");
   const [amt, setAmt] = useState("");
   const [status, setStatus] = useState<"spent" | "planned">("spent");
   const [err, setErr] = useState<string | null>(null);
@@ -135,10 +143,16 @@ function ExpenseSheet({ day, today, onClose, onSave }: { day: string; today: str
         <label className="check"><input type="radio" name="expense-status" checked={status === "spent"} onChange={() => setStatus("spent")} data-testid="expense-spent" /> Spent</label>
         <label className="check"><input type="radio" name="expense-status" checked={status === "planned"} onChange={() => setStatus("planned")} data-testid="expense-planned" /> Still to pay</label>
       </div>
+      {repeats && <fieldset className="repeats" data-testid="expense-repeats">
+        <legend className="small">Repeats?</legend>
+        <div className="seg repeats-seg">{BILL_REPEATS.map(([r, label]) => (
+          <button key={r} type="button" aria-pressed={repeat === r} className={repeat === r ? "on" : ""} onClick={() => setRepeat(r)}>{label}</button>))}</div>
+        <span className="small muted">{repeat === "once" ? "Once: a one-off, never spread into daily costs." : "It also becomes a bill on its real due days ahead."}</span>
+      </fieldset>}
       {err && <span className="small over-text" role="alert">{err}</span>}
       <div className="controls">
         <button type="button" className="btn primary" disabled={!ok} data-testid="expense-save" onClick={() => {
-          try { onSave(newDayCost({ id: crypto.randomUUID(), day, text, amountMinor: minor, status, at: new Date().toISOString().slice(0, 16) })); }
+          try { onSave(newDayCost({ id: crypto.randomUUID(), day, text, amountMinor: minor, status, at: new Date().toISOString().slice(0, 16) }), repeat); }
           catch (e) { setErr(e instanceof Error ? e.message : "That can't be saved"); }
         }}>Add expense</button>
         <button type="button" className="btn ghost" onClick={onClose}>Cancel</button>
