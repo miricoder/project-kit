@@ -2323,3 +2323,31 @@ Feature: Money opens on one answer: safe to spend today (slice 133)
     When I tap This month it opens Your year, and Next bill opens Commitments
     When I set up Demo Card due on the 9th
     Then Check shows "Check 1 thing Demo Card due Apr 9, nothing planned", and tapping it offers Open cards
+
+Feature: Try a what-if, one tap under Safe to spend today (slice 134)
+
+  Scenario: The choices waiting are open goals with a cost, a card due with nothing planned, and moving $200 to savings
+    Given a waiting spring trip in the plan, an undecided course, a Travel card owing $910 due 9 May, and a savings account
+    Then the boxes are "Move $200 to savings?", "Take the spring trip?", "Pay the Travel card in full?" and "Take the course?", soonest first
+    And a booked goal, a goal with no dates or no cost, and a past goal are not choices
+    And a card payment already planned, or no savings account, takes that box away
+
+  Scenario: Trying a path changes nothing until it is applied, then writes each choice
+    When every choice is kept as it is now, nothing changes
+    When the path is spring trip no, course yes, card in full and move $200
+    Then the spring trip is out of the plan, the course is in, $910 is planned to the card on 7 May, and $200 moves from Checking to Savings today
+    And the workspace it started from is untouched
+
+  Scenario: Each box measures cash at the end of the month the choice lands in
+    Then 24 Apr measures on 30 Apr, and February ends on the 28th, or the 29th in a leap year
+
+  Scenario: Try a what-if: open a box, try it, apply it, undo it
+    Given the synthetic demo on 1 Apr 2027
+    When I open Money and tap "Try a what-if"
+    Then I see "Cash on Apr 30 $6,990 if nothing changes" and "2 choices are waiting. Open one:"
+    When I open "Take the Demo festival week?"
+    Then Cash on Jul 31 is "$7,360 → $5,910" and Safe to spend/day is "$1,422 → $1,422"
+    When I tap Try yes it shows "Trying: yes", and the marathon box starts from that path
+    And nothing is real until Apply
+    When I tap Apply it says "Applied 1 choice to Money and Plan." and the festival week is counted
+    When I tap Undo it says "Undone: Money and Plan are back as they were."

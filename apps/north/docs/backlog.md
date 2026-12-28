@@ -972,3 +972,11 @@
 - **Decision:** ADR-0019 amendment 93
 - **Note:** nothing new is stored. Today's Money screens stay below the dashboard and stay editable (the deck's pick was read-only under ⋯; read-only would take away adding transactions, the CSV import and card setup, so they stay as they are until the owner decides). Maybe-money is never counted.
 
+## Slice 134: Try a what-if, one tap under Safe to spend today (PBI 8.2, dashboard B)
+- **Delivers:** under the Money dashboard, "Try a what-if" opens "Cash on Apr 30 $6,990 if nothing changes" and "2 choices are waiting. Open one:". Each choice is a closed box: an undecided or waiting goal with a cost ("Take the Demo festival week?"), a credit card due within 31 days with nothing planned ("Pay the Travel card in full?"), and "Move $200 to savings?" when there is a savings account. Opening one shows Cash on the last day of the month it lands in and Safe to spend/day, before → after, with Keep it and Try yes (or Try no). Tried choices add up (Trying: yes) and the head shows "with your choices". Nothing real until Apply; Apply writes the path into Money and Plan (the goal counted or not, a planned card payment, a transfer to savings), with Undo.
+- **Why:** owner, 2026-12-28, "Approve my picks" on deck slide 19: dashboard A as the landing, B one tap away; "Proceed with all PBIs and let me test in the very end".
+- **Scenarios:** The choices waiting are open goals with a cost, a card due with nothing planned, and moving $200 to savings; Trying a path changes nothing until it is applied, then writes each choice; Each box measures cash at the end of the month the choice lands in; Try a what-if: open a box, try it, apply it, undo it.
+- **Touches:** packages/domain/src/whatif.ts, packages/domain/src/index.ts, apps/web/src/derive.ts (`whatIfMeasure`), apps/web/src/components/WhatIf.tsx, apps/web/src/views/Today.tsx, apps/web/src/styles.css, apps/web/src/tour/steps.ts, tests/domain/whatif134.test.ts, tests/e2e/whatif134.e2e.test.ts.
+- **Decision:** ADR-0019 amendment 94
+- **Note:** nothing new is stored; Apply uses the goals, card payments and transactions already kept. The deck's third line, "Savings goal June → August", is left out: NORTH has no savings-target goal yet, so there is no date to move. Comparing two paths side by side is not built. Maybe-money is never a choice and never counted.
+

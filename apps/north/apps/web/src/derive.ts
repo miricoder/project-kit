@@ -1,7 +1,7 @@
 import {
   addDays, diffDays, forecast, journeyPresence, maxStay, monthKey, remainingDays, schengen, snapshot, tripCosts, tripPresence, tripRules, windowRules,
   usedOn, presenceSet, reconcile, goalRules, awayDays, pricedItems, spanLastDay, ENGINE_VERSION, type Reconciliation, type ForecastResult, type Presence, type Rule, type Scenario, type MoneyInput,
-  withWindowCosts, plannedPaymentTxns,
+  withWindowCosts, plannedPaymentTxns, moneyCalm,
 } from "@north/domain";
 import type { Workspace } from "@north/test-fixtures";
 import { monthName, prettyDate } from "./time.ts";
@@ -181,4 +181,16 @@ export function moneyInput(ws: Workspace, today: string): MoneyInput {
     transactions: ws.transactions, currency: ws.currency, today, livingPerDayMinor: ws.livingPerDayMinor, awayDays: awayDays(ws.goals ?? []), tripNames,
     plans: withWindowCosts(ws.planItems ?? [], ws.windows, ws.dayCosts), // fix 2026-12-24: rest-window costs count too
     spans: (ws.windows ?? []).filter((w) => w.level === "span").map((w) => ({ from: w.start.slice(0, 10), to: spanLastDay(w), title: w.title, budgeted: !!(w.budget?.on && w.budget.approvedAt && !w.closed) })) };
+}
+
+/**
+ * Slice 134: what a what-if path leads to, from the same forecast and Safe to spend as Money: checking at the end
+ * of `date` and Safe to spend today. `ws` already has the path written in (applyPath); nothing is saved.
+ */
+export function whatIfMeasure(ws: Workspace, today: string, date: string): { cashMinor: number; safePerDayMinor: number | null } {
+  const to = date < today ? today : date;
+  const f = runForecast(ws, today, Math.max(1, diffDays(to, today)), scenarios(ws)[0]!.scenario, today);
+  const row = f.days.find((d) => d.date === to) ?? f.days[f.days.length - 1]!;
+  const c = moneyCalm({ input: moneyInput(ws, today), accounts: ws.accounts, payments: ws.cardPayments ?? [], limit: ws.dayBudget });
+  return { cashMinor: row.checkingEndMinor, safePerDayMinor: c.safe.state === "ok" ? c.safe.perDayMinor : null };
 }

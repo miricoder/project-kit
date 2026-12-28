@@ -59,3 +59,4 @@ export * from "./schengenplaces.ts";
 export * from "./cards.ts";
 export * from "./yearview.ts";
 export * from "./moneycalm.ts";
+export * from "./whatif.ts";

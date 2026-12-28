@@ -892,3 +892,12 @@ account is unknown. This month = the daily limit for each day so far (else the d
 (Day-to-day) spending so far. Next bill = the first bill rule occurrence from today, within 62 days. Check = accounts
 whose newest real row is older than 14 days, and cards due within 31 days with nothing planned (slice 130). Maybe-money
 is never counted. The money screens below stay as they were and editable; nothing new is stored.
+
+### Amendment 94 (slice 134): Try a what-if
+Owner, 2026-12-28 (PBI 8, deck slides 17 and 19: B one tap away from A). The choices are derived, never stored:
+each undecided or waiting goal with a cost and a start date in the next 12 months (yes = in the plan), each credit card
+due within 31 days with nothing planned (yes = a planned payment of what is owed now, two days before the due date),
+and moving $200 from checking to savings when both exist (yes = a transfer today). A path is a set of yes/no picks;
+`applyPath` is pure, so trying recomputes the same forecast (checking at the end of the choice's month) and Safe to
+spend today (amendment 93) on a copy. Apply saves that same result into goals, card payments and transactions, and
+Undo restores the three lists as they were. Optional (maybe) money is never a choice and never counted.

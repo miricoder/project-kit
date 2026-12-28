@@ -1867,3 +1867,22 @@ button.calm-line { cursor: pointer; }
 .calm-go { grid-area: go; color: var(--muted); font-size: 20px; }
 .calm-checks { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 8px; }
 .calm-checks li { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+
+/* Slice 134: Try a what-if, one tap from the Money dashboard (deck slide 17). */
+.whatif-wrap { border-top: 1px solid var(--line); }
+.whatif { display: grid; gap: 10px; padding: 4px 0 12px; }
+.whatif > * { min-width: 0; }
+.wi-head { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.wi-head .num { font-size: 22px; }
+.wi-boxes { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.wi-box { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.wi-box.open { border-color: var(--accent, #338ced); }
+.wi-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; width: 100%; min-height: 48px; padding: 10px 12px; background: none; border: 0; color: var(--text); text-align: left; font: inherit; cursor: pointer; }
+.wi-body { padding: 0 12px 12px; display: grid; gap: 8px; }
+.wi-rows { margin: 0; display: grid; gap: 6px; }
+.wi-rows > div { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.wi-rows dt { color: var(--muted); }
+.wi-rows dd { margin: 0; font-weight: 600; }
+.wi-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.wi-acts .btn, .wi-foot .btn { min-height: 44px; }
+.wi-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
