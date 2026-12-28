@@ -2115,3 +2115,19 @@ Feature: Schengen card and Today line (slice 126)
     Then the card reads "38 of 90 used", "52 days left", last day in Apr 5 with 48 days left after it
     And the latest exit for this stay is May 23, 2027 and the next 30-day stay fits from Apr 6, 2027
     And Today reads "Schengen 52 days left · leaving Apr 5", and with no stay now or near Today shows no Schengen line
+
+Feature: Plan a Schengen visit (slice 127)
+
+  Scenario: A planned visit is checked against the 90/180 rule as its dates change
+    Given stays of 45 days from 5 Jan and 24 days from 20 Mar 2027
+    Then a visit from 13 Jun to 12 Jul 2027 is allowed at day 90 of 90, can run on to 17 Aug, and a full 90 fits again from 11 Oct
+    And to 18 Aug it is over 90 from 18 Aug, and the same length fits from a later entry
+    When the stay from 20 Mar runs a week longer, to 19 Apr
+    Then 13 Jun to 12 Jul goes over, and 20 Jun to 19 Jul fits
+
+  Scenario: Adding the visit makes a window for its days and a trip with its costs
+    Given the visit "Summer trip" in "Lisbon, Portugal" from 13 Jun to 12 Jul 2027 with an entry fee of $20, flights of $640 and stays of $1,450
+    When it is added as a window and a trip
+    Then a window covers 13 Jun to 12 Jul with its place, counted as Schengen
+    And the trip has the flights, 29 nights in Lisbon at $50 a night and the $20 entry fee, $2,110 in all, counted as estimates
+    And Undo takes the window, the trip and the fee away

@@ -15,6 +15,7 @@ const tid = (...ids: string[]) => ids.map((i) => `[data-testid="${i}"]`);
 
 /** Newest first. `slice` is the backlog slice; each entry is also a step of the "What's new" demo. */
 export const WHATS_NEW: Array<{ slice: number; title: string; body: string; go: TourGo; target: string[] }> = [
+  { slice: 127, title: "Plan a visit", body: "On the Schengen card in Trips, pick the days you enter and leave. It says if they fit, the latest you could stay and when 90 days fit again, then adds a window and a trip with its costs.", go: "trips", target: tid("sch-plan") },
   { slice: 126, title: "Schengen days", body: "While you are in the Schengen area, or a visit starts within 30 days, one line under the row shows the days left. Tap it for the full card, also at the top of Trips.", go: "today", target: tid("schengen-line") },
   { slice: 125, title: "Today at a glance", body: "One row at the top of Today: time left, money left, today's 1% and the next window. Tap a tile for its details: every figure, + Expense, the limit and each goal.", go: "today", target: tid("glance-row") },
   { slice: 124, title: "Do it now, Plan it", body: "▶ Do it now starts what is left of today's 1%; Plan it puts it in your next free slot, with Undo. The first day you miss in a week is your streak's pause day. A goal's page says what the days you met moved.", go: "today", target: tid("glance-one", "goal-strip") },
@@ -22,7 +23,6 @@ export const WHATS_NEW: Array<{ slice: number; title: string; body: string; go: 
   { slice: 122, title: "One goal's page", body: "Tap a goal to see what's done and left, your pace and when it would finish, a progress chart and every session that counted, past the 1% too. Set Done when in hours, or keep at it for days, weeks, months or years at so many minutes a day.", go: "mygoals", target: tid("view-mygoals") },
   { slice: 121, title: "Goals has its own tab", body: "Every goal as a card: how far it is, its target, whether you're on pace, the last time you worked on it and the last 14 days. Trips moved into More.", go: "mygoals", target: tid("view-mygoals") },
   { slice: 120, title: "How busy, how much done", body: "Timeline's story opens with a calendar: the bluer the day, the busier it was, and its ring shows how much got done. Tap a day for its time, plans, costs and goals; Year shows all twelve months.", go: "timeline", target: tid("story-pressure", "view-timeline") },
-  { slice: 119, title: "Head starts pay off", body: "How I did and the Timeline count your head starts and how often you finished on time with and without one. After three, free time before your next window says so, with your own figures.", go: "today", target: tid("win-plan") },
 ];
 
 /**

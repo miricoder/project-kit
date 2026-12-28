@@ -6,7 +6,10 @@
  */
 import { addDays, schengenStatus, type Presence, type SchengenStatus } from "@north/domain";
 import type { Workspace } from "@north/test-fixtures";
+import { useState } from "react";
 import { prettyDate } from "../time.ts";
+import { useStore } from "../store.tsx";
+import { PlanVisit, type AddedVisit } from "./PlanVisit.tsx";
 
 /** The place a stay comes from: the city of a trip's stay that day, the trip's name, or a window's "Where". */
 export function stayPlace(ws: Workspace, source: string | undefined, day: string): string | null {
@@ -34,6 +37,13 @@ export function SchengenCard({ ws, presence, today, st: given }: { ws: Workspace
   const st = given ?? schengenStatus(presence, today);
   const ins = st.inside, up = st.upcoming;
   const place = ins ? stayPlace(ws, ins.source, today) : null;
+  const { dispatch } = useStore();
+  const [planning, setPlanning] = useState(false);
+  const [added, setAdded] = useState<AddedVisit | null>(null);
+  const undo = (a: AddedVisit) => {
+    dispatch({ type: "patch", patch: { trips: ws.trips.filter((t) => t.id !== a.tripId), windows: (ws.windows ?? []).filter((w) => w.id !== a.windowId), rules: ws.rules.filter((r) => !a.ruleIds.includes(r.id)) } });
+    setAdded(null);
+  };
   return (
     <section className="card sch-card" aria-labelledby="sch-card-h" data-testid="schengen-card">
       <h2 id="sch-card-h">Schengen</h2>
@@ -60,7 +70,11 @@ export function SchengenCard({ ws, presence, today, st: given }: { ws: Workspace
           <span className="sch-v">{st.nextEntry ? prettyDate(st.nextEntry, true) : "—"}</span>
           <span className="sch-s">{ins ? `after you leave on ${prettyDate(ins.until)}` : st.nextEntry === today ? "from today" : `a full 90 from ${st.full90 ? prettyDate(st.full90) : "—"}`}</span></div>
       </div>
+      {added && <p className="sch-added" data-testid="visit-added" role="status"><span>Added “{added.name}” as a window and a trip.</span>
+        <button type="button" className="btn ghost" onClick={() => undo(added)}>Undo</button></p>}
+      <button type="button" className="btn sch-plan" data-testid="sch-plan" onClick={() => { setAdded(null); setPlanning(true); }}>Plan a visit</button>
       <p className="small muted">{st.disclaimer}</p>
+      {planning && <PlanVisit ws={ws} presence={presence} onClose={() => setPlanning(false)} onAdded={(a) => { setPlanning(false); setAdded(a); }} />}
     </section>
   );
 }

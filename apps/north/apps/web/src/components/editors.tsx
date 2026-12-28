@@ -218,6 +218,9 @@ export function TripsEditor({ ws, focusId }: { ws: Workspace; focusId: string | 
               <ul className="small muted" style={{ margin: "4px 0", paddingLeft: 16 }}>
                 {t.legs.map((l) => <li key={l.id}>{prettyDate(l.date)} · {l.label ?? "Flight"} · {usd(l.fareMinor)}{paidNote(rec.paidBy.get(l.id))}</li>)}
                 {t.stays.map((s) => <li key={s.id}>{s.city} ({s.zone}) {prettyDate(s.checkIn)}–{prettyDate(s.checkOut)} · {usd(s.nightlyMinor)}/night{paidNote(rec.paidBy.get(s.id))}</li>)}
+                {/* Slice 127: costs of their own on the trip (an entry fee), already in its total */}
+                {ws.rules.filter((r) => r.linkedTripId === t.id && r.kind === "expense" && r.relation === "cost-only" && r.schedule.type === "once" && r.status !== "paused").map((r) =>
+                  <li key={r.id} data-testid="trip-fee">{r.schedule.type === "once" ? prettyDate(r.schedule.date) : ""} · {(r.name ?? "").replace(`${t.name} — `, "")} · {usd(r.amountMinor)}</li>)}
               </ul>
               {t.stays.map((s) => (
                 <label key={s.id} className="field">Check-out in {s.city}

@@ -827,3 +827,11 @@ in the area counts, entry and exit days included, in the 180 days ending on the 
 calculator counts). In the area, the latest exit uses only the stays up to this one, so a later plan never shortens it;
 that later visit is checked on its own and says the first day it goes over 90. Days come from past stays, trips and
 windows with a place. Nothing new is stored. Not chosen: the card always on Today.
+
+### Amendment 87 (slice 127): Plan a Schengen visit
+Owner, 2026-12-28 (deck slide 25, "Approve my picks"): a visit is planned from the Schengen card and checked as its dates
+change. Saved, it is a window for its days (with its place, zone Schengen) and a planned trip (flights in and out, one
+stay, an entry fee as a one-off cost linked to the trip and marked cost-only), so no new kind of record is stored and
+the forecast counts the costs as it counts any planned trip. The money lives on the trip only, not in the window's
+budget, so it is never counted twice; the window and the trip cover the same days, which the 90/180 count counts once.
+The stays total is kept as a price a night, to the cent. Undo removes all three.

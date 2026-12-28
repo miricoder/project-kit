@@ -1736,3 +1736,22 @@ span.pcell { cursor: default; }
 .sch-card .danger-text { color: var(--danger-text); }
 .sch-sheet .sch-card { border: 0; padding: 0; background: none; box-shadow: none; }
 .sch-sheet .sch-card > h2 { display: none; }
+/* Slice 127 (PBI 40): plan a visit */
+.sch-plan { width: 100%; margin: 2px 0 8px; }
+.sch-added { display: flex; align-items: center; gap: 8px; justify-content: space-between; margin: 0 0 8px; padding: 8px 12px; border-radius: 12px;
+  background: color-mix(in srgb, var(--success) 14%, var(--panel)); font-size: 13px; }
+.visit-form { grid-template-columns: 1fr 1fr; }
+.visit-form > .field:nth-child(-n+2), .visit-check, .visit-steps, .visit-costs, .visit-form > .btn, .visit-form > p { grid-column: 1 / -1; }
+.visit-check { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); font-size: 13px; }
+.visit-check.ok { border-color: color-mix(in srgb, var(--success) 55%, var(--line)); }
+.visit-check.ok b { color: var(--success-text); }
+.visit-check.over { border-color: color-mix(in srgb, var(--danger) 55%, var(--line)); }
+.visit-check.over b { color: var(--danger-text); }
+.visit-steps { width: 100%; border-collapse: collapse; font-size: 13px; }
+.visit-steps th { text-align: left; text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 600; color: var(--muted); padding: 5px 0; }
+.visit-steps td { text-align: right; font-variant-numeric: tabular-nums; padding: 5px 0; }
+.visit-steps tr + tr > * { border-top: 1px solid var(--line); }
+.visit-steps th, .visit-steps td { border-bottom: 0; }
+.visit-costs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; border: 0; padding: 0; margin: 0; min-width: 0; }
+.visit-costs legend { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+.visit-costs > p { grid-column: 1 / -1; margin: 0; }
