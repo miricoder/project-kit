@@ -49,7 +49,8 @@ for (const device of ["phone", "desktop"] as const) {
         await expect(tileText(card, "sch-next")).resolves.toBe("NEXT 30-DAY STAY FROM | Apr 1, 2027 | from today");
         await expect(card.getByText(/^Planning aid, not legal advice/).count()).resolves.toBe(1);
         if (SHOTS) await page.screenshot({ path: `${SHOTS}/schengen126-today-${device}.png` });
-        await page.keyboard.press("Escape");
+        // Closed with its ✕ (on the live site a sync prompt can open on top, and Escape would close that one first).
+        await sheet.getByRole("button", { name: "Close" }).click();
         await sheet.waitFor({ state: "hidden" });
 
         // In Trips the card sits at the top. Add a stay you are on now: 20 Mar, leaving 5 Apr.

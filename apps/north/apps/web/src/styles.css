@@ -1755,3 +1755,4 @@ span.pcell { cursor: default; }
 .visit-costs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; border: 0; padding: 0; margin: 0; min-width: 0; }
 .visit-costs legend { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
 .visit-costs > p { grid-column: 1 / -1; margin: 0; }
+@media (min-width: 700px) { .sch-sheet .sch-tiles { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); } }
