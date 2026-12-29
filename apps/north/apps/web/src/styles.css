@@ -1894,3 +1894,31 @@ button.calm-line { cursor: pointer; }
 .calm-checks li.calm-ask { flex-wrap: wrap; }
 .calm-ask-acts { display: flex; gap: 8px; flex-wrap: wrap; }
 .calm-ask-acts .btn, .calm-checks .btn { min-height: 44px; }
+
+/* Slice 136: upload your history in four steps (deck slide 22). Phone: the steps reached, one under the other;
+   computer: all four side by side in one window. */
+.upsteps { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
+.upstep { border: 1px solid var(--line, rgba(255,255,255,.12)); border-radius: 14px; padding: 12px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.upstep h3 { margin: 0; font-size: 1rem; }
+.upstep-k { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; opacity: .7; }
+.upstep[data-state="later"] { display: none; }
+.upstep[data-state="done"]:not([data-testid="upload-step-1"]) { display: none; }
+.drop { position: relative; display: grid; place-items: center; gap: 2px; min-height: 96px; border: 1.5px dashed currentColor; border-radius: 12px; padding: 14px; text-align: center; cursor: pointer; opacity: .9; }
+.drop.over { background: rgba(127,127,127,.12); }
+.drop-t { font-weight: 600; }
+.drop-s { font-size: .85rem; opacity: .75; }
+.drop input[type="file"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.drop:focus-within { outline: 2px solid currentColor; outline-offset: 2px; }
+.found { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.found li { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; padding: 8px 10px; border-radius: 10px; background: rgba(127,127,127,.1); min-width: 0; }
+.found li span { font-size: .85rem; overflow-wrap: anywhere; }
+.looks { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.looks p { margin: 0; }
+.look-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.look-acts .btn, .upstep select { min-height: 44px; }
+.yr-ready { margin: 0; font-size: 1.4rem; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+@media (min-width: 900px) {
+  .upsteps { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .upstep[data-state="later"], .upstep[data-state="done"]:not([data-testid="upload-step-1"]) { display: grid; opacity: .45; }
+  .found { grid-template-columns: 1fr; }
+}

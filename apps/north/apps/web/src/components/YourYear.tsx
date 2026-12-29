@@ -22,7 +22,7 @@ const SERIES = [
 const isPhone = () => { try { return matchMedia("(max-width: 720px)").matches; } catch { return false; } };
 const total = (m: YearMonth) => m.everydayMinor + m.billsMinor + m.tripsMinor;
 /** The past months' label: the calendar year when they sit in one, else the first and last month. */
-const pastLabel = (past: YearMonth[]) => {
+export const pastLabel = (past: YearMonth[]) => {
   const a = past[0]!.key, b = past[past.length - 1]!.key;
   return a.slice(0, 4) === b.slice(0, 4) ? a.slice(0, 4) : `${monthName(a)} – ${monthName(b)}`;
 };

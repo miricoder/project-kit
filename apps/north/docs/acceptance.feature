@@ -2382,3 +2382,30 @@ Feature: Repeats? on Add an expense, and the gentle question for a bill (slice 1
     When I tap Monthly bill it says "Mobile data is a monthly bill: $20 near the 1st."
     And Studio rent and Mobile data are in Recurring commitments, monthly on day 1
     When I tap Undo it asks again, and Not a bill says "Mobile data stays a one-off. It won't be asked again."
+
+Feature: Upload your history in four steps (slice 136)
+  From a file to your year: pick it, see what was found, look at what needs it, and open the year it made.
+
+  Scenario: What we found counts the file by the deck's six names
+    Then the counts read Accounts, Bills and income, Flights, Stays, Schengen stays and Spending lines, in that order
+
+  Scenario: The same bill twice in one month, and a stay with no country, need a look
+    Given "Gym" on 2 and 28 March, "Gym" on 2 April, and a stay in Sample Town with no zone
+    Then '"Gym" twice in March.' and "Stay with no country." need a look, and April's Gym does not
+    And a stay in a city NORTH knows, or with a zone, does not
+    When the second Gym is left out (Keep one) or both are kept (Both), it is not asked again
+    And a picked country answers the stay, and the file it started from is untouched
+
+  Scenario: Pick country gives the stay that country's zone, and adds a zone column if the file has none
+    Then Portugal is in the Schengen area and the United Kingdom is not, and short forms like UK are not listed
+
+  Scenario: I upload my history in four steps and my year is ready
+    Given the synthetic demo on 1 Apr 2027, on Money → Import
+    Then I see "Pick a file" with "Tap to choose a CSV or drop it here", and on a computer all four steps side by side
+    When I choose a file with Gym twice in May, a grocer, and a summer trip with a flight and a stay in Sample Town
+    Then What we found shows Flights 1, Stays 1 and Spending lines 3, and "2 need a look"
+    When I tap Keep one, then Pick country and Portugal
+    Then it says "Nothing needs a look." and the stay adds 5 days in the area
+    When I approve, "Your year is ready" shows "May 2026 – Apr 2027 −$20,441" and "2 trips kept apart", as Your year does
+    When I tap Open my year, Your year is in view
+    When I tap Undo import, it says "Import undone: your data is back as it was."

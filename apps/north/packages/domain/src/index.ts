@@ -35,6 +35,7 @@ export * from "./costupload.ts";
 export * from "./askclaude.ts";
 export * from "./velocity.ts";
 export * from "./windowschengen.ts";
+export * from "./uploadsteps.ts";
 export * from "./budgetchecks.ts";
 export * from "./assistantlog.ts";
 export * from "./actions.ts";

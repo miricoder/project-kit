@@ -4,7 +4,12 @@ import {
   applyTemplate, commitImport, hasTemplateData, pruneTemplateData, exportTransactionsCsv, importLegacyV8, isNorthTemplate, parseCsv, sniffImport,
   revalidateTemplate, revalidateCsv, rowStatuses, duplicateRows, flagWarnings, toCsv, workingRows,
   type CsvMapping, type ImportPreview, type LegacyPreview, type TemplateResult, type RowStatus, type Decision,
+  COUNTRY_ZONES, NORTH_TEMPLATE_COLUMNS, foundCounts, needALook, setStayZone, yearView,
 } from "@north/domain";
+import { Tip } from "./Tip.tsx";
+import { pastLabel } from "./YourYear.tsx";
+import { moneyInput } from "../derive.ts";
+import { usd0 } from "../fmt.ts";
 import { CHATGPT_PROMPT, TEMPLATE_EXAMPLE } from "../template-text.ts";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -62,10 +67,14 @@ export function ImportCenter({ ws }: { ws: Workspace }) {
   const keep = (w: Kept): Kept => ({ accounts: w.accounts, transactions: w.transactions, rules: w.rules, trips: w.trips, presence: w.presence, lastImport: w.lastImport });
   const canUndo = undoImp && (["accounts", "transactions", "rules", "trips", "presence"] as const).every((k) => ws[k] === undoImp.after[k]);
   const [done, setDone] = useState<string | null>(canUndo ? undoImp.msg : null);
+  // Slice 136: after a NORTH template import, step 4 shows the year it made (deck slide 22).
+  const [yearReady, setYearReady] = useState<boolean>(!!canUndo);
+  const [picking, setPicking] = useState<number | null>(null);
+  const [drag, setDrag] = useState(false);
   const [map, setMap] = useState<Partial<CsvMapping>>({ dateFormat: "MM/DD/YYYY", accountId: ws.accounts[0]?.id, negativeIsExpense: true, currency: ws.currency });
 
   const onFile = async (file: File | undefined) => {
-    setError(null); setDone(null);
+    setError(null); setDone(null); setYearReady(false); setPicking(null);
     if (!file) return;
     const bytes = new Uint8Array(file.size > 11 * 1024 * 1024 ? new ArrayBuffer(0) : await file.arrayBuffer());
     const probe = file.size > 11 * 1024 * 1024 ? { length: file.size } as unknown as Uint8Array : bytes;
@@ -141,16 +150,91 @@ export function ImportCenter({ ws }: { ws: Workspace }) {
     );
   })() : null;
 
+  const today = localStamp(new Date()).slice(0, 10);
+  const year = useMemo(() => {
+    if (!yearReady) return null;
+    const v = yearView(moneyInput(ws, today), ws.trips);
+    const past = v.months.filter((m) => m.kind !== "ahead");
+    if (!past.some((m) => m.everydayMinor + m.billsMinor + m.tripsMinor + m.incomeMinor > 0)) return null;
+    return { label: pastLabel(past), net: v.past.netMinor, trips: v.trips.filter((t) => !t.ahead).length };
+  }, [yearReady, ws, today]);
+  const tpl = stage.kind === "template" && checked?.kind === "template" ? { st: stage, result: checked.result } : null;
+  const looks = tpl ? needALook(tpl.st.rows, new Set(tpl.st.excluded), new Set(tpl.st.confirmed)) : [];
+  const at = tpl ? 2 : year && stage.kind === "idle" ? 4 : 1;
+  const stepState = (n: number) => (n === at || (at === 2 && n === 3) ? "now" : n < at ? "done" : "later");
+  const phone = (() => { try { return matchMedia("(max-width: 720px)").matches; } catch { return false; } })();
+  const updTpl = (patch: Partial<Edits>) => { if (tpl) setStage({ ...tpl.st, ...patch }); };
+
   return (
     <section className="card" aria-labelledby="imp-h">
       <h2 id="imp-h">Import / export</h2>
       <p className="muted small">Bank CSV (any column layout) or a legacy journey-v8 JSON export. You see a preview first; nothing is saved until you approve.</p>
-      <label className="field" style={{ marginTop: 10 }}>Choose a file to import
-        <input type="file" accept=".csv,.txt,.json,text/csv,application/json" onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ""; }} />
-      </label>
+      {/* Slice 136 (PBI 39.1, deck slide 22): four steps from a file to your year; side by side on a computer. */}
+      <ol className="upsteps" data-testid="upload-steps" aria-label="Upload your history">
+        <li className="upstep" data-testid="upload-step-1" data-state={stepState(1)}>
+          <span className="upstep-k">Step 1</span>
+          <h3>Pick a file</h3>
+          <label className={`drop${drag ? " over" : ""}`} data-testid="upload-drop"
+            onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
+            onDrop={(e) => { e.preventDefault(); setDrag(false); void onFile(e.dataTransfer.files?.[0]); }}>
+            <span className="drop-t">Tap to choose a CSV</span>
+            <span className="drop-s">or drop it here</span>
+            <input type="file" aria-label="Choose a file to import" accept=".csv,.txt,.json,text/csv,application/json" onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ""; }} />
+          </label>
+          <p className="small muted">Stays encrypted on this {phone ? "phone" : "computer"}. Template <Tip id="upload-template">The NORTH template&apos;s columns: {NORTH_TEMPLATE_COLUMNS.join(", ")}. One row per account, transaction, recurring bill or income, flight, stay or Schengen stay. &quot;Download NORTH template&quot; below has an example of each.</Tip> shows the columns.</p>
+        </li>
+        <li className="upstep" data-testid="upload-step-2" data-state={stepState(2)}>
+          <span className="upstep-k">Step 2</span>
+          <h3>What we found</h3>
+          {tpl && <>
+            <ul className="found" data-testid="upload-found">
+              {foundCounts(tpl.result.counts).map((c) => <li key={c.id} data-id={c.id}><span>{c.label}</span><b className="num">{c.n}</b></li>)}
+            </ul>
+            {tpl.st.replace && <p className="small muted">A new file of the same kind replaces the last import; what you typed by hand stays.</p>}
+          </>}
+        </li>
+        <li className="upstep" data-testid="upload-step-3" data-state={stepState(3)}>
+          <span className="upstep-k">Step 3</span>
+          <h3 data-testid="upload-look-h">{tpl ? (looks.length ? `${looks.length} need${looks.length === 1 ? "s" : ""} a look` : "Nothing needs a look.") : "Need a look"}</h3>
+          {tpl && looks.length > 0 && <ul className="looks" data-testid="upload-looks">
+            {looks.map((l) => l.kind === "twin" ? (
+              <li key={l.key} data-testid="upload-look" data-kind="twin">
+                <p>{l.text}<br /><b>Same bill?</b></p>
+                <div className="look-acts">
+                  <button type="button" className="btn" onClick={() => updTpl({ excluded: [...new Set([...tpl.st.excluded, ...l.rows.slice(1)])] })}>Keep one</button>
+                  <button type="button" className="btn" onClick={() => updTpl({ confirmed: [...tpl.st.confirmed, l.key] })}>Both</button>
+                </div>
+              </li>) : (
+              <li key={l.key} data-testid="upload-look" data-kind="country">
+                <p>{l.text}<br /><span className="small muted">{l.city}{l.date ? ` · ${l.date}` : ""}</span><br /><b>Where was it?</b></p>
+                {picking === l.row
+                  ? <label className="field">Country
+                    <select data-testid="upload-country" defaultValue="" onChange={(e) => {
+                      const c = COUNTRY_ZONES.find((x) => x.name === e.target.value); if (!c) return;
+                      updTpl({ rows: setStayZone(tpl.st.rows, l.row, c.zone as "schengen" | "non-schengen"), edited: [...new Set([...tpl.st.edited, l.row])] }); setPicking(null);
+                    }}><option value="" disabled>Pick one</option>{COUNTRY_ZONES.map((c) => <option key={c.name}>{c.name}</option>)}</select></label>
+                  : <div className="look-acts"><button type="button" className="btn" onClick={() => setPicking(l.row)}>Pick country</button></div>}
+              </li>))}
+          </ul>}
+        </li>
+        <li className="upstep" data-testid="upload-step-4" data-state={stepState(4)}>
+          <span className="upstep-k">Step 4</span>
+          <h3>Your year is ready</h3>
+          {at === 4 && year && <div data-testid="upload-year">
+            <p className="yr-ready"><span>{year.label}</span> <b className={`num ${year.net >= 0 ? "pos" : "neg"}`}>{usd0(year.net, true)}</b></p>
+            <p className="small muted">{year.trips} trip{year.trips === 1 ? "" : "s"} kept apart</p>
+            <div className="look-acts">
+              <button type="button" className="btn primary" data-testid="upload-open-year" onClick={() => document.querySelector('[data-testid="your-year"]')?.scrollIntoView({ block: "start", behavior: "smooth" })}>Open my year</button>
+              {canUndo && <button type="button" className="btn" data-testid="import-undo" onClick={() => {
+                dispatch({ type: "patch", patch: undoImp!.before }); setUndoImp(null); setYearReady(false); setDone("Import undone: your data is back as it was.");
+              }}>Undo import</button>}
+            </div>
+          </div>}
+        </li>
+      </ol>
       {error && <p role="alert" className="error" style={{ marginTop: 8 }}>{error}</p>}
-      {done && <p role="status" className="pos" style={{ marginTop: 8 }} data-testid="import-done">{done}{canUndo && <> <button type="button" className="btn ghost" data-testid="import-undo" onClick={() => {
-        dispatch({ type: "patch", patch: undoImp!.before }); setUndoImp(null); setDone("Import undone: your data is back as it was.");
+      {done && <p role="status" className="pos" style={{ marginTop: 8 }} data-testid="import-done">{done}{canUndo && !(at === 4 && year) && <> <button type="button" className="btn ghost" data-testid="import-undo" onClick={() => {
+        dispatch({ type: "patch", patch: undoImp!.before }); setUndoImp(null); setYearReady(false); setDone("Import undone: your data is back as it was.");
       }}>Undo</button></>}</p>}
 
       {stage.kind === "map" && (
@@ -208,7 +292,7 @@ export function ImportCenter({ ws }: { ws: Workspace }) {
               setUndoImp({ before: keep(ws), after: keep(next), msg });
               dispatch({ type: "patch", patch: next });
               scrollPageTop();
-              setDone(msg); setStage({ kind: "idle" });
+              setDone(msg); setStage({ kind: "idle" }); setYearReady(true);
             }}>Approve import</button>
             <button className="btn" type="button" onClick={() => setStage({ kind: "idle" })}>Discard</button>
           </div>

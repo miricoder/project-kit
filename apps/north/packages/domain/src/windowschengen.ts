@@ -14,6 +14,11 @@ const SCHENGEN = ["austria", "belgium", "bulgaria", "croatia", "czechia", "czech
 const OUTSIDE = ["united kingdom", "uk", "england", "scotland", "wales", "northern ireland", "ireland", "cyprus", "united states", "usa", "us", "canada",
   "mexico", "turkey", "türkiye", "albania", "serbia", "montenegro", "bosnia and herzegovina", "north macedonia", "ukraine", "moldova", "georgia",
   "morocco", "egypt", "united arab emirates", "uae", "japan", "china", "india", "australia", "new zealand", "brazil", "south africa", "thailand", "singapore"];
+/** Slice 136: the countries a stay can be given, by name (no short forms), with the zone each is in. */
+export const COUNTRY_ZONES: ReadonlyArray<{ name: string; zone: Zone }> = [
+  ...SCHENGEN.filter((c) => !["czech republic", "the netherlands"].includes(c)).map((c) => ({ name: c, zone: "schengen" as Zone })),
+  ...OUTSIDE.filter((c) => !["uk", "england", "scotland", "wales", "northern ireland", "usa", "us", "türkiye", "uae"].includes(c)).map((c) => ({ name: c, zone: "non-schengen" as Zone })),
+].map((c) => ({ ...c, name: c.name.replace(/\b([a-z])/g, (m) => m.toUpperCase()).replace(/ And /g, " and ") })).sort((a, b) => a.name.localeCompare(b.name));
 /** Schengen cities people often write without a country. */
 const CITIES: Record<string, Zone> = { berlin: "schengen", paris: "schengen", barcelona: "schengen", madrid: "schengen", rome: "schengen", amsterdam: "schengen",
   vienna: "schengen", lisbon: "schengen", prague: "schengen", munich: "schengen", milan: "schengen", copenhagen: "schengen", stockholm: "schengen",

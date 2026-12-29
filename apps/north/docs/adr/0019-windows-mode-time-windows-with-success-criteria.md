@@ -911,3 +911,11 @@ entry of the same thing (first three words, letters only) in each of three month
 last, within 20% of their median amount and 6 days of each other, and no non-one-off rule of that name already.
 Monthly bill adds a committed monthly rule on the median day; Not a bill adds a paused rule (category "not a bill")
 so the question never comes back, and both can be undone or edited in Commitments.
+
+### Amendment 96 (slice 136): Upload your history in four steps
+Owner, 2026-12-28 (PBI 39.1, deck slide 22). The import keeps one engine (template, bank CSV, journey-v8) and its
+review; the four steps are a frame over it. "What we found" is the template's own counts under the deck's names.
+"Need a look" is read from the file's rows as edited: one description twice or more in one calendar month (Keep
+one leaves the later rows out, Both is remembered for this file), and a stay with no zone in a city NORTH cannot
+place (Pick country writes that country's zone into the row, adding the column if missing). "Your year is ready"
+is the year view of amendment 92, so it always matches Your year; Undo import is slice 129's undo. Nothing new is stored.
