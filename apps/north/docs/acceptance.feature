@@ -2409,3 +2409,21 @@ Feature: Upload your history in four steps (slice 136)
     When I approve, "Your year is ready" shows "May 2026 – Apr 2027 −$20,441" and "2 trips kept apart", as Your year does
     When I tap Open my year, Your year is in view
     When I tap Undo import, it says "Import undone: your data is back as it was."
+
+Feature: What was spent today, and an over-limit tile that fits (slice 137)
+  Owner bug 2026-12-29: the day said it was over the limit with no breakdown, and "$39.65 over" did not fit the tile.
+
+  Scenario: Each cost on the day is listed with its plan, its window and its time, earliest first, and adds up to the total
+    Given a plan Quantum in window 330 with coffee spent and a snack planned, parking on the window, and mobile data on the day
+    Then the day lists mobile data, parking, coffee and the snack in time order, each with where it came from
+    And the spent lines add up to the day's spent, and the planned lines to its planned
+    And a cost with no time comes last, and a dropped plan or another day is not listed
+
+  Scenario: I tap Spent today and see each cost, where it came from and when, and the over-limit tile fits
+    Given the synthetic demo on Wed 3 Mar 2027 at 15:10, with a window from 15:00 and the plan Quantum
+    When I add coffee $5.25 spent and a snack $4 planned to Quantum, set a $60 limit and add mobile data $69
+    And I tap Spent today
+    Then I see "15:10 Coffee, Quantum · in" the window, $5.25, and "15:10 Mobile data, Not in a window", $69.00
+    And under "Still planned today" the snack, $4.00, and at the foot Spent $74.25, Limit $60.00, Over by $14.25
+    And the money tile says "Over limit", "$14.25", "of $60 limit", inside the tile
+    When I add a $1,200 flight change, the tile says "$1,215" and still fits, on a 320 px phone too

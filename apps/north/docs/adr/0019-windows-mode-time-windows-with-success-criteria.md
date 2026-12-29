@@ -919,3 +919,11 @@ review; the four steps are a frame over it. "What we found" is the template's ow
 one leaves the later rows out, Both is remembered for this file), and a stay with no zone in a city NORTH cannot
 place (Pick country writes that country's zone into the row, adding the column if missing). "Your year is ready"
 is the year view of amendment 92, so it always matches Your year; Undo import is slice 129's undo. Nothing new is stored.
+
+### Amendment 97 (slice 137): What was spent today, and an over-limit tile that fits
+Owner bug, 2026-12-29. The day's spent figure already summed every cost on the day (plans, a window's own costs,
+expenses outside any window), but only the last kind was listed. `daySpendLines` reads the same items the limit
+reads, with the same day rule (`costDay`), so the list and the total cannot disagree; where a line came from is
+told by the item it sits on. Times are shown on the phone's clock; a time saved without a zone is UTC. The glance
+tile drops the word "over" from its amount (the tile's title says it) and fits the amount to the tile by measuring
+it, rather than a fixed small size, so it stays as large as the tile allows. Nothing new is stored.

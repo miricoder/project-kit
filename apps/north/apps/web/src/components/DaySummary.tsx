@@ -4,11 +4,11 @@
  * side, with the owner's daily spending limit and an alert when the day goes over it.
  */
 import { useEffect, useState } from "react";
-import { budgetStatus, dayCostsOn, dayRests, fmtMin, newDayCost, BILL_REPEATS, type BillRepeat, type DayCost, type TimeWindow, limitFor, setDayLimit, type SpendLimit, type Ledger, type PlanItem } from "@north/domain";
+import { budgetStatus, daySpendLines, type SpendLine, dayCostsOn, dayRests, fmtMin, newDayCost, BILL_REPEATS, type BillRepeat, type DayCost, type TimeWindow, limitFor, setDayLimit, type SpendLimit, type Ledger, type PlanItem } from "@north/domain";
 import { usd } from "../fmt.ts";
 import { Modal } from "./ui.tsx";
 import { notify } from "../reminders.ts";
-import { prettyDate } from "../time.ts";
+import { prettyDate, prettyTime } from "../time.ts";
 
 const ALERTED = "north-budget-alerted";
 
@@ -21,6 +21,7 @@ export function DaySummary({ items, windows = [], budget, date, today, book, onB
 }) {
   const [edit, setEdit] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [seeing, setSeeing] = useState(false);
   const own = dayCostsOn(dayCosts, date);
   const s = budgetStatus(budget, items, date);
   const isToday = date === today;
@@ -62,8 +63,12 @@ export function DaySummary({ items, windows = [], budget, date, today, book, onB
               {book.overdrawn > 0 && <> · {fmtMin(book.overdrawn)} past the bank, counted as lost</>}</span>; })()}
         </div>
         <div className={`day-sum-col money-${tone}`} data-testid="sum-money">
-          <span className="small muted">Spent {day}</span>
-          <span><b className="day-sum-big" data-testid="sum-spent">{usd(s.spent)}</b>{s.planned > 0 && <span className="small muted" data-testid="sum-planned"> + {usd(s.planned)} planned</span>}</span>
+          {/* Slice 137: tap what was spent to see each cost, where it came from and when. */}
+          <button type="button" className="day-sum-open" data-testid="sum-spent-open" onClick={() => setSeeing(true)}
+            aria-label={`Spent ${day} ${usd(s.spent)}${s.planned > 0 ? ` plus ${usd(s.planned)} planned` : ""}. See what it was spent on`}>
+            <span className="small muted">Spent {day} <span aria-hidden="true">›</span></span>
+            <span><b className="day-sum-big" data-testid="sum-spent">{usd(s.spent)}</b>{s.planned > 0 && <span className="small muted" data-testid="sum-planned"> + {usd(s.planned)} planned</span>}</span>
+          </button>
           <div className={`day-sum-bar ${tone}`} role="presentation"><i style={{ width: `${s.limit ? Math.min(100, Math.round((s.pct ?? 0) * 100)) : 0}%` }} /></div>
           <span className="small" data-testid="sum-left">
             {s.limit === null ? <span className="muted">No daily limit</span>
@@ -83,6 +88,7 @@ export function DaySummary({ items, windows = [], budget, date, today, book, onB
       </div>}
       {s.state === "over" && <p className="day-sum-alert over" role="alert" data-testid="budget-alert">Over the daily limit by <b>{usd(-s.left!)}</b>. {s.planned > 0 ? `${usd(s.planned)} more is still planned ${day}.` : "Hold off on more spending to get back on track."}</p>}
       {s.state === "warn" && <p className="day-sum-alert warn" role="status" data-testid="budget-alert">Heads up: with {usd(s.planned)} still planned, {day} would end <b>{usd(s.total - s.limit!)}</b> over the limit.</p>}
+      {seeing && <SpentSheet lines={daySpendLines(items, date, windows)} s={s} day={day} title={isToday ? "Spent today" : `Spent on ${prettyDate(date, false)}`} onClose={() => setSeeing(false)} />}
       {adding && onDayCosts && <ExpenseSheet day={date} today={today} onClose={() => setAdding(false)}
         repeats={!!onRepeat}
         onSave={(c, repeat) => {
@@ -98,6 +104,38 @@ export function DaySummary({ items, windows = [], budget, date, today, book, onB
           setEdit(false);
         }} />}
     </section>
+  );
+}
+
+/** A cost's time on this device's clock. Times saved without a zone are UTC (they come from toISOString). */
+const lineTime = (at?: string) => {
+  if (!at || !at.includes("T")) return "";
+  const d = new Date(/(Z|[+-]\d\d:?\d\d)$/.test(at) ? at : `${at}Z`);
+  return Number.isNaN(d.getTime()) ? "" : prettyTime(d.toISOString());
+};
+const lineWhere = (l: SpendLine) => l.from === "day" ? "Not in a window" : l.from === "window" ? `In ${l.window}` : l.window ? `${l.plan} · in ${l.window}` : (l.plan ?? "");
+
+/** Slice 137 (owner bug 2026-12-29): the day's spending, cost by cost, earliest first, then what is still planned. */
+function SpentSheet({ lines, s, day, title, onClose }: { lines: SpendLine[]; s: ReturnType<typeof budgetStatus>; day: string; title: string; onClose: () => void }) {
+  const spent = lines.filter((l) => l.status === "spent"), planned = lines.filter((l) => l.status === "planned");
+  const row = (l: SpendLine) => <li key={l.id} className="spent-line" data-testid="spent-line">
+    <span className="spent-time small muted">{lineTime(l.at) || "—"}</span>
+    <span className="spent-what"><b>{l.text}</b><span className="small muted">{lineWhere(l)}</span></span>
+    <b className="spent-amt">{usd(l.amountMinor)}</b>
+  </li>;
+  return (
+    <Modal open onClose={onClose} title={title}>
+      <div data-testid="spent-sheet">
+        {!lines.length && <p className="small muted">Nothing spent {day} yet.</p>}
+        {spent.length > 0 && <ul className="spent-list" data-testid="spent-list">{spent.map(row)}</ul>}
+        {planned.length > 0 && <><h3 className="small muted spent-h">Still planned {day}</h3><ul className="spent-list" data-testid="spent-planned">{planned.map(row)}</ul></>}
+        <dl className="spent-sum" data-testid="spent-sum">
+          <div><dt>Spent</dt><dd>{usd(s.spent)}</dd></div>
+          {s.limit !== null && <div><dt>Limit</dt><dd>{usd(s.limit)}</dd></div>}
+          {s.limit !== null && <div className={s.left! < 0 ? "over-text" : "pos"}><dt>{s.left! < 0 ? "Over by" : "Left"}</dt><dd>{usd(Math.abs(s.left!))}</dd></div>}
+        </dl>
+      </div>
+    </Modal>
   );
 }
 

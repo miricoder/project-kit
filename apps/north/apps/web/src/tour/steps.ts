@@ -15,6 +15,7 @@ const tid = (...ids: string[]) => ids.map((i) => `[data-testid="${i}"]`);
 
 /** Newest first. `slice` is the backlog slice; each entry is also a step of the "What's new" demo. */
 export const WHATS_NEW: Array<{ slice: number; title: string; body: string; go: TourGo; target: string[] }> = [
+  { slice: 137, title: "What was spent today", body: "In Today at a glance, tap Spent today to see each cost: its time, what it was, its plan and window or not in a window, and the amount, with what is still planned. Over the limit, the tile says Over limit.", go: "today", target: tid("glance-money", "day-summary") },
   { slice: 136, title: "Upload your history", body: "Money → Import goes in four steps: pick a file, see what was found, look at the few rows that need it, and open the year it made. Undo import puts it back.", go: "money", target: tid("upload-steps", "money-hub") },
   { slice: 135, title: "Repeats", body: "Add an expense asks if it repeats: once, weekly, every 4 weeks, monthly or yearly. A repeat becomes a bill on its real days. The same thing three months running asks once in Check.", go: "today", target: tid("glance-money", "day-summary") },
   { slice: 134, title: "Try a what-if", body: "Under Safe to spend today, open a choice to see where yes or no leads: cash at the end of that month and safe to spend a day. Nothing is real until Apply, and Undo puts it back.", go: "money", target: tid("whatif-open") },
@@ -22,7 +23,6 @@ export const WHATS_NEW: Array<{ slice: number; title: string; body: string; go: 
   { slice: 132, title: "Your year", body: "Money shows last year and the months ahead in one view: everyday, bills and trips apart, past solid and ahead faded. Tap a month for what it held and what changed most.", go: "money", target: tid("your-year") },
   { slice: 131, title: "Card payment day", body: "A planned card payment lands on its day in amber, on top of that day's first window or on Today, and on the Next tile. A note comes the day before and on the day. Paid records it, with Undo.", go: "today", target: tid("view-windows") },
   { slice: 130, title: "Cards", body: "Money shows each card: what you owe, the statement, due date and minimum. Plan a card payment once. A card due with nothing planned is listed in Check with a one-tap plan. Nothing is paid by itself.", go: "money", target: tid("money-cards") },
-  { slice: 129, title: "Schengen everywhere", body: "Money lists each Schengen trip with its days and cost. Timeline shows a band of your days in the area. A trip goal shows its days. A CSV of past travel shows what it does to your days first, with Undo.", go: "timeline", target: tid("tl-schengen") },
 ];
 
 /**

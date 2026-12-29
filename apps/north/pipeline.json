@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "north",
   "created_at": "2026-11-29T17:18:26+00:00",
-  "updated_at": "2026-12-29T00:00:09+00:00",
+  "updated_at": "2026-12-29T20:15:06+00:00",
   "mode": "yolo",
   "budget": {
     "max_usd": 25.0,
@@ -53,7 +53,7 @@
     "build": {
       "status": "complete",
       "artifacts": [],
-      "completed_at": "2026-12-29T00:00:09+00:00"
+      "completed_at": "2026-12-29T20:15:06+00:00"
     },
     "devops": {
       "status": "blocked",
@@ -941,6 +941,12 @@
       "name": "Upload your history in four steps (PBI 39.1, with PBI 8.3)",
       "started_at": "2026-12-28T23:51:07+00:00",
       "completed_at": "2026-12-29T00:00:09+00:00"
+    },
+    "137": {
+      "status": "complete",
+      "name": "Bug, what was spent today, and an over-limit tile that fits (owner, 2026-12-29)",
+      "started_at": "2026-12-29T19:51:50+00:00",
+      "completed_at": "2026-12-29T20:15:06+00:00"
     }
   },
   "ship": {

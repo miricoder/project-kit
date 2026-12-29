@@ -111,7 +111,7 @@ for (const device of ["phone", "desktop"] as const) {
         await spend("Taxi", "44");
         await page.keyboard.press("Escape");
         await sheet.waitFor({ state: "hidden" });
-        await expect(texts(page, "money")).resolves.toEqual(["$8 over", "of $60 limit"]);
+        await expect(texts(page, "money")).resolves.toEqual(["$8", "of $60 limit"]);
         await expect(tile(page, "money").getAttribute("class")).resolves.toMatch(/money-over/);
 
         // Next goes to that window. Plan ahead and Email windows sit below the windows.

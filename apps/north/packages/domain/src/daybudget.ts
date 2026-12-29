@@ -49,6 +49,37 @@ export function daySpend(items: readonly PlanItem[], day: string): DaySpend {
   return { spent, planned, total: spent + planned, count };
 }
 
+/**
+ * Slice 137 (owner bug 2026-12-29): what the day's money went on, line by line. Each cost on the day with
+ * where it came from (a plan and its window, a window, or the day itself) and when it was added, earliest first.
+ */
+export interface SpendLine {
+  id: string; text: string; amountMinor: number; status: "spent" | "planned";
+  /** When it was added (ISO time, UTC), if known. */
+  at?: string;
+  from: "plan" | "window" | "day";
+  /** The plan's name, for a plan cost. */
+  plan?: string;
+  /** The window's name, for a plan in a window or a window cost. */
+  window?: string;
+}
+export function daySpendLines(items: readonly PlanItem[], day: string, windows: readonly { id: string; title: string }[] = []): SpendLine[] {
+  const out: SpendLine[] = [];
+  for (const i of items) {
+    if (i.dropped) continue;
+    const from: SpendLine["from"] = i.id.startsWith("day-cost:") ? "day" : i.id.startsWith("win-cost:") ? "window" : "plan";
+    const win = from === "window" ? i.text : i.windowId ? windows.find((w) => w.id === i.windowId)?.title : undefined;
+    for (const c of i.costs ?? []) {
+      if (costDay(i, c) !== day) continue;
+      out.push({ id: c.id, text: c.text, amountMinor: c.amountMinor, status: c.status, ...(c.at ? { at: c.at } : {}), from,
+        ...(from === "plan" ? { plan: i.text } : {}), ...(win ? { window: win } : {}) });
+    }
+  }
+  // Plain string order on the time (localeCompare would put a missing time first); no time goes last.
+  const key = (l: SpendLine) => l.at ? l.at.slice(0, 16) : "\uffff";
+  return out.sort((a, b) => key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0);
+}
+
 export type BudgetState = "none" | "within" | "close" | "warn" | "over";
 export interface BudgetStatus extends DaySpend {
   limit: number | null;

@@ -3,10 +3,35 @@
  * Time left · Money left · 1% today · Next. Time left and Money left open Today at a glance; 1% today opens each
  * goal with ▶ Do it now and Plan it; Next goes to that window.
  */
+import { useLayoutEffect, useRef } from "react";
 import { fmtMin, type Glance } from "@north/domain";
 import { usd } from "../fmt.ts";
 
 const money = (minor: number) => usd(minor).replace(/\.00$/, "");
+/** Slice 137: the tile is small, so from $100 up it shows whole dollars, never claiming more is left than there is (over rounds up, left rounds down). */
+const tileMoney = (minor: number, up: boolean) => minor < 10000 ? money(minor) : money((up ? Math.ceil(minor / 100) : Math.floor(minor / 100)) * 100);
+
+/**
+ * Slice 137 (owner bug 2026-12-29: "$39.65 over" did not fit): the amount steps its size down until it fits the tile,
+ * at any phone width, and comes back up when there is room.
+ */
+function useFit<T extends HTMLElement>(text: string) {
+  const ref = useRef<T>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => {
+      el.style.fontSize = "";
+      let size = parseFloat(getComputedStyle(el).fontSize);
+      while (el.scrollWidth > el.clientWidth + 0.5 && size > 11) { size -= 1; el.style.fontSize = `${size}px`; }
+    };
+    fit();
+    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(fit) : null;
+    ro?.observe(el.parentElement ?? el);
+    return () => ro?.disconnect();
+  }, [text]);
+  return ref;
+}
 
 function Ring({ pct, met }: { pct: number; met: boolean }) {
   const r = 12, c = 2 * Math.PI * r;
@@ -25,8 +50,10 @@ export function GlanceRow({ g, onDetails, onOne, onNext, pay, onPay }: { g: Glan
   const t = g.time;
   const timeSmall = t.planned === 0 ? "nothing planned" : t.left === 0 ? `all ${fmtMin(t.planned)} done` : `of ${fmtMin(t.planned)} planned`;
   const m = g.money;
-  const moneyBig = m.state === "none" ? "—" : m.state === "over" ? `${money(m.over)} over` : money(m.left);
+  // Slice 137: over the limit the tile is titled "Over limit" and shows only the amount, in red, so it fits.
+  const moneyBig = m.state === "none" ? "—" : m.state === "over" ? tileMoney(m.over, true) : tileMoney(m.left, false);
   const moneySmall = m.state === "none" ? "Set a limit" : `of ${money(m.limit)} limit`;
+  const moneyRef = useFit<HTMLElement>(moneyBig);
   const tone = m.state === "over" ? "over" : m.state === "warn" || m.state === "close" ? "warn" : m.state === "none" ? "" : "ok";
   const o = g.one;
   const allMet = !!o && o.met === o.goals;
@@ -41,8 +68,8 @@ export function GlanceRow({ g, onDetails, onOne, onNext, pay, onPay }: { g: Glan
         <span className="glance-small" data-testid="glance-time-small">{timeSmall}</span>
       </button>
       <button type="button" className={`glance-tile money-${tone}`} data-testid="glance-money" onClick={onDetails}
-        aria-label={`Money left: ${moneyBig === "—" ? "no daily limit" : moneyBig} ${moneySmall}. Open Today at a glance`}>
-        <span className="glance-label">Money left</span><b className="glance-big" data-testid="glance-money-big">{moneyBig}</b>
+        aria-label={m.state === "over" ? `Over the daily limit by ${money(m.over)} of ${money(m.limit)}. Open Today at a glance` : `Money left: ${moneyBig === "—" ? "no daily limit" : moneyBig} ${moneySmall}. Open Today at a glance`}>
+        <span className="glance-label">{m.state === "over" ? "Over limit" : "Money left"}</span><b ref={moneyRef} className="glance-big" data-testid="glance-money-big">{moneyBig}</b>
         <span className="glance-small" data-testid="glance-money-small">{moneySmall}</span>
       </button>
       <button type="button" className="glance-tile" data-testid="glance-one" onClick={onOne}

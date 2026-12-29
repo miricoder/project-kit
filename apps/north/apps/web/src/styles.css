@@ -1811,6 +1811,19 @@ span.pcell { cursor: default; }
 .pay-today { margin: 0 0 10px; }
 .glance-tile.pay { border-color: rgba(245,158,11,.6); background: rgba(245,158,11,.12); }
 .glance-tile.pay .glance-big { color: #f59e0b; }
+/* Slice 137: a long amount steps down a size so it stays in the tile; anything longer still is cut, never spilled. */
+.glance-tile > .glance-big { max-width: 100%; overflow: hidden; }
+.day-sum-open { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; background: none; border: 0; padding: 0; margin: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; min-height: 44px; border-radius: 8px; }
+.day-sum-open:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.spent-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
+.spent-line { display: grid; grid-template-columns: 3.4em minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 10px 12px; border-radius: 12px; background: var(--panel-2); }
+.spent-what { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.spent-amt { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.spent-h { margin: 4px 0 6px; font-weight: 600; }
+.spent-sum { display: grid; gap: 4px; margin: 6px 0 0; padding-top: 10px; border-top: 1px solid var(--line); }
+.spent-sum div { display: flex; justify-content: space-between; gap: 10px; }
+.spent-sum dt { color: var(--muted); } .spent-sum dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.spent-sum .over-text dt, .spent-sum .over-text dd { color: var(--danger-text); }
 
 /* Slice 132: Your year — past solid, ahead faded; one bar a month of everyday, bills and trips (validated slots 1–3). */
 .your-year { --yr-1: #338ced; --yr-2: #e76624; --yr-3: #00a888; display: grid; gap: 10px; }
