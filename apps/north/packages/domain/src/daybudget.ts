@@ -5,7 +5,7 @@
  * show what is still to come. Kept as one optional field on the workspace, so a workspace
  * without it is unchanged (nothing to migrate, nothing lost).
  */
-import { costDay } from "./plancosts.ts";
+import { costDay, type PlanCostKind } from "./plancosts.ts";
 import { addDays } from "./plaindate.ts";
 import type { PlanItem } from "./plan.ts";
 
@@ -62,6 +62,16 @@ export interface SpendLine {
   plan?: string;
   /** The window's name, for a plan in a window or a window cost. */
   window?: string;
+  /** Slice 138: bought (or to buy) on a store run. */
+  storeRun?: true;
+  /** Slice 138: the cost's kind (Food, Shopping…), for the breakdown by kind. */
+  kind: PlanCostKind;
+}
+/** Slice 138: what was spent, by kind, largest first (Shopping $11.24, Food $5.25). */
+export function spentByKind(lines: readonly SpendLine[]): { kind: PlanCostKind; minor: number }[] {
+  const m = new Map<PlanCostKind, number>();
+  for (const l of lines) if (l.status === "spent") m.set(l.kind, (m.get(l.kind) ?? 0) + l.amountMinor);
+  return [...m].map(([kind, minor]) => ({ kind, minor })).sort((a, b) => b.minor - a.minor || a.kind.localeCompare(b.kind));
 }
 export function daySpendLines(items: readonly PlanItem[], day: string, windows: readonly { id: string; title: string }[] = []): SpendLine[] {
   const out: SpendLine[] = [];
@@ -71,8 +81,8 @@ export function daySpendLines(items: readonly PlanItem[], day: string, windows: 
     const win = from === "window" ? i.text : i.windowId ? windows.find((w) => w.id === i.windowId)?.title : undefined;
     for (const c of i.costs ?? []) {
       if (costDay(i, c) !== day) continue;
-      out.push({ id: c.id, text: c.text, amountMinor: c.amountMinor, status: c.status, ...(c.at ? { at: c.at } : {}), from,
-        ...(from === "plan" ? { plan: i.text } : {}), ...(win ? { window: win } : {}) });
+      out.push({ id: c.id, text: c.text, amountMinor: c.amountMinor, status: c.status, kind: c.kind ?? "other", ...(c.at ? { at: c.at } : {}), from,
+        ...(from === "plan" ? { plan: i.text } : {}), ...(win ? { window: win } : {}), ...(c.id.startsWith("buy:") ? { storeRun: true as const } : {}) });
     }
   }
   // Plain string order on the time (localeCompare would put a missing time first); no time goes last.

@@ -2,7 +2,13 @@
  * Slice 77: action items on a plan or a window — the points to bring up, ideas and next steps jotted down
  * for it, shown as a checklist where the plan or window is. Notes written as lines turn into items.
  */
-export interface ActionItem { id: string; text: string; done?: boolean; at: string }
+export interface ActionItem {
+  id: string; text: string; done?: boolean; at: string;
+  /** Slice 138: when it was ticked (on a store run, when it was bought). */
+  doneAt?: string;
+  /** Slice 138: on a store run, the price paid (or to pay), in cents. */
+  priceMinor?: number;
+}
 export const ACTION_MAX = 300, ACTIONS_MAX = 50;
 
 const clean = (s: string) => s.replace(/[\u0000-\u0008\u000b-\u001f]/g, " ").trim().slice(0, ACTION_MAX);
@@ -26,8 +32,13 @@ export function addActions(list: readonly ActionItem[] | undefined, text: string
   }
   return now;
 }
-export const toggleAction = (list: readonly ActionItem[], id: string): ActionItem[] =>
-  list.map((a) => (a.id === id ? (a.done ? { id: a.id, text: a.text, at: a.at } : { ...a, done: true }) : a));
+/** Tick or untick. Unticking keeps the item's price (slice 138); ticking with a time keeps when. */
+export const toggleAction = (list: readonly ActionItem[], id: string, at?: string): ActionItem[] =>
+  list.map((a) => {
+    if (a.id !== id) return a;
+    if (a.done) { const { done: _d, doneAt: _t, ...rest } = a; return rest; }
+    return { ...a, done: true, ...(at ? { doneAt: at } : {}) };
+  });
 export const removeAction = (list: readonly ActionItem[], id: string): ActionItem[] => list.filter((a) => a.id !== id);
 export const editAction = (list: readonly ActionItem[], id: string, text: string): ActionItem[] => {
   const t = clean(text.replace(/\r?\n/g, " "));

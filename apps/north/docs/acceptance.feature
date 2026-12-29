@@ -2427,3 +2427,35 @@ Feature: What was spent today, and an over-limit tile that fits (slice 137)
     And under "Still planned today" the snack, $4.00, and at the foot Spent $74.25, Limit $60.00, Over by $14.25
     And the money tile says "Over limit", "$14.25", "of $60 limit", inside the tile
     When I add a $1,200 flight change, the tile says "$1,215" and still fits, on a 320 px phone too
+
+Feature: A store run, things to buy with the price of each (slice 138)
+  Owner, 2026-12-29: a list of things to buy on a plan or window, with the price paid for each, counted in the budget.
+
+  Scenario: Each priced item on a store run counts as a Shopping cost, planned until bought, then spent
+    Given a plan "Store run" in window 1730 with dish soap $4.99, glass wipes $3.50 and parchment paper with no price, and a $2 parking cost
+    When dish soap is ticked bought
+    Then the list says 1 of 3 bought, paid $4.99, to buy $3.50, 1 with no price
+    And the plan's costs are parking, dish soap spent and glass wipes planned, both Shopping
+    And the day counts $6.99 spent and $3.50 planned, and Spent today marks both as a store run
+    And by kind, spent is Shopping $4.99 then Transport $2.00
+    And unticking keeps the price and makes it planned, and switching Store run off leaves only the parking
+
+  Scenario: I make a store run list with prices, tick what I bought, and see it under Spent today
+    Given the synthetic demo on Wed 3 Mar 2027 at 15:10, with a window from 15:00 and the plan "Store run"
+    When I open the plan, switch on Store run, add dish soap, glass wipes and parchment paper, and price two
+    Then it says "0 of 3 bought · To buy $8.49 · Total $8.49 · 1 with no price"
+    And the plan row shows 🛒 3 and the day shows $8.49 planned
+    When I tick dish soap bought, price parchment paper $6.25 and tick it bought
+    Then it says "Plan · 2 of 3 bought · Paid $11.24 · To buy $3.50 · Total $14.74" and the day shows $11.24 spent
+    And Spent today lists dish soap and parchment paper with 🛒 Store run and the window, and glass wipes under Still planned
+    When I untick dish soap, its price stays 4.99 and the day shows $6.25 spent
+    When I add lunch $5 outside any window, Spent today shows By kind: Shopping $6.25, Food $5.00
+
+Feature: Plan names stay readable in a window on a computer (slice 139)
+  Owner screenshot 2026-12-29: on a computer, plan names in a window wrapped one letter per line.
+
+  Scenario: Plan names in a window stay readable on a computer, with the buttons under them when the window is narrow
+    Given the synthetic demo on Wed 3 Mar 2027 at 15:10, with a window from 14:30 for 3 h
+    And the plans Work, Quantum, North App Development and Target Run, with Work and Target Run started
+    Then at 390, 1024, 1280 and 1600 px wide every plan name is at least 90 px wide
+    And Work, Quantum and Target Run each fit on one line, and the page does not scroll sideways

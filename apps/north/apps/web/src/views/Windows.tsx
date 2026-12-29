@@ -1,5 +1,5 @@
 import { ActionsQuick, actionsLabel } from "../components/ActionItems.tsx";
-import { actionCount, canRateRest, costLabel, planCostSum, setRestStatus, sumCosts, withWindowCosts } from "@north/domain";
+import { actionCount, withPurchases, type ActionItem, canRateRest, costLabel, planCostSum, setRestStatus, sumCosts, withWindowCosts } from "@north/domain";
 import { CostsQuick, WindowCosts } from "../components/PlanCosts.tsx";
 import { usd as usdC } from "../fmt.ts";
 import { useEffect, useMemo, useRef, useState, type TextareaHTMLAttributes } from "react";
@@ -557,7 +557,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
                           {(() => { const cs = planCostSum(i); return <button type="button" className={`btn ghost win-plan-clock cost-chip${cs.count ? " has" : ""}`} data-testid="row-cost" onClick={() => setCostsOf(i.id)}
                             aria-label={cs.count ? `Costs for ${i.text}: ${costLabel(cs, usdC)}` : `Add a cost to ${i.text}`} title={cs.count ? "Costs" : "Add a cost"}>{cs.count ? usdC(cs.total).replace(/\.00$/, "") : "+$"}</button>; })()}
                           {(i.actions?.length ?? 0) > 0 && <button type="button" className="btn ghost win-plan-clock actions-chip" data-testid="row-actions" onClick={() => setActionsOf({ kind: "plan", id: i.id })}
-                            aria-label={`Action items for ${i.text}: ${actionCount(i.actions).open} of ${actionCount(i.actions).total} open`} title="Action items">📝 {actionCount(i.actions).open}</button>}
+                            aria-label={`${i.storeRun ? "Store run" : "Action items"} for ${i.text}: ${actionCount(i.actions).open} of ${actionCount(i.actions).total} ${i.storeRun ? "to buy" : "open"}`} title={i.storeRun ? "Store run" : "Action items"}>{i.storeRun ? "🛒" : "📝"} {actionCount(i.actions).open}</button>}
                           {!w.closed && statusOf(i) !== "done" && date === today && (isClockedIn(i)
                             ? <>
                               <button type="button" className="btn ghost win-plan-clock" data-testid="row-stop" onClick={() => doStopHere(i.id)} aria-label={`Stop ${i.text}: not complete`} title="Stop: not complete">⏸</button>
@@ -578,7 +578,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
                       {mem.length > running.length && <button type="button" className="chip" data-testid="plans-toggle" aria-expanded={showPlans} onClick={togglePlans}>{showPlans ? "Hide plans" : running.length ? `Show all ${mem.length} plans` : `Show ${mem.length} plan${mem.length === 1 ? "" : "s"}`}</button>}
                       <span className={`small win-load${over ? " over" : ""}`} data-testid="win-load">{load ? `${formatMin(load)} of ${formatMin(cap)} planned${load > cap ? " · over" : ""}${wl.outside.length ? ` · ${names} outside the window` : ""}` : "Nothing planned yet"}</span>
                       <button type="button" className="chip" onClick={() => { setAddTo(w.id); setAddFor(null); focusComposer(); }} aria-label={`Add a plan to ${w.title}`}>+ Plan</button>
-                      <button type="button" className="chip actions-chip" data-testid="win-actions" onClick={() => setActionsOf({ kind: "window", id: w.id })} aria-label={`Action items for ${w.title}`}>{actionsLabel(w.actions)}</button>
+                      <button type="button" className="chip actions-chip" data-testid="win-actions" onClick={() => setActionsOf({ kind: "window", id: w.id })} aria-label={`Action items for ${w.title}`}>{actionsLabel(w.actions, !!w.storeRun)}</button>
                       {(() => { const t = sumCosts(mem); return t.count ? <button type="button" className="chip cost-chip has" data-testid="win-costs" onClick={() => setWinCostsOf(w.id)} aria-label={`Costs in ${w.title}: ${costLabel(t, usdC)}`}>💵 {costLabel(t, usdC)}</button> : null; })()}
                     </div>}
                   </>);
@@ -1005,9 +1005,12 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
         const it = actionsOf.kind === "plan" ? items.find((x) => x.id === actionsOf.id) : undefined;
         const wn = actionsOf.kind === "window" ? windows.find((x) => x.id === actionsOf.id) : undefined;
         if (!it && !wn) return null;
-        return <ActionsQuick title={it ? it.text : wn!.title} sub={it ? "Plan" : `Window · ${time(wn!.start)}–${time(wn!.end)}`} list={(it ?? wn)!.actions ?? []} onClose={() => setActionsOf(null)}
-          onChange={(next) => it ? save({ items: items.map((x) => (x.id === it.id ? { ...x, actions: next.length ? next : undefined } : x)) })
-            : save({ windows: windows.map((x) => (x.id === wn!.id ? { ...x, actions: next.length ? next : undefined } : x)) })} />;
+        // Slice 138: a store run keeps its costs in step with its list (priced items: planned, then spent when bought).
+        const keep = (next: ActionItem[], run: boolean) => it ? save({ items: items.map((x) => (x.id === it.id ? withPurchases(x, next, run, nowISO()) : x)) })
+          : save({ windows: windows.map((x) => (x.id === wn!.id ? withPurchases(x, next, run, nowISO()) : x)) });
+        const owner = (it ?? wn)!;
+        return <ActionsQuick title={it ? it.text : wn!.title} sub={it ? "Plan" : `Window · ${time(wn!.start)}–${time(wn!.end)}`} list={owner.actions ?? []} onClose={() => setActionsOf(null)}
+          storeRun={!!owner.storeRun} onStoreRun={(on) => keep(owner.actions ?? [], on)} onChange={(next) => keep(next, !!owner.storeRun)} />;
       })()}
       {placing && <PlaceSheet item={items.find((i) => i.id === placing)!} windows={day.filter((w) => !isRest(w) && !w.closed && w.end > now)} slots={slots.filter((sl) => !sl.rest && sl.end > now && !day.some((w) => w.start < sl.end && sl.start < w.end))}
         onClose={() => setPlacing(null)} onWindow={(wid) => place(placing, wid)} onSlot={(sl) => { fillSlot(sl, placing); setPlacing(null); setMsg("Window set from the slot."); }}

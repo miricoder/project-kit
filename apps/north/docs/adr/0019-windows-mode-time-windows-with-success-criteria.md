@@ -927,3 +927,16 @@ reads, with the same day rule (`costDay`), so the list and the total cannot disa
 told by the item it sits on. Times are shown on the phone's clock; a time saved without a zone is UTC. The glance
 tile drops the word "over" from its amount (the tile's title says it) and fits the amount to the tile by measuring
 it, rather than a fixed small size, so it stays as large as the tile allows. Nothing new is stored.
+
+### Amendment 98 (slice 138): A store run, things to buy with the price of each
+Owner, 2026-12-29. A store run is a plan or window whose action items are things to buy. Rather than a second
+list beside costs, each priced item is written as a cost of its plan or window (kind Shopping, id "buy:" + the
+item's id): planned until bought, spent from the tick. Every reader of costs (the daily limit, Spent today,
+Timeline, Compass, Money) then counts it with no change, and nothing is counted twice because the "buy:" costs
+are made again from the list on every change. Costs you add yourself are never touched. Unticking keeps the price.
+Spent today adds a By kind breakdown of the day's spent costs (`spentByKind`), so Shopping stands apart.
+
+### Amendment 99 (slice 139): The plan row follows its list's width, not the screen's
+Owner screenshot, 2026-12-29. On a computer the window card sits beside the tray, so it can be far narrower than the
+screen. The rule that puts a plan's buttons beside its name now asks the plan list (a CSS container query, 520 px)
+instead of the screen (560 px), and the name keeps a 12-letter minimum beside them. Layout only.

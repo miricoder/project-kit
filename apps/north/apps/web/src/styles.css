@@ -825,8 +825,12 @@ span.crumb.here { cursor: default; }
 .win-plan > .win-plan-acts { grid-area: acts; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; justify-self: end; min-width: 0; max-width: 100%; }
 /* The buttons wrap inside their own column, so they never slide under the ● priority dot (owner screenshot 2026-12-18). */
 .win-plan-acts:empty { display: none; }
-@media (min-width: 560px) {
-  .win-plan { grid-template-columns: auto 36px minmax(0, 1fr) auto; grid-template-areas: "grip check main acts" "grip dot main acts"; }
+/* Slice 139 (owner screenshot 2026-12-29, desktop): the buttons go beside the plan's name only when the list itself is
+   wide enough, not the screen; in a narrow window card on a computer they go under the name, so it never wraps
+   one letter per line. */
+.win-plans { container-type: inline-size; }
+@container (min-width: 520px) {
+  .win-plan { grid-template-columns: auto 36px minmax(12em, 1fr) auto; grid-template-areas: "grip check main acts" "grip dot main acts"; }
 }
 /* Long words with no spaces (plan names like "2minsRuledesign_plan-…") break instead of widening the page (owner screenshot 2026-12-14). */
 p, [role="status"], .win-clock, .window-title, .callout, dialog h2, legend { overflow-wrap: anywhere; }
@@ -1935,3 +1939,12 @@ button.calm-line { cursor: pointer; }
   .upstep[data-state="later"], .upstep[data-state="done"]:not([data-testid="upload-step-1"]) { display: grid; opacity: .45; }
   .found { grid-template-columns: 1fr; }
 }
+/* Slice 138: a store run, things to buy with the price of each */
+.store-run-toggle { align-self: flex-start; min-height: 44px; }
+.store-run-toggle.on { border-color: var(--accent); color: var(--text); background: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
+.store-run-sum { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.action-price { display: inline-flex; align-items: center; gap: 2px; flex: none; color: var(--muted); }
+.action-price .input { width: 5.6em; min-height: 44px; padding: 6px 8px; text-align: right; font-variant-numeric: tabular-nums; }
+.action-price.bad .input { border-color: var(--danger); }
+.store-run .action-row { gap: 8px; }
+.store-run .action-row.done .action-price .input { color: var(--muted); }

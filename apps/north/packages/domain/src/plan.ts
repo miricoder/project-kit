@@ -46,6 +46,8 @@ export interface PlanItem {
   actions?: ActionItem[];
   /** Slice 81: what this plan cost (spent) or will cost (planned). Counted in its window, Timeline and Compass. */
   costs?: PlanCost[];
+  /** Slice 138: its action items are things to buy, each with its price. */
+  storeRun?: boolean;
   /** Progress (owner feedback 2026-12-06, slice 20). Optional: plans saved before it read as Committed or Done. */
   status?: PlanStatus;
   /** The owner chose to leave this unfinished plan on its past day; it is not offered for carry-over again. */

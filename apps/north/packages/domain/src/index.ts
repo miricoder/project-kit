@@ -47,6 +47,7 @@ export * from "./emailschedule.ts";
 export * from "./timezones.ts";
 export * from "./onepercent.ts";
 export * from "./daybudget.ts";
+export * from "./purchases.ts";
 export * from "./mydata.ts";
 export * from "./goallist.ts";
 export * from "./goalpage.ts";

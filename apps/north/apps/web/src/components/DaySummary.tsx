@@ -4,7 +4,7 @@
  * side, with the owner's daily spending limit and an alert when the day goes over it.
  */
 import { useEffect, useState } from "react";
-import { budgetStatus, daySpendLines, type SpendLine, dayCostsOn, dayRests, fmtMin, newDayCost, BILL_REPEATS, type BillRepeat, type DayCost, type TimeWindow, limitFor, setDayLimit, type SpendLimit, type Ledger, type PlanItem } from "@north/domain";
+import { budgetStatus, daySpendLines, spentByKind, PLAN_COST_LABEL, type SpendLine, dayCostsOn, dayRests, fmtMin, newDayCost, BILL_REPEATS, type BillRepeat, type DayCost, type TimeWindow, limitFor, setDayLimit, type SpendLimit, type Ledger, type PlanItem } from "@north/domain";
 import { usd } from "../fmt.ts";
 import { Modal } from "./ui.tsx";
 import { notify } from "../reminders.ts";
@@ -113,7 +113,8 @@ const lineTime = (at?: string) => {
   const d = new Date(/(Z|[+-]\d\d:?\d\d)$/.test(at) ? at : `${at}Z`);
   return Number.isNaN(d.getTime()) ? "" : prettyTime(d.toISOString());
 };
-const lineWhere = (l: SpendLine) => l.from === "day" ? "Not in a window" : l.from === "window" ? `In ${l.window}` : l.window ? `${l.plan} · in ${l.window}` : (l.plan ?? "");
+const lineWhere = (l: SpendLine) => (l.storeRun ? "🛒 " : "") + lineWhere0(l);
+const lineWhere0 = (l: SpendLine) => l.from === "day" ? "Not in a window" : l.from === "window" ? `In ${l.window}` : l.window ? `${l.plan} · in ${l.window}` : (l.plan ?? "");
 
 /** Slice 137 (owner bug 2026-12-29): the day's spending, cost by cost, earliest first, then what is still planned. */
 function SpentSheet({ lines, s, day, title, onClose }: { lines: SpendLine[]; s: ReturnType<typeof budgetStatus>; day: string; title: string; onClose: () => void }) {
@@ -129,6 +130,8 @@ function SpentSheet({ lines, s, day, title, onClose }: { lines: SpendLine[]; s: 
         {!lines.length && <p className="small muted">Nothing spent {day} yet.</p>}
         {spent.length > 0 && <ul className="spent-list" data-testid="spent-list">{spent.map(row)}</ul>}
         {planned.length > 0 && <><h3 className="small muted spent-h">Still planned {day}</h3><ul className="spent-list" data-testid="spent-planned">{planned.map(row)}</ul></>}
+        {spentByKind(lines).length > 1 && <><h3 className="small muted spent-h">By kind</h3>
+          <dl className="spent-sum spent-kinds" data-testid="spent-kinds">{spentByKind(lines).map((k) => <div key={k.kind}><dt>{PLAN_COST_LABEL[k.kind]}</dt><dd>{usd(k.minor)}</dd></div>)}</dl></>}
         <dl className="spent-sum" data-testid="spent-sum">
           <div><dt>Spent</dt><dd>{usd(s.spent)}</dd></div>
           {s.limit !== null && <div><dt>Limit</dt><dd>{usd(s.limit)}</dd></div>}

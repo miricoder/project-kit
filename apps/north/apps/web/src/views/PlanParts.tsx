@@ -1,6 +1,6 @@
-import { ActionList } from "../components/ActionItems.tsx";
+import { ActionList, storeRunLine } from "../components/ActionItems.tsx";
 import { CostList } from "../components/PlanCosts.tsx";
-import { addActions, type ActionItem, type PlanCost } from "@north/domain";
+import { addActions, isBuyCost, purchaseCosts, type ActionItem, type PlanCost } from "@north/domain";
 import { useEffect, useState } from "react";
 import type { Workspace } from "@north/test-fixtures";
 import {
@@ -94,7 +94,10 @@ export function PlanSheet({ item, isNew, windows, north, categories, goals = [],
   const [goalId, setGoalId] = useState(item.goalId ?? "");
   const [notes, setNotes] = useState(item.notes ?? "");
   const [actions, setActions] = useState<ActionItem[]>(item.actions ?? []);
-  const [costs, setCosts] = useState<PlanCost[]>(item.costs ?? []);
+  // Slice 138: a store run's list makes its own costs; the cost list here edits only the costs you add yourself.
+  const [costs, setCosts] = useState<PlanCost[]>((item.costs ?? []).filter((c) => !isBuyCost(c)));
+  const [storeRun, setStoreRun] = useState(!!item.storeRun);
+  const allCosts = purchaseCosts([...costs, ...(item.costs ?? []).filter(isBuyCost)], actions, storeRun, new Date().toISOString());
   const noteLines = notes.split(/\r?\n/).filter((l) => l.trim()).length;
   const [alerts, setAlerts] = useState<number[]>(item.alerts ?? (item.remindAt && item.due ? [] : [0]));
   const [windowId, setWindowId] = useState(item.windowId ?? "");
@@ -106,7 +109,7 @@ export function PlanSheet({ item, isNew, windows, north, categories, goals = [],
   const draft0: PlanItem = { ...item, ...(starter.trim() || item.habit ? { habit: { ...item.habit, starter: starter.trim() || undefined } } : {}), text: text.trim() || (north?.title ?? ""), kind, due: due || undefined, remindAt: remindAt || undefined, status, done: status === "done",
     priority, time: time || undefined, start: start || undefined, repeat: repeat || undefined, followUp: status === "waiting" ? followUp.trim() || undefined : undefined,
     ...(repeat !== (item.repeat ?? "") ? { repeatNext: undefined } : {}), durationMin: Number(duration) > 0 ? Math.round(Number(duration)) : undefined,
-    category: category.trim() || undefined, notes: notes.trim() || undefined, actions: actions.length ? actions : undefined, costs: costs.length ? costs : undefined, alerts, windowId: winOk ? windowId : undefined, goalId: goals.some((g) => g.id === goalId) ? goalId : undefined };
+    category: category.trim() || undefined, notes: notes.trim() || undefined, actions: actions.length ? actions : undefined, costs: allCosts.length ? allCosts : undefined, storeRun: storeRun || undefined, alerts, windowId: winOk ? windowId : undefined, goalId: goals.some((g) => g.id === goalId) ? goalId : undefined };
   const useZ = tz ?? (inWin && windowId === inWin.id ? inWin.tz : undefined);
   const draft: PlanItem = useZ ? { ...planInZone(draft0, useZ), tz, tzNo: tzNo.length ? tzNo : undefined } : { ...draft0, tz: undefined, tzNo: tzNo.length ? tzNo : undefined };
   const zoneHint = suggestZone({ tz, tzNo: [...tzNo, ...(inWin?.tz ? [inWin.tz.city] : [])] }, [text], homeZone(), draft.remindAt ?? `${draft.due ?? today}T${draft.start ?? "12:00"}`);
@@ -136,8 +139,10 @@ export function PlanSheet({ item, isNew, windows, north, categories, goals = [],
         {north ? <p className="muted">{north.sub} · live from your workspace</p>
           : <label className="field">Text<textarea data-autofocus rows={4} maxLength={PLAN_MAX} value={text} onChange={(e) => setText(e.target.value)} placeholder="Write anything" /></label>}
         {!north && <section className="sheet-actions" aria-label="Action items" data-testid="sheet-actions">
-          <h3 className="small muted" style={{ margin: 0 }}>📝 Action items · things to bring up or do</h3>
-          <ActionList list={actions} onChange={setActions} name={text.trim() || "this plan"} />
+          <h3 className="small muted" style={{ margin: 0 }}>{storeRun ? "🛒 Store run · things to buy and their prices" : "📝 Action items · things to bring up or do"}</h3>
+          <button type="button" className={`chip store-run-toggle${storeRun ? " on" : ""}`} aria-pressed={storeRun} data-testid="store-run-toggle" onClick={() => setStoreRun(!storeRun)}>🛒 Store run{storeRun ? " ✓" : ""}</button>
+          {storeRun && <p className="small store-run-sum" style={{ margin: 0 }} data-testid="store-run-sum">{storeRunLine(actions)}</p>}
+          <ActionList list={actions} onChange={setActions} name={text.trim() || "this plan"} storeRun={storeRun} />
         </section>}
         {!north && <section className="sheet-costs" aria-label="Cost" data-testid="sheet-costs">
           <h3 className="small muted" style={{ margin: 0 }}>💵 Cost · what this plan cost or will cost</h3>

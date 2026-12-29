@@ -75,6 +75,8 @@ export interface TimeWindow {
   actions?: ActionItem[];
   /** Fix 2026-12-24: what a rest or time-bank window cost (it holds no plans to carry them). Counted in the daily limit. */
   costs?: import("./plancosts.ts").PlanCost[];
+  /** Slice 138: its action items are things to buy, each with its price. */
+  storeRun?: boolean;
   budget?: import("./budget.ts").WindowBudget;
   /** Slice 74: Schengen or not, when the owner corrected what "where" says. */
   zone?: import("./schengen.ts").Zone;
