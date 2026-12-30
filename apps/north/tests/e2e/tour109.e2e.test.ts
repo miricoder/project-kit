@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest";
 import type { Page } from "playwright";
-import { baseURL, closeBrowser, launch, PASSPHRASE } from "./helpers.ts";
+import { baseURL, closeBrowser, launch, newMoney, PASSPHRASE } from "./helpers.ts";
 import { allDemos } from "../../apps/web/src/tour/steps.ts";
 
 afterAll(closeBrowser);
@@ -11,6 +11,7 @@ const shot = async (page: Page, name: string) => { if (SHOTS) await page.screens
 async function start(phone: boolean) {
   const ctx = await (await launch()).newContext(phone ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, colorScheme: "dark" } : { viewport: { width: 1280, height: 800 }, colorScheme: "dark" });
   ctx.setDefaultTimeout(20_000);
+  await newMoney(ctx); // slice 140: the walkthrough shows the Money page the owner sees by default
   const page = await ctx.newPage();
   const errors: string[] = []; page.on("pageerror", (e) => errors.push(String(e)));
   await page.clock.setFixedTime(new Date("2027-03-03T11:00:00"));
@@ -67,7 +68,7 @@ for (const phone of [true, false]) describe(phone ? "phone" : "desktop", () => {
     const { page, errors, close } = await start(phone);
     // Something of my own: a plan on Today.
     if (phone) await page.getByTestId("bar-r1").getByRole("link", { name: "Money" }).click(); else await page.getByTestId("nav-r1").getByRole("link", { name: "Money" }).click();
-    await page.getByTestId("hero-story").waitFor();
+    await page.getByTestId("money-view").waitFor();
     const before = await vaultIds(page);
     await openList(page, phone, "menu");
     await page.getByTestId("tour-demo").filter({ hasText: "Plan a day" }).click();
@@ -99,7 +100,7 @@ for (const phone of [true, false]) describe(phone ? "phone" : "desktop", () => {
     await page.getByTestId("tour-exit").click();
     await page.getByTestId("tour").waitFor({ state: "detached" });
     // Back on Money with my own (empty) data, exactly as stored before.
-    await page.getByTestId("hero-story").waitFor();
+    await page.getByTestId("money-view").waitFor();
     expect(await page.locator('[data-title="Build portfolio site"]').count()).toBe(0);
     expect(await vaultIds(page)).toEqual(before);
     await page.waitForTimeout(1500);

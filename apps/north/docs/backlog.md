@@ -1020,3 +1020,12 @@
 - **Touches:** apps/web/src/styles.css (a container query on `.win-plans` in place of the screen-width rule), tests/e2e/rowfit139.e2e.test.ts.
 - **Decision:** ADR-0019 amendment 99
 - **Note:** layout only; no data is touched. Checked at 390, 1024, 1280 and 1600 px.
+
+## Slice 140: The Money tab, redesigned (PBI 44, owner 2026-12-30 "Build this design")
+- **Delivers:** Money shows one span at a time, picked with Today · This month · This year, and every screen has the same blocks: how much was spent (against the daily limit, or against what the month or year is expected to cost), where it went by kind (tap a row for its lines, store run items marked 🛒), what is coming up, and what you have (checking and cash, cards owed, free to payday or by Dec 31, with the formula shown). **+ Add expense** and **Set a daily limit** work right there. Records (transactions, bills, accounts, import) sit behind one button. The span is remembered on the device.
+- **Why:** owner 2026-12-29: the Money tab "is not acceptable nor makes any logical sense". Design canvas "NORTH Money tab redesign" (Today, Month, Year), owner: "Build this design".
+- **Scenarios:** Money shows today, this month and this year with where it went (phone and desktop); Today shows spent against the limit, where it went by kind, and the store run's lines; No limit set reads as no limit, never as $0; This month is spent so far against what the whole month is expected to cost, from the same source; This year is the whole year from the same source.
+- **Touches:** packages/domain/src/moneyview.ts, apps/web/src/components/MoneyView.tsx, apps/web/src/moneyLook.ts, apps/web/src/views/Today.tsx, apps/web/src/components/DaySummary.tsx (sheets shared), apps/web/src/moneyNav.ts, styles.css, tests/domain/money140.test.ts, tests/e2e/money140.e2e.test.ts, tests/e2e/helpers.ts.
+- **Decision:** ADR-0019 amendment 100
+- **Rollback:** **Previous Money view** (bottom of Money) brings back the old page whole on this device; **Back to the new Money view** returns. A view choice only: nothing is stored differently and no data is moved, so nothing can be lost.
+- **Not in this slice:** Scan receipt (PBI 45) is left out until it is built, rather than a button that does nothing. Goals and Schengen are not on the new page; they stay in Goals and Trips, and in the previous view.

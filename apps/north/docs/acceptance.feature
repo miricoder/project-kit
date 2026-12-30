@@ -2459,3 +2459,31 @@ Feature: Plan names stay readable in a window on a computer (slice 139)
     And the plans Work, Quantum, North App Development and Target Run, with Work and Target Run started
     Then at 390, 1024, 1280 and 1600 px wide every plan name is at least 90 px wide
     And Work, Quantum and Target Run each fit on one line, and the page does not scroll sideways
+
+Feature: The Money tab shows one span at a time (slice 140)
+  Owner 2026-12-29: the Money tab made no sense. Owner 2026-12-30: "Build this design" (Today, Month, Year).
+
+  Scenario: Money shows today, this month and this year with where it went
+    Given the synthetic demo on Wed 3 Mar 2027 at 15:10 in Release 1, on a phone and on a computer
+    When I set a $60 daily limit on Money and add Lunch $18.50 and Taxi $50 spent, and Dinner $20 still to pay
+    Then Today shows $68.50 of $60 limit and "$8.50 over · tomorrow's limit stays $60"
+    And where it went lists Transport $50.00 (73%) then Food $18.50 (27%), and tapping Food lists Lunch
+    And still planned today is $20.00 (Dinner), and coming up lists Gym on Mar 5
+    And This month shows 31 day squares with today over the limit, and Rent & home first
+    And This year shows what I keep, 12 month bars and the big trip costs ahead
+    And the span is remembered after a reload, Records opens transactions, bills, accounts and import
+    And Previous Money view brings back the old page, and Back to the new Money view returns with the same numbers
+
+  Scenario: Today shows spent against the limit, where it went by kind, and the store run's lines
+    Given a store run "Target Run" in window 1730 with Dish soap and Glass wipes bought, Parking spent and Batteries still to buy
+    Then Shopping counts only the bought items, lists them under Target Run as a store run, and Batteries is still planned
+
+  Scenario: No limit set reads as no limit, never as $0
+    Given no daily limit
+    Then Today shows what was spent and "No daily limit set", with a button to set one
+
+  Scenario: This month is spent so far against what the whole month is expected to cost, from the same source
+    Then spent and expected equal the past part and the whole of the month's cost list behind the year view
+
+  Scenario: This year is the whole year from the same source
+    Then what comes in less what goes out is what I keep, and spent so far is the past part of the same list

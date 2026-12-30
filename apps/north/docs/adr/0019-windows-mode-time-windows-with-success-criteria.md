@@ -940,3 +940,11 @@ Spent today adds a By kind breakdown of the day's spent costs (`spentByKind`), s
 Owner screenshot, 2026-12-29. On a computer the window card sits beside the tray, so it can be far narrower than the
 screen. The rule that puts a plan's buttons beside its name now asks the plan list (a CSS container query, 520 px)
 instead of the screen (560 px), and the name keeps a 12-letter minimum beside them. Layout only.
+
+### Amendment 100 (slice 140): Money shows one span at a time, with the old page one tap away
+Owner, 2026-12-29 and 2026-12-30 ("Build this design"). Money becomes one page with a Today · This month · This year
+switch and the same four blocks for each span (spent, where it went, coming up, you have). No new money rule: Today
+uses the daily limit's own sums (budgetStatus, daySpendLines), and the month and year use spendItems, the list behind
+the year view and the money story, so the numbers agree with the rest of the app. The old page is kept whole behind
+a per-device switch (`north.money` = previous), as the quick rollback; nothing is stored differently. Test suites
+written before slice 140 keep testing the old page, as slice 104 did for the classic layout.

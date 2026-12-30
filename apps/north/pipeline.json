@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "north",
   "created_at": "2026-11-29T17:18:26+00:00",
-  "updated_at": "2026-12-29T21:21:25+00:00",
+  "updated_at": "2026-12-30T00:54:35+00:00",
   "mode": "yolo",
   "budget": {
     "max_usd": 25.0,
@@ -51,7 +51,7 @@
       "completed_at": "2026-11-29T17:31:11+00:00"
     },
     "build": {
-      "status": "complete",
+      "status": "in progress",
       "artifacts": [],
       "completed_at": "2026-12-29T21:21:25+00:00"
     },
@@ -107,7 +107,7 @@
       "reason": "Owner chose to skip the judge panel and proceed directly to build (2026-11-29); OpenAI judge seat had no credit"
     }
   ],
-  "resume_point": "blocked before /devops: devops is blocked: Live on Vercel (north-blush.vercel.app) from branch 'north', deploying on every push. Remaining for /devops: owner approval to install the CI workflow (ci/north-ci.yml) in .github/workflows, then a tagged release.",
+  "resume_point": "run /build",
   "imports": [
     {
       "from": "/home/user/project-kit/apps/north/docs",
@@ -959,6 +959,11 @@
       "name": "Bug, plan names one letter per line in a window on a computer (owner, 2026-12-29)",
       "started_at": "2026-12-29T20:40:14+00:00",
       "completed_at": "2026-12-29T21:10:07+00:00"
+    },
+    "140": {
+      "status": "in progress",
+      "name": "The Money tab, redesigned (PBI 44, owner 2026-12-30 \"Build this design\")",
+      "started_at": "2026-12-30T00:54:35+00:00"
     }
   },
   "ship": {

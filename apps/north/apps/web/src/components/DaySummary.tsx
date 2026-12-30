@@ -108,7 +108,7 @@ export function DaySummary({ items, windows = [], budget, date, today, book, onB
 }
 
 /** A cost's time on this device's clock. Times saved without a zone are UTC (they come from toISOString). */
-const lineTime = (at?: string) => {
+export const lineTime = (at?: string) => {
   if (!at || !at.includes("T")) return "";
   const d = new Date(/(Z|[+-]\d\d:?\d\d)$/.test(at) ? at : `${at}Z`);
   return Number.isNaN(d.getTime()) ? "" : prettyTime(d.toISOString());
@@ -142,7 +142,7 @@ function SpentSheet({ lines, s, day, title, onClose }: { lines: SpendLine[]; s: 
   );
 }
 
-function LimitSheet({ date, today, current, onClose, onSave }: { date: string; today: string; current: number | null; onClose: () => void; onSave: (minor: number, scope: "from" | "day") => void }) {
+export function LimitSheet({ date, today, current, onClose, onSave }: { date: string; today: string; current: number | null; onClose: () => void; onSave: (minor: number, scope: "from" | "day") => void }) {
   const [amt, setAmt] = useState(current ? (current / 100).toFixed(2).replace(/\.00$/, "") : "");
   const [scope, setScope] = useState<"from" | "day">("from");
   const minor = Math.round(Number(amt.replace(/[$,\s]/g, "")) * 100);
@@ -166,7 +166,7 @@ function LimitSheet({ date, today, current, onClose, onSave }: { date: string; t
 }
 
 /** Slice 114: an expense on the day that belongs to no window or plan (a bill, a top-up). */
-function ExpenseSheet({ day, today, repeats, onClose, onSave }: { day: string; today: string; repeats: boolean; onClose: () => void; onSave: (c: DayCost, repeat: BillRepeat) => void }) {
+export function ExpenseSheet({ day, today, repeats, onClose, onSave }: { day: string; today: string; repeats: boolean; onClose: () => void; onSave: (c: DayCost, repeat: BillRepeat) => void }) {
   const [text, setText] = useState("");
   const [repeat, setRepeat] = useState<BillRepeat>("once");
   const [amt, setAmt] = useState("");

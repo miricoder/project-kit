@@ -15,6 +15,9 @@ export async function launch(): Promise<Browser> {
   b.newContext = async (o) => {
     const ctx = await newContext(o);
     await ctx.addInitScript(() => { try { if (!localStorage.getItem("north.layout")) localStorage.setItem("north.layout", "classic"); } catch { /* opaque origin */ } });
+    // Slice 140: likewise the suites written before the Money redesign keep testing the previous Money page (its
+    // rollback); a test of the new view calls newMoney(ctx) first.
+    await ctx.addInitScript(() => { try { if (!localStorage.getItem("north.money")) localStorage.setItem("north.money", "previous"); } catch { /* opaque origin */ } });
     return ctx;
   };
   return (browser = b);
@@ -32,6 +35,12 @@ export async function open(opts: { width: number; height: number; theme?: "dark"
   (page as Page & { errors: string[] }).errors = errors;
   await page.goto(baseURL() + "/");
   return { ctx, page };
+}
+
+/** Slice 140: open the redesigned Money tab on this context (call before the first page load). */
+export async function newMoney(ctx: BrowserContext) {
+  // Runs after the "previous" default, once per tab, so a later tap on "Previous Money view" still holds.
+  await ctx.addInitScript(() => { try { if (!sessionStorage.getItem("north.money.test")) { localStorage.setItem("north.money", "new"); sessionStorage.setItem("north.money.test", "1"); } } catch { /* opaque origin */ } });
 }
 
 export const PASSPHRASE = "correct horse synthetic";

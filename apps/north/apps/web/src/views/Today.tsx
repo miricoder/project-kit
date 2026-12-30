@@ -20,6 +20,9 @@ import { isEmptyWorkspace, scrollToWhenReady } from "../scrollTo.ts";
 import { MoneyStory } from "../components/MoneyStory.tsx";
 import { MoneyExtras, MoneyHub } from "./Money.tsx";
 import { openMoney, openTrips } from "../moneyNav.ts";
+import { MoneyView } from "../components/MoneyView.tsx";
+import { moneyLook, setMoneyLook, type MoneyLook } from "../moneyLook.ts";
+import { useEffect } from "react";
 
 export function Today({ ws, today, onQuickAdd, go, focusId = null, r1 = false }: { r1?: boolean; ws: Workspace; today: string; onQuickAdd: () => void; go: (r: "forecast" | "plan" | "goals" | "settings") => void; focusId?: string | null }) {
   const s = useMemo(() => story(ws, today), [ws, today]);
@@ -42,10 +45,10 @@ export function Today({ ws, today, onQuickAdd, go, focusId = null, r1 = false }:
       ? { tone: "", title: `Reserve breach · ${monthName(s.reserveBreach.date.slice(0, 7))}`, body: `Checking falls below the ${usd0(s.reserve)} reserve on ${prettyDate(s.reserveBreach.date, true)}.` }
       : { tone: "ok", title: "No reserve risk", body: `Checking stays above ${usd0(s.reserve)} through ${prettyDate(s.endDate, true)}.` };
 
-  return (
-    <div className="grid" data-testid="view-today" ref={root}>
-      {r1 && !isEmptyWorkspace(ws) && <MoneyCalm ws={ws} today={today}><WhatIf ws={ws} today={today} /></MoneyCalm>}
-      {isEmptyWorkspace(ws) && (
+  // Slice 140: the redesigned Money tab (Release 1), with the page below kept whole as "Previous Money view".
+  const [look, setLook] = useState<MoneyLook>(moneyLook);
+  useEffect(() => { const on = (e: Event) => setLook((e as CustomEvent<MoneyLook>).detail); addEventListener("north-money-look", on); return () => removeEventListener("north-money-look", on); }, []);
+  const getStarted = isEmptyWorkspace(ws) && (
         <section className="card callout" aria-labelledby="start-h" data-testid="get-started">
           <span className="kicker">Get started</span>
           <h2 id="start-h" style={{ margin: "6px 0" }}>Bring in your data</h2>
@@ -59,14 +62,28 @@ export function Today({ ws, today, onQuickAdd, go, focusId = null, r1 = false }:
           </div>
           <p className="small muted" style={{ marginTop: 8 }}>Import takes bank CSV exports, the NORTH spreadsheet template, and NORTH v8 backups. You see a preview first; nothing changes until you approve it.</p>
         </section>
-      )}
-      {reconciliation(ws).suggestions.length > 0 && (
+      );
+  const reconcile = reconciliation(ws).suggestions.length > 0 && (
         <section className="card callout" data-testid="reconcile-notice">
           <strong>{reconciliation(ws).suggestions.length === 1 ? "A trip cost may be counted twice" : `${reconciliation(ws).suggestions.length} trip costs may be counted twice`}</strong>
           <p className="small muted" style={{ margin: "4px 0 8px" }}>A payment looks like a stay or flight already priced on the trip. Both are counted until you decide.</p>
           <button className="btn" type="button" onClick={() => openMoney("transactions", "rec-h")}>Review trip costs</button>
         </section>
-      )}
+      );
+  if (r1 && look === "new") return (
+    <div className="grid" data-testid="view-today" ref={root}>
+      {getStarted}
+      {reconcile}
+      <MoneyView ws={ws} today={today} story={s} focusId={focusId} onQuickAdd={onQuickAdd} />
+    </div>
+  );
+
+  return (
+    <div className="grid" data-testid="view-today" ref={root}>
+      {r1 && !isEmptyWorkspace(ws) && <MoneyCalm ws={ws} today={today}><WhatIf ws={ws} today={today} /></MoneyCalm>}
+      {r1 && <p className="small" style={{ margin: 0 }}><button className="btn ghost" type="button" data-testid="mv-new" onClick={() => setMoneyLook("new")}>Back to the new Money view</button></p>}
+      {getStarted}
+      {reconcile}
       {!isEmptyWorkspace(ws) && <MoneyStory ws={ws} today={today} story={s} onAddCommitment={() => openMoney("commitments", "com-h")} />}
       {moneyGoals(ws.goals ?? []).length > 0 && (() => {
         const goals = moneyGoals(ws.goals ?? []);

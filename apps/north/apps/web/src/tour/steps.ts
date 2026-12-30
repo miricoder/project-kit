@@ -15,14 +15,12 @@ const tid = (...ids: string[]) => ids.map((i) => `[data-testid="${i}"]`);
 
 /** Newest first. `slice` is the backlog slice; each entry is also a step of the "What's new" demo. */
 export const WHATS_NEW: Array<{ slice: number; title: string; body: string; go: TourGo; target: string[] }> = [
+  { slice: 140, title: "Money, one span at a time", body: "Money shows Today, This month or This year: what was spent, where it went (tap a row for its lines), what is coming and what you have. Previous Money view brings the old page back.", go: "money", target: tid("money-view") },
   { slice: 139, title: "Plan names on a computer", body: "In a window on a computer, a plan's buttons go under its name when the window is narrow, so the name reads in full instead of one letter per line.", go: "today", target: tid("win-plan") },
   { slice: 138, title: "Store runs", body: "Switch a plan or window to Store run: list what to buy with each price. Tick what you bought. Each price counts in today's spending as Shopping, and shows under Spent today.", go: "today", target: tid("glance-money", "day-summary") },
   { slice: 137, title: "What was spent today", body: "In Today at a glance, tap Spent today to see each cost: its time, what it was, its plan and window or not in a window, and the amount, with what is still planned. Over the limit, the tile says Over limit.", go: "today", target: tid("glance-money", "day-summary") },
-  { slice: 136, title: "Upload your history", body: "Money → Import goes in four steps: pick a file, see what was found, look at the few rows that need it, and open the year it made. Undo import puts it back.", go: "money", target: tid("upload-steps", "money-hub") },
+  { slice: 136, title: "Upload your history", body: "Money → Import goes in four steps: pick a file, see what was found, look at the few rows that need it, and open the year it made. Undo import puts it back.", go: "money", target: tid("upload-steps", "money-hub", "mv-records") },
   { slice: 135, title: "Repeats", body: "Add an expense asks if it repeats: once, weekly, every 4 weeks, monthly or yearly. A repeat becomes a bill on its real days. The same thing three months running asks once in Check.", go: "today", target: tid("glance-money", "day-summary") },
-  { slice: 134, title: "Try a what-if", body: "Under Safe to spend today, open a choice to see where yes or no leads: cash at the end of that month and safe to spend a day. Nothing is real until Apply, and Undo puts it back.", go: "money", target: tid("whatif-open") },
-  { slice: 133, title: "Safe to spend today", body: "Money opens on one number: cash less the bills due before payday, spread over the days left. Under it: this month against your plan, the next bill, and anything to check.", go: "money", target: tid("money-calm") },
-  { slice: 132, title: "Your year", body: "Money shows last year and the months ahead in one view: everyday, bills and trips apart, past solid and ahead faded. Tap a month for what it held and what changed most.", go: "money", target: tid("your-year") },
 ];
 
 /**
@@ -50,11 +48,11 @@ export const DEMOS: TourDemo[] = [
     { id: "past-arrows", go: "today", title: "Other days", body: "‹ and › step a day at a time, past days included. Each shows its windows, plans, costs and action items as they were.", target: ['[aria-label="Previous day"]', ...tid("crumbs")] },
     { id: "past-crumbs", go: "today", title: "Weeks and months", body: "Tap Week or Month in the breadcrumbs to see the whole period, then a day to open it.", target: tid("crumbs") },
   ] },
-  { id: "money", title: "Money and budgets", blurb: "Daily limit, where you stand, goals with a cost", steps: [
+  { id: "money", title: "Money and budgets", blurb: "Daily limit, where it went, what you have", steps: [
     { id: "money-limit", go: "today", title: "Daily limit", body: "Money left is your daily limit less what you spent. Every cost on a plan or a rest counts. Tap Money left, then ✎, to change the limit.", target: tid("glance-money", "budget-limit-open", "day-summary") },
-    { id: "money-story", go: "money", title: "The story of your year", body: "What comes in, what goes out and what's left, counting bills, trips and goals.", target: tid("money-story", "hero-story") },
-    { id: "money-goals", go: "money", title: "Goals with a cost", body: "Add, edit and decide goals like a trip or a race. Yes puts them in the forecast.", target: tid("money-goals") },
-    { id: "money-add", go: "money", title: "Add income or expense", body: "Accounts, transactions, recurring bills and imports live here.", target: tid("money-add", "money-hub") },
+    { id: "money-story", go: "money", title: "Today, this month, this year", body: "Pick a span: what was spent against the limit or plan, what is coming and what you have, with the formula.", target: tid("money-view", "money-story", "hero-story") },
+    { id: "money-where", go: "money", title: "Where it went", body: "Tap a kind (Food, Shopping…) to see each cost: what it was, its plan or window, and when. Store run items show 🛒.", target: tid("mv-where", "money-goals") },
+    { id: "money-add", go: "money", title: "Add an expense, see records", body: "+ Add expense counts in today's limit. Records holds transactions, bills, accounts and imports.", target: tid("mv-add", "money-add", "money-hub") },
   ] },
   { id: "sync", title: "Sync and devices", blurb: "Status, devices and the assistant", steps: [
     { id: "sync-status", go: "today", title: "Status", body: "The dot by the title: green when saved and in sync. Tap it for details.", target: tid("status-dot") },

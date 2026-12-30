@@ -9,6 +9,8 @@ export function openMoney(tab: MoneyTab, anchor?: string): void {
   pending = { tab, ...(anchor ? { anchor } : {}) };
   try { dispatchEvent(new CustomEvent("north-money")); } catch { /* not in a browser */ }
 }
+/** Slice 140: is a record tab waiting to open (the new Money view then opens Records)? */
+export const moneyPending = (): boolean => pending !== null;
 export function takeMoney(): { tab: MoneyTab; anchor?: string } | null { const p = pending; pending = null; return p; }
 
 /** Plan → Trips. The mode is remembered on this device like Plan's other tabs. */

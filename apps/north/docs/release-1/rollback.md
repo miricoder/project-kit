@@ -10,6 +10,8 @@ Three ways back, from fastest to slowest. None of them deletes data.
 
 NORTH also switches to the classic layout by itself if the new one crashes.
 
+**Money page only (slice 140):** at the bottom of Money, **Previous Money view** brings back the Money page from before the redesign on this device; **Back to the new Money view** returns. One tap, no data changes.
+
 ## Your data
 
 - **Safety copy:** the first time a device unlocks with Release 1, NORTH keeps an exact, encrypted copy of that device's data.
