@@ -111,7 +111,7 @@ export function App() {
       dispatchEvent(new CustomEvent("north-plan-mode", { detail: m }));
       goto("plan");
     } else if (t === "money") goto("today");
-    else if (t === "settings" || t === "data") { setSettingsTab(t); goto("settings"); if (t === "data") scrollToWhenReady("priv-h"); }
+    else if (t === "settings" || t === "data") { setSettingsTab(t); goto("settings"); if (t === "data") scrollToWhenReady("data-h"); }
     else if (t === "mygoals") goto("mygoals");
     else goto(t === "archive" ? "goals" : t);
   }, [goto]);

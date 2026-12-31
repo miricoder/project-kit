@@ -58,7 +58,7 @@ for (const phone of [true, false]) describe(phone ? "phone" : "desktop", () => {
       await more.getByTestId("more-data").click();
       await expect.poll(() => title(page)).toContain("Data");
       await expect.poll(() => bar.getByRole("link", { name: "More" }).getAttribute("aria-current")).toBe("page");
-      await expect.poll(() => page.getByTestId("privacy-card").evaluate((e) => { const r = e.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; })).toBe(true);
+      await expect.poll(() => page.getByTestId("data-graph").evaluate((e) => { const r = e.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; })).toBe(true);
       expect(await noSideways(page)).toBe(true);
     } else {
       const side = page.getByTestId("nav-r1");
