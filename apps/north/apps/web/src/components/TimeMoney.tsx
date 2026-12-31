@@ -1,0 +1,154 @@
+/**
+ * Slice 150 (FEAT-PLAN-002, PBI-4/5/6): time as a currency on the Plan view.
+ * - TimeBar: the floating mini summary, always on Today: free hours left, what they are worth, productivity.
+ * - TimeDashboard: Time wealth, hourly value, time spent today, productivity; spent against budget by kind for a
+ *   day, week, month or year (tap a kind for its plans); this week's heatmap; free effective hours for 30 days;
+ *   best return and time sinks; your hourly value and budgets. Nothing is stored but those two settings.
+ */
+import { useMemo, useState } from "react";
+import type { Workspace } from "@north/test-fixtures";
+import {
+  addDays, budgetOfKind, defaultRoutine, fmtDur, hourValue, incomeRows, kindInfo, mondayOfDate, perUnit, TIME_KINDS, timeSinks, timeSpan, timeToday, topRoi, wealthAhead,
+  type TimeKind, type TimeMoney,
+} from "@north/domain";
+import { useStore } from "../store.tsx";
+import { usd, usd0 } from "../fmt.ts";
+import { prettyDate } from "../time.ts";
+import { Modal } from "./ui.tsx";
+
+type Span = "day" | "week" | "month" | "year";
+const SPANS: Array<[Span, string]> = [["day", "Day"], ["week", "Week"], ["month", "Month"], ["year", "Year"]];
+const ehText = (eh: number) => `${eh.toFixed(1)} EH`;
+
+/** Your productive hour's worth: set by you, else what your running income pays an hour at 40 h a week. */
+export function useHourValue(ws: Workspace, today: string) {
+  return useMemo(() => {
+    const inc = incomeRows(ws.rules, ws.incomeStreams ?? [], ws.moneyAsk, today).runningYearMinor;
+    return hourValue(ws.timeMoney, inc > 0 ? Math.round(perUnit(inc, "hour")) : null);
+  }, [ws.rules, ws.incomeStreams, ws.moneyAsk, ws.timeMoney, today]);
+}
+
+function spanRange(s: Span, today: string): [string, string, string] {
+  if (s === "day") return [today, today, "Today"];
+  if (s === "week") { const m = mondayOfDate(today); return [m, addDays(m, 6), `Week of ${prettyDate(m)}`]; }
+  if (s === "month") { const f = `${today.slice(0, 7)}-01`; return [f, addDays(addDays(f, 32).slice(0, 7) + "-01", -1), new Date(`${f}T12:00`).toLocaleDateString("en-US", { month: "long", year: "numeric" })]; }
+  return [`${today.slice(0, 4)}-01-01`, `${today.slice(0, 4)}-12-31`, today.slice(0, 4)];
+}
+
+export function TimeBar({ ws, today, now, onOpen }: { ws: Workspace; today: string; now: string; onOpen: () => void }) {
+  const rate = useHourValue(ws, today);
+  const t = timeToday(ws.planItems ?? [], ws.windows ?? [], ws.routines?.[0] ?? defaultRoutine(), today, now, ws.timeMoney, rate.minor);
+  return (
+    <button type="button" className="tc-bar" data-testid="tc-bar" onClick={onOpen} aria-label={`Time currency today: ${fmtDur(t.leftMin)} free left${t.valueLeftMinor !== null ? `, worth ${usd0(t.valueLeftMinor)}` : ""}, productivity ${t.score ?? "not yet"}. Open the time dashboard`}>
+      <span className="tc-bit" data-testid="tc-left"><span aria-hidden="true">⏱</span> <b>{fmtDur(t.leftMin)}</b> <small>free left</small></span>
+      <span className="tc-bit" data-testid="tc-value"><span aria-hidden="true">$</span> <b>{t.valueLeftMinor !== null ? usd0(t.valueLeftMinor) : "—"}</b> <small>{t.valueLeftMinor !== null ? "time value left" : "set your hour"}</small></span>
+      <span className="tc-bit" data-testid="tc-score"><span aria-hidden="true">⚡</span> <b>{t.score ?? "—"}</b> <small>productivity</small></span>
+    </button>
+  );
+}
+
+export function TimeDashboard({ ws, today, now, onClose, onOpenPlan }: { ws: Workspace; today: string; now: string; onClose: () => void; onOpenPlan: (id: string) => void }) {
+  const { dispatch } = useStore();
+  const items = ws.planItems ?? [], windows = ws.windows ?? [], routine = ws.routines?.[0] ?? defaultRoutine();
+  const rate = useHourValue(ws, today);
+  const [span, setSpan] = useState<Span>("week");
+  const [drill, setDrill] = useState<TimeKind | null>(null);
+  const [edit, setEdit] = useState(false);
+  const t = timeToday(items, windows, routine, today, now, ws.timeMoney, rate.minor);
+  const [from, to, label] = spanRange(span, today);
+  const s = timeSpan(items, windows, from, to, now, ws.timeMoney, rate.minor);
+  const wk = spanRange("week", today);
+  const week = timeSpan(items, windows, wk[0], wk[1], now, ws.timeMoney, rate.minor);
+  const ahead = wealthAhead(items, windows, routine, today, now, 30);
+  const aheadEh = Math.round(ahead.reduce((a, x) => a + x.eh, 0) * 10) / 10;
+  const roi = topRoi(items, windows, now, rate.minor), sinks = timeSinks(items, windows, from, to, now);
+  const max = Math.max(60, ...s.kinds.map((k) => Math.max(k.actualMin, k.budgetMin)));
+  const heatMax = Math.max(30, ...week.byDay.flatMap((d) => Object.values(d.min)));
+  const name = (id: string) => items.find((i) => i.id === id)?.text ?? "Plan";
+  const aMax = Math.max(1, ...ahead.map((x) => x.eh));
+  const pts = ahead.map((x, k) => `${(k / Math.max(1, ahead.length - 1)) * 100},${40 - (x.eh / aMax) * 36}`).join(" ");
+  return (
+    <Modal open onClose={onClose} title="Time as currency" className="sheet-dlg tc-sheet">
+      <div className="tc-dash" data-testid="tc-dash">
+        <div className="tc-tiles">
+          <div className="tc-tile" data-testid="tc-wealth"><small>Time wealth</small><b>{ehText(t.wealthEh)}</b><span className="small muted">free today at your usual {t.mult.toFixed(2)}× · {ehText(aheadEh)} in 30 days</span></div>
+          <div className="tc-tile" data-testid="tc-rate"><small>Your productive hour</small><b>{rate.minor !== null ? `${usd(rate.minor)} /h` : "Not set"}</b>
+            <span className="small muted">{rate.from === "you" ? "set by you" : rate.from === "income" ? "from your income (40 h a week): set your own" : "set it to see time in dollars"}</span></div>
+          <div className="tc-tile" data-testid="tc-spent"><small>Time spent today</small><b>{fmtDur(t.spentMin)} / {fmtDur(t.wakeMin)}</b>
+            <span className="tc-meter" aria-hidden="true"><i style={{ width: `${Math.min(100, (t.spentMin / Math.max(1, t.wakeMin)) * 100)}%` }} /></span>
+            <span className="small muted">{ehText(t.effMin / 60)} effective{rate.minor !== null ? ` · worth ${usd0(Math.round((t.effMin / 60) * rate.minor))}` : ""}</span></div>
+          <div className="tc-tile" data-testid="tc-prod"><small>Productivity</small><b>{t.score ?? "—"}<small> /100</small></b><span className="small muted">100 = every hour at 1.5×</span></div>
+        </div>
+
+        <section className="tc-sec" aria-labelledby="tc-budget-h">
+          <div className="tc-head"><h3 id="tc-budget-h">Spent vs budget · {label}</h3>
+            <div className="seg" role="group" aria-label="Period">{SPANS.map(([k, l]) => <button key={k} type="button" aria-pressed={span === k} data-testid={`tc-span-${k}`} onClick={() => { setSpan(k); setDrill(null); }}>{l}</button>)}</div></div>
+          <ul className="tc-bars">
+            {s.kinds.map((k) => { const ki = kindInfo(k.kind); return (
+              <li key={k.kind}><button type="button" className="tc-bar-row" data-testid={`tc-kind-${k.kind}`} aria-pressed={drill === k.kind} onClick={() => setDrill(drill === k.kind ? null : k.kind)}
+                aria-label={`${ki.label}: ${fmtDur(k.actualMin)} spent of ${fmtDur(k.budgetMin)} budget. Show its plans`}>
+                <span className="tc-bar-name"><i className="dot" style={{ background: ki.color }} aria-hidden="true" />{ki.label}</span>
+                <span className="tc-bar-track" aria-hidden="true"><i className="tc-used" style={{ width: `${(k.actualMin / max) * 100}%`, background: ki.color }} /><i className="tc-cap" style={{ left: `${(k.budgetMin / max) * 100}%` }} /></span>
+                <span className="tc-bar-num">{fmtDur(k.actualMin)} <small className="muted">/ {fmtDur(k.budgetMin)}</small></span>
+              </button></li>); })}
+          </ul>
+          <p className="small muted tc-legend"><span className="tc-key tc-used" /> spent · <span className="tc-key tc-cap" /> budget · {fmtDur(s.spentMin)} spent, {ehText(s.effMin / 60)} effective{s.valueMinor !== null ? ` worth ${usd0(s.valueMinor)}` : ""}{s.moneyMinor ? ` · ${usd(s.moneyMinor)} in costs` : ""}{s.score !== null ? ` · productivity ${s.score}` : ""}</p>
+          {s.alerts.length > 0 && <ul className="tc-alerts" data-testid="tc-alerts">{s.alerts.map((a) => <li key={a}>⚠ {a}</li>)}</ul>}
+          {drill && (() => { const k = s.kinds.find((x) => x.kind === drill)!; return (
+            <div className="tc-drill" data-testid="tc-drill"><strong className="small">{kindInfo(drill).label} · {label}</strong>
+              {k.plans.length ? <ul>{k.plans.map((id) => <li key={id}><button type="button" className="linkish" onClick={() => onOpenPlan(id)}>{name(id)}</button></li>)}</ul>
+                : <p className="small muted">No time worked in this kind yet.</p>}</div>); })()}
+        </section>
+
+        <section className="tc-sec" aria-labelledby="tc-heat-h">
+          <h3 id="tc-heat-h">This week by kind</h3>
+          <table className="tc-heat" data-testid="tc-heat">
+            <thead><tr><th scope="col"><span className="sr-only">Kind</span></th>{week.byDay.map((d) => <th key={d.date} scope="col">{new Date(`${d.date}T12:00`).toLocaleDateString("en-US", { weekday: "narrow" })}</th>)}</tr></thead>
+            <tbody>{TIME_KINDS.map((k) => (
+              <tr key={k.id}><th scope="row">{k.short}</th>{week.byDay.map((d) => { const m = d.min[k.id]; return (
+                <td key={d.date} title={`${k.label}, ${prettyDate(d.date)}: ${fmtDur(m)}`}><span className="tc-cell" style={{ background: m ? k.color : "transparent", opacity: m ? 0.25 + 0.75 * (m / heatMax) : 1 }}>{m ? <span className="sr-only">{fmtDur(m)}</span> : null}</span></td>); })}</tr>))}</tbody>
+          </table>
+        </section>
+
+        <section className="tc-sec" aria-labelledby="tc-ahead-h">
+          <h3 id="tc-ahead-h">Free effective hours ahead · 30 days</h3>
+          <svg className="tc-ahead" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label={`About ${(aheadEh / 30).toFixed(1)} effective hours free a day for 30 days`} data-testid="tc-ahead">
+            <polyline points={pts} fill="none" stroke="var(--accent)" strokeWidth="2" vectorEffect="non-scaling-stroke" /></svg>
+          <p className="small muted">≈ {(aheadEh / 30).toFixed(1)} EH free a day · waking time less fixed commitments and planned plans, at {t.mult.toFixed(2)}×</p>
+        </section>
+
+        <div className="tc-two">
+          <section className="tc-sec" aria-labelledby="tc-roi-h" data-testid="tc-roi"><h3 id="tc-roi-h">Best return</h3>
+            {roi.length ? <ul>{roi.map(({ item, ledger }) => <li key={item.id}><button type="button" className="linkish" onClick={() => onOpenPlan(item.id)}>{item.text}</button>
+              <span className="small muted"> · {fmtDur(ledger.actualMin)} · worth {usd0(item.worthMinor!)} · ROI {ledger.roi}×</span></li>)}</ul>
+              : <p className="small muted">Add “Worth to you” on a plan to see its return on your time.</p>}</section>
+          <section className="tc-sec" aria-labelledby="tc-sink-h" data-testid="tc-sinks"><h3 id="tc-sink-h">Time sinks · {label}</h3>
+            {sinks.length ? <ul>{sinks.map(({ item, ledger }) => <li key={item.id}><button type="button" className="linkish" onClick={() => onOpenPlan(item.id)}>{item.text}</button>
+              <span className="small muted"> · {fmtDur(ledger.actualMin)} at {ledger.mult.toFixed(1)}×</span></li>)}</ul>
+              : <p className="small muted">No low-yield time in this period.</p>}</section>
+        </div>
+
+        {edit ? <TimeSettings tm={ws.timeMoney} onCancel={() => setEdit(false)} onSave={(tm) => { dispatch({ type: "patch", patch: { timeMoney: tm } }); setEdit(false); }} />
+          : <button type="button" className="btn" data-testid="tc-edit" onClick={() => setEdit(true)}>Set my hourly value and budgets</button>}
+      </div>
+    </Modal>
+  );
+}
+
+function TimeSettings({ tm, onCancel, onSave }: { tm: TimeMoney | undefined; onCancel: () => void; onSave: (tm: TimeMoney) => void }) {
+  const [rate, setRate] = useState(tm?.hourMinor ? (tm.hourMinor / 100).toFixed(2) : "");
+  const [b, setB] = useState<Record<string, string>>(Object.fromEntries(TIME_KINDS.map((k) => [k.id, String(budgetOfKind(tm, k.id))])));
+  const r = rate.trim() ? Math.round(Number(rate) * 100) : 0;
+  const bad = (rate.trim() && !(r > 0)) || TIME_KINDS.some((k) => !(Number(b[k.id]) >= 0 && Number(b[k.id]) <= 1440));
+  return (
+    <form className="tc-settings" data-testid="tc-settings" onSubmit={(e) => { e.preventDefault(); if (bad) return;
+      const budgets = Object.fromEntries(TIME_KINDS.filter((k) => Number(b[k.id]) !== k.budgetMin).map((k) => [k.id, Math.round(Number(b[k.id]))]));
+      onSave({ ...(r > 0 ? { hourMinor: r } : {}), ...(Object.keys(budgets).length ? { budgets } : {}) }); }}>
+      <label className="field">My productive hour is worth $<input data-testid="tc-rate-input" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="from my income" /></label>
+      <fieldset className="tc-budgets"><legend className="small muted">Budget, minutes a day</legend>
+        {TIME_KINDS.map((k) => <label key={k.id} className="field">{k.label}<input data-testid={`tc-budget-${k.id}`} inputMode="numeric" value={b[k.id]} onChange={(e) => setB({ ...b, [k.id]: e.target.value })} /></label>)}</fieldset>
+      {bad && <p className="small" role="alert">Enter an hourly value above zero (or leave it empty) and budgets from 0 to 1440 minutes.</p>}
+      <div className="controls"><button className="btn primary" type="submit" data-testid="tc-save" disabled={!!bad}>Save</button><button className="btn" type="button" onClick={onCancel}>Cancel</button></div>
+    </form>
+  );
+}

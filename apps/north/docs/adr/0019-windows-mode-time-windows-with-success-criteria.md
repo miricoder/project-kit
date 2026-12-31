@@ -1043,3 +1043,19 @@ in month 1–12) draws net worth for 12 months and stores nothing. `moneyAsk` is
 previous build ignores it and `cardId`. The "Previous Money view" link is removed (the owner did not want it); a device
 already on that page keeps its Back button.
 
+
+### Amendment 110 (slice 150): time as currency on the Plan view
+Owner, 2026-12-31 (Plan View + Time as Currency, PBI-4 to PBI-6). `timecurrency.ts` is pure and stores nothing but
+two optional settings. A plan may carry `timeKind` (deep, admin, learning, shallow, recovery, buffer), `mult` (0.5–1.5)
+and `worthMinor`. Without a kind it is guessed: the plan's words, else a rest, else its window's category (work →
+admin, growth → deep, chores → shallow, self, training, meals and sleep → recovery), else admin; the guess is shown as a
+guess. The multiplier is the plan's, else the kind's default (Deep 1.4, Admin 1.0, Learning 1.2, Shallow 0.7, Buffer
+0.8); Recovery is always 0. **Effective hours** (EH) are minutes worked × multiplier: sessions count on the day they
+began, and a plan done without a clock counts its planned minutes on the day it was done. **Free time** is the waking
+day (routine dayStart–dayEnd) left from now less that weekday's must-haves (not sleep). **Time wealth** is free time ×
+your usual multiplier (productive EH ÷ productive time over 30 days, 1 if none). **Productivity** is EH ÷ (productive
+minutes × 1.5), out of 100. **Your productive hour** is `Workspace.timeMoney.hourMinor` if set, else the running
+income ÷ 2,080 hours, else not set (no dollars shown). Budgets by kind (minutes a day, `timeMoney.budgets`, defaults
+Deep 120, Admin 90, Learning 60, Shallow 30, Recovery 60, Buffer 30) scale by days in the span; alerts warn when
+shallow or buffer time is over budget, and when deep time is under budget in a finished span. **Return** is worth ÷
+(EH × your hour). `timeMoney` syncs as a doc field; the previous build ignores it and the plan fields.

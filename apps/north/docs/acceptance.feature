@@ -2729,3 +2729,41 @@ Feature: Money home (slice 149)
     Given net worth, income and spending a month and a goal in month 6
     Then each month adds what is kept and the goal is taken once
 
+
+Feature: Time as currency (slice 150)
+  Owner 2026-12-31 (Plan View + Time as Currency): money and time side by side on every plan.
+
+  Scenario: I see money and time on every plan, the free time left and what my time is worth
+    Given the synthetic demo on 3 Mar 2027 at 09:00, on a phone and on a computer, and a new plan in a 2 hour window
+    Then the mini bar shows the free time left and productivity
+    And a multiplier of 3 is refused and 1.4 with Deep work is kept
+    And an hour worked shows "1h · Deep 1.4×" and the window "1h worked · 1.4 EH"
+    And my productive hour at $50 makes it "$70 of time", Deep work 1h of 2h today, and a worth of $700 a return of 10×
+
+  Scenario: Each plan has a kind of time and a multiplier, yours or a simple guess
+    Given plans with and without a kind, in work, growth and rest windows
+    Then a kind set on the plan wins, else its words, else its window, and the multiplier is the plan's within 0.5–1.5 or the kind's
+
+  Scenario: A plan shows money and time on one chip
+    Given a plan with a cost and time worked
+    Then its chip reads money · time · kind and multiplier, and Recovery shows no multiplier
+
+  Scenario: Free time is the waking day less fixed commitments
+    Given the default routine
+    Then free time from a given minute is the waking day left less the must-haves that day
+
+  Scenario: Today counts spent, effective hours, score and what is left
+    Given plans worked today at different kinds
+    Then today shows time spent, effective hours, a score out of 100, the usual multiplier, time wealth and its value
+
+  Scenario: A span adds up by kind against the budget and warns
+    Given a week of work in several kinds
+    Then each kind shows time against its budget, and too much shallow time or too little deep time is warned
+
+  Scenario: Your hourly value is yours, else your income's
+    Given an hourly value set by me, or only an income
+    Then the value is mine, else the income's hourly rate, else not set
+
+  Scenario: Wealth ahead, the best return and the time sinks
+    Given plans ahead, a plan worth $700 and low-multiplier plans
+    Then 30 days of free effective hours, the return on time, and the time sinks by time lost are shown

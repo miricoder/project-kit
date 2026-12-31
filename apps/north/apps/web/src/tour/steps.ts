@@ -15,6 +15,7 @@ const tid = (...ids: string[]) => ids.map((i) => `[data-testid="${i}"]`);
 
 /** Newest first. `slice` is the backlog slice; each entry is also a step of the "What's new" demo. */
 export const WHATS_NEW: Array<{ slice: number; title: string; body: string; go: TourGo; target: string[] }> = [
+  { slice: 150, title: "Time has a price", body: "Each plan shows money, time and its kind of time (Deep 1.4×). The bar on top of Today shows free time left, its worth and your productivity; tap it for the time dashboard.", go: "today", target: tid("tc-bar", "view-windows") },
   { slice: 149, title: "Money keeps track", body: "Money shows net worth, the income it found in your records (Yes or No, asked once), each income per hour to year, and your cards. Add an expense asks which card paid and shows what it owes after.", go: "money", target: tid("money-home", "money-view") },
   { slice: 148, title: "Schengen, checked", body: "No past stays? Schengen shows — instead of 90, with Add them or the count from a border stamp. NORTH counts from that count and says if your stays differ. Try dates with 0–3 spare days; nothing is saved.", go: "timeline", target: tid("tl-schengen", "view-timeline") },
   { slice: 147, title: "Real time worked", body: "A window 10 min in with nothing timing asks: Working on …? Started at its start, Just now or Not yet. Timeline shows Planned and Worked side by side: minutes timed with ▶ and minutes set by you.", go: "timeline", target: tid("story-worked", "view-timeline") },
@@ -22,7 +23,6 @@ export const WHATS_NEW: Array<{ slice: number; title: string; body: string; go: 
   { slice: 145, title: "Money's 3 answers", body: "Money opens with Left today, Until payday (tap for the sum) and Watch (old balances, cards due). Each balance shows its date. Hide them at the bottom of Money.", go: "money", target: tid("money-view") },
   { slice: 144, title: "Money adds up", body: "Money counts each amount once: a card balance already holds what was paid before its date, the year starts at your first record, refunds lower spending, and a stay paid by its payments is not added twice.", go: "money", target: tid("money-view") },
   { slice: 143, title: "Scan a receipt", body: "On a store run, Scan receipt reads the photo on your phone. Check each line, price and class; it checks they add up to the receipt's total. Approve counts them in Spent today.", go: "today", target: tid("win-plan") },
-  { slice: 142, title: "Start now on a later day", body: "A plan planned for a later day has ▶ too. It asks first, then moves the plan to today, into the window running now, and starts the clock.", go: "today", target: tid("win-plan") },
 ];
 
 /**

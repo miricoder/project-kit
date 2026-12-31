@@ -1,6 +1,7 @@
 import { ActionList, storeRunLine } from "../components/ActionItems.tsx";
 import { ScanReceipt } from "../components/ReceiptScan.tsx";
 import { receiptItems, type Receipt } from "@north/domain";
+import { TIME_KINDS, fmtDur, fmtMult, kindInfo, multOf, timeFieldsProblem, timeKindOf, type TimeKind } from "@north/domain";
 import { useStore } from "../store.tsx";
 import { CostList } from "../components/PlanCosts.tsx";
 import { addActions, isBuyCost, purchaseCosts, type ActionItem, type PlanCost } from "@north/domain";
@@ -113,7 +114,14 @@ export function PlanSheet({ item, isNew, windows, north, categories, goals = [],
     .sort((a, b) => Number(!!a.level) - Number(!!b.level) || a.start.localeCompare(b.start)) : [];
   const winOk = dayWindows.some((w) => w.id === windowId);
   const [msg, setMsg] = useState<string | null>(null);
-  const draft0: PlanItem = { ...item, ...(starter.trim() || item.habit ? { habit: { ...item.habit, starter: starter.trim() || undefined } } : {}), text: text.trim() || (north?.title ?? ""), kind, due: due || undefined, remindAt: remindAt || undefined, status, done: status === "done",
+  // Slice 150: time as currency: the plan's kind of time, your multiplier and what it is worth to you.
+  const [tk, setTk] = useState<TimeKind | "">(item.timeKind ?? "");
+  const [multS, setMultS] = useState(item.mult !== undefined ? String(item.mult) : "");
+  const [worthS, setWorthS] = useState(item.worthMinor ? (item.worthMinor / 100).toFixed(2) : "");
+  const guess = timeKindOf({ text }, windows.find((w) => w.id === windowId) ?? inWin);
+  const multN = multS.trim() ? Number(multS) : undefined, worthN = worthS.trim() ? Math.round(Number(worthS) * 100) : undefined;
+  const timeProblem = timeFieldsProblem({ mult: multN, worthMinor: worthN });
+  const draft0: PlanItem = { ...item, timeKind: tk || undefined, mult: multN, worthMinor: worthN || undefined, ...(starter.trim() || item.habit ? { habit: { ...item.habit, starter: starter.trim() || undefined } } : {}), text: text.trim() || (north?.title ?? ""), kind, due: due || undefined, remindAt: remindAt || undefined, status, done: status === "done",
     priority, time: time || undefined, start: start || undefined, repeat: repeat || undefined, followUp: status === "waiting" ? followUp.trim() || undefined : undefined,
     ...(repeat !== (item.repeat ?? "") ? { repeatNext: undefined } : {}), durationMin: Number(duration) > 0 ? Math.round(Number(duration)) : undefined,
     category: category.trim() || undefined, notes: notes.trim() || undefined, actions: actions.length ? actions : undefined, receipts: receipts.length ? receipts : undefined, costs: allCosts.length ? allCosts : undefined, storeRun: storeRun || undefined, alerts, windowId: winOk ? windowId : undefined, goalId: goals.some((g) => g.id === goalId) ? goalId : undefined };
@@ -142,7 +150,7 @@ export function PlanSheet({ item, isNew, windows, north, categories, goals = [],
 
   return (
     <Modal open onClose={close} title={north ? north.title : isNew ? "New plan" : "Plan"}>
-      <form className="grid" style={{ gap: 12 }} onSubmit={(e) => { e.preventDefault(); if (!empty) onSave(draft); }}>
+      <form className="grid" style={{ gap: 12 }} onSubmit={(e) => { e.preventDefault(); if (!empty && !timeProblem) onSave(draft); }}>
         {north ? <p className="muted">{north.sub} · live from your workspace</p>
           : <label className="field">Text<textarea data-autofocus rows={4} maxLength={PLAN_MAX} value={text} onChange={(e) => setText(e.target.value)} placeholder="Write anything" /></label>}
         {!north && <section className="sheet-actions" aria-label="Action items" data-testid="sheet-actions">
@@ -155,6 +163,20 @@ export function PlanSheet({ item, isNew, windows, north, categories, goals = [],
         {!north && <section className="sheet-costs" aria-label="Cost" data-testid="sheet-costs">
           <h3 className="small muted" style={{ margin: 0 }}>💵 Cost · what this plan cost or will cost</h3>
           <CostList list={costs} onChange={setCosts} planText={text} />
+        </section>}
+        {!north && <section className="sheet-time" aria-label="Time as currency" data-testid="sheet-time">
+          <h3 className="small muted" style={{ margin: 0 }}>⏱ Time · its kind, how productive, what it is worth</h3>
+          <div className="sheet-time-row">
+            <label className="field">Kind of time<select data-testid="sheet-time-kind" value={tk} onChange={(e) => setTk(e.target.value as TimeKind | "")}>
+              <option value="">{`Guess: ${kindInfo(guess.kind).label}`}</option>
+              {TIME_KINDS.map((k) => <option key={k.id} value={k.id}>{k.label}{k.id === "recovery" ? " (apart)" : ` · ${fmtMult(k.mult)}`}</option>)}</select></label>
+            <label className="field">Multiplier ×<input data-testid="sheet-time-mult" inputMode="decimal" value={multS} onChange={(e) => setMultS(e.target.value)}
+              placeholder={(tk || guess.kind) === "recovery" ? "—" : String(kindInfo(tk || guess.kind).mult)} disabled={(tk || guess.kind) === "recovery"} /></label>
+            <label className="field">Worth to you $<input data-testid="sheet-time-worth" inputMode="decimal" value={worthS} onChange={(e) => setWorthS(e.target.value)} placeholder="optional" /></label>
+          </div>
+          <p className="small muted" style={{ margin: 0 }} data-testid="sheet-time-line">{timeProblem ?? ((tk || guess.kind) === "recovery"
+            ? "Recovery is counted apart: it never uses up productive time."
+            : `Effective time = time worked × ${fmtMult(multOf({ mult: multN }, tk || guess.kind))}${Number(duration) > 0 ? ` · planned ${fmtDur(Number(duration))} = ${fmtDur(Number(duration) * multOf({ mult: multN }, tk || guess.kind))} effective` : ""}.`)}</p>
         </section>}
         {!north && kind === "task" && <StarterField id="sheet-starter" text={text} value={starter} onChange={setStarterText} />}
         {!north && <div className="controls" role="radiogroup" aria-label="Card type">
@@ -205,7 +227,7 @@ export function PlanSheet({ item, isNew, windows, north, categories, goals = [],
         </fieldset>
         {status === "waiting" && <label className="field">Waiting on<input value={followUp} maxLength={120} onChange={(e) => setFollowUp(e.target.value)} placeholder="e.g. reply from BCF" /></label>}
         <div className="controls">
-          <button className="btn primary" type="submit" disabled={empty}>Save</button>
+          <button className="btn primary" type="submit" disabled={empty || !!timeProblem}>Save</button>
           {onMove && !isNew && <button className="btn" type="button" disabled={empty} data-testid="plan-move" onClick={() => onMove(draft)}>Move or follow up…</button>}
           <button className="btn" type="button" disabled={empty} onClick={() => void toReminders()} data-testid="plan-to-reminders">Add to Reminders</button>
           <button className="btn" type="button" disabled={empty || !ics} onClick={() => void toCalendar()} data-testid="plan-to-calendar"

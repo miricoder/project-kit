@@ -48,6 +48,10 @@ export interface PlanItem {
   costs?: PlanCost[];
   /** Slice 138: its action items are things to buy, each with its price. */
   storeRun?: boolean;
+  /** Slice 150: time as currency: its kind of time, your multiplier (0.5–1.5×) and what it is worth to you (minor units). */
+  timeKind?: import("./timecurrency.ts").TimeKind;
+  mult?: number;
+  worthMinor?: number;
   /** Slice 143: receipts scanned into this store run, kept as history. */
   receipts?: import("./receipt.ts").Receipt[];
   /** Progress (owner feedback 2026-12-06, slice 20). Optional: plans saved before it read as Committed or Done. */

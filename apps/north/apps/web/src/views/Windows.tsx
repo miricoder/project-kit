@@ -50,6 +50,8 @@ import { acceptOffer, addAhead, changeRest, dropRest, postponeRest, swapRests, a
 import { Burndown, Crumbs, GiveSheet, LevelView, PacePill, SpanSheet, transition, zone } from "./Focus.tsx";
 import type { Proposal } from "@north/domain";
 import { EmailSheet } from "../components/EmailWindows.tsx";
+import { TimeBar, TimeDashboard, useHourValue } from "../components/TimeMoney.tsx";
+import { ledgerChip, planLedger, fmtDur as fmtEh } from "@north/domain";
 import { noteWindowFocus } from "../components/EmailFollowUp.tsx";
 import { scrollToWhenReady } from "../scrollTo.ts";
 import { scrollPageTop } from "../shell.ts";
@@ -110,6 +112,9 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
   const [qaStarter, setQaStarter] = useState(""), [qaStarterOn, setQaStarterOn] = useState(false);
   const [addTo, setAddTo] = useState<string | null>(null);
   const [sheet, setSheet] = useState<{ id: string; isNew?: boolean } | null>(null);
+  // Slice 150: time as currency (mini bar and dashboard).
+  const [tcOpen, setTcOpen] = useState(false);
+  const hour = useHourValue(ws, today);
   const [resched, setResched] = useState<null | "carry" | "day">(null);
   const carry = useMemo(() => carryOver(items, today), [items, today]);
   useEffect(() => {
@@ -576,7 +581,8 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
                               return st ? <span className="small plan-stopped" data-testid="stop-note-line">⏸ {stopLine(st, today) || `Stopped ${clockTime(i.clock!.out!, w.date)}`}</span>
                                 : needsStopNote(i) ? <span className="small plan-stopped remind" data-testid="stop-remind">⏸ Stopped {clockTime(i.clock!.out!, w.date)}, not complete · add a note 📝</span> : null; })()}
                             {!outsideIds.has(i.id) && statusOf(i) !== "done" && !w.closed && startsEarly(i, w) && <span className="small plan-headstart" data-testid="plan-headstart">Planned to start early, {i.start} ({fmtMin(minutesBetween(`${w.date}T${i.start}`, w.start))} head start)</span>}
-                            {outsideIds.has(i.id) && <span className="small plan-outside" data-testid="plan-outside">⚠ {i.start}{i.time ? `–${i.time}` : ""} is outside {time(w.start)}–{time(w.end)}: tap to change</span>}</span>
+                            {outsideIds.has(i.id) && <span className="small plan-outside" data-testid="plan-outside">⚠ {i.start}{i.time ? `–${i.time}` : ""} is outside {time(w.start)}–{time(w.end)}: tap to change</span>}
+                            {(() => { const l = planLedger(i, w, now, hour.minor); const t = ledgerChip(l, usdC); return t ? <span className={`small plan-ledger k-${l.kind}`} data-testid="plan-ledger" title={l.guessed ? "Kind of time guessed: tap to set it" : "Money · time · kind of time"}>{t}</span> : null; })()}</span>
                           </button>
                           <span className="win-plan-acts">
                           {(() => { const cs = planCostSum(i); return <button type="button" className={`btn ghost win-plan-clock cost-chip${cs.count ? " has" : ""}`} data-testid="row-cost" onClick={() => setCostsOf(i.id)}
@@ -606,6 +612,8 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
                     {!w.closed && <div className="win-foot">
                       {mem.length > running.length && <button type="button" className="chip" data-testid="plans-toggle" aria-expanded={showPlans} onClick={togglePlans}>{showPlans ? "Hide plans" : running.length ? `Show all ${mem.length} plans` : `Show ${mem.length} plan${mem.length === 1 ? "" : "s"}`}</button>}
                       <span className={`small win-load${over ? " over" : ""}`} data-testid="win-load">{load ? `${formatMin(load)} of ${formatMin(cap)} planned${load > cap ? " · over" : ""}${wl.outside.length ? ` · ${names} outside the window` : ""}` : "Nothing planned yet"}</span>
+                      {(() => { const ls = mem.map((i) => planLedger(i, w, now, hour.minor)); const eff = ls.reduce((a, l) => a + l.effMin, 0), worked = ls.reduce((a, l) => a + l.actualMin, 0);
+                        return worked ? <span className="small win-ledger" data-testid="win-ledger">{fmtEh(worked)} worked · {(eff / 60).toFixed(1)} EH{hour.minor !== null ? ` · ${usdC(Math.round((eff / 60) * hour.minor)).replace(/\.00$/, "")} of time` : ""}</span> : null; })()}
                       <button type="button" className="chip" onClick={() => { setAddTo(w.id); setAddFor(null); focusComposer(); }} aria-label={`Add a plan to ${w.title}`}>+ Plan</button>
                       <button type="button" className="chip actions-chip" data-testid="win-actions" onClick={() => setActionsOf({ kind: "window", id: w.id })} aria-label={`Action items for ${w.title}`}>{actionsLabel(w.actions, !!w.storeRun)}</button>
                       {(() => { const t = sumCosts(mem); return t.count ? <button type="button" className="chip cost-chip has" data-testid="win-costs" onClick={() => setWinCostsOf(w.id)} aria-label={`Costs in ${w.title}: ${costLabel(t, usdC)}`}>💵 {costLabel(t, usdC)}</button> : null; })()}
@@ -714,6 +722,8 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
         {spansOn(windows, date).map((w) => <SpanBanner key={w.id} w={w} date={date} items={items} onOpen={() => setPage(w.id)} />)}
       </div>}
 
+      {date === today && <TimeBar ws={ws} today={today} now={now} onOpen={() => setTcOpen(true)} />}
+      {tcOpen && <TimeDashboard ws={ws} today={today} now={now} onClose={() => setTcOpen(false)} onOpenPlan={(id) => { setTcOpen(false); setSheet({ id }); }} />}
       <section className="card win-dash" data-testid="windows-dashboard" aria-label="Windows dashboard"
         onPointerDown={(e) => { swipe.current = { x: e.clientX, y: e.clientY }; }}
         onPointerUp={(e) => { const st = swipe.current; swipe.current = null; if (!st) return; const dx = e.clientX - st.x, dy = e.clientY - st.y;

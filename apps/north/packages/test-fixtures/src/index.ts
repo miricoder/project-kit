@@ -45,6 +45,8 @@ export interface Workspace {
   borderCounts?: BorderCount[];
   /** Slice 149: answers on Money (last card used, when a balance was set, found-income answers). */
   moneyAsk?: MoneyAsk;
+  /** Slice 150: your hourly value and daily time budgets (time as currency). */
+  timeMoney?: import("@north/domain").TimeMoney;
   /** This device's link to NORTH's server on Vercel (slice 33): the NORTH key, and what is switched on. */
   cloud?: CloudLink;
   /** Slice 76: notes of what the on-phone assistant did. Never in device sync; on the private server only when keep is "server". */
