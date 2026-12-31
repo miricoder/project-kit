@@ -54,6 +54,7 @@ import { TimeBar, TimeDashboard, useHourValue } from "../components/TimeMoney.ts
 import { ledgerChip, planLedger, fmtDur as fmtEh } from "@north/domain";
 import { bulkApply, bulkDelete, canSplit, makeRecurring, nextFocus, splitRemaining, type BulkChange, type Repeat } from "@north/domain";
 import { BulkPanel } from "../components/BulkPanel.tsx";
+import { denseSummary, hourMarks, kindsUsed, layoutOf, PLAN_LAYOUT_KEY, timeKindOf, type PlanLayout } from "@north/domain";
 import { noteWindowFocus } from "../components/EmailFollowUp.tsx";
 import { scrollToWhenReady } from "../scrollTo.ts";
 import { scrollPageTop } from "../shell.ts";
@@ -118,6 +119,10 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
   const [moreRepeat, setMoreRepeat] = useState<Repeat>("weekly");
   const [renaming, setRenaming] = useState<{ id: string; text: string } | null>(null);
   const [kfocus, setKfocus] = useState<string | null>(null);
+  // Slice 152: Cards or the dense Timeline, saved on this device only; windows folded in the timeline.
+  const [layout, setLayoutState] = useState<PlanLayout>(() => { try { return layoutOf(localStorage.getItem(PLAN_LAYOUT_KEY)); } catch { return "cards"; } });
+  const setLayout = (l: PlanLayout) => { setLayoutState(l); try { localStorage.setItem(PLAN_LAYOUT_KEY, l); } catch { /* this device only */ } };
+  const [folded, setFolded] = useState<Set<string>>(new Set());
   const press = useRef<{ t: number; fired: boolean } | null>(null);
   const [qaStarter, setQaStarter] = useState(""), [qaStarterOn, setQaStarterOn] = useState(false);
   const [addTo, setAddTo] = useState<string | null>(null);
@@ -515,6 +520,49 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
     const from = at.slice(0, 16) < now.slice(0, 16) ? at : now;
     setMsg(`${short(it.text)}: clocked in from ${time(from)}${from !== now ? `, ${fmtMin(Math.max(0, minutesBetween(from, now)))} so far` : ""}. ⏸ or ✓ when you stop.`);
   };
+  /** Slice 152: one window in the dense timeline: an hour gutter, a header that folds it, and a chip per plan. */
+  const denseRow = (w: TimeWindow) => {
+    const mem = w.closed ? heldBy(w, items) : membersOf(w, items);
+    const isLive = !w.closed && live?.id === w.id;
+    const open = !folded.has(w.id);
+    const sum = denseSummary(mem, now);
+    const marks = hourMarks(w.start, w.end);
+    const canDrop = !isRest(w) && !w.closed;
+    return (
+      <li key={w.id} data-window-id={w.id} className={`window-row dense-row${isLive ? " live" : ""}${w.closed ? " closed" : ""}${isRest(w) ? " rest" : ""}${dragOver === w.id ? " over" : ""}`} data-testid="dense-window" data-title={w.title}
+        onDragOver={(ev) => { if (canDrop) { ev.preventDefault(); setDragOver(w.id); } }} onDragLeave={() => setDragOver(null)}
+        onDrop={(ev) => { ev.preventDefault(); setDragOver(null); const id = ev.dataTransfer.getData("text/plain"); if (id && canDrop) { const it = items.find((x) => x.id === id); act(assignToWindow(windows, items, id, w.id), `${short(it?.text ?? "Plan", 40)} moved to ${w.title}.`); } }}>
+        <span className="dense-gutter" aria-hidden="true">{(open ? marks : marks.slice(0, 1)).map((h) => <span key={h}>{h}</span>)}</span>
+        <div className="dense-card" style={{ borderLeftColor: w.reward ? "var(--success)" : isRest(w) ? "var(--muted)" : categoryOf(w.category).color }}>
+          <button type="button" className="dense-head" data-testid="dense-head" aria-expanded={open} onClick={() => setFolded((x) => { const n = new Set(x); if (open) n.add(w.id); else n.delete(w.id); return n; })}>
+            <span className="dense-title">{isLive && <span className="badge window-now">NOW</span>} {w.title}</span>
+            <span className="small muted dense-when">{time(w.start)}–{time(w.end)}</span>
+            <span className="small muted dense-sum" data-testid="dense-sum">{sum.line}</span>
+            <span className="dense-chev" aria-hidden="true">{open ? "▾" : "▸"}</span>
+          </button>
+          {open && <ul className="dense-chips" aria-label={`Plans in ${w.title}`}>
+            {windowOrder(mem).map((i) => {
+              const k = timeKindOf(i, w).kind, l = planLedger(i, w, now, hour.minor), st = statusOf(i), on = isClockedIn(i);
+              return (
+                <li key={i.id} className={`dense-chip k-${k}${st === "done" ? " done" : ""}${on ? " running" : ""}${sel?.includes(i.id) ? " picked" : ""}${kfocus === i.id ? " kfocus" : ""}`} data-testid="dense-chip" data-plan-id={i.id}
+                  draggable={!w.closed} onDragStart={(ev) => { ev.dataTransfer.setData("text/plain", i.id); ev.dataTransfer.effectAllowed = "move"; }}>
+                  {sel !== null
+                    ? <input type="checkbox" className="row-select" data-testid="row-select" checked={sel.includes(i.id)} onChange={() => pick(i.id)} aria-label={`Select ${i.text}`} />
+                    : <button type="button" className="dense-done" data-testid="dense-done" disabled={!!w.closed} aria-pressed={st === "done"} onClick={() => toggle(i.id)} aria-label={`${i.text} ${st === "done" ? "is done: open it again" : "done"}`}>✓</button>}
+                  <button type="button" className="dense-text" onClick={() => (sel !== null ? pick(i.id) : setSheet({ id: i.id }))}>
+                    <span className="ptext">{i.text}</span>
+                    <span className="small muted">{ledgerChip(l, usdC)}</span>
+                  </button>
+                  {!w.closed && st !== "done" && date === today && (on
+                    ? <button type="button" className="dense-clock" data-testid="dense-stop" onClick={() => doStopHere(i.id)} aria-label={`Stop ${i.text}: not complete`}>⏸</button>
+                    : <button type="button" className="dense-clock" data-testid="dense-start" onClick={() => doPlanIn(i.id)} aria-label={`Clock in to ${i.text}`}>▶</button>)}
+                </li>);
+            })}
+            {canDrop && <li className="dense-drop small muted" aria-hidden="true">Drag plan here</li>}
+          </ul>}
+        </div>
+      </li>);
+  };
   const windowRow = (w: TimeWindow) => {
     const isLive = !w.closed && live?.id === w.id, mins = minutesBetween(now, w.end);
           const mem = w.closed ? heldBy(w, items) : membersOf(w, items);
@@ -902,6 +950,9 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
       <div className="controls qa-summary">
         <span className="muted" data-testid="plan-day-summary-full">{summary.text}</span>
         {dayPlans.length > 0 && <button type="button" className="btn ghost" onClick={() => setResched("day")}>Move plans to other days…</button>}
+        <span className="seg layout-seg" role="group" aria-label="Layout">
+          <button type="button" className={`chip${layout === "cards" ? " on" : ""}`} aria-pressed={layout === "cards"} data-testid="layout-cards" onClick={() => setLayout("cards")}>Cards</button>
+          <button type="button" className={`chip${layout === "timeline" ? " on" : ""}`} aria-pressed={layout === "timeline"} data-testid="layout-timeline" onClick={() => setLayout("timeline")}>Timeline</button></span>
         {dayPlans.length > 0 && <button type="button" className={`btn ${sel !== null ? "primary" : "ghost"}`} data-testid="bulk-toggle" aria-pressed={sel !== null}
           onClick={() => setSel(sel === null ? [] : null)} title="Select plans to change many at once (or hold a plan)">{sel !== null ? "Done selecting" : "☑ Select plans"}</button>}
       </div>
@@ -928,7 +979,9 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
 
       <div className="win-main">
       <div className="win-day">
-      <ol className="windows-list" aria-label="Windows and empty slots" data-testid="windows-day">
+      {layout === "timeline" && (() => { const used = kindsUsed(day.filter((w) => !w.closed && !isRest(w)).flatMap((w) => membersOf(w, items).map((item) => ({ item, window: w })))); return used.length > 0 && (
+        <ul className="dense-legend" aria-label="Kinds of time" data-testid="dense-legend">{used.map((k) => <li key={k.kind} className={`k-${k.kind}`}><span className="sw" aria-hidden="true" />{k.label} {k.count}</li>)}</ul>); })()}
+      <ol className={`windows-list${layout === "timeline" ? " dense" : ""}`} aria-label="Windows and empty slots" data-testid="windows-day">
         {earlier > 0 && <li className="slot-more"><button type="button" className="btn ghost" data-testid={showEarlier ? "hide-earlier" : "show-earlier"} aria-expanded={showEarlier}
           onClick={() => setShowEarlier(!showEarlier)}>{showEarlier ? "Hide" : "Show"} {earlier} earlier free slot{earlier === 1 ? "" : "s"}</button></li>}
         {entries.filter((e) => showEarlier || !(e.kind === "slot" && isPastSlot(e.slot))).map((e) => {
@@ -947,7 +1000,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
                 </button>
               </li>);
           }
-          return windowRow(e.w);
+          return layout === "timeline" ? denseRow(e.w) : windowRow(e.w);
         })}
       </ol>
       {closedDay.length > 0 && <section className="win-closed" data-testid="windows-closed" aria-label="Closed windows">

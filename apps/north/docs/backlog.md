@@ -1126,3 +1126,11 @@
 - **Decision:** ADR-0019 amendment 111
 - **Rollback:** revert this slice's commit. Nothing new is stored: bulk changes write the same plan and window fields as before, so no data can be lost.
 - **Not in this slice:** the dense timeline layout (slice 152).
+
+## Slice 152: Today as a dense timeline (FEAT-PLAN-002 PBI-3, 2026-12-31 "Starts, and continue with all A, B and C")
+- **Delivers:** **Cards | Timeline** on Today, kept on this device only. The timeline shows each window with an **hour gutter**, a header that **folds** it to one line ("1 of 2 done · 2h planned · 40m worked"), and one **chip** per plan coloured by its kind of time, with **✓**, **▶/⏸** and its money · time · kind; tapping a chip opens the plan. A **legend** names the kinds of time used that day. On a computer, drag a chip onto another window ("Drag plan here"). The time bar stays on top; select mode, Undo and the keyboard work the same.
+- **Why:** the owner's Plan View design (PBI-3 dense timeline, compact window cards).
+- **Scenarios:** I switch Today to a dense timeline, fold windows and work from the chips (phone and desktop); The layout is saved on this device and is the cards unless I chose the timeline; A window shows the hours it covers in the gutter; A folded window says in one line how far it got; The legend shows the kinds of time used that day, in order.
+- **Touches:** packages/domain/src/dense.ts (new), index.ts, apps/web/src/views/Windows.tsx, styles.css, tour/steps.ts, tests/domain/dense152.test.ts, tests/e2e/dense152.e2e.test.ts.
+- **Decision:** ADR-0019 amendment 112
+- **Rollback:** revert this slice's commit. The only thing stored is `north.plan.layout` in this browser; the previous build ignores it. No plan data changes.

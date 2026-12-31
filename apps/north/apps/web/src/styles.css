@@ -2164,3 +2164,43 @@ button.mv-q { cursor: pointer; }
 .row-rename-form input { flex: 1; min-width: 0; }
 @media (max-width: 900px) { .bulk-panel { --tabbar-h: 76px; } }
 @media (max-width: 420px) { .bulk-row.three { grid-template-columns: 1fr 1fr; } .bulk-row.three .field:first-child { grid-column: 1 / -1; } }
+
+/* Slice 152: the dense timeline (Cards | Timeline) */
+.layout-seg { display: inline-flex; gap: 2px; border: 1px solid var(--line); border-radius: 999px; padding: 2px; }
+.layout-seg .chip { border: 0; border-radius: 999px; }
+.layout-seg .chip.on { background: var(--accent); color: #04121d; }
+.dense-legend { list-style: none; margin: 4px 0 8px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: .8rem; color: var(--muted); }
+.dense-legend li { display: inline-flex; align-items: center; gap: 5px; }
+.dense-legend .sw { width: 10px; height: 10px; border-radius: 3px; background: var(--kc, var(--muted)); }
+.k-deep { --kc: #a77bff; } .k-admin { --kc: #e4a93a; } .k-learning { --kc: #45bfff; } .k-shallow { --kc: #ff7a6e; } .k-recovery { --kc: #27b07d; } .k-buffer { --kc: #9aa8b8; }
+.windows-list.dense { gap: 4px; }
+.windows-list.dense > .window-row.slot .window-card.empty { min-height: 0; padding: 4px 10px; }
+.windows-list.dense > .window-row.slot .window-time { font-size: .75rem; }
+.dense-row { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 6px; align-items: start; }
+.dense-gutter { display: grid; gap: 0; font-size: .72rem; color: var(--muted); font-variant-numeric: tabular-nums; padding-top: 8px; }
+.dense-gutter span { min-height: 34px; border-top: 1px dashed color-mix(in srgb, var(--line) 80%, transparent); }
+.dense-gutter span:first-child { border-top: 0; }
+.dense-card { border: 1px solid var(--line); border-left: 4px solid var(--muted); border-radius: 12px; background: var(--panel); min-width: 0; }
+.dense-row.live .dense-card { box-shadow: 0 0 0 1px var(--accent) inset; }
+.dense-row.over .dense-card { outline: 2px dashed var(--accent); }
+.dense-head { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "title when chev" "sum sum sum"; gap: 2px 8px; width: 100%; padding: 8px 10px; min-height: 44px; }
+.dense-head:focus-visible { outline: 2px solid var(--accent); border-radius: 10px; }
+.dense-title { grid-area: title; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dense-when { grid-area: when; font-variant-numeric: tabular-nums; }
+.dense-sum { grid-area: sum; }
+.dense-chev { grid-area: chev; color: var(--muted); }
+.dense-chips { list-style: none; margin: 0; padding: 0 8px 8px; display: grid; gap: 4px; }
+.dense-chip { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 6px; border: 1px solid var(--line); border-left: 3px solid var(--kc, var(--muted)); border-radius: 10px; padding: 2px 4px 2px 2px; min-height: 40px; background: var(--bg); }
+.dense-chip.done .ptext { text-decoration: line-through; color: var(--muted); }
+.dense-chip.running { box-shadow: 0 0 0 1px var(--accent) inset; }
+.dense-chip.picked { background: color-mix(in srgb, var(--accent) 10%, var(--bg)); }
+.dense-chip.kfocus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.dense-chip .row-select { width: 22px; height: 22px; justify-self: center; accent-color: var(--accent); }
+.dense-done, .dense-clock { min-width: 32px; min-height: 32px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: inherit; cursor: pointer; }
+.dense-done[aria-pressed="true"] { background: var(--success, #27b07d); border-color: transparent; color: #04121d; }
+.dense-text { all: unset; box-sizing: border-box; cursor: pointer; min-width: 0; display: grid; gap: 0; padding: 4px 2px; }
+.dense-text .ptext { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dense-text:focus-visible { outline: 2px solid var(--accent); border-radius: 8px; }
+.dense-drop { border: 1px dashed var(--line); border-radius: 10px; padding: 6px 10px; text-align: center; }
+@media (min-width: 901px) { .dense-drop { display: block; } }
+@media (max-width: 900px) { .dense-drop { display: none; } }

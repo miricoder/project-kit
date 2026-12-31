@@ -15,6 +15,7 @@ const tid = (...ids: string[]) => ids.map((i) => `[data-testid="${i}"]`);
 
 /** Newest first. `slice` is the backlog slice; each entry is also a step of the "What's new" demo. */
 export const WHATS_NEW: Array<{ slice: number; title: string; body: string; go: TourGo; target: string[] }> = [
+  { slice: 152, title: "A dense timeline", body: "Today has Cards or Timeline. Timeline fits each window in one line with its plans as small chips coloured by kind of time, plus hour marks. Tap ✓ or ▶ on a chip; tap a window to fold it.", go: "today", target: tid("layout-timeline", "view-windows") },
   { slice: 151, title: "Change many at once", body: "Select plans (or hold one) to complete, delete or change many at once: status, cost, day or window. Every change shows Undo. ⋯ on a plan renames it, makes it repeat or splits the time left.", go: "today", target: tid("bulk-toggle", "view-windows") },
   { slice: 150, title: "Time has a price", body: "Each plan shows money, time and its kind of time (Deep 1.4×). The bar on top of Today shows free time left, its worth and your productivity; tap it for the time dashboard.", go: "today", target: tid("tc-bar", "view-windows") },
   { slice: 149, title: "Money keeps track", body: "Money shows net worth, the income it found in your records (Yes or No, asked once), each income per hour to year, and your cards. Add an expense asks which card paid and shows what it owes after.", go: "money", target: tid("money-home", "money-view") },
@@ -22,7 +23,6 @@ export const WHATS_NEW: Array<{ slice: number; title: string; body: string; go: 
   { slice: 147, title: "Real time worked", body: "A window 10 min in with nothing timing asks: Working on …? Started at its start, Just now or Not yet. Timeline shows Planned and Worked side by side: minutes timed with ▶ and minutes set by you.", go: "timeline", target: tid("story-worked", "view-timeline") },
   { slice: 146, title: "Empty weeks fold", body: "In Timeline, two or more empty days, weeks or months in a row read as one line, like \"Apr 1 – Dec 31 · 9 months, nothing planned\". Tap it to open them. Show every line turns it off.", go: "timeline", target: tid("story-river", "view-timeline") },
   { slice: 145, title: "Money's 3 answers", body: "Money opens with Left today, Until payday (tap for the sum) and Watch (old balances, cards due). Each balance shows its date. Hide them at the bottom of Money.", go: "money", target: tid("money-view") },
-  { slice: 144, title: "Money adds up", body: "Money counts each amount once: a card balance already holds what was paid before its date, the year starts at your first record, refunds lower spending, and a stay paid by its payments is not added twice.", go: "money", target: tid("money-view") },
 ];
 
 /**

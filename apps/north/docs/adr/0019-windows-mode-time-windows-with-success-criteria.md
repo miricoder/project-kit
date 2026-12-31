@@ -1070,3 +1070,9 @@ plans and their ids from every window. `splitRemaining` keeps the minutes worked
 plan "(rest)" ranked right after it in its window (the window's open plans are ranked in the order shown). Undo keeps
 the plans and windows before the last change in memory for 10 seconds and puts them back with one save; nothing new
 is stored. Keyboard keys are ignored while typing or with a sheet open.
+
+### Amendment 112 (slice 152): the dense timeline on Today
+Owner, 2026-12-31 (Plan View + Time as Currency, PBI-3). `dense.ts` is pure. The layout is `cards` unless this
+browser saved `timeline` under `north.plan.layout` (a per-device view choice, like the theme; not synced, not in the
+vault). The timeline renders the same windows and free slots as the cards, with the same handlers (done, clock in and
+out, open, select, Undo, drop onto a window), so no new data path exists. Folding is kept in memory for the visit.

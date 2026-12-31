@@ -2807,3 +2807,30 @@ Feature: Bulk actions on plans (slice 151)
   Scenario: Convert to recurring and move focus with the keyboard
     Given a plan and a list of plans
     Then the plan repeats from its next date, and focus moves down and up and stops at the ends
+
+Feature: Dense timeline (slice 152)
+  Owner 2026-12-31 (Plan View + Time as Currency, PBI-3): Today in a compact timeline.
+
+  Scenario: I switch Today to a dense timeline, fold windows and work from the chips
+    Given the synthetic demo on 3 Mar 2027 at 09:00, on a phone and on a computer, and two plans in a 2 hour window
+    When I choose Timeline
+    Then the window shows 09:00 in its gutter, "0 of 2 done", a chip per plan coloured by its kind and a legend
+    And ✓ on a chip makes it "1 of 2 done" with Undo, ▶ shows ⏸, and tapping the text opens the plan
+    And the window folds to one line and opens again
+    And after a reload the timeline is still chosen, and Cards brings the cards back
+
+  Scenario: The layout is saved on this device and is the cards unless I chose the timeline
+    Given the saved values "timeline", "cards", none and another
+    Then only "timeline" shows the timeline
+
+  Scenario: A window shows the hours it covers in the gutter
+    Given windows on the hour, on the half hour, past midnight and shorter than an hour
+    Then the gutter lists their start and each whole hour until the end
+
+  Scenario: A folded window says in one line how far it got
+    Given a window with plans done, worked and planned, and one with none
+    Then the line reads done of total, planned and worked, or "No plans yet"
+
+  Scenario: The legend shows the kinds of time used that day, in order
+    Given plans of several kinds
+    Then the legend lists each kind used once with its count, in the usual order
