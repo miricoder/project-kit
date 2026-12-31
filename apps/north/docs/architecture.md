@@ -330,6 +330,7 @@ to them.
 | Timeline folds empty runs (slice 146, ADR-0019 am. 106) | `packages/domain/src/focus.ts` (`foldStory`, `StoryRow`), `apps/web/src/views/Focus.tsx` (`StoryView`) |
 | Real time worked (slice 147, ADR-0019 am. 107) | `packages/domain/src/focus.ts` (`workedBetween`, `startNudge`, `startFromNudge`), `apps/web/src/views/Windows.tsx`, `apps/web/src/views/Focus.tsx` (`StoryView`) |
 | Schengen close-out (slice 148, ADR-0019 am. 108) | `packages/domain/src/schengencount.ts` (`applyBorderCounts`, `schengenKnown`), `schengentry.ts` (`tryDates`), `apps/web/src/derive.ts` (`allPresence`), `apps/web/src/components/BorderCount.tsx`, `TryDates.tsx`, `SchengenCard.tsx`, `SchengenPlaces.tsx` |
+| Import Data Package (slice 155, ADR-0019 am. 115) | `packages/domain/src/dataimport.ts` (`checkImport`, `planImport`, `applyImport`, `checkMapped`), `components/ImportPackage.tsx`, onboarding in `App.tsx` |
 | Kill The Data (slice 154, ADR-0019 am. 114) | `packages/storage/src/datapack.ts` (`lockFile`, `unlockFile`, `zipFiles`), `packages/domain/src/dataexport.ts` (Markdown, CSV, HTML), `components/KillTheData.tsx`, `api/_lib/core.js` (`data/erase`) |
 | Data storage graph (slice 153, ADR-0019 am. 113) | `packages/domain/src/datagraph.ts` (`buildGraph`, `addAudit`), `components/DataGraph.tsx` (graph, node panels, activity log) |
 | Dense timeline (slice 152, ADR-0019 am. 112) | `packages/domain/src/dense.ts` (`layoutOf`, `hourMarks`, `denseSummary`, `kindsUsed`), `views/Windows.tsx` (`denseRow`, Cards / Timeline) |

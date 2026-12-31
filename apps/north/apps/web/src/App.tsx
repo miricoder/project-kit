@@ -30,6 +30,7 @@ import { Archive } from "./components/Archive.tsx";
 import { TourCard, TourList, TourPlayer, useTour } from "./components/Tour.tsx";
 import type { TourGo } from "./tour/steps.ts";
 import { SafetyCard } from "./components/SafetyCard.tsx";
+import { IMPORT_FLAG } from "./components/ImportPackage.tsx";
 
 const readPlanMode = (): PlanMode => { try { const m = localStorage.getItem("north.plan.mode"); return m === "timeline" || m === "trips" ? m : "windows"; } catch { return "windows"; } };
 
@@ -242,12 +243,15 @@ function Onboarding() {
   const [pass, setPass] = useState(""), [again, setAgain] = useState("");
   const [error, setError] = useState<string | null>(null), [busy, setBusy] = useState(false);
   const joining = !!pendingPair();
-  const start = async (demo: boolean) => {
+  const start = async (demo: boolean, fromPackage = false) => {
     if (pass !== again) { setError("The two passphrases do not match."); return; }
     setBusy(true);
     const err = await createVault(pass, demo);
     setError(err); setBusy(false);
-    if (!err) location.hash = "/today";                // a fresh start always opens on Today
+    if (err) return;
+    // Slice 155: "Start from a data package" opens Settings → Data storage with the import dialog.
+    if (fromPackage) { sessionStorage.setItem(IMPORT_FLAG, "1"); location.hash = "/settings"; return; }
+    location.hash = "/today";                          // a fresh start always opens on Today
   };
   return (
     <section className="onboard" aria-labelledby="welcome">
@@ -267,7 +271,8 @@ function Onboarding() {
         <div className="actions controls">
           {joining ? <button className="btn primary" type="submit" disabled={busy}>Add this device</button> : <>
           <button className="btn primary" type="submit" disabled={busy}>Explore with synthetic demo data</button>
-          <button className="btn" type="button" disabled={busy} onClick={() => void start(false)}>Start an empty workspace</button></>}
+          <button className="btn" type="button" disabled={busy} onClick={() => void start(false)}>Start an empty workspace</button>
+          <button className="btn" type="button" disabled={busy} data-testid="onboard-import" onClick={() => void start(false, true)}>Start from a data package</button></>}
         </div>
       </form>
       <p className="small muted">The demo uses invented names and amounts generated from today’s date. Clear it any time in Settings → Data &amp; privacy.</p>

@@ -15,6 +15,7 @@ const tid = (...ids: string[]) => ids.map((i) => `[data-testid="${i}"]`);
 
 /** Newest first. `slice` is the backlog slice; each entry is also a step of the "What's new" demo. */
 export const WHATS_NEW: Array<{ slice: number; title: string; body: string; go: TourGo; target: string[] }> = [
+  { slice: 155, title: "Bring your data back", body: "Import a data package in Data storage (or Start from a data package on first launch): choose the zip, type its password, see what is new or different, merge or replace, and Undo if you change your mind.", go: "settings", target: tid("imp-open", "view-settings") },
   { slice: 154, title: "Kill the data", body: "Data storage has Kill the data: export Markdown, CSV and HTML locked with your password, save or email them, then wipe this device and your server. Each node can also wipe just itself after a mini export.", go: "settings", target: tid("kill-open", "view-settings") },
   { slice: 153, title: "Where your data lives", body: "Settings opens with Data storage: this device, your server, other devices and backups around your workspace, each Synced, Pending or Not connected. Tap one to sync, back up or disconnect. Every action is logged.", go: "settings", target: tid("data-graph", "view-settings") },
   { slice: 152, title: "A dense timeline", body: "Today has Cards or Timeline. Timeline fits each window in one line with its plans as small chips coloured by kind of time, plus hour marks. Tap ✓ or ▶ on a chip; tap a window to fold it.", go: "today", target: tid("layout-timeline", "view-windows") },
@@ -22,7 +23,6 @@ export const WHATS_NEW: Array<{ slice: number; title: string; body: string; go: 
   { slice: 150, title: "Time has a price", body: "Each plan shows money, time and its kind of time (Deep 1.4×). The bar on top of Today shows free time left, its worth and your productivity; tap it for the time dashboard.", go: "today", target: tid("tc-bar", "view-windows") },
   { slice: 149, title: "Money keeps track", body: "Money shows net worth, the income it found in your records (Yes or No, asked once), each income per hour to year, and your cards. Add an expense asks which card paid and shows what it owes after.", go: "money", target: tid("money-home", "money-view") },
   { slice: 148, title: "Schengen, checked", body: "No past stays? Schengen shows — instead of 90, with Add them or the count from a border stamp. NORTH counts from that count and says if your stays differ. Try dates with 0–3 spare days; nothing is saved.", go: "timeline", target: tid("tl-schengen", "view-timeline") },
-  { slice: 147, title: "Real time worked", body: "A window 10 min in with nothing timing asks: Working on …? Started at its start, Just now or Not yet. Timeline shows Planned and Worked side by side: minutes timed with ▶ and minutes set by you.", go: "timeline", target: tid("story-worked", "view-timeline") },
 ];
 
 /**

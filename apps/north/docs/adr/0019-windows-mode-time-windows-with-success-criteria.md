@@ -1096,3 +1096,15 @@ The data excludes the NORTH key, the cloud link and the assistant settings. The 
 `sync` or `all`) needs the NORTH key; `all` also clears reminders (and cancels those queued in QStash), push
 subscriptions, plans and proposals, and the email address. The server is wiped first; if it fails, nothing is deleted.
 Google Drive is shown and disabled: NORTH has no Drive connection.
+
+### Amendment 115 (slice 155): Import Data Package
+Owner, 2026-12-31 (Data Storage Plug-in-Play, PBI-5). The importer reads the same locked pages Kill The Data writes
+(each carries the full data set, so one file or the zip is enough) with `unlockFile`; the password is cleared once it
+opens. `checkImport` refuses other versions and damaged lists; `planImport` matches records by id per collection (new,
+same by canonical JSON, different); `applyImport` merges (records only in the package are added; on a difference each
+collection keeps this device's record unless the owner picks the package) or replaces (collections the package lacks
+are emptied). `checkMapped` refuses a result whose transactions have no postings or point at a missing account, so a bad
+package can't break the app. Device-only fields (cloud link and keys, assistant, name, demo flag, timestamps) are
+never read from a package. A brand-new workspace (only its starter accounts) has no merge choice. The import needs
+the NORTH passphrase (and REPLACE when replacing existing data), keeps a safety copy first (refusing if it can't), and
+is undone with that copy. Onboarding's "Start from a data package" sets a one-shot session flag that opens the dialog.

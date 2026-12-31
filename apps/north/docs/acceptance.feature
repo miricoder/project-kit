@@ -2897,3 +2897,32 @@ Feature: Kill The Data (slice 154)
 
   Scenario: The password meter and generator
     Then short or common passwords are weak and a generated one is strong
+
+Feature: Import Data Package (slice 155)
+  Owner 2026-12-31 (Data Storage Plug-in-Play, PBI-5): restore an exported package into any workspace.
+
+  Scenario: I import my data package into a new workspace and everything comes back
+    Given a north-data zip made by NORTH from synthetic data, locked with a password
+    When I choose Start from a data package on first launch
+    Then Settings opens with Import data package
+    And a file that is not a NORTH package is refused, and a wrong password opens nothing
+    And with the right password I see every kind with its count, and no merge choice in a new workspace
+    And after my passphrase the data comes in, the graph counts it, the goals tab shows it and the log has the line
+    And the NORTH key in the package and the export password are not kept
+
+  Scenario: A wrong password or a file that is not a NORTH package is refused, and nothing changes
+    Then a wrong password, a page without a package, a broken zip, a later version, an empty or damaged package, and a ledger that does not add up are refused, and checking never changes the workspace
+
+  Scenario: When this workspace already has data I see what is new, the same and different, and choose per kind
+    Given a workspace with a window that differs from the package and records only it has
+    Then I see added, same and different per kind with examples, merge keeps mine by default or uses the package per kind, and nothing is duplicated or lost
+
+  Scenario: Replace needs REPLACE and my passphrase, and Undo puts my data back
+    Given the synthetic demo on a phone and on a computer
+    When I import one locked file and choose Replace
+    Then Import stays disabled until REPLACE, a wrong passphrase changes nothing, and after import only the package's records are there
+    And Undo the import brings back exactly what was there before, and the log has each step
+
+  Scenario: Device settings and secrets never come from a package
+    Given a package carrying a NORTH key, assistant settings, a demo flag and a name
+    Then merge and replace keep this device's own

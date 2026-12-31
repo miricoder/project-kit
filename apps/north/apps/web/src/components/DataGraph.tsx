@@ -15,6 +15,7 @@ import { scrollToWhenReady } from "../scrollTo.ts";
 import { prettyDate, prettyTime } from "../time.ts";
 import { Modal } from "./ui.tsx";
 import { KillTheData, WipeSource } from "./KillTheData.tsx";
+import { ImportPackage } from "./ImportPackage.tsx";
 
 export const LAST_BACKUP_KEY = "north.backup.last";
 const ls = {
@@ -183,6 +184,7 @@ export function DataGraph({ ws }: { ws: Workspace }) {
                   <span aria-hidden="true">{ICON[n.kind]}</span> {n.title}<span className={`dg-tag e-${n.edge}`}>{EDGE_LABEL[n.edge]}</span></button></li>))}
             </ul>
             <button type="button" className="btn" data-testid="dg-connect-source" onClick={() => goTo("cloud-h", "Sync and devices", "server")}>Connect a source</button>
+            <ImportPackage ws={ws} />
             <KillTheData ws={ws} />
           </aside>
         )}
@@ -232,7 +234,7 @@ export function DataGraph({ ws }: { ws: Workspace }) {
       <ul className="dg-legend" aria-label="What the link colours mean">
         {(["synced", "pending", "conflict", "offline"] as EdgeState[]).map((e) => <li key={e} className={`e-${e}`}><i aria-hidden="true" />{e === "offline" ? "Offline or not connected" : EDGE_LABEL[e]}</li>)}
       </ul>
-      {!pick && <div className="dg-kill"><KillTheData ws={ws} /></div>}
+      {!pick && <div className="dg-kill"><ImportPackage ws={ws} /><KillTheData ws={ws} /></div>}
       {!pick && <AuditList log={log} title="Data activity" />}
       <WipeSource ws={ws} which={wipe} onClose={(m) => { setWipe(null); if (m) setMsg({ ok: true, text: m }); }} />
 

@@ -2338,3 +2338,26 @@ dialog.kd-dialog .dlg header h2::after { content: ""; }
   .kd-file { grid-template-columns: 40px 1fr; }
   .kd-file .kd-dl { grid-column: 1 / -1; }
 }
+
+/* Slice 155: Import Data Package */
+.dg-kill { display: grid; gap: 8px; }
+.imp-open { display: flex; align-items: center; gap: 10px; text-align: left; width: 100%; min-height: 56px; }
+.imp-open span span { display: block; font-weight: 400; opacity: .85; }
+.imp-files { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 2px; }
+.imp-preview { display: grid; gap: 10px; }
+.imp-table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.imp-table th, .imp-table td { padding: 6px 8px; border-bottom: 1px solid var(--line, #2a3446); text-align: right; }
+.imp-table th[scope="row"], .imp-table thead th:first-child { text-align: left; }
+.imp-table thead th { font-weight: 600; font-size: 12px; color: var(--muted, #9aa8b8); }
+.imp-mode { border: 0; padding: 0; margin: 0; display: grid; gap: 4px; }
+.imp-conflict { border: 1px solid var(--line, #2a3446); border-radius: 10px; padding: 8px 10px; }
+.imp-conflict ul { margin: 4px 0 6px; padding-left: 18px; }
+.imp-done { display: grid; gap: 8px; justify-items: start; }
+.imp-spin { display: inline-block; width: 12px; height: 12px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: imp-spin .8s linear infinite; vertical-align: -2px; }
+@keyframes imp-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .imp-spin { animation: none; } }
+@media (max-width: 600px) { .imp-table th, .imp-table td { padding: 5px 4px; font-size: 13px; } }
+.imp-dialog .kd-grid > * { min-width: 0; }
+.imp-table th[scope="row"] { font-weight: 600; text-transform: none; letter-spacing: 0; color: inherit; font-size: 14px; }
+.imp-short { display: none; }
+@media (max-width: 600px) { .imp-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } .imp-short { display: inline; } }
