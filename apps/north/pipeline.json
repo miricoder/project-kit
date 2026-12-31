@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "north",
   "created_at": "2026-11-29T17:18:26+00:00",
-  "updated_at": "2026-12-31T02:23:19+00:00",
+  "updated_at": "2026-12-31T02:45:26+00:00",
   "mode": "yolo",
   "budget": {
     "max_usd": 25.0,
@@ -53,7 +53,7 @@
     "build": {
       "status": "complete",
       "artifacts": [],
-      "completed_at": "2026-12-31T02:23:19+00:00"
+      "completed_at": "2026-12-31T02:45:26+00:00"
     },
     "devops": {
       "status": "blocked",
@@ -989,6 +989,12 @@
       "name": "Money's numbers count each amount once (asks review step 1, owner 2026-12-31)",
       "started_at": "2026-12-31T02:14:34+00:00",
       "completed_at": "2026-12-31T02:23:19+00:00"
+    },
+    "145": {
+      "status": "complete",
+      "name": "Three answers on top of Money (asks review step 2, owner 2026-12-31 \"Add 3 lines on top\")",
+      "started_at": "2026-12-31T02:36:44+00:00",
+      "completed_at": "2026-12-31T02:45:26+00:00"
     }
   },
   "ship": {
