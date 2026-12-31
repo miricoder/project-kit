@@ -40,12 +40,11 @@ import { movePayment, repeatRule, payNow, paymentWindow, paymentsOn, type CardPa
 import { SchengenCard, SchengenLine } from "../components/SchengenCard.tsx";
 import { StayAsk } from "../components/StayAsk.tsx";
 import { useLayout } from "../layout.ts";
-import { budgetStatus, glanceMoney, glanceNext, glanceOne, glanceTime, schengenStatus, type Glance } from "@north/domain";
+import { budgetStatus, glanceMoney, glanceNext, glanceOne, glanceTime, schengenKnown, schengenStatus, type Glance } from "@north/domain";
 import { NewWindow } from "./NewWindow.tsx";
 import { PlanAhead } from "./PlanAhead.tsx";
 import type { OpenTarget } from "../route.ts";
 import { CombineSheet, DayEnd, OverlapLabels, OverlapNote, RestSheet, RestStatusSheet, restStatusLabel, RewardSheet, SpendSheet, Wallet, rewardLabel, rewardTarget } from "./Currency.tsx";
-import { windowPresence } from "@north/domain";
 import { goalDoneLine, type Goal } from "@north/domain";
 import { acceptOffer, addAhead, changeRest, dropRest, postponeRest, swapRests, aheadBy, aheadDate, canCombine, combineWindows, dayOver, declineOffer, keepApart, ledger, spendBank, windowRelations } from "@north/domain";
 import { Burndown, Crumbs, GiveSheet, LevelView, PacePill, SpanSheet, transition, zone } from "./Focus.tsx";
@@ -372,7 +371,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
   const book = ledger(windows, items, date, date < today ? `${date}T23:59` : now);
   const glanceOn = r1Layout && date === today;
   // Slice 126 (PBI 40): Schengen days on Today while in the area or a visit is near.
-  const schPresence = glanceOn ? [...allPresence(ws), ...windowPresence(windows, today)] : [];
+  const schPresence = glanceOn ? allPresence(ws, { today }) : [];
   const schSt = glanceOn ? schengenStatus(schPresence, today) : null;
   // Slice 131 (PBI 38.4): a card payment lands on its day, on top of the first open window that day, else on Today.
   const pays = ws.cardPayments ?? [];
@@ -630,7 +629,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
       {!level && glanceOn && <GlanceRow g={glance!} pay={todayPay ? { amountMinor: todayPay.amountMinor, card: cardName(todayPay.cardId) } : undefined}
         onPay={() => document.querySelector('[data-testid="pay-card"]')?.scrollIntoView({ behavior: "smooth", block: "center" })} onDetails={() => setGlanceSheet("details")} onOne={() => setGlanceSheet("one")}
         onNext={(id) => { const el = id ? document.querySelector(`[data-window-id="${id}"]`) : document.querySelector('[data-testid="windows-day"]'); el?.scrollIntoView({ behavior: "smooth", block: "center" }); }} />}
-      {!level && glanceOn && schSt && <SchengenLine st={schSt} onOpen={() => setSchOpen(true)} />}
+      {!level && glanceOn && schSt && <SchengenLine st={schSt} unknown={!schengenKnown(schPresence, ws.borderCounts, today)} onOpen={() => setSchOpen(true)} />}
       {!level && glanceOn && schSt?.onToday && <Modal open={schOpen} onClose={() => setSchOpen(false)} title="Schengen" className="sheet-dlg sch-sheet">
         <SchengenCard ws={ws} presence={schPresence} today={today} st={schSt} /></Modal>}
       {!level && glanceOn && schSt?.inside && <StayAsk ws={ws} presence={schPresence} today={today} />}
@@ -1120,7 +1119,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
         onUpdateTask={(id, text, day) => save({ items: items.map((i) => { if (i.id !== id) return i; const { due: _d, ...rest } = i; return { ...rest, text, ...(day ? { due: day } : {}) }; }) })}
         onDeleteTask={(id) => save({ items: items.map((i) => (i.id === id ? { ...i, dropped: true, windowId: undefined, log: [...(i.log ?? []), { at: nowISO(), windowId: i.windowId ?? "", outcome: "dropped" as const }] } : i)) })}
         onUpload={() => setUpload(true)}
-        stays={[...allPresence(ws), ...windowPresence(windows, today)]}
+        stays={allPresence(ws, { today })}
         stayName={(src) => windows.find((x) => `window:${x.id}` === src)?.title ?? ws.trips.find((t) => t.id === src)?.name ?? "Stay"}
         onDeleteWindow={() => { const at = nowISO(); save({ windows: windows.filter((x) => x.id !== pw.id), items: items.map((i) => (i.windowId === pw.id && !i.dropped ? { ...i, dropped: true, windowId: undefined, log: [...(i.log ?? []), { at, windowId: pw.id, outcome: "dropped" as const }] } : i)) }); setPage(null); setMsg(`${pw.title} deleted.`); }}
         onEdit={() => { setPage(null); setOpen({ id: pw.id }); }} /> : null; })()}

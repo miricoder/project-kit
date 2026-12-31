@@ -2025,3 +2025,18 @@ button.mv-q { cursor: pointer; }
 .start-nudge { display: grid; gap: 8px; margin: 6px 0 8px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--accent, #45bfff); background: rgba(69, 191, 255, 0.08); }
 .start-nudge select { max-width: 100%; font: inherit; }
 .start-nudge .controls { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Slice 148: unknown past and border counts. */
+.sch-unknown { display: grid; gap: 6px; margin: 6px 0 10px; }
+.sch-unknown p { margin: 0; }
+.sch-count { display: grid; gap: 6px; margin: 8px 0; }
+.sch-count p { margin: 0; }
+.sch-count-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.sch-count-form { display: grid; gap: 8px; max-width: 420px; }
+.sch-count-form label { display: grid; gap: 4px; font-size: .9rem; }
+.sch-count-open { justify-self: start; }
+.try-dates { display: grid; gap: 10px; }
+.try-buffer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.sch-band-dates { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 6px; }
+.try-buffer .chip { cursor: pointer; min-height: 36px; }
+.try-buffer .chip.on { background: var(--accent, #4cc2ff); color: #001; border-color: transparent; }

@@ -1007,3 +1007,15 @@ replacement. `startNudge` picks the first window under way for `START_NUDGE_MIN`
 no session since its start, and nothing running anywhere. `startFromNudge` clocks in and, for a start before now,
 edits it through `editSession`, so the session is marked as set by you and the window's clock-in moves with it.
 Not yet is a per-device list of window ids (`north.nudge.start.no`, last 50). No stored shape changes.
+
+### Amendment 108 (slice 148): Schengen close-out: unknown past, border counts, Try dates
+Owner, 2026-12-31 (asks review step 5, "Start step 5"). `schengenKnown` is true once there is a border count or any stay
+on or before today; until then every Schengen number shows "—" (never 90), with Add them, a border count, or "not in
+the area" (a count of 0 today). `Workspace.borderCounts` (optional, synced like the other lists) holds counts a border
+officer gave. `applyBorderCounts` runs oldest first: in the 180 days to a count's date, missing days are added as the
+latest free days up to that date (they leave the window last, the careful choice), extra days are dropped oldest first
+(they would leave first). The owner's stays are never edited; each count reports what the stays give. `allPresence`
+now takes `today` (adding window days) and applies the counts, so the card, band, Today line, Money, goals, reminders
+and push targets count the same. `tryDates` checks a stay against 90 − buffer (0 to 3, default 2, kept per device in
+`north.schengen.buffer`): first day past the line, must leave by, first dates that fit, full 90 again. Nothing is stored
+unless the owner chooses Plan this visit (slice 127's window and trip, with Undo).

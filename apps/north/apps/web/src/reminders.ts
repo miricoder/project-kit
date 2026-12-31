@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { clockTarget, localStamp, nudgesDue, payTargets, stayTarget, windowPresence, windowTarget, type AlertTarget } from "@north/domain";
+import { clockTarget, localStamp, nudgesDue, payTargets, stayTarget, windowTarget, type AlertTarget } from "@north/domain";
 import { allPresence } from "./derive.ts";
 import type { Workspace } from "@north/test-fixtures";
 
@@ -22,7 +22,7 @@ export function useReminderAlerts(ws: Workspace | null) {
       const now = localStamp(new Date());
       const extra = [...(windows ?? []).map((w) => windowTarget(w, items ?? [])), ...(windows ?? []).map((w) => clockTarget(w, ws?.routines?.[0]?.clockRemind !== false))].filter((t): t is AlertTarget => !!t);
       // Slice 128: "Still there?" 1 month, 1 week and 2 days before a Schengen stay ends.
-      if (ws) { try { const st = stayTarget([...allPresence(ws), ...windowPresence(windows ?? [], now.slice(0, 10))], now.slice(0, 10)); if (st) extra.push(st); } catch { /* no stay */ } }
+      if (ws) { try { const st = stayTarget(allPresence({ ...ws, windows: windows ?? ws.windows }, { today: now.slice(0, 10) }), now.slice(0, 10)); if (st) extra.push(st); } catch { /* no stay */ } }
       // Slice 131: a card payment, the day before and on the day.
       if (ws?.cardPayments?.length) extra.push(...payTargets(ws.cardPayments, ws.accounts, now.slice(0, 10)));
       for (const n of nudgesDue(items ?? [], goals ?? [], since.current!, now, extra)) {

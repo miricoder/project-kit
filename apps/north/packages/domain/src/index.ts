@@ -59,6 +59,8 @@ export * from "./schengenstatus.ts";
 export * from "./schengenvisit.ts";
 export * from "./schengenstay.ts";
 export * from "./schengenplaces.ts";
+export * from "./schengencount.ts";
+export * from "./schengentry.ts";
 export * from "./cards.ts";
 export * from "./yearview.ts";
 export * from "./moneycalm.ts";

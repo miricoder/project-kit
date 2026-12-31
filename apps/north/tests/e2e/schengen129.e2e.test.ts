@@ -42,6 +42,10 @@ for (const device of ["phone", "desktop"] as const) {
         expect(rows[0]).toMatch(/^Synthport conference Apr 27 – May 11 · 15 days · 50 left after \$[\d,]+$/);
         expect(rows[1]).toMatch(/^Optional mountain week OPTIONAL Jul 6 – Jul 13 · 8 days · 67 left after \$[\d,]+$/);
         if (SHOTS) await card.screenshot({ path: `${SHOTS}/schengen129-money-${device}.png` });
+        // Slice 148: Try dates opens from Money too.
+        await card.getByTestId("money-schengen-try").click();
+        await page.getByTestId("try-dates").waitFor();
+        await page.keyboard.press("Escape");
 
         // Money → Goals with a cost: the race in Synthport shows its days.
         await page.getByTestId("money-goals").locator("summary").click();
@@ -55,7 +59,7 @@ for (const device of ["phone", "desktop"] as const) {
         await expect(text(page, "tl-schengen-left")).resolves.toBe("65 days left today");
         await expect(text(page, "tl-schengen-low")).resolves.toBe("· lowest 50 on May 11");
         await expect(page.getByTestId("tl-schengen-runs").locator("span").allInnerTexts()).resolves.toEqual(
-          ["Dec 2 – Dec 26 · 25 days", "Apr 27 – May 11 · 15 days planned", "Jul 6 – Jul 13 · 8 days planned"]);
+          ["Dec 2 – Dec 26, 2026 · 25 days", "Apr 27 – May 11, 2027 · 15 days planned", "Jul 6 – Jul 13, 2027 · 8 days planned"]);
         if (SHOTS) await page.getByTestId("tl-schengen").screenshot({ path: `${SHOTS}/schengen129-timeline-${device}.png` });
 
         // Past travel from a CSV: the preview says what it does to today's days; Undo puts everything back.

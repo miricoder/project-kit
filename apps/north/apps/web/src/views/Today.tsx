@@ -1,15 +1,16 @@
 import { useMemo } from "react";
 import type { Workspace } from "@north/test-fixtures";
-import { addDays, budgetRows, moneyGoals, goalTotal, goalWhen, needsDecision, sortGoals, spanLastDay, usd as money, windowVelocity, windowWhenLabel } from "@north/domain";
+import { addDays, budgetRows, moneyGoals, goalTotal, goalWhen, needsDecision, schengenKnown, sortGoals, spanLastDay, usd as money, windowVelocity, windowWhenLabel } from "@north/domain";
 import { useStore } from "../store.tsx";
 import { UploadCosts } from "./UploadCosts.tsx";
 import { SchengenTripCosts } from "../components/SchengenPlaces.tsx";
+import { SCH_UNKNOWN } from "../components/BorderCount.tsx";
 import { CardsCard } from "../components/Cards.tsx";
 import { YourYear } from "../components/YourYear.tsx";
 import { MoneyCalm } from "../components/MoneyCalm.tsx";
 import { WhatIf } from "../components/WhatIf.tsx";
 import { DecisionBadge, Goals } from "./Goals.tsx";
-import { reconciliation, story, timeline } from "../derive.ts";
+import { allPresence, reconciliation, story, timeline } from "../derive.ts";
 import { usd, usd0 } from "../fmt.ts";
 import { monthName, prettyDate } from "../time.ts";
 import { Metric, Modal, RunwayChart, ScenarioBars, Timeline } from "../components/ui.tsx";
@@ -26,6 +27,7 @@ import { useEffect } from "react";
 
 export function Today({ ws, today, onQuickAdd, go, focusId = null, r1 = false }: { r1?: boolean; ws: Workspace; today: string; onQuickAdd: () => void; go: (r: "forecast" | "plan" | "goals" | "settings") => void; focusId?: string | null }) {
   const s = useMemo(() => story(ws, today), [ws, today]);
+  const schKnown = schengenKnown(allPresence(ws, { today }), ws.borderCounts, today);
   const root = useRef<HTMLDivElement>(null);
   const [shot, setShot] = useState(false);
   const [unredacted, setUnredacted] = useState(false);
@@ -143,8 +145,8 @@ export function Today({ ws, today, onQuickAdd, go, focusId = null, r1 = false }:
         <Metric id="metric-net-liquidity" valueTestId="net-liquidity-value" label="Net liquidity" value={usd(s.netLiquidity)} badge="actual" why={s.formulas.netLiquidity} />
         <Metric id="metric-projected" label={s.projectedNet >= 0 ? "Forecast new savings" : "Forecast loss"} value={usd0(s.projectedNet, true)} tone={s.projectedNet >= 0 ? "pos" : "neg"} badge="estimate" note={`to ${prettyDate(s.endDate)}`} why={s.formulas.projected} />
         <Metric id="metric-daily" label="Total daily spend now" value={`${usd(s.dailySpend)}/day`} badge="estimate" note="next 30 days" why={s.formulas.daily} />
-        <Metric id="metric-schengen" label="Schengen days left" value={`${s.schengenRemaining} / 90`} tone={s.schengenRemaining < 15 ? "warn-t" : undefined}
-          note={s.schengenLowest ? `lowest ${s.schengenLowest.remaining} on ${prettyDate(s.schengenLowest.date)}` : undefined} why={s.formulas.schengen} />
+        <Metric id="metric-schengen" label="Schengen days left" value={schKnown ? `${s.schengenRemaining} / 90` : "—"} tone={schKnown && s.schengenRemaining < 15 ? "warn-t" : undefined}
+          note={!schKnown ? SCH_UNKNOWN : s.schengenLowest ? `lowest ${s.schengenLowest.remaining} on ${prettyDate(s.schengenLowest.date)}` : undefined} why={s.formulas.schengen} />
       </section>
       <details className="more-metrics" data-testid="more-metrics">
         <summary>More numbers · checking, cash, card debt, projected liquidity</summary>

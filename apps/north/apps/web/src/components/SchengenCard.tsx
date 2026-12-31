@@ -4,12 +4,14 @@
  * the next visit and when a stay fits again. Counted as the EU short-stay calculator does. Trips shows it in full;
  * Today shows one line (SchengenLine) while you are in the area or a visit is near.
  */
-import { addDays, schengenStatus, type Presence, type SchengenStatus } from "@north/domain";
+import { addDays, schengenKnown, schengenStatus, type Presence, type SchengenStatus } from "@north/domain";
 import type { Workspace } from "@north/test-fixtures";
 import { useState } from "react";
 import { prettyDate } from "../time.ts";
 import { useStore } from "../store.tsx";
 import { PlanVisit, type AddedVisit } from "./PlanVisit.tsx";
+import { BorderCountBox, SchengenUnknown, SCH_UNKNOWN } from "./BorderCount.tsx";
+import { TryDatesButton } from "./TryDates.tsx";
 
 /** The place a stay comes from: the city of a trip's stay that day, the trip's name, or a window's "Where". */
 export function stayPlace(ws: Workspace, source: string | undefined, day: string): string | null {
@@ -38,6 +40,7 @@ export function SchengenCard({ ws, presence, today, st: given }: { ws: Workspace
   const ins = st.inside, up = st.upcoming;
   const place = ins ? stayPlace(ws, ins.source, today) : null;
   const { dispatch } = useStore();
+  const known = schengenKnown(presence, ws.borderCounts, today);
   const [planning, setPlanning] = useState(false);
   const [added, setAdded] = useState<AddedVisit | null>(null);
   const undo = (a: AddedVisit) => {
@@ -47,7 +50,8 @@ export function SchengenCard({ ws, presence, today, st: given }: { ws: Workspace
   return (
     <section className="card sch-card" aria-labelledby="sch-card-h" data-testid="schengen-card">
       <h2 id="sch-card-h">Schengen</h2>
-      <div className="sch-head">
+      {!known && <SchengenUnknown ws={ws} today={today} />}
+      {known && <><div className="sch-head">
         <div className="sch-ring-wrap"><Ring left={st.left} /><span className="sch-left" data-testid="sch-left"><b>{st.left}</b><small>days left</small></span></div>
         <div className="sch-head-text">
           <strong data-testid="sch-used">{st.used} of 90 used</strong>
@@ -70,9 +74,13 @@ export function SchengenCard({ ws, presence, today, st: given }: { ws: Workspace
           <span className="sch-v">{st.nextEntry ? prettyDate(st.nextEntry, true) : "—"}</span>
           <span className="sch-s">{ins ? `after you leave on ${prettyDate(ins.until)}` : st.nextEntry === today ? "from today" : `a full 90 from ${st.full90 ? prettyDate(st.full90) : "—"}`}</span></div>
       </div>
+      <BorderCountBox ws={ws} today={today} /></>}
       {added && <p className="sch-added" data-testid="visit-added" role="status"><span>Added “{added.name}” as a window and a trip.</span>
         <button type="button" className="btn ghost" onClick={() => undo(added)}>Undo</button></p>}
-      <button type="button" className="btn sch-plan" data-testid="sch-plan" onClick={() => { setAdded(null); setPlanning(true); }}>Plan a visit</button>
+      <div className="sch-count-btns">
+        <button type="button" className="btn sch-plan" data-testid="sch-plan" onClick={() => { setAdded(null); setPlanning(true); }}>Plan a visit</button>
+        <TryDatesButton ws={ws} presence={presence} today={today} />
+      </div>
       <p className="small muted">{st.disclaimer}</p>
       {planning && <PlanVisit ws={ws} presence={presence} onClose={() => setPlanning(false)} onAdded={(a) => { setPlanning(false); setAdded(a); }} />}
     </section>
@@ -80,13 +88,13 @@ export function SchengenCard({ ws, presence, today, st: given }: { ws: Workspace
 }
 
 /** Today's one line: only while in the area or a visit starts within 30 days. */
-export function SchengenLine({ st, onOpen }: { st: SchengenStatus; onOpen: () => void }) {
+export function SchengenLine({ st, onOpen, unknown = false }: { st: SchengenStatus; onOpen: () => void; unknown?: boolean }) {
   if (!st.onToday) return null;
   const ins = st.inside, up = st.upcoming;
-  const text = ins
+  const text = unknown ? (up ? `visit in ${up.inDays} ${up.inDays === 1 ? "day" : "days"} · ${SCH_UNKNOWN}` : `days left: — · ${SCH_UNKNOWN}`) : ins
     ? `${st.left} days left · leaving ${prettyDate(ins.until)}`
     : up ? (up.overOn ? `visit in ${up.inDays} ${up.inDays === 1 ? "day" : "days"} · over 90 from ${prettyDate(up.overOn)}` : `visit in ${up.inDays} ${up.inDays === 1 ? "day" : "days"} · ${up.leftAfter} days left after it`) : "";
-  const warn = (!!ins && (!st.latestExit || st.latestExit < ins.until)) || !!up?.overOn;
+  const warn = unknown || (!!ins && (!st.latestExit || st.latestExit < ins.until)) || !!up?.overOn;
   return (
     <button type="button" className={warn ? "sch-line warn" : "sch-line"} data-testid="schengen-line" onClick={onOpen}>
       <span className="sch-line-k">Schengen</span><span className="sch-line-v">{text}</span><span aria-hidden="true">›</span>

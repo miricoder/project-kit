@@ -16,9 +16,9 @@ const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 export interface AddedVisit { name: string; tripId: string; windowId: string; ruleIds: string[] }
 
-export function PlanVisit({ ws, presence, onClose, onAdded }: { ws: Workspace; presence: readonly Presence[]; onClose: () => void; onAdded: (a: AddedVisit) => void }) {
+export function PlanVisit({ ws, presence, onClose, onAdded, initial }: { ws: Workspace; presence: readonly Presence[]; onClose: () => void; onAdded: (a: AddedVisit) => void; initial?: { from: string; to: string } }) {
   const { dispatch } = useStore();
-  const [f, setF] = useState({ name: "", where: "", from: "", to: "", fee: "", flights: "", stays: "" });
+  const [f, setF] = useState({ name: "", where: "", from: initial?.from ?? "", to: initial?.to ?? "", fee: "", flights: "", stays: "" });
   const [error, setError] = useState<string | null>(null);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => { setF({ ...f, [k]: e.target.value }); setError(null); };
   const dated = ISO.test(f.from) && ISO.test(f.to) && f.to >= f.from;

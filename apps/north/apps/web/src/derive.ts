@@ -1,5 +1,5 @@
 import {
-  addDays, diffDays, forecast, journeyPresence, maxStay, monthKey, remainingDays, schengen, snapshot, stayPaidByTransactions, tripCosts, tripPresence, tripRules, windowRules,
+  addDays, applyBorderCounts, diffDays, forecast, windowPresence, journeyPresence, maxStay, monthKey, remainingDays, schengen, snapshot, stayPaidByTransactions, tripCosts, tripPresence, tripRules, windowRules,
   usedOn, presenceSet, reconcile, goalRules, awayDays, pricedItems, spanLastDay, ENGINE_VERSION, type Reconciliation, type ForecastResult, type Presence, type Rule, type Scenario, type MoneyInput,
   withWindowCosts, plannedPaymentTxns, moneyCalm,
 } from "@north/domain";
@@ -48,8 +48,10 @@ export function allRules(ws: Workspace): Rule[] {
   return [...ws.rules, ...ws.trips.filter((t) => t.status !== "cancelled").flatMap((t) => tripRules(t, chk, paid)), ...goals, ...wins];
 }
 
-export function allPresence(ws: Workspace, opts: { includeOptional?: boolean } = {}): Presence[] {
-  return [...ws.presence, ...ws.trips.flatMap((t) => tripPresence(t, opts)), ...journeyPresence(ws.trips, opts)];
+/** Every stay. With `today`, window days in the area are added too. Slice 148: border counts then set the count. */
+export function allPresence(ws: Workspace, opts: { includeOptional?: boolean; today?: string } = {}): Presence[] {
+  const own = [...ws.presence, ...ws.trips.flatMap((t) => tripPresence(t, opts)), ...journeyPresence(ws.trips, opts), ...(opts.today ? windowPresence(ws.windows ?? [], opts.today) : [])];
+  return ws.borderCounts?.length ? applyBorderCounts(own, ws.borderCounts).presence : own;
 }
 
 export function runForecast(ws: Workspace, today: string, horizonDays: number, s: Scenario, from = today): ForecastResult {

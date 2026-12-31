@@ -8,7 +8,6 @@ import { clearOpen, readOpen, type OpenTarget } from "../route.ts";
 import { PresenceEditor, TripsEditor } from "../components/editors.tsx";
 import { SchengenCard } from "../components/SchengenCard.tsx";
 import { allPresence } from "../derive.ts";
-import { windowPresence } from "@north/domain";
 import { scrollToWhenReady } from "../scrollTo.ts";
 
 /**
@@ -81,7 +80,7 @@ export function Plan({ ws, today, focusId = null, r1 = false }: { ws: Workspace;
       </div>}
       {mode === "trips" ? (
         <div className="grid" data-testid="plan-trips">
-          <SchengenCard ws={ws} presence={[...allPresence(ws), ...windowPresence(ws.windows ?? [], today)]} today={today} />
+          <SchengenCard ws={ws} presence={allPresence(ws, { today })} today={today} />
           <TripsEditor ws={ws} focusId={focusId} />
           <PresenceEditor ws={ws} />
         </div>

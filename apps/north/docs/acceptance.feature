@@ -2644,3 +2644,40 @@ Feature: Real time worked (slice 147)
   Scenario: Worked counts real minutes, timed and set by me, beside planned
     Given 70 minutes timed with ▶, 40 minutes set by hand, a dropped plan's session and a session on another day
     Then the day's worked is 130 minutes, 90 timed and 40 set by me, across 3 plans, and the week's is 190
+
+Feature: Schengen close-out (slice 148)
+  Owner 2026-12-31 (asks review step 5, "Start step 5"): find missing past stays, add the border count, try dates with a buffer, years on the band.
+
+  Scenario: Unknown past shows a dash, a border count is used and checked, and dates can be tried with a buffer
+    Given an empty workspace on 10 Jan 2027, on a phone and on a computer
+    Then the Schengen card in Trips and the Timeline band show "Days left today: —" with Add them and Enter the count from a border stamp
+    And Not in the area in the last 180 days counts 0 used, and Remove this count brings the dash back
+    And Add them opens Money › Import, where a CSV of two synthetic past stays (72 days) is imported
+    And a border count of 69 on 25 Nov 2026 makes the card read 69 of 90 used and says my stays give 3 more
+    And the band reads Jul 15, 2026 · Today · Jul 9, 2027 with years on each run, and Undo goes back to 72
+    And Try dates for 20 Jan – 10 Mar 2027 with 2 spare says past 88 from 25 Feb and that 50 days fit from 26 Feb, and nothing is saved
+    And Timeline shows Next full 90 from Feb 24, 2027 and opens Try dates with the buffer I chose
+
+  Scenario: No past stays means NORTH does not know the count
+    Given no stays, only a future stay, a past stay outside the area, or a border count
+    Then only the past stay and the border count make the count known
+
+  Scenario: A higher border count adds the missing days as the latest free days before it
+    Given 30 days in November 2026 and a border count of 40 on 5 Dec
+    Then 1–5 Dec and 27–31 Oct are added, 40 are used on 5 Dec, and my own stays are unchanged
+
+  Scenario: A lower border count drops the oldest days in its 180 days and says so
+    Given 30 days and a border count of 25 on 20 Nov
+    Then my stays give 5 more, the 5 oldest days are not counted, and later days add up as usual
+
+  Scenario: A matching count changes nothing
+    Given 48 days and a border count of 48 on their last day
+    Then nothing changes
+
+  Scenario: A stay that fits keeps the spare days and says when to leave
+    Given 52 past days and a stay 20–30 Jan 2027 with 2 spare
+    Then it fits with day 63, 25 spare, and I must leave by 24 Feb (26 Feb with no spare)
+
+  Scenario: A stay past the line names the day and the first dates that fit
+    Given 52 past days and a stay 20 Jan – 15 Mar 2027 with 2 spare
+    Then it goes past 88 on 25 Feb, the first dates that fit are later and fit, and my stays are unchanged

@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { localStamp, planSnapshot, pushNudges, defaultRoutine, payTargets, stayTarget, windowPresence, type AlertTarget, type Proposal } from "@north/domain";
+import { localStamp, planSnapshot, pushNudges, defaultRoutine, payTargets, stayTarget, type AlertTarget, type Proposal } from "@north/domain";
 import { allPresence } from "./derive.ts";
 import type { Workspace } from "@north/test-fixtures";
 import { todayISO } from "./time.ts";
@@ -84,7 +84,7 @@ export function useCloudSync(ws: Workspace | null) {
         const now = localStamp(new Date()), day = now.slice(0, 10);
         // Slice 128: the "Still there?" reminders before a Schengen stay ends.
         let stay: AlertTarget | null = null;
-        try { stay = ws ? stayTarget([...allPresence(ws), ...windowPresence(windows ?? [], day)], day) : null; } catch { stay = null; }
+        try { stay = ws ? stayTarget(allPresence({ ...ws, windows: windows ?? ws.windows }, { today: day }), day) : null; } catch { stay = null; }
         // Slice 131: card payment reminders, the day before and on the day.
         const more = [...(stay ? [stay] : []), ...(ws ? payTargets(ws.cardPayments ?? [], ws.accounts, day) : [])];
         const list = pushNudges(items ?? [], goals ?? [], windows ?? [], now, 30, more).map((n) => ({ ...n, at: new Date(n.at).getTime() }));
