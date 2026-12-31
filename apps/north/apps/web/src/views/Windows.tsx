@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState, type TextareaHTMLAttributes } fro
 import type { Workspace } from "@north/test-fixtures";
 import {
   WINDOW_LENGTHS, blocksOf, daySlots, fitTimes, earned, isRest, layoutDay, membersOf, heldBy, refreshLabels, startWindow, suggestLabel, trayFor, windowForSlot,
-  parseQuickAdd, PLAN_MAX, windowOrder, reorderPlans, cyclePriority, weightedDone, windowLoad, multitaskWith, multitaskWins, clockTime, windowWhen, extendWindow, clockTarget, markScheduled, planClockIn, goalNowPlan, planGoalNext, undoGoalPlan, planClockOut, planPause, headStart, startsEarly, headStartNudge, headStartRecord, headStartLine, editSession, addSession, type SessionTimes, addStopNote, needsStopNote, lastStop, planSessions, workedMin, windowClock, isClockedIn, runningNow, wonOn, fmtMin,
+  parseQuickAdd, PLAN_MAX, windowOrder, reorderPlans, cyclePriority, weightedDone, windowLoad, multitaskWith, multitaskWins, clockTime, windowWhen, extendWindow, clockTarget, markScheduled, planClockIn, goalNowPlan, planGoalNext, undoGoalPlan, planClockOut, planPause, headStart, startsEarly, headStartNudge, headStartRecord, headStartLine, editSession, addSession, startNowFrom, type SessionTimes, addStopNote, needsStopNote, lastStop, planSessions, workedMin, windowClock, isClockedIn, runningNow, wonOn, fmtMin,
   needsStarter, setStarter, startRing, stopRing, showUp, ringMinutes, hasStarter, canUnlock, levelUp, stayAtLevel, missedYesterday, levelOf, showUpsOn, LEVEL_NAMES, giveChoices, giveTo,
   windowPace, windowBurn, lineStart, autoName, spanLastDay, spansOn, spanTimes, spanDays, windowPlans, type Level, type Period, daySummary, carryOver, sortPlans, PRIORITIES, STATUSES, autoTarget, moveTo, followUpLine, spawnRepeats, REPEATS,
   type MoveTarget,
@@ -309,6 +309,8 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
   const [noteAfter, setNoteAfter] = useState<string | null>(null);
   // Slice 141 (PBI 48): ▶ only clocks in now, so a plan on a past day logs its time with Started and Ended.
   const [addTimeFor, setAddTimeFor] = useState<string | null>(null);
+  // Slice 142: ▶ on a later day asks first, then moves the plan to today and clocks in.
+  const [startNowFor, setStartNowFor] = useState<string | null>(null);
   // Slice 117: closing "When did you start?" after ⏸ goes on to the stop note.
   const closeFix = () => { const id = noteAfter; setFixStart(null); setNoteAfter(null); if (id) setStopFor(id); };
   const doFixSession = (id: string, k: number, t: SessionTimes): string | null => {
@@ -565,6 +567,8 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
                               <button type="button" className="btn ghost win-plan-clock" data-testid="row-stop" onClick={() => doStopHere(i.id)} aria-label={`Stop ${i.text}: not complete`} title="Stop: not complete">⏸</button>
                               <button type="button" className="btn primary win-plan-clock" data-testid="row-complete" onClick={() => doPlanOut(i.id)} aria-label={`Complete ${i.text}`} title="Complete">✓</button></>
                             : <button type="button" className="btn ghost win-plan-clock" data-testid="row-clock-in" onClick={() => doPlanIn(i.id)} aria-label={`Clock in to ${i.text}`} title={i.clock?.out ? "Resume" : "Start"}>▶</button>)}
+                          {!w.closed && statusOf(i) !== "done" && date > today && !isClockedIn(i) && <button type="button" className="btn ghost win-plan-clock" data-testid="row-start-now"
+                            onClick={() => setStartNowFor(i.id)} aria-label={`Start ${i.text} now: it moves to today`} title="Start now: moves it to today">▶</button>}
                           {!w.closed && statusOf(i) !== "done" && date < today && !isClockedIn(i) && <button type="button" className="btn ghost win-plan-clock" data-testid="row-add-time"
                             onClick={() => setAddTimeFor(i.id)} aria-label={`Add time worked on ${i.text}`} title="Add time: when you started and ended">⏱</button>}
                           {!w.closed && statusOf(i) !== "done" && !isClockedIn(i) && i.clock?.out && <button type="button" className={`btn ${needsStopNote(i) ? "primary" : "ghost"} win-plan-clock`} data-testid="row-note"
@@ -1028,6 +1032,17 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
       {fixStart && (() => { const it = items.find((x) => x.id === fixStart); const cur = it && planSessions(it).at(-1); if (!it || !cur) return null;
         return <RealStartSheet key={fixStart} item={it} window={windows.find((w) => w.id === it.windowId)} now={now} onClose={closeFix}
           onSave={(t) => { const bad = doFixSession(it.id, planSessions(it).length - 1, t); if (!bad) closeFix(); return bad; }} />; })()}
+      {startNowFor && (() => { const it = items.find((x) => x.id === startNowFor); if (!it) return null;
+        const pre = startNowFrom(items, windows, it.id, now);
+        const day = (d?: string) => d ? new Date(`${d}T12:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) : "a later day";
+        return <Modal open onClose={() => setStartNowFor(null)} title="Start now?">
+          <p className="small" data-testid="startnow-note">{short(it.text)} is planned for {day(pre.from)}. Starting now moves it to today{pre.window ? `, into ${pre.window.title} (${time(pre.window.start)}–${time(pre.window.end)})` : ", with no window (none is running now)"}, and the clock starts at {time(now)}.</p>
+          <span className="controls">
+            <button type="button" className="btn primary" data-testid="startnow-go" onClick={() => { const r = startNowFrom(items, windows, it.id, now); save({ items: r.items, windows: r.windows });
+              setStartNowFor(null); setDate(today); setMsg(`${short(it.text)} moved to today and clocked in at ${time(now)}${r.window ? ` · in ${r.window.title}` : ""}.`); }}>Move to today and start</button>
+            <button type="button" className="btn ghost" onClick={() => setStartNowFor(null)}>Cancel</button>
+          </span>
+        </Modal>; })()}
       {addTimeFor && (() => { const it = items.find((x) => x.id === addTimeFor); if (!it) return null;
         return <AddTimeSheet key={addTimeFor} item={it} window={windows.find((w) => w.id === it.windowId)} day={date} now={now} onClose={() => setAddTimeFor(null)}
           onSave={(t) => { try { const r = addSession(items, windows, it.id, t, now); save(r); const n = r.items.find((x) => x.id === it.id)!;

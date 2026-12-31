@@ -1038,3 +1038,11 @@
 - **Decision:** ADR-0019 amendment 101
 - **Rollback:** revert this slice's commit; sessions saved by it are ordinary sessions and stay readable by the previous build.
 - **Not in this slice:** a future day still has no ▶ or Add time (time can't be logged ahead); a closed window's plans stay read-only.
+
+## Slice 142: Start now on a later day's plan (owner 2026-12-31 "Start now on future days")
+- **Delivers:** on a day after today, a plan not done shows ▶. It asks **Start now?**, saying the plan's day, the window it will go into (the one running now) or that no window is running, and the time the clock starts. **Move to today and start** moves the plan to today the same way ⇢ does, at this minute, clocks in, and shows today. **Cancel** leaves it where it was.
+- **Why:** after slice 141 a future day still had no way to start a plan; the owner chose "Start now on future days".
+- **Scenarios:** A plan planned for tomorrow starts now, moving to today first (phone and desktop); Starting tomorrow's plan now moves it into the window running now and clocks in; With no window running, it moves to today without a window and still clocks in.
+- **Touches:** packages/domain/src/focus.ts (`startNowFrom`, using `moveTo`), apps/web/src/views/Windows.tsx, tests/domain/startnow142.test.ts, tests/e2e/startnow142.e2e.test.ts.
+- **Decision:** ADR-0019 amendment 102
+- **Rollback:** revert this slice's commit; a plan started this way is an ordinary moved and clocked-in plan.

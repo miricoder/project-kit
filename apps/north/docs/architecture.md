@@ -324,6 +324,7 @@ to them.
 | Plan row follows its list width (slice 139, ADR-0019 am. 99) | `apps/web/src/styles.css` (`.win-plans` container query) |
 | Money, one span at a time (slice 140, ADR-0019 am. 100) | `packages/domain/src/moneyview.ts`, `apps/web/src/components/MoneyView.tsx`, `apps/web/src/moneyLook.ts` (previous view switch) |
 | Start and end of a session, Add time on another day (slice 141, ADR-0019 am. 101) | `packages/domain/src/focus.ts` (`editSession`, `addSession`), `apps/web/src/views/StopNote.tsx` (`RealStartSheet`, `AddTimeSheet`) |
+| Start now on a later day's plan (slice 142, ADR-0019 am. 102) | `packages/domain/src/focus.ts` (`startNowFrom`), `apps/web/src/views/Windows.tsx` (row ▶ and Start now? sheet) |
 | A store run, things to buy with prices (slice 138, ADR-0019 am. 98) | `packages/domain/src/purchases.ts` (`withPurchases`, `purchaseCosts`, `purchaseTotals`, `setActionPrice`), `apps/web/src/components/ActionItems.tsx` (`PriceBox`, `storeRunLine`) |
 | What was spent today, and a tile that fits (slice 137, ADR-0019 am. 97) | `packages/domain/src/daybudget.ts` (`daySpendLines`), `apps/web/src/components/DaySummary.tsx` (`SpentSheet`), `apps/web/src/components/GlanceRow.tsx` (`useFit`) |
 | Upload your history in four steps (slice 136, ADR-0019 am. 96) | `packages/domain/src/uploadsteps.ts` (`foundCounts`, `needALook`, `setStayZone`), `packages/domain/src/windowschengen.ts` (`COUNTRY_ZONES`), `apps/web/src/components/ImportCenter.tsx` |

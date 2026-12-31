@@ -956,3 +956,9 @@ last session changes, its done time and its window's clock-out (if they were tha
 "finished late" and the window clock agree. ▶ stays a clock-in at this minute and so only shows on today; on a day
 before today a plan not done gets Add time, a past session with Started and Ended (`addSession`), kept in time order.
 No stored shape changes: an added session is an ordinary session.
+
+### Amendment 102 (slice 142): ▶ on a later day moves the plan to today, then clocks in
+Owner, 2026-12-31. A session can't be logged ahead of time, so ▶ on a later day's plan means the work starts now: the
+plan is moved to today with the same rule as ⇢ (`moveTo` at this minute, so it joins the window running now if any)
+and then clocked in (`planClockIn`). A confirm sheet names both steps first, since a stray tap would otherwise move a
+plan. No stored shape changes.

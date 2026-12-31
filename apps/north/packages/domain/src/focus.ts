@@ -12,6 +12,7 @@ import { addDays, daysInMonth, diffDays } from "./plaindate.ts";
 import { shiftStamp, type AlertTarget } from "./alerts.ts";
 import { statusOf, withStatus, type PlanItem, type StopNote } from "./plan.ts";
 import { showUp, showedUpOn } from "./habits.ts";
+import { moveTo } from "./followup.ts";
 import { assignToWindow, closeWindow, minutesBetween, openRoute, windowWhen, type Routine, type SpanLevel, type TimeWindow } from "./windows.ts";
 import { daySlots, isRest, membersOf, plannedMinutes, refreshLabels } from "./daywindows.ts";
 import { ledger } from "./currency.ts";
@@ -615,3 +616,18 @@ export function windowClock(w: TimeWindow, items: readonly PlanItem[]): WindowCl
 /** Minutes won on a day: clocked out of windows before their end. */
 export const wonOn = (windows: readonly TimeWindow[], items: readonly PlanItem[], date: string) =>
   windows.filter((w) => w.date === date && !w.level && !isRest(w)).reduce((n, w) => n + windowClock(w, items).wonMin, 0);
+
+/**
+ * Slice 142 (owner 2026-12-31): ▶ on a plan planned for a later day. The work starts now, so the
+ * plan moves to today first (the same move as ⇢, at this minute: into the window running now, if
+ * any) and then clocks in. The move is logged on the plan like any other.
+ */
+export function startNowFrom(items: readonly PlanItem[], windows: readonly TimeWindow[], id: string, now: string): { items: PlanItem[]; windows: TimeWindow[]; window?: TimeWindow; from?: string } {
+  const it = items.find((i) => i.id === id);
+  if (!it) throw new Error("That plan is gone");
+  const from = it.due ?? windows.find((w) => w.id === it.windowId)?.date;
+  const n = now.slice(0, 16);
+  const m = moveTo(windows, items, id, { date: n.slice(0, 10), start: n.slice(11, 16) }, n);
+  const c = planClockIn(m.items, m.windows, id, n);
+  return { items: c.items, windows: c.windows, ...(m.window ? { window: c.windows.find((w) => w.id === m.window!.id) } : {}), ...(from ? { from } : {}) };
+}

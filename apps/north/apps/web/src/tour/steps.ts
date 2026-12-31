@@ -15,6 +15,7 @@ const tid = (...ids: string[]) => ids.map((i) => `[data-testid="${i}"]`);
 
 /** Newest first. `slice` is the backlog slice; each entry is also a step of the "What's new" demo. */
 export const WHATS_NEW: Array<{ slice: number; title: string; body: string; go: TourGo; target: string[] }> = [
+  { slice: 142, title: "Start now on a later day", body: "A plan planned for a later day has ▶ too. It asks first, then moves the plan to today, into the window running now, and starts the clock.", go: "today", target: tid("win-plan") },
   { slice: 141, title: "Start and end times", body: "After ⏸ or ✓, set when the work really started and ended; the time worked shows before Save. On a past day, ⏱ Add time logs a plan's time, since ▶ only starts now.", go: "today", target: tid("win-plan") },
   { slice: 140, title: "Money, one span at a time", body: "Money shows Today, This month or This year: what was spent, where it went (tap a row for its lines), what is coming and what you have. Previous Money view brings the old page back.", go: "money", target: tid("money-view") },
   { slice: 139, title: "Plan names on a computer", body: "In a window on a computer, a plan's buttons go under its name when the window is narrow, so the name reads in full instead of one letter per line.", go: "today", target: tid("win-plan") },

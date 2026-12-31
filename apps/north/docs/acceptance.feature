@@ -2509,3 +2509,25 @@ Feature: When a plan really started and ended (slice 141)
     Given a plan on Mar 3 never started, and it is Mar 4 08:06
     Then 09:30–11:00 logs 90 minutes and the plan is in progress
     And an end before the start, an end in the future or an overlap is refused, and an earlier session is kept in time order
+
+Feature: Start now on a later day's plan (slice 142)
+  Owner 2026-12-31: "Start now on future days".
+
+  Scenario: A plan planned for tomorrow starts now, moving to today first
+    Given the synthetic demo on Wed 3 Mar 2027 with a window running from 21:00, on a phone and on a computer
+    And a plan "Draft the talk" in a 09:30 window on Thu Mar 4
+    When at 21:05 I open Thu Mar 4 and tap ▶ on it
+    Then "Start now?" says it is planned for Thu, Mar 4, moves into the window running now, and the clock starts at 21:05
+    And Cancel leaves it on Mar 4
+    When I tap Move to today and start
+    Then today shows it clocked in at 21:05 in that window, and Mar 4 no longer lists it
+
+  Scenario: Starting tomorrow's plan now moves it into the window running now and clocks in
+    Given a plan in tomorrow's 09:00 window and a window running 21:00–23:00 today
+    When I start it now at 21:05
+    Then it is in today's window, due today, clocked in at 21:05, the move is logged, and tomorrow's window no longer holds it
+
+  Scenario: With no window running, it moves to today without a window and still clocks in
+    Given no window running at 19:00
+    When I start tomorrow's plan now
+    Then it is due today with no window and clocked in
