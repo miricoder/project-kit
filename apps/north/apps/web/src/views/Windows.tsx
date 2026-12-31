@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState, type TextareaHTMLAttributes } fro
 import type { Workspace } from "@north/test-fixtures";
 import {
   WINDOW_LENGTHS, blocksOf, daySlots, fitTimes, earned, isRest, layoutDay, membersOf, heldBy, refreshLabels, startWindow, suggestLabel, trayFor, windowForSlot,
-  parseQuickAdd, PLAN_MAX, windowOrder, reorderPlans, cyclePriority, weightedDone, windowLoad, multitaskWith, multitaskWins, clockTime, windowWhen, extendWindow, clockTarget, markScheduled, planClockIn, goalNowPlan, planGoalNext, undoGoalPlan, planClockOut, planPause, headStart, startsEarly, headStartNudge, headStartRecord, headStartLine, editSession, addSession, startNowFrom, type SessionTimes, addStopNote, needsStopNote, lastStop, planSessions, workedMin, windowClock, isClockedIn, runningNow, wonOn, fmtMin,
+  parseQuickAdd, PLAN_MAX, windowOrder, reorderPlans, cyclePriority, weightedDone, windowLoad, multitaskWith, multitaskWins, clockTime, windowWhen, extendWindow, clockTarget, markScheduled, planClockIn, goalNowPlan, planGoalNext, undoGoalPlan, planClockOut, planPause, headStart, startsEarly, headStartNudge, startNudge, startFromNudge, headStartRecord, headStartLine, editSession, addSession, startNowFrom, type SessionTimes, addStopNote, needsStopNote, lastStop, planSessions, workedMin, windowClock, isClockedIn, runningNow, wonOn, fmtMin,
   needsStarter, setStarter, startRing, stopRing, showUp, ringMinutes, hasStarter, canUnlock, levelUp, stayAtLevel, missedYesterday, levelOf, showUpsOn, LEVEL_NAMES, giveChoices, giveTo,
   windowPace, windowBurn, lineStart, autoName, spanLastDay, spansOn, spanTimes, spanDays, windowPlans, type Level, type Period, daySummary, carryOver, sortPlans, PRIORITIES, STATUSES, autoTarget, moveTo, followUpLine, spawnRepeats, REPEATS,
   type MoveTarget,
@@ -466,6 +466,17 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
   );
   // Slice 119: free time before the next window, with the owner's own head start record as the reason.
   const nudge = date === today ? headStartNudge(windows, items, now) : null;
+  // Slice 147 (asks review step 4): a window under way for 10 minutes with nothing timing asks "Working on …?".
+  const [askNo, setAskNo] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem("north.nudge.start.no") ?? "[]") as string[]; } catch { return []; } });
+  const [askPick, setAskPick] = useState<string | null>(null);
+  const ask = date === today ? startNudge(windows, items, now, askNo) : null;
+  const askNotYet = (wid: string) => { const next = [...askNo.filter((x) => x !== wid), wid].slice(-50); setAskNo(next); try { localStorage.setItem("north.nudge.start.no", JSON.stringify(next)); } catch { /* per device */ } };
+  const askStart = (id: string, at: string) => {
+    const it = items.find((x) => x.id === id); if (!it) return;
+    const r = startFromNudge(items, windows, id, at, now); save(r);
+    const from = at.slice(0, 16) < now.slice(0, 16) ? at : now;
+    setMsg(`${short(it.text)}: clocked in from ${time(from)}${from !== now ? `, ${fmtMin(Math.max(0, minutesBetween(from, now)))} so far` : ""}. ⏸ or ✓ when you stop.`);
+  };
   const windowRow = (w: TimeWindow) => {
     const isLive = !w.closed && live?.id === w.id, mins = minutesBetween(now, w.end);
           const mem = w.closed ? heldBy(w, items) : membersOf(w, items);
@@ -500,6 +511,17 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
                   Head start · {time(h.from)}–{time(h.to)} · for {short(w.title, 30)}</div> : null; })()}
                 {nudge?.window.id === w.id && <div className="headstart-band nudge" data-testid="headstart-nudge">
                   {fmtMin(nudge.freeMin)} free before {short(w.title, 30)}. With a head start you finished on time {nudge.record.withHs.onTime} of {nudge.record.withHs.windows} times.</div>}
+                {ask?.window.id === w.id && (() => { const pick = ask.plans.find((x) => x.id === askPick) ?? ask.plans[0]!; return (
+                  <div className="start-nudge" data-testid="start-nudge" role="group" aria-label="Working on a plan?">
+                    <span>Working on {ask.plans.length > 1
+                      ? <select aria-label="Which plan" data-testid="start-nudge-plan" value={pick.id} onChange={(e) => setAskPick(e.target.value)}>{ask.plans.map((x) => <option key={x.id} value={x.id}>{short(x.text, 40)}</option>)}</select>
+                      : <strong>{short(pick.text, 40)}</strong>}? <span className="small muted">This window started at {time(w.start)} and nothing is timing.</span></span>
+                    <span className="controls">
+                      <button type="button" className="btn primary" data-testid="start-nudge-at" onClick={() => askStart(pick.id, w.start)}>Started at {time(w.start)}</button>
+                      <button type="button" className="btn" data-testid="start-nudge-now" onClick={() => askStart(pick.id, now)}>Just now</button>
+                      <button type="button" className="btn ghost" data-testid="start-nudge-no" onClick={() => askNotYet(w.id)}>Not yet</button>
+                    </span>
+                  </div>); })()}
                 <button type="button" className="window-head" onClick={() => (w.reward ? setResting(w.id) : setOpen({ id: w.id }))} aria-label={`${w.title}, ${time(w.start)} to ${time(w.end)}${isLive ? ", now" : ""}. ${w.reward ? "Manage rest" : "Edit window"}`}>
                   {isLive && <span className="badge window-now">NOW · {left(Math.max(0, mins))} left</span>}
                   <span className="window-title">{w.title}</span>

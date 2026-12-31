@@ -1,5 +1,5 @@
 import { Measures } from "../components/Measures.tsx";
-import { budgetStats, costLabel, hourPressure, pressure, pressureRange, type DayPressure, headStartLine, headStartRecord, costsBetween, planCostSum, sumCosts, windowPlans as plansInWindow, withWindowCosts } from "@north/domain";
+import { budgetStats, costLabel, hourPressure, pressure, pressureRange, type DayPressure, headStartLine, headStartRecord, costsBetween, earned as earnedIn, workedBetween, planCostSum, sumCosts, windowPlans as plansInWindow, withWindowCosts } from "@north/domain";
 import { usd as usdC } from "../fmt.ts";
 import { prettyDate } from "../time.ts";
 import { useEffect, useMemo, useState } from "react";
@@ -372,6 +372,15 @@ export function StoryView({ ws, today, onOpenDay, onOpenWindows }: { ws: Workspa
           <span className="earned" style={{ flex: story.earnedMin }} /><span className="lost" style={{ flex: story.lostMin }} /><span className="left" style={{ flex: story.leftMin }} /></div>}
         <span className="small muted"><Dot tone="green" /> earned: plans done · <Dot tone="red" /> lost: planned time not turned into done plans · <Dot tone="idle" /> left</span>
       </div>
+      {/* Slice 147 (asks review step 4): real minutes worked beside the minutes planned. */}
+      {(() => { const pl = earnedIn(items, p.from, p.to).plannedMin, wk = workedBetween(items, p.from, p.to, now); return (
+        <div className="budget story-worked" data-testid="story-worked">
+          <span className="small muted">Time worked · real minutes</span>
+          <strong className="budget-big"><span data-testid="story-planned">Planned {fmtMin(pl)}</span> · <span data-testid="story-worked-min">Worked {fmtMin(wk.workedMin)}</span></strong>
+          <span className="small muted">{wk.workedMin
+            ? `${fmtMin(wk.timedMin)} timed with ▶ · ${fmtMin(wk.setMin)} set by you (a start or end fixed by hand)`
+            : "Nothing timed yet. Press ▶ on a plan to time it, or ⏱ Add time on a past day."}</span>
+        </div>); })()}
       {(() => { const m = costsBetween(withWindowCosts(items, windows, ws.dayCosts), p.from, p.to); return (
         <div className="budget story-money" data-testid="story-money">
           <span className="small muted">Money · plan costs</span>

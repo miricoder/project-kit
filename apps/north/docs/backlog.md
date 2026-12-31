@@ -1080,3 +1080,12 @@
 - **Decision:** ADR-0019 amendment 106
 - **Rollback:** **Show every line** (under the Timeline story) on this device; or revert this slice's commit. It only changes how the list is drawn, so no data can be lost.
 - **Not in this slice:** folding past weeks that do have plans behind a "Show past" tap (in the review mockup's caption, not in the step's text); the Timeline list view's "No plans" cells.
+
+## Slice 147: Real time worked (asks review step 4, owner 2026-12-31 "Start step 4")
+- **Delivers:** on Today, a window under way for 10 minutes or more, with open plans, where nothing has been timed since it started and nothing runs anywhere, asks **Working on <plan>?** (a list when it holds more than one): **Started at <window start>** clocks in from then (marked as set by you), **Just now** clocks in now, **Not yet** stops asking for that window on this device. The Timeline story shows **Planned X · Worked Y** for the day, week, month or year, with "Z timed with ▶ · W set by you (a start or end fixed by hand)".
+- **Why:** asks review step 4: "A nudge when a window starts and nothing is running, start and end times on every ✓ and ⏸, and planned vs worked shown side by side." Start and end times on every ⏸ and ✓ were built in slices 117 and 141; the nudge and planned vs worked were missing.
+- **Scenarios:** A window under way with nothing timing asks what I am working on, and Timeline shows planned and worked (phone and desktop); A window under way for 10 minutes with nothing timing asks which plan I am working on; Started at the window's start counts from then, marked as set by me; Just now is timed; Worked counts real minutes, timed and set by me, beside planned.
+- **Touches:** packages/domain/src/focus.ts (workedBetween, startNudge, startFromNudge), apps/web/src/views/Windows.tsx, views/Focus.tsx (StoryView), styles.css, tour/steps.ts, tests/domain/worked147.test.ts, tests/e2e/worked147.e2e.test.ts.
+- **Decision:** ADR-0019 amendment 107
+- **Rollback:** **Not yet** silences the question per window; revert this slice's commit to remove both. A nudge answer is an ordinary work session, readable by the previous build, so no data can be lost.
+- **Not in this slice:** "earned" (time as currency, the time bank and offers) still counts the planned minutes of plans done; Worked is shown beside it, not in its place. No phone notification for the nudge (the app asks when it is open).

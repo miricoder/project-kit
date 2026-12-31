@@ -2620,3 +2620,27 @@ Feature: Timeline folds empty runs (slice 146)
     Given 2027 with today in March and one plan in June
     Then Jan–Feb, Apr–May and Jul–Dec are each one line, and March and June stay
     And in a week with plans on Monday and Wednesday, Tuesday stays a day of its own and Thursday to Sunday fold
+
+Feature: Real time worked (slice 147)
+  Owner 2026-12-31 (asks review step 4, "Start step 4"): a nudge when a window starts and nothing is timing, and planned vs worked side by side.
+
+  Scenario: A window under way with nothing timing asks what I am working on, and Timeline shows planned and worked
+    Given the synthetic demo on Wed 3 Mar 2027, a window from 21:00 to 22:00 with Read paper and Write notes, on a phone and on a computer
+    Then at 21:09 nothing asks, and at 21:12 the window asks "Working on …?" because it started at 21:00 and nothing is timing
+    And choosing Write notes and Started at 21:00 clocks it in from 21:00, "12 min so far"
+    And once it was timed in that window, nothing asks again there
+    And after ✓ at 21:40, Timeline reads Worked 40 min beside Planned, "0 min timed with ▶ · 40 min set by you"
+    And in a later window, Not yet stops the question for that window, also after leaving and coming back
+
+  Scenario: A window under way for 10 minutes with nothing timing asks which plan I am working on
+    Given a window from 09:00 with two open plans
+    Then it asks from 09:10, not at 09:09, and not after Not yet, after the window ends, while a plan runs, after a plan was timed in it, in a rest, or with every plan done
+
+  Scenario: Started at the window's start counts from then, marked as set by me; Just now is timed
+    Given the nudge at 09:25 in a window from 09:00
+    Then Started at 09:00 clocks in from 09:00, marked as set by me, and moves the window's clock-in to 09:00
+    And Just now clocks in at 09:25 as an ordinary timed session
+
+  Scenario: Worked counts real minutes, timed and set by me, beside planned
+    Given 70 minutes timed with ▶, 40 minutes set by hand, a dropped plan's session and a session on another day
+    Then the day's worked is 130 minutes, 90 timed and 40 set by me, across 3 plans, and the week's is 190

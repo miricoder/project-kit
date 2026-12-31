@@ -2021,3 +2021,7 @@ button.mv-q { cursor: pointer; }
 .mv-sum-total { border-top: 1px solid var(--line); padding-top: 6px; }
 .mv-sum .btn { min-height: 44px; }
 .mv-watch { padding: 0 4px; }
+/* Slice 147: "Working on …?" when a window is under way and nothing is timing. */
+.start-nudge { display: grid; gap: 8px; margin: 6px 0 8px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--accent, #45bfff); background: rgba(69, 191, 255, 0.08); }
+.start-nudge select { max-width: 100%; font: inherit; }
+.start-nudge .controls { display: flex; flex-wrap: wrap; gap: 8px; }

@@ -10,7 +10,7 @@
  */
 import { addDays, daysInMonth, diffDays } from "./plaindate.ts";
 import { shiftStamp, type AlertTarget } from "./alerts.ts";
-import { statusOf, withStatus, type PlanItem, type StopNote } from "./plan.ts";
+import { statusOf, windowOrder, withStatus, type PlanItem, type StopNote } from "./plan.ts";
 import { showUp, showedUpOn } from "./habits.ts";
 import { moveTo } from "./followup.ts";
 import { assignToWindow, closeWindow, minutesBetween, openRoute, windowWhen, type Routine, type SpanLevel, type TimeWindow } from "./windows.ts";
@@ -556,6 +556,55 @@ export function planSessions(i: Pick<PlanItem, "sessions" | "clock">): Array<{ i
 /** Minutes worked across every session; a running one counts up to `now`. */
 export function workedMin(i: Pick<PlanItem, "sessions" | "clock">, now: string): number {
   return planSessions(i).reduce((t, s) => t + Math.max(0, minutesBetween(s.in, s.out ?? now.slice(0, 16))), 0);
+}
+/**
+ * Slice 147 (asks review step 4): real minutes worked in [from, to], by the day each session started. A session
+ * from ▶ and ⏸/✓ as pressed is "timed"; one whose start or end was set or fixed by hand (`edited`) is "set by you".
+ */
+export interface Worked { workedMin: number; timedMin: number; setMin: number; plans: number }
+export function workedBetween(items: readonly PlanItem[], from: string, to: string, now: string): Worked {
+  let timedMin = 0, setMin = 0, plans = 0;
+  for (const i of items) {
+    if (i.dropped) continue;
+    let any = false;
+    for (const s of planSessions(i)) {
+      const d = s.in.slice(0, 10);
+      if (d < from || d > to) continue;
+      const m = Math.max(0, minutesBetween(s.in, s.out ?? now.slice(0, 16)));
+      if (s.edited) setMin += m; else timedMin += m;
+      any = true;
+    }
+    if (any) plans++;
+  }
+  return { workedMin: timedMin + setMin, timedMin, setMin, plans };
+}
+/** Minutes before the "Working on…?" nudge shows in a window where nothing is timing. */
+export const START_NUDGE_MIN = 10;
+/**
+ * Slice 147: a window under way for 10 minutes or more, with open plans, where nothing has been timed since it
+ * started and nothing runs anywhere: ask "Working on …?". `no` holds windows the owner said Not yet to.
+ */
+export function startNudge(windows: readonly TimeWindow[], items: readonly PlanItem[], now: string, no: readonly string[] = []): { window: TimeWindow; plans: PlanItem[] } | null {
+  const n = now.slice(0, 16);
+  if (items.some(isClockedIn)) return null;
+  for (const w of [...windows].sort((a, b) => a.start.localeCompare(b.start))) {
+    if (isRest(w) || w.closed || no.includes(w.id)) continue;
+    const st = w.start.slice(0, 16);
+    if (!(st <= n && n < w.end.slice(0, 16)) || minutesBetween(st, n) < START_NUDGE_MIN) continue;
+    const mem = membersOf(w, items).filter((i) => !i.dropped);
+    if (mem.some((i) => planSessions(i).some((s) => (s.out ?? n) > st))) continue;
+    const open = windowOrder(mem.filter((i) => statusOf(i) !== "done"));
+    if (open.length) return { window: w, plans: open };
+  }
+  return null;
+}
+/** Slice 147: answer the nudge: clock in to the plan from `at` (the window's start, or now). A start before now is marked as set by you. */
+export function startFromNudge(items: readonly PlanItem[], windows: readonly TimeWindow[], id: string, at: string, now: string): { items: PlanItem[]; windows: TimeWindow[] } {
+  const r = planClockIn(items, windows, id, now);
+  const a = at.slice(0, 16);
+  if (a >= now.slice(0, 16)) return { items: r.items, windows: r.windows };
+  const it = r.items.find((i) => i.id === id)!;
+  return editSession(r.items, r.windows, id, planSessions(it).length - 1, { in: a }, now);
 }
 /** A plan that was stopped, is not done or running, and has no note for that stop yet. */
 export function needsStopNote(i: PlanItem): boolean {

@@ -997,3 +997,13 @@ more chapters in a row with nothing planned (and not the one under way) become o
 day and the chapters inside; everything else stays a row of its own. It is applied at Week, Month and Year only; the
 Day scale's chapters are windows and stay one per line. Every chapter is still there, folded or not, and opening a
 fold is a view state. **Show every line** is a per-device view choice (`north.story.fold`). No data changes.
+
+### Amendment 107 (slice 147): real minutes worked, and a nudge when nothing is timing
+Owner, 2026-12-31 (asks review step 4, "Start step 4"). `workedBetween` sums the plan sessions that started in a
+period: a session as ▶ and ⏸/✓ recorded it is "timed", one with `edited` (a start or end set by hand, including
+Add time) is "set by you". The Timeline story shows it beside the planned minutes. "Earned" keeps its meaning
+(planned minutes of plans done), because the time bank and offers are built on it; Worked is a second number, not a
+replacement. `startNudge` picks the first window under way for `START_NUDGE_MIN` (10) minutes with open plans,
+no session since its start, and nothing running anywhere. `startFromNudge` clocks in and, for a start before now,
+edits it through `editSession`, so the session is marked as set by you and the window's clock-in moves with it.
+Not yet is a per-device list of window ids (`north.nudge.start.no`, last 50). No stored shape changes.
