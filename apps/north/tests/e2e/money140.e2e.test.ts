@@ -8,7 +8,7 @@ const SHOTS = process.env.NORTH_SHOTS;
 /**
  * Slice 140 (PBI 44, owner 2026-12-30 "Build this design"): Money shows one span at a time (Today, This month,
  * This year) with the same blocks: spent, where it went (tap for lines), coming up, you have. Records sit behind
- * one button, and "Previous Money view" brings back the old page on this device. Synthetic demo, 3 Mar 2027.
+ * one button. (Slice 149 removed the "Previous Money view" link.) Synthetic demo, 3 Mar 2027.
  */
 const navOf = (page: Page, phone: boolean) => page.getByTestId(phone ? "bar-r1" : "nav-r1");
 const tab = (page: Page, phone: boolean, name: string) => navOf(page, phone).getByRole("link", { name, exact: true }).click();
@@ -111,13 +111,9 @@ for (const device of ["phone", "desktop"] as const) {
         await page.getByTestId("mv-records").click();
         await page.getByTestId("money-hub").waitFor();
 
-        // Rollback: Previous Money view brings back the old page whole; Back returns. Nothing is lost.
-        await page.getByTestId("mv-previous").click();
-        await page.getByTestId("money-calm").waitFor();
-        await expect(page.getByTestId("money-view").count()).resolves.toBe(0);
-        await expect(page.getByTestId("hero-story").count()).resolves.toBe(1);
-        await page.getByTestId("mv-new").click();
-        await mv.waitFor();
+        // Slice 149: the "Previous Money view" link is gone (owner: not wanted). The Money home sits on top.
+        await expect(page.getByTestId("mv-previous").count()).resolves.toBe(0);
+        await page.getByTestId("money-home").waitFor();
         await expect(page.getByTestId("mv-spent").innerText()).resolves.toBe("$68.50");
 
         // No sideways scroll on this screen.

@@ -1,7 +1,7 @@
 import {
   addDays, applyBorderCounts, diffDays, forecast, windowPresence, journeyPresence, maxStay, monthKey, remainingDays, schengen, snapshot, stayPaidByTransactions, tripCosts, tripPresence, tripRules, windowRules,
   usedOn, presenceSet, reconcile, goalRules, awayDays, pricedItems, spanLastDay, ENGINE_VERSION, type Reconciliation, type ForecastResult, type Presence, type Rule, type Scenario, type MoneyInput,
-  withWindowCosts, plannedPaymentTxns, moneyCalm,
+  withWindowCosts, plannedPaymentTxns, moneyCalm, balanceAsOf, cardMoves, withCardMoves,
 } from "@north/domain";
 import type { Workspace } from "@north/test-fixtures";
 import { monthName, prettyDate } from "./time.ts";
@@ -196,4 +196,18 @@ export function whatIfMeasure(ws: Workspace, today: string, date: string): { cas
   const row = f.days.find((d) => d.date === to) ?? f.days[f.days.length - 1]!;
   const c = moneyCalm({ input: moneyInput(ws, today), accounts: ws.accounts, payments: ws.cardPayments ?? [], limit: ws.dayBudget });
   return { cashMinor: row.checkingEndMinor, safePerDayMinor: c.safe.state === "ok" ? c.safe.perDayMinor : null };
+}
+
+/**
+ * Slice 149: each account's balance today, from the real records (never projected or future ones), plus the
+ * expenses paid with a card since that balance was set or imported. `asOf` is each account's latest record date.
+ */
+export function moneyBalances(ws: Workspace, today: string): { balances: Record<string, number>; asOf: Record<string, string | null>; moves: Record<string, number> } {
+  const known = new Set(ws.accounts.map((a) => a.id));
+  const actual = ws.transactions.filter((t) => t.status !== "projected" && t.date <= today && t.postings.every((p) => known.has(p.accountId)));
+  const base = snapshot(ws.accounts, actual, ws.currency).balances;
+  const asOf = balanceAsOf(ws.accounts, actual, today);
+  const items = withWindowCosts(ws.planItems ?? [], ws.windows, ws.dayCosts);
+  const moves = cardMoves({ items, asOf, ...(ws.moneyAsk?.balanceAt ? { balanceAt: ws.moneyAsk.balanceAt } : {}), accounts: ws.accounts });
+  return { balances: withCardMoves(base, moves), asOf, moves };
 }

@@ -106,7 +106,7 @@ function firstDateOf(r: Rule): string {
   if (s.type === "yearly") return r.effectiveFrom ?? `${todayISO().slice(0, 4)}-${String(s.month).padStart(2, "0")}-${String(s.day).padStart(2, "0")}`;
   return todayISO();
 }
-const describe = (r: Rule) => r.schedule.type === "yearly" ? `yearly, ${prettyDate(`2000-${String(r.schedule.month).padStart(2, "0")}-${String(r.schedule.day).padStart(2, "0")}`)}` : r.schedule.type === "monthly" ? `monthly, day ${r.schedule.day}` : r.schedule.type === "every-n-days" ? (r.schedule.interval === 14 ? "every 2 weeks" : r.schedule.interval === 7 ? "weekly" : `every ${r.schedule.interval} days`) : r.schedule.type === "once" ? `once, ${prettyDate(r.schedule.date, true)}` : "daily";
+const describe = (r: Rule) => r.schedule.type === "yearly" ? `yearly, ${prettyDate(`2000-${String(r.schedule.month).padStart(2, "0")}-${String(r.schedule.day).padStart(2, "0")}`)}` : r.schedule.type === "monthly" ? (r.schedule.day2 ? `twice a month, days ${r.schedule.day} and ${r.schedule.day2}` : `monthly, day ${r.schedule.day}`) : r.schedule.type === "every-n-days" ? (r.schedule.interval === 14 ? "every 2 weeks" : r.schedule.interval === 7 ? "weekly" : `every ${r.schedule.interval} days`) : r.schedule.type === "once" ? `once, ${prettyDate(r.schedule.date, true)}` : "daily";
 
 export function CommitmentsEditor({ ws, focusId }: { ws: Workspace; focusId: string | null }) {
   const { dispatch } = useStore();

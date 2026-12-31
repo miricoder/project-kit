@@ -5,6 +5,7 @@ import {
 } from "@north/domain";
 import { usd } from "../fmt.ts";
 import { Modal } from "./ui.tsx";
+import { useCardAsk } from "./CardAsk.tsx";
 
 /**
  * Slice 81: costs on a plan. Each line is spent or planned, with a kind guessed from the plan
@@ -19,12 +20,18 @@ export function CostList({ list, onChange, planText, currency = "USD" }: { list:
   const [kind, setKind] = useState<PlanCostKind>(() => guessCostKind(planText));
   const [err, setErr] = useState("");
   const [editing, setEditing] = useState<{ id: string; status: "spent" | "planned" } | null>(null);
+  const typed = Math.round(Number(amount.replace(/[$,\s]/g, "")) * 100);
+  const card = useCardAsk(typed, "cost-card");
   const add = () => {
     try {
       const minor = parseAmount(amount.replace(/[$,\s]/g, ""), currency).minor;
-      onChange(addPlanCost(list, newPlanCost({ id: crypto.randomUUID(), text: what, amountMinor: minor, kind, status, at: new Date().toISOString() })));
+      if (!card.ok) throw new Error("Fill in the card name and its balance, or pick another card");
+      const c = newPlanCost({ id: crypto.randomUUID(), text: what, amountMinor: minor, kind, status, at: new Date().toISOString() });
+      const next = addPlanCost(list, c);
+      const cardId = card.save();
+      onChange(cardId ? next.map((x) => (x.id === c.id ? { ...x, cardId } : x)) : next);
       setWhat(""); setAmount(""); setErr("");
-    } catch (e) { setErr(e instanceof Error && /zero|holds/.test(e.message) ? e.message : "Enter an amount, e.g. 14.50"); }
+    } catch (e) { setErr(e instanceof Error && /zero|holds|card/.test(e.message) ? e.message : "Enter an amount, e.g. 14.50"); }
   };
   const s = planCostSum({ costs: [...list] });
   return (
@@ -55,6 +62,7 @@ export function CostList({ list, onChange, planText, currency = "USD" }: { list:
           {PLAN_COST_KINDS.map((k) => <option key={k} value={k}>{PLAN_COST_LABEL[k]}</option>)}</select>
         <button type="button" className="btn" data-testid="cost-save" disabled={!amount.trim()} onClick={add}>{status === "spent" ? "Add spent cost" : "Add planned cost"}</button>
       </div>
+      {amount.trim() && card.node}
       {err && <p role="alert" className="small error" style={{ margin: 0 }}>{err}</p>}
     </div>
   );

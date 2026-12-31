@@ -2,7 +2,8 @@
  * Slice 140 (PBI 44): the redesigned Money tab. One switch (Today · This month · This year), then the same four
  * blocks for the chosen span: how much was spent, where it went (tap a row for its lines), what is coming,
  * and what you have. Records (transactions, bills, accounts, import) sit behind one button.
- * The previous Money page is one tap away ("Previous Money view"), per device, and nothing is stored differently.
+ * Slice 149: the Money home (net worth, found income, income rates, cards, what-if, where it goes) sits on top;
+ * the "Previous Money view" link is gone (a device already on it still has its way back).
  */
 import { useEffect, useMemo, useState } from "react";
 import type { Workspace } from "@north/test-fixtures";
@@ -13,7 +14,7 @@ import { usd, usd0 } from "../fmt.ts";
 import { prettyDate } from "../time.ts";
 import { ExpenseSheet, LimitSheet, lineTime } from "./DaySummary.tsx";
 import { MoneyHub } from "../views/Money.tsx";
-import { setMoneyLook } from "../moneyLook.ts";
+import { MoneyHome } from "./MoneyHome.tsx";
 import { MoneyTop } from "./MoneyTop.tsx";
 import { moneyPending } from "../moneyNav.ts";
 
@@ -45,11 +46,13 @@ export function MoneyView({ ws, today, story, focusId, onQuickAdd }: { ws: Works
   const v = useMemo(() => moneyView({ input, items, windows: ws.windows ?? [], limit: ws.dayBudget, span }), [input, items, ws.windows, ws.dayBudget, span]);
   // Slice 145: the three lines on top always answer for today, whatever span is picked below.
   const day = useMemo(() => (span === "day" ? v : moneyView({ input, items, windows: ws.windows ?? [], limit: ws.dayBudget, span: "day" })), [span, v, input, items, ws.windows, ws.dayBudget]);
+  const month = useMemo(() => (span === "month" ? v : moneyView({ input, items, windows: ws.windows ?? [], limit: ws.dayBudget, span: "month" })), [span, v, input, items, ws.windows, ws.dayBudget]);
   const calm = useMemo(() => moneyCalm({ input, accounts: ws.accounts, payments: ws.cardPayments ?? [], limit: ws.dayBudget }), [input, ws.accounts, ws.cardPayments, ws.dayBudget]);
 
   return (
     <section className="card mv" aria-labelledby="mv-h" data-testid="money-view">
       <h2 id="mv-h" className="sr-only">Money</h2>
+      <MoneyHome ws={ws} today={today} month={month} />
       {showTop && <MoneyTop ws={ws} today={today} day={day} calm={calm} onLimit={() => setLimiting(true)} />}
       <div className="seg mv-seg" role="group" aria-label="Show money for">
         {SPANS.map(([k, label]) => <button key={k} type="button" aria-pressed={span === k} data-testid={`mv-span-${k}`} onClick={() => setSpan(k)}>{label}</button>)}
@@ -66,8 +69,7 @@ export function MoneyView({ ws, today, story, focusId, onQuickAdd }: { ws: Works
         <button className="btn" type="button" aria-expanded={records} data-testid="mv-records" onClick={() => setRecords((r) => !r)}>Records: transactions, bills, accounts, import</button>
       </div>
       {msg && <p className="small" role="status" data-testid="mv-msg">{msg}</p>}
-      <p className="small"><button className="btn ghost" type="button" data-testid="mv-previous" onClick={() => setMoneyLook("previous")}>Previous Money view</button>
-        <button className="btn ghost" type="button" data-testid="mv-top-toggle" onClick={() => setShowTop(!showTop)}>{showTop ? "Hide the 3 lines on top" : "Show the 3 lines on top"}</button></p>
+      <p className="small"><button className="btn ghost" type="button" data-testid="mv-top-toggle" onClick={() => setShowTop(!showTop)}>{showTop ? "Hide the 3 lines on top" : "Show the 3 lines on top"}</button></p>
       {records && <MoneyHub ws={ws} focusId={focusId} onQuickAdd={onQuickAdd} />}
       {limiting && <LimitSheet date={today} today={today} current={limitFor(ws.dayBudget, today)} onClose={() => setLimiting(false)}
         onSave={(minor, scope) => {

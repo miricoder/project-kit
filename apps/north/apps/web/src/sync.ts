@@ -15,7 +15,7 @@ export interface Link {
 export class ApiError extends Error { constructor(public status: number, public code: string) { super(code); } }
 
 const ARRAYS = ["accounts", "transactions", "rules", "trips", "presence", "modules", "planItems", "planPages", "goals", "windows", "routines", "incomeStreams", "dayCosts", "stayReplies", "cardPayments", "borderCounts"] as const;
-const DOC_KEYS = ["schemaVersion", "demo", "currency", "livingPerDayMinor", "name", "lastImport"] as const;
+const DOC_KEYS = ["schemaVersion", "demo", "currency", "livingPerDayMinor", "name", "lastImport", "moneyAsk"] as const;
 
 export async function api<T>(csrf: string | null, method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
   let res: Response;

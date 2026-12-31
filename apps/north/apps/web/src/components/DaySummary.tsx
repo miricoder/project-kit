@@ -9,6 +9,7 @@ import { usd } from "../fmt.ts";
 import { Modal } from "./ui.tsx";
 import { notify } from "../reminders.ts";
 import { prettyDate, prettyTime } from "../time.ts";
+import { useCardAsk } from "./CardAsk.tsx";
 
 const ALERTED = "north-budget-alerted";
 
@@ -173,7 +174,8 @@ export function ExpenseSheet({ day, today, repeats, onClose, onSave }: { day: st
   const [status, setStatus] = useState<"spent" | "planned">("spent");
   const [err, setErr] = useState<string | null>(null);
   const minor = Math.round(Number(amt.replace(/[$,\s]/g, "")) * 100);
-  const ok = text.trim().length > 0 && Number.isFinite(minor) && minor > 0;
+  const card = useCardAsk(minor, "expense-card");
+  const ok = text.trim().length > 0 && Number.isFinite(minor) && minor > 0 && card.ok;
   const when = day === today ? "today" : prettyDate(day, false);
   return (
     <Modal open onClose={onClose} title={`Add an expense ${day === today ? "today" : `on ${when}`}`}>
@@ -184,6 +186,7 @@ export function ExpenseSheet({ day, today, repeats, onClose, onSave }: { day: st
         <label className="check"><input type="radio" name="expense-status" checked={status === "spent"} onChange={() => setStatus("spent")} data-testid="expense-spent" /> Spent</label>
         <label className="check"><input type="radio" name="expense-status" checked={status === "planned"} onChange={() => setStatus("planned")} data-testid="expense-planned" /> Still to pay</label>
       </div>
+      {card.node}
       {repeats && <fieldset className="repeats" data-testid="expense-repeats">
         <legend className="small">Repeats?</legend>
         <div className="seg repeats-seg">{BILL_REPEATS.map(([r, label]) => (
@@ -193,7 +196,11 @@ export function ExpenseSheet({ day, today, repeats, onClose, onSave }: { day: st
       {err && <span className="small over-text" role="alert">{err}</span>}
       <div className="controls">
         <button type="button" className="btn primary" disabled={!ok} data-testid="expense-save" onClick={() => {
-          try { onSave(newDayCost({ id: crypto.randomUUID(), day, text, amountMinor: minor, status, at: new Date().toISOString().slice(0, 16) }), repeat); }
+          try {
+            const c = newDayCost({ id: crypto.randomUUID(), day, text, amountMinor: minor, status, at: new Date().toISOString().slice(0, 16) });
+            const cardId = card.save();
+            onSave(cardId ? { ...c, cardId } : c, repeat);
+          }
           catch (e) { setErr(e instanceof Error ? e.message : "That can't be saved"); }
         }}>Add expense</button>
         <button type="button" className="btn ghost" onClick={onClose}>Cancel</button>

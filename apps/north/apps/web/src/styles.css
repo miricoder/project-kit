@@ -2040,3 +2040,46 @@ button.mv-q { cursor: pointer; }
 .sch-band-dates { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 6px; }
 .try-buffer .chip { cursor: pointer; min-height: 36px; }
 .try-buffer .chip.on { background: var(--accent, #4cc2ff); color: #001; border-color: transparent; }
+
+/* Slice 149: Money home (net worth ring, found for you, income rates, cards, what-if, where it goes). */
+.mh { display: flex; flex-direction: column; gap: 14px; margin-bottom: 14px; container-type: inline-size; }
+.mh-grid { display: grid; gap: 14px; }
+.mh-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.mh-ring, .mh-sec, .mh-found { background: var(--inset); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; min-width: 0; }
+.mh-sec h3, .mh-head h3 { margin: 0 0 8px; font-size: 16px; }
+.mh-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.mh-ring-wrap { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.mh-ring-big { font-size: 17px; font-weight: 800; fill: var(--text); }
+.mh-ring-small { font-size: 11px; fill: var(--muted); }
+.mh-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 150px; }
+.mh-legend li { display: grid; grid-template-columns: 10px 1fr auto; align-items: center; gap: 8px; font-size: 14px; }
+.mh-legend i { width: 10px; height: 10px; border-radius: 3px; }
+.mh-find { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+.mh-find:first-of-type { border-top: 0; margin-top: 0; padding-top: 0; }
+.mh-find p { margin: 0; }
+.mh-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.mh-tile { background: var(--inset); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mh-tile b { font-size: 18px; }
+.mh-tile b.bad, .mh b.bad { color: var(--danger-text); }
+.mh-units { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 8px; }
+.mh-units button { min-width: 0; }
+.mh-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.mh-row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; min-height: 52px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); cursor: pointer; }
+.mh-row.stopped { opacity: 0.6; }
+.mh-row-what { display: flex; flex-direction: column; min-width: 0; }
+.mh-row-what .small { overflow-wrap: anywhere; }
+.mh-total { display: flex; justify-content: space-between; align-items: baseline; margin: 8px 0 0; padding: 8px 12px; border-top: 1px solid var(--line); font-weight: 700; }
+.mh-cardtiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.mh-cardtile { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); cursor: pointer; min-height: 72px; }
+.mh-cardtile.credit { border-left: 4px solid var(--warn); }
+.mh-cardtile.debit { border-left: 4px solid var(--success); }
+.mh-wi-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.mh-wi-chart { width: 100%; height: 110px; margin-top: 6px; }
+.card-ask { border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; margin: 4px 0; min-width: 0; }
+.card-ask p { margin: 4px 0; }
+.card-ask-seg { display: flex; flex-wrap: wrap; gap: 4px; }
+.card-ask-seg button small { color: var(--muted); }
+.card-ask-new { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+@container (min-width: 480px) { .mh-units { grid-template-columns: repeat(6, minmax(0, 1fr)); } .mh-wi-fields { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@container (min-width: 640px) { .mh-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
+@container (min-width: 1000px) { .mh-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

@@ -2681,3 +2681,51 @@ Feature: Schengen close-out (slice 148)
   Scenario: A stay past the line names the day and the first dates that fit
     Given 52 past days and a stay 20 Jan – 15 Mar 2027 with 2 spare
     Then it goes past 88 on 25 Feb, the first dates that fit are later and fit, and my stays are unchanged
+
+Feature: Money home (slice 149)
+  Owner 2026-12-31 (Money feedback and mockup): NORTH tracks income, cards and net worth; I only answer.
+
+  Scenario: Money tracks my income, cards and net worth for me
+    Given the synthetic demo on 1 Apr 2027, on a phone and on a computer
+    Then Money shows net worth $6,607 with $931 owed on cards and no Previous Money view link
+    And the salary of $3,100 every 2 weeks is $6,717 a month, $80,600 a year, $20,150 a quarter and $38.75 an hour
+    And changing it to $3,200, W-2, 37.5 hours a week makes it $42.67 an hour
+    And Stop it today with Changed job says it stops today, and clearing the stop date starts it again
+    And adding rent of $950 a month makes the total $7,883 a month
+    And an expense paid with a new credit card owing $100 makes it owe $118.50, and the next expense starts on the same card
+    And setting that card to $50 and checking to $5,000 makes net worth $4,457
+    And $500 more a month is $6,000 more in 12 months, and nothing is saved
+    And a bank file with 4 monthly pays from BLUEBIRD LLC is found as $1,200 every month, kind 1099, and Yes adds it
+
+  Scenario: Twice a month pays on both days
+    Given pay on the 1st and the 15th
+    Then January and February have 4 pays and a year has 24
+
+  Scenario: NORTH reads how often pays come and guesses their kind
+    Given pays 7, 14, about 15 or about 30 days apart
+    Then they are weekly, every 2 weeks, twice a month or monthly, and payroll is W-2, an LLC is 1099, a Zelle on the 1st is Rental
+
+  Scenario: A new income is found and asked once
+    Given 6 payroll deposits every 2 weeks and no income rule
+    Then NORTH asks once, Yes adds the income with its kind, and No is never asked again
+
+  Scenario: A raise and a stop are found on a known income
+    Given a monthly income whose last 2 pays are higher, or whose last 2 pays are missing
+    Then NORTH asks to update the pay from that date, or whether it stopped on the last pay
+
+  Scenario: Rates from hour to year
+    Given incomes running, stopped and not yet started
+    Then each shows per hour, day, week, month, quarter and year and the total counts only those running today
+
+  Scenario: An income's pay, rhythm, kind, start and stop change and nothing else
+    Given an income and another rule
+    Then the income changes, the other rule is the same, and a stop before the start is refused
+
+  Scenario: Card expenses move balances after they were set
+    Given a credit card, a debit card on checking and cash expenses
+    Then spent costs after the card's balance move it, planned and cash ones do not, and a balance is never an ob- record
+
+  Scenario: Net worth ahead
+    Given net worth, income and spending a month and a goal in month 6
+    Then each month adds what is kept and the goal is taken once
+

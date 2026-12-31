@@ -3,7 +3,7 @@ import { daysInMonth, eachDay, epochDay, fromEpochDay, parts } from "./plaindate
 export type Schedule =
   | { type: "once"; date: string }
   | { type: "daily" }
-  | { type: "monthly"; day: number }               // day beyond month end clips to the last day
+  | { type: "monthly"; day: number; day2?: number } // day beyond month end clips to the last day; day2 (slice 149): twice a month
   | { type: "every-n-days"; anchor: string; interval: number }
   | { type: "yearly"; month: number; day: number };      // slice 135; 29 Feb clips to 28 Feb in other years
 export type Certainty = "actual" | "committed" | "estimate" | "optional" | "unverified";
@@ -35,10 +35,13 @@ export function occurrences(rule: Rule, from: string, to: string): string[] {
       const out: string[] = [];
       let [y, m] = parts(lo);
       for (;;) {
-        const d = Math.min(s.day, daysInMonth(y, m));
-        const iso = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-        if (iso > hi) break;
-        if (iso >= lo) out.push(iso);
+        const days = [...new Set([s.day, ...(s.day2 ? [s.day2] : [])].map((x) => Math.min(x, daysInMonth(y, m))))].sort((a, b) => a - b);
+        const first = `${y}-${String(m).padStart(2, "0")}-${String(days[0]).padStart(2, "0")}`;
+        if (first > hi) break;
+        for (const d of days) {
+          const iso = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+          if (iso >= lo && iso <= hi) out.push(iso);
+        }
         m += 1; if (m > 12) { m = 1; y += 1; }
       }
       return out;

@@ -1019,3 +1019,27 @@ now takes `today` (adding window days) and applies the counts, so the card, band
 and push targets count the same. `tryDates` checks a stay against 90 − buffer (0 to 3, default 2, kept per device in
 `north.schengen.buffer`): first day past the line, must leave by, first dates that fit, full 90 again. Nothing is stored
 unless the owner chooses Plan this visit (slice 127's window and trip, with Undo).
+
+### Amendment 109 (slice 149): the Money home: NORTH tracks income, cards and net worth
+Owner, 2026-12-31 (Money feedback: "it's completely on me to update and keep track"; the owner's mockup). The top of
+Money is one section, `MoneyHome`, above the existing blocks (kept). **Net worth** is every account in the main currency,
+with what is owed on credit cards as one part. **Found for you**: `findIncome` groups real income records by payer
+(bank words, dates and numbers removed), needs 3 pays within 10% of each other, and reads the rhythm from the days
+between them (7 a week, 14 every 2 weeks, 12–19 twice a month, 27–34 a month); the kind is a guess from the words
+(payroll → W-2; LLC, Stripe, PayPal → 1099; Zelle or Venmo early in the month → Rental). A payer that matches an
+income rule (a shared word, or the same rhythm and amount) is checked instead: the last 2 pays differ from it by more
+than 5% → "now pays"; 2 pays missing → "stopped". Yes adds or changes one income rule (ids `inc:found-…`) and its
+label; No only records the question's key in `Workspace.moneyAsk.answered`; neither is asked again. **Twice a month**
+is a monthly schedule with an optional `day2` (24 pays a year); every other schedule is unchanged. **Rates**: a year
+over 365, 52, 12, 4 or 1, and an hour over hours a week × 52 (hours per income in `moneyAsk.hours`, 40 if not set);
+the total counts incomes running today. `editIncome` changes pay, rhythm, kind, start and stop (why it stopped in
+`moneyAsk.stopReasons`) and nothing else. **Cards**: a plan or day cost may carry `cardId` (a card account, a
+checking account's debit card `<id>:debit`, or cash). A card's balance shown is its records' balance plus the spent
+costs paid with it after its balance was set (`moneyAsk.balanceAt`, a UTC minute) or, if never set here, after its
+latest record. No transaction is made for those costs, so nothing is counted twice; a balance set here is an
+opening-balance record `bal-<account>-<day>` (never `ob-`, which the accounts editor replaces). The last card used is
+`moneyAsk.lastCardId`, so the next expense starts on "same card". **Try a what-if** (more income, less spending, a goal
+in month 1–12) draws net worth for 12 months and stores nothing. `moneyAsk` is optional and syncs as a doc field; the
+previous build ignores it and `cardId`. The "Previous Money view" link is removed (the owner did not want it); a device
+already on that page keeps its Back button.
+
