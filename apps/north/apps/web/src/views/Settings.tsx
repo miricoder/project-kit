@@ -10,6 +10,7 @@ import { ConflictsCard, ServerCard } from "../components/server.tsx";
 import { BackupRestore, RenameWorkspace, WipeLocal } from "./Money.tsx";
 import { scrollToWhenReady } from "../scrollTo.ts";
 import { StorageCard } from "../components/MyData.tsx";
+import { DataGraph } from "../components/DataGraph.tsx";
 
 /**
  * Settings (slice 90, bug 3): everything the rest of NORTH uses, in one place — email, scheduled
@@ -18,6 +19,7 @@ import { StorageCard } from "../components/MyData.tsx";
  * links elsewhere in the app scroll to.
  */
 export const SETTINGS_SECTIONS: Array<{ id: string; label: string }> = [
+  { id: "data-h", label: "Data storage" },
   { id: "email-h", label: "Email" },
   { id: "email-sched-h", label: "Scheduled emails" },
   { id: "cloud-h", label: "Sync and devices" },
@@ -38,6 +40,7 @@ export function Settings({ ws, go, theme, toggleTheme }: {
         {SETTINGS_SECTIONS.map((s) => (
           <button key={s.id} type="button" className="chip" onClick={() => scrollToWhenReady(s.id)}>{s.label}</button>))}
       </nav>
+      <DataGraph ws={ws} />
       <div className="grid g2">
         <EmailCard ws={ws} />
         <EmailSchedules ws={ws} go={go} />

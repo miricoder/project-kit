@@ -2834,3 +2834,33 @@ Feature: Dense timeline (slice 152)
   Scenario: The legend shows the kinds of time used that day, in order
     Given plans of several kinds
     Then the legend lists each kind used once with its count, in the usual order
+
+Feature: Data storage graph (slice 153)
+  Owner 2026-12-31 (Data Storage Plug-in-Play, Figure 1): every place my data lives, as a graph.
+
+  Scenario: I see every place my data lives and open each one
+    Given the synthetic demo on a phone and on a computer, not linked to a server
+    When I open Settings
+    Then "Data storage" is first, with This device, NORTH server, Other devices, Backup and Shared workspace around Current workspace
+    And the server reads "Not set up" and "Not connected", the shared workspace is greyed out, and there is 1 data source
+    And This device shows its records, size, schema version and encryption, in a bottom sheet on a phone
+    And after saving a backup from the Backup node it reads "Saved just now" and Synced
+    And the middle lists every source, zoom and fit work, and the activity log lists what I did
+
+  Scenario: I sync now, see my other device and disconnect, from the graph
+    Given the demo signed in to a stand-in NORTH server and uploaded
+    When another device "Mac" pushes and I tap Sync now on the server node
+    Then it reads Synced and Other devices shows Mac
+    And Disconnect makes the server "Not connected" and Other devices "Not linked", and nothing is deleted on the server
+
+  Scenario: Every source is a node with its state
+    Given a linked, synced device with a recent backup
+    Then the nodes are device, server, other, backup and shared with their states, and the stats count them
+
+  Scenario: Link states follow the server and the backup
+    Given no key, offline, an error, a conflict, a sync in progress and a backup older than 7 days
+    Then the links read Not connected, Offline, Conflict, Pending and Pending
+
+  Scenario: The activity log keeps the newest 200
+    Given 205 actions
+    Then the log keeps the newest 200, newest first

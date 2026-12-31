@@ -1134,3 +1134,11 @@
 - **Touches:** packages/domain/src/dense.ts (new), index.ts, apps/web/src/views/Windows.tsx, styles.css, tour/steps.ts, tests/domain/dense152.test.ts, tests/e2e/dense152.e2e.test.ts.
 - **Decision:** ADR-0019 amendment 112
 - **Rollback:** revert this slice's commit. The only thing stored is `north.plan.layout` in this browser; the previous build ignores it. No plan data changes.
+
+## Slice 153: Data storage as a graph (FEAT-DS-001 PBI-1, PBI-2, PBI-6, 2026-12-31 "Starts, and continue with all A, B and C")
+- **Delivers:** a **Data storage** card first in Settings. A graph with **Current workspace** in the middle and every place the data lives around it: **This device** (round), **NORTH server** (rounded square), **Other devices** (larger), **Backup** and **Shared workspace** (greyed out, not available yet). Each link shows **Synced / Pending / Conflict / Offline / Not connected** (a coloured dot on a phone, with the legend). Zoom −, fit and +. Stat tiles: sync status, data sources, links, data on this device. Tapping a node opens its panel (a bottom sheet on a phone): state, what it is, a summary (records, size, schema version, encryption, last sync) and its actions: save a backup, see what is stored, **Sync now** (or **Resolve: sync and merge**), **Use this copy on this device** (with Undo), **Disconnect** (nothing deleted on the server), set up the server or link a device. Tapping the middle lists every source. Every action goes into a **Data activity** log on this device (last 200).
+- **Why:** the owner's Data Storage Plug-in-Play design (Figure 1) and feature file.
+- **Scenarios:** I see every place my data lives and open each one (phone and desktop); I sync now, see my other device and disconnect, from the graph; Every source is a node with its state; Link states follow the server and the backup; The activity log keeps the newest 200.
+- **Touches:** packages/domain/src/datagraph.ts (new), index.ts, apps/web/src/components/DataGraph.tsx (new), devicesync.ts (`syncNow`), store.tsx (`safety.keep`), views/Settings.tsx, views/Money.tsx (`noteBackup`), components/MyData.tsx, styles.css, tour/steps.ts, tests.
+- **Decision:** ADR-0019 amendment 113
+- **Rollback:** revert this slice's commit. It stores only `north.data.audit` and `north.backup.last` in this browser; the previous build ignores them. No workspace data changes.

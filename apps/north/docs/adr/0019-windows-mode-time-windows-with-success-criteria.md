@@ -1076,3 +1076,12 @@ Owner, 2026-12-31 (Plan View + Time as Currency, PBI-3). `dense.ts` is pure. The
 browser saved `timeline` under `north.plan.layout` (a per-device view choice, like the theme; not synced, not in the
 vault). The timeline renders the same windows and free slots as the cards, with the same handlers (done, clock in and
 out, open, select, Undo, drop onto a window), so no new data path exists. Folding is kept in memory for the visit.
+
+### Amendment 113 (slice 153): Data storage as a graph
+Owner, 2026-12-31 (Data Storage Plug-in-Play, FEAT-DS-001). `datagraph.ts` is pure: it turns what the app already
+knows (records and size from the vault, the sync state, the server's last device, the last backup time) into nodes,
+link states and stats. The graph is plain positioned buttons over SVG lines, so it works offline, by keyboard and with
+a screen reader. Actions reuse existing paths: sync (`syncOnce`), "Use this copy" (`linkDevice` replace, after a
+`before-restore` safety snapshot so Undo works), Disconnect (drops `syncId` only), backup (`createArchive`). The
+activity log (`north.data.audit`, newest 200) and the last backup time (`north.backup.last`) stay in this browser: no
+plan names, no keys. Shared workspace is shown greyed out until it exists.

@@ -16,6 +16,7 @@ import { AiAnswer } from "../components/AiAnswer.tsx";
 import { Gateway, UnavailableProvider, type AskResult, type Command as AiCommand } from "@north/ai";
 import { createArchive, readArchive, restoreWorkspace } from "@north/storage";
 import { ENGINE_VERSION } from "@north/domain";
+import { noteBackup } from "../components/DataGraph.tsx";
 import { story } from "../derive.ts";
 import { answerLocally } from "../answer.ts";
 import { todayISO } from "../time.ts";
@@ -142,7 +143,7 @@ export function BackupRestore({ ws }: { ws: WS }) {
   return (
     <div className="grid" id="backup-box" style={{ gap: 8, margin: "10px 0" }}>
       <label className="field">Backup passphrase<input type="password" autoComplete="new-password" value={pass} onChange={(e) => setPass(e.target.value)} /></label>
-      <button className="btn" type="button" disabled={pass.length < 10} onClick={() => backup().then(() => setMsg({ ok: true, text: "Encrypted backup saved to this device." }), (e: Error) => setMsg({ ok: false, text: e.message }))}>Download encrypted backup</button>
+      <button className="btn" type="button" disabled={pass.length < 10} onClick={() => backup().then(() => { noteBackup(); setMsg({ ok: true, text: "Encrypted backup saved to this device." }); }, (e: Error) => setMsg({ ok: false, text: e.message }))}>Download encrypted backup</button>
       <fieldset style={{ border: 0, padding: 0, margin: 0 }}><legend className="small muted">Restore mode</legend>
         <label className="check"><input type="radio" name="mode" checked={mode === "merge"} onChange={() => setMode("merge")} /> Merge (keep current records)</label>
         <label className="check"><input type="radio" name="mode" checked={mode === "replace"} onChange={() => setMode("replace")} /> Replace current workspace</label>

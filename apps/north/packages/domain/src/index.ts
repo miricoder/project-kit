@@ -67,6 +67,7 @@ export * from "./moneycalm.ts";
 export * from "./moneyhome.ts";
 export * from "./timecurrency.ts";
 export * from "./bulk.ts";
+export * from "./datagraph.ts";
 export * from "./dense.ts";
 export * from "./whatif.ts";
 export * from "./repeats.ts";

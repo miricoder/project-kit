@@ -52,7 +52,7 @@ export function StorageCard({ ws }: { ws: Workspace }) {
   const mine = info ? info.records.reduce((s, r) => s + r.bytes, 0) : 0;
   const kinds = info ? sizeByKind(info.records) : [];
   return (
-    <div className="storage-card" data-testid="storage-card" aria-labelledby="store-h">
+    <div className="storage-card" id="storage-card" data-testid="storage-card" aria-labelledby="store-h">
       <h3 id="store-h">Storage on this device</h3>
       <div className="storage-big">
         <b data-testid="storage-records">{info ? fmtBytes(mine) : "…"}</b>

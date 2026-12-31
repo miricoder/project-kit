@@ -13,6 +13,8 @@ export interface SyncState { busy: boolean; at: string | null; from: string | nu
 let state: SyncState = { busy: false, at: null, from: null, error: null, rev: 0 };
 const listeners = new Set<() => void>();
 const set = (p: Partial<SyncState>) => { state = { ...state, ...p }; listeners.forEach((l) => l()); };
+/** Slice 153: the sync state right now, for code that runs right after a round. */
+export const syncNow = (): SyncState => state;
 export const useSyncState = () => useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, () => state);
 
 const ls = {

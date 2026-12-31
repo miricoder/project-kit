@@ -85,6 +85,8 @@ interface Ctx {
   safety: {
     info: () => Promise<{ before: SnapshotInfo | null; undo: SnapshotInfo | null }>;
     restore: (label: SafetyCopy) => Promise<string | null>;
+    /** Slice 153: copy today's data on this device before a switch, so it can be undone with restore("before-restore"). */
+    keep: () => Promise<boolean>;
     drop: (label: SafetyCopy) => Promise<void>;
   };
   server: { link: Link | null; syncing: boolean; error: string | null; count: number };
@@ -208,6 +210,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return null;
     },
     drop: async (label) => { await vault.current?.dropSnapshot(label); },
+    keep: async () => { const v = vault.current; if (!v || touringRef.current) return false; return !!(await v.takeSnapshot("before-restore", "replace").catch(() => null)); },
   }), []);
   const saveLink = useCallback(async (l: Link) => { await vault.current?.saveLink(l); setLink(l); }, []);
   const applyRemote = useCallback((ws: Workspace, records: string[] | "all") => { remoteSkip.current = records; dispatch({ type: "remote", ws }); }, []);

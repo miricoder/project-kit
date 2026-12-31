@@ -15,6 +15,7 @@ const tid = (...ids: string[]) => ids.map((i) => `[data-testid="${i}"]`);
 
 /** Newest first. `slice` is the backlog slice; each entry is also a step of the "What's new" demo. */
 export const WHATS_NEW: Array<{ slice: number; title: string; body: string; go: TourGo; target: string[] }> = [
+  { slice: 153, title: "Where your data lives", body: "Settings opens with Data storage: this device, your server, other devices and backups around your workspace, each Synced, Pending or Not connected. Tap one to sync, back up or disconnect. Every action is logged.", go: "settings", target: tid("data-graph", "view-settings") },
   { slice: 152, title: "A dense timeline", body: "Today has Cards or Timeline. Timeline fits each window in one line with its plans as small chips coloured by kind of time, plus hour marks. Tap ✓ or ▶ on a chip; tap a window to fold it.", go: "today", target: tid("layout-timeline", "view-windows") },
   { slice: 151, title: "Change many at once", body: "Select plans (or hold one) to complete, delete or change many at once: status, cost, day or window. Every change shows Undo. ⋯ on a plan renames it, makes it repeat or splits the time left.", go: "today", target: tid("bulk-toggle", "view-windows") },
   { slice: 150, title: "Time has a price", body: "Each plan shows money, time and its kind of time (Deep 1.4×). The bar on top of Today shows free time left, its worth and your productivity; tap it for the time dashboard.", go: "today", target: tid("tc-bar", "view-windows") },
@@ -22,7 +23,6 @@ export const WHATS_NEW: Array<{ slice: number; title: string; body: string; go: 
   { slice: 148, title: "Schengen, checked", body: "No past stays? Schengen shows — instead of 90, with Add them or the count from a border stamp. NORTH counts from that count and says if your stays differ. Try dates with 0–3 spare days; nothing is saved.", go: "timeline", target: tid("tl-schengen", "view-timeline") },
   { slice: 147, title: "Real time worked", body: "A window 10 min in with nothing timing asks: Working on …? Started at its start, Just now or Not yet. Timeline shows Planned and Worked side by side: minutes timed with ▶ and minutes set by you.", go: "timeline", target: tid("story-worked", "view-timeline") },
   { slice: 146, title: "Empty weeks fold", body: "In Timeline, two or more empty days, weeks or months in a row read as one line, like \"Apr 1 – Dec 31 · 9 months, nothing planned\". Tap it to open them. Show every line turns it off.", go: "timeline", target: tid("story-river", "view-timeline") },
-  { slice: 145, title: "Money's 3 answers", body: "Money opens with Left today, Until payday (tap for the sum) and Watch (old balances, cards due). Each balance shows its date. Hide them at the bottom of Money.", go: "money", target: tid("money-view") },
 ];
 
 /**
