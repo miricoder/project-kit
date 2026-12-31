@@ -22,7 +22,11 @@ export const STALE_DAYS = 14;
 
 export type Safe =
   | { state: "unknown" }
-  | { state: "ok"; perDayMinor: number; cashMinor: number; billsMinor: number; until: string; payday: boolean; days: number };
+  | { state: "ok"; perDayMinor: number; cashMinor: number; billsMinor: number; until: string; payday: boolean; days: number;
+      /** Slice 145: the sum behind it. Each cash account with its balance and the date of its latest record (null: none). */
+      cash: Array<{ id: string; name: string; amountMinor: number; asOf: string | null }>;
+      /** Bills and planned card payments due today to `until`, on the day they're paid. */
+      bills: Array<{ name: string; amountMinor: number; date: string }> };
 export interface MonthPace { plannedMinor: number; spentMinor: number; aheadMinor: number }
 export interface NextBill { name: string; amountMinor: number; date: string; from?: string }
 export type CalmCheck = { kind: "stale"; id: string; name: string; ageDays: number } | { kind: "card"; id: string; name: string; due: string; offer: CardCheck["offer"] };
@@ -60,6 +64,17 @@ export function nextPayday(input: MoneyInput): string | null {
   return best;
 }
 
+/** Slice 145: the date of each account's latest real record up to today; null when it has none (its balance is unknown). */
+export function balanceAsOf(accounts: readonly Account[], txns: MoneyInput["transactions"], today: string): Record<string, string | null> {
+  const out: Record<string, string | null> = {};
+  for (const a of accounts) out[a.id] = null;
+  for (const t of txns) {
+    if (t.status === "projected" || t.date > today) continue;
+    for (const p of t.postings) if (p.accountId in out && (out[p.accountId] === null || t.date > out[p.accountId]!)) out[p.accountId] = t.date;
+  }
+  return out;
+}
+
 export function moneyCalm({ input, accounts, payments = [], limit }: CalmInput): MoneyCalm {
   const today = input.today;
   const known = new Set(accounts.map((a) => a.id));
@@ -74,10 +89,17 @@ export function moneyCalm({ input, accounts, payments = [], limit }: CalmInput):
     const payday = nextPayday(input);
     const until = payday ? addDays(payday, -1) : monthBounds(monthKey(today))[1];
     const cashMinor = cashAccts.reduce((s, a) => s + (bal[a.id] ?? 0), 0);
-    const cardPay = payments.filter((p) => p.status === "planned" && p.date <= until).reduce((s, p) => s + p.amountMinor, 0);
-    const billsMinor = billsBetween(input, today, until).reduce((s, b) => s + b.amountMinor, 0) + cardPay;
+    const cardPays = payments.filter((p) => p.status === "planned" && p.date <= until);
+    const cardPay = cardPays.reduce((s, p) => s + p.amountMinor, 0);
+    const due = billsBetween(input, today, until);
+    const billsMinor = due.reduce((s, b) => s + b.amountMinor, 0) + cardPay;
     const days = Math.max(1, diffDays(until, today) + 1);
-    safe = { state: "ok", perDayMinor: Math.floor((cashMinor - billsMinor) / days), cashMinor, billsMinor, until, payday: !!payday, days };
+    const asOf = balanceAsOf(cashAccts, actual, today);
+    const cash = cashAccts.map((a) => ({ id: a.id, name: a.name, amountMinor: bal[a.id] ?? 0, asOf: asOf[a.id] ?? null }));
+    const bills = [...due.map(({ name, amountMinor, date }) => ({ name, amountMinor, date })),
+      ...cardPays.map((p) => ({ name: `${accounts.find((a) => a.id === p.cardId)?.name ?? "Card"} payment`, amountMinor: p.amountMinor, date: p.date < today ? today : p.date }))]
+      .sort((x, y) => x.date.localeCompare(y.date) || y.amountMinor - x.amountMinor);
+    safe = { state: "ok", perDayMinor: Math.floor((cashMinor - billsMinor) / days), cashMinor, billsMinor, until, payday: !!payday, days, cash, bills };
   }
 
   // This month against the plan, so far.

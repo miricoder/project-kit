@@ -2578,3 +2578,25 @@ Feature: Money's numbers count each amount once (slice 144)
     Given a stay whose city is named by two lodging payments that add up to its price, and another stay with a different payment
     Then the first stay's own price is not counted again, and the other keeps its price
 
+Feature: Three answers on top of Money (slice 145)
+  Owner 2026-12-31 (asks review step 2, "Add 3 lines on top"): Money opens with Left today, Until payday and Watch.
+
+  Scenario: Money opens with Left today, Until payday and Watch, each with where it came from
+    Given the synthetic demo on Thu 1 Apr 2027 and Demo Card due on the 9th with nothing planned, on a phone and on a computer
+    Then the three lines come before the Today, This month and This year switch, and the Dec 30 page is still under them
+    And Left today reads "—" with Set a daily limit, and after a $60 limit and Lunch $18.50 reads $41.50 "of $60 limit · Lunch $18.50 so far", on any span
+    And tapping Until payday lists each balance with its date and each bill due before payday, adding up to what is left
+    And Watch reads 1, "Demo Card due Fri Apr 9, nothing planned", and Plan $860.00 on Wed Apr 7? plans it with Undo
+    And Balances as of names each account's latest record date
+    And Hide the 3 lines on top hides them on this device until Show brings them back
+
+  Scenario: Until payday is cash as of its date less each bill due before payday, and tapping shows the sum
+    Given $3,400 in checking as of Dec 21, a gym bill on Dec 29, rent on Dec 31, a maybe bill and pay on Jan 1
+    Then until payday is $1,561, listing the checking balance, the gym and the rent, and not the maybe bill
+    And a planned card payment is one more line, named for its card
+
+  Scenario: Each balance says how old it is, and one with no record is unknown, never $0
+    Given accounts with records on different days, a projected row and one after today
+    Then each account's date is its latest real record up to today, and an account with none has no date
+    And with no checking balance entered, Until payday reads "—"
+

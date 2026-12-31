@@ -982,3 +982,12 @@ calculation time so data already imported is right without being rewritten. Real
 city and add up exactly (within 1%) to its price pay for it (`stayPaidByTransactions`), joining the reconciliation's
 `paidBy`; anything less certain is left for the owner, so two costs are never merged by a guess. No data changes.
 
+### Amendment 105 (slice 145): three answers on top of Money, each with its source and date
+Owner, 2026-12-31 (asks review step 2, "Add 3 lines on top"). Money opens with Left today, Until payday and Watch
+above the slice 140 page, which is unchanged. They reuse the numbers already on the page: Left today is the day
+view's limit less spent, Until payday is `moneyCalm`'s safe (cash less bills and planned card payments before
+payday), and Watch is its checks plus the bill questions. `Safe` now carries the sum behind it (`cash`, each with
+the date of its latest record, and `bills`), so the screen shows the same lines the total is made of. `balanceAsOf`
+gives each account's latest real record up to today; an account with none is unknown, shown as "—", never $0. Hiding
+the lines is a per-device view choice. No data changes.
+

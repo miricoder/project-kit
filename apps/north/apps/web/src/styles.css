@@ -2001,3 +2001,18 @@ button.calm-line { cursor: pointer; }
 .receipt-check.good { color: var(--success-text); }
 .receipt-check.warn { color: var(--warn-text); font-weight: 600; }
 .action-cls { flex: none; font-size: 11px; padding: 1px 6px; border: 1px solid var(--line, currentColor); border-radius: 999px; }
+
+/* Slice 145: three answers on top of Money (Left today, Until payday, Watch). */
+.mv-top { display: grid; gap: 8px; }
+.mv-q { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; width: 100%; min-height: 56px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--inset); color: var(--text); text-align: left; font: inherit; }
+button.mv-q { cursor: pointer; }
+.mv-q-k { font-weight: 700; }
+.mv-q-v { font-size: 22px; }
+.mv-q-src { grid-column: 1 / -1; overflow-wrap: anywhere; }
+.mv-q-src .btn { min-height: 44px; }
+.mv-sum { list-style: none; margin: 0; padding: 4px 14px; display: grid; gap: 6px; }
+.mv-sum li { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.mv-sum li > span { min-width: 0; overflow-wrap: anywhere; }
+.mv-sum-total { border-top: 1px solid var(--line); padding-top: 6px; }
+.mv-sum .btn { min-height: 44px; }
+.mv-watch { padding: 0 4px; }

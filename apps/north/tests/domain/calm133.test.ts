@@ -34,7 +34,10 @@ describe("Money dashboard A (slice 133)", () => {
   it("Scenario: Safe to spend today is cash less the bills due before payday, over the days left", () => {
     const c = moneyCalm({ input, accounts });
     // $1,960 cash; rent $1,200 and phone $45 before payday (26 Apr); 16 days from 10 to 25 Apr. The maybe gig is not a payday.
-    expect(c.safe).toEqual({ state: "ok", cashMinor: 196_000, billsMinor: 124_500, until: "2027-04-25", payday: true, days: 16, perDayMinor: 4_468 });
+    expect(c.safe).toEqual({ state: "ok", cashMinor: 196_000, billsMinor: 124_500, until: "2027-04-25", payday: true, days: 16, perDayMinor: 4_468,
+      // Slice 145: the sum behind it, each balance with the date of its latest record.
+      cash: [{ id: "chk", name: "Checking", amountMinor: 196_000, asOf: "2027-04-08" }],
+      bills: [{ name: "Rent", amountMinor: 120_000, date: "2027-04-15" }, { name: "Phone", amountMinor: 4_500, date: "2027-04-20" }] });
     const planned: CardPayment = { id: "p", cardId: "travel", fromId: "chk", amountMinor: 86_000, date: "2027-05-07", basis: "statement", status: "planned", createdAt: "2027-04-10T08:00:00Z" };
     expect(moneyCalm({ input, accounts, payments: [{ ...planned, date: "2027-04-20" }] }).safe).toMatchObject({ billsMinor: 210_500, perDayMinor: -907 });
     expect(moneyCalm({ input, accounts: accounts.filter((a) => a.kind !== "checking") }).safe).toEqual({ state: "unknown" });

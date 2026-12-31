@@ -6,7 +6,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import type { Workspace } from "@north/test-fixtures";
-import { BILL_REPEATS, limitFor, setDayLimit, moneyCalm, moneyView, repeatRule, withWindowCosts, type MoneySpan, type MoneyView as MV } from "@north/domain";
+import { BILL_REPEATS, balanceAsOf, limitFor, setDayLimit, moneyCalm, moneyView, repeatRule, withWindowCosts, type MoneySpan, type MoneyView as MV } from "@north/domain";
 import { useStore } from "../store.tsx";
 import { moneyInput } from "../derive.ts";
 import { usd, usd0 } from "../fmt.ts";
@@ -14,10 +14,14 @@ import { prettyDate } from "../time.ts";
 import { ExpenseSheet, LimitSheet, lineTime } from "./DaySummary.tsx";
 import { MoneyHub } from "../views/Money.tsx";
 import { setMoneyLook } from "../moneyLook.ts";
+import { MoneyTop } from "./MoneyTop.tsx";
 import { moneyPending } from "../moneyNav.ts";
 
 const SPANS: Array<[MoneySpan, string]> = [["day", "Today"], ["month", "This month"], ["year", "This year"]];
 const SPAN_KEY = "north.money.span";
+// Slice 145 rollback: the three lines on top can be hidden on this device; nothing is stored differently.
+const TOP_KEY = "north.money.top";
+const readTop = (): boolean => { try { return localStorage.getItem(TOP_KEY) !== "hidden"; } catch { return true; } };
 const readSpan = (): MoneySpan => { try { const v = localStorage.getItem(SPAN_KEY); return v === "month" || v === "year" ? v : "day"; } catch { return "day"; } };
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const monthLong = (iso: string) => new Date(`${iso.slice(0, 7)}-15T12:00:00`).toLocaleString("en-US", { month: "long" });
@@ -31,17 +35,22 @@ export function MoneyView({ ws, today, story, focusId, onQuickAdd }: { ws: Works
   const [limiting, setLimiting] = useState(false);
   const [records, setRecords] = useState(() => !!focusId || moneyPending());
   const [msg, setMsg] = useState("");
+  const [showTop, setShowTopState] = useState(readTop);
+  const setShowTop = (on: boolean) => { setShowTopState(on); try { localStorage.setItem(TOP_KEY, on ? "shown" : "hidden"); } catch { /* per device */ } };
   const setSpan = (s: MoneySpan) => { setSpanState(s); setOpen(null); try { localStorage.setItem(SPAN_KEY, s); } catch { /* per device */ } };
   // A link that opens a record tab (e.g. "Import a file") opens Records.
   useEffect(() => { const show = () => setRecords(true); addEventListener("north-money", show); return () => removeEventListener("north-money", show); }, []);
   const input = useMemo(() => moneyInput(ws, today), [ws, today]);
   const items = useMemo(() => withWindowCosts(ws.planItems ?? [], ws.windows, ws.dayCosts), [ws.planItems, ws.windows, ws.dayCosts]);
   const v = useMemo(() => moneyView({ input, items, windows: ws.windows ?? [], limit: ws.dayBudget, span }), [input, items, ws.windows, ws.dayBudget, span]);
+  // Slice 145: the three lines on top always answer for today, whatever span is picked below.
+  const day = useMemo(() => (span === "day" ? v : moneyView({ input, items, windows: ws.windows ?? [], limit: ws.dayBudget, span: "day" })), [span, v, input, items, ws.windows, ws.dayBudget]);
   const calm = useMemo(() => moneyCalm({ input, accounts: ws.accounts, payments: ws.cardPayments ?? [], limit: ws.dayBudget }), [input, ws.accounts, ws.cardPayments, ws.dayBudget]);
 
   return (
     <section className="card mv" aria-labelledby="mv-h" data-testid="money-view">
       <h2 id="mv-h" className="sr-only">Money</h2>
+      {showTop && <MoneyTop ws={ws} today={today} day={day} calm={calm} onLimit={() => setLimiting(true)} />}
       <div className="seg mv-seg" role="group" aria-label="Show money for">
         {SPANS.map(([k, label]) => <button key={k} type="button" aria-pressed={span === k} data-testid={`mv-span-${k}`} onClick={() => setSpan(k)}>{label}</button>)}
       </div>
@@ -51,13 +60,14 @@ export function MoneyView({ ws, today, story, focusId, onQuickAdd }: { ws: Works
       <Where v={v} open={open} setOpen={setOpen} />
       {v.stillPlanned.length > 0 && <p className="small muted" data-testid="mv-still">Still planned today: <b className="num">{usd(v.stillPlanned.reduce((s, l) => s + l.amountMinor, 0))}</b> ({v.stillPlanned.map((l) => l.text).join(", ")})</p>}
       <Coming v={v} />
-      <YouHave story={story} calm={calm} v={v} />
+      <YouHave story={story} calm={calm} v={v} ws={ws} today={today} />
       <div className="controls mv-actions">
         <button className="btn primary" type="button" data-testid="mv-add" onClick={() => setAdding(true)}>+ Add expense</button>
         <button className="btn" type="button" aria-expanded={records} data-testid="mv-records" onClick={() => setRecords((r) => !r)}>Records: transactions, bills, accounts, import</button>
       </div>
       {msg && <p className="small" role="status" data-testid="mv-msg">{msg}</p>}
-      <p className="small"><button className="btn ghost" type="button" data-testid="mv-previous" onClick={() => setMoneyLook("previous")}>Previous Money view</button></p>
+      <p className="small"><button className="btn ghost" type="button" data-testid="mv-previous" onClick={() => setMoneyLook("previous")}>Previous Money view</button>
+        <button className="btn ghost" type="button" data-testid="mv-top-toggle" onClick={() => setShowTop(!showTop)}>{showTop ? "Hide the 3 lines on top" : "Show the 3 lines on top"}</button></p>
       {records && <MoneyHub ws={ws} focusId={focusId} onQuickAdd={onQuickAdd} />}
       {limiting && <LimitSheet date={today} today={today} current={limitFor(ws.dayBudget, today)} onClose={() => setLimiting(false)}
         onSave={(minor, scope) => {
@@ -156,8 +166,11 @@ function Coming({ v }: { v: MV }) {
   </div>);
 }
 
-function YouHave({ story, calm, v }: { story: { checking: number; cash: number; debt: number }; calm: ReturnType<typeof moneyCalm>; v: MV }) {
+function YouHave({ story, calm, v, ws, today }: { story: { checking: number; cash: number; debt: number }; calm: ReturnType<typeof moneyCalm>; v: MV; ws: Workspace; today: string }) {
   const cash = story.checking + story.cash;
+  // Slice 145: each balance says how old it is (the date of its latest record), or that it isn't in NORTH yet.
+  const asOf = useMemo(() => balanceAsOf(ws.accounts, ws.transactions, today), [ws.accounts, ws.transactions, today]);
+  const dated = ws.accounts.filter((a) => a.currency === ws.currency && (asOf[a.id] || a.kind === "checking" || a.kind === "card"));
   const free = calm.safe.state === "ok" ? calm.safe.cashMinor - calm.safe.billsMinor : null;
   return (<div className="mv-block" data-testid="mv-have">
     <h3>You have</h3>
@@ -171,5 +184,6 @@ function YouHave({ story, calm, v }: { story: { checking: number; cash: number; 
     <p className="small muted" data-testid="mv-formula">{v.span === "year"
       ? "By Dec 31 = checking and cash − cards owed + what still comes in − what is still expected this year."
       : calm.safe.state === "ok" ? `Free = checking and cash ${usd0(calm.safe.cashMinor)} − bills and card payments due by ${short(calm.safe.until)} ${usd0(calm.safe.billsMinor)}.` : "Add a checking account to see what is free."}</p>
+    {dated.length > 0 && <p className="small muted" data-testid="mv-asof">Balances as of: {dated.map((a) => `${a.name} ${asOf[a.id] ? short(asOf[a.id]!) : "not entered yet"}`).join(" · ")}</p>}
   </div>);
 }
