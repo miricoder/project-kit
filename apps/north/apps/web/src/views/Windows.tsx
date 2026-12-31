@@ -54,6 +54,7 @@ import { TimeBar, TimeDashboard, useHourValue } from "../components/TimeMoney.ts
 import { ledgerChip, planLedger, fmtDur as fmtEh } from "@north/domain";
 import { bulkApply, bulkDelete, canSplit, makeRecurring, nextFocus, splitRemaining, type BulkChange, type Repeat } from "@north/domain";
 import { BulkPanel } from "../components/BulkPanel.tsx";
+import { PlanCard } from "../components/PlanCard.tsx";
 import { denseSummary, hourMarks, kindsUsed, layoutOf, PLAN_LAYOUT_KEY, timeKindOf, type PlanLayout } from "@north/domain";
 import { noteWindowFocus } from "../components/EmailFollowUp.tsx";
 import { scrollToWhenReady } from "../scrollTo.ts";
@@ -296,6 +297,11 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
   const liveDone = liveMembers.filter((i) => statusOf(i) === "done").length;
   const liveLeft = live ? minutesBetween(now, live.end) : 0;
   const dayPlans = items.filter((i) => i.due === date && !i.dropped && i.kind !== "north");
+  // FEAT-PLAN-002 Figure 1: the card for the window in focus: the one running now, else the next one today, else the day's first open one.
+  const cardW = (date === today && live && !isRest(live) ? live : undefined)
+    ?? day.filter((w) => !isRest(w) && !w.closed && !w.reward && w.end > now).sort((a, b) => a.start.localeCompare(b.start))[0]
+    ?? day.filter((w) => !isRest(w) && !w.reward).sort((a, b) => a.start.localeCompare(b.start))[0];
+  const cardMem = cardW ? windowOrder(cardW.closed ? heldBy(cardW, items) : membersOf(cardW, items)) : [];
   const summary = daySummary(dayPlans);
   const parsed = qa.trim() ? parseQuickAdd(qa, today) : null;
   const addWin = addTo ? windows.find((w) => w.id === addTo) : undefined;
@@ -839,6 +845,26 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
         onPointerDown={(e) => { swipe.current = { x: e.clientX, y: e.clientY }; }}
         onPointerUp={(e) => { const st = swipe.current; swipe.current = null; if (!st) return; const dx = e.clientX - st.x, dy = e.clientY - st.y;
           if (Math.abs(dx) > 70 && Math.abs(dy) < 50) transition(() => setDate(addDays(date, dx < 0 ? 1 : -1))); }}>
+        {cardW && (() => {
+          const w = cardW, ld = windowLoad(w, cardMem, now), total = windowMinutes(w);
+          const rows = cardMem.map((i) => { const l = planLedger(i, w, now, hour.minor); return { item: i, kind: l.kind, mult: l.mult, costMinor: l.moneyMinor, clockedIn: isClockedIn(i), paused: !isClockedIn(i) && !!i.clock?.out && statusOf(i) !== "done", minutes: i.durationMin ?? 0 }; });
+          const isLiveCard = date === today && live?.id === w.id;
+          return <PlanCard w={w} rows={rows} totalMin={total} plannedMin={ld.minutes} donePct={Math.round((weightedDone(cardMem) ?? 0) * 100)} live={isLiveCard}
+            leftLabel={left(Math.max(0, minutesBetween(now, w.end)))} dateLabel={new Date(`${w.date}T12:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+            selecting={sel !== null} selected={sel ?? []} money={(m) => usdC(m)}
+            onPick={pick} onSelectMode={() => setSel(sel === null ? [] : null)}
+            onRename={(id, t) => act({ items: items.map((x) => (x.id === id ? { ...x, text: t.slice(0, 1200) } : x)) }, `Renamed to ${short(t, 40)}.`)}
+            onCost={(id) => setCostsOf(id)} onStart={(id) => (date === today ? doPlanIn(id) : setStartNowFor(id))} onPause={(id) => doStopHere(id)}
+            onComplete={(id) => { const it = items.find((x) => x.id === id); if (!it) return; if (isClockedIn(it)) doPlanOut(id); else toggle(id); }}
+            onReschedule={(id) => setMoving(id)} onMore={(id) => setSheet({ id })} onOpen={() => setOpen({ id: w.id })}
+            onAdd={() => { setAddTo(w.id); focusComposer(); }}
+            onReorder={(id, before) => { save({ items: reorderPlans(items, cardMem.map((x) => x.id), id, before) }); setMsg("Order changed. Do now follows this order."); }}
+            aside={sel !== null ? <BulkPanel selected={sel.map((id) => items.find((i) => i.id === id)).filter((i): i is PlanItem => !!i)} windows={windows} today={today}
+        onRemove={(id) => setSel(sel.filter((x) => x !== id))} onClear={() => setSel([])}
+        onApply={(c: BulkChange) => { const r = bulkApply(windows, items, sel, c, localStamp(new Date()), uid); act(r, r.text); }}
+        onComplete={() => { const r = bulkApply(windows, items, sel, { status: "done" }, localStamp(new Date()), uid); act(r, r.text); setSel([]); }}
+        onDelete={() => { const r = bulkDelete(windows, items, sel); act(r, r.text); setSel([]); }} /> : undefined} />;
+        })()}
         {live && date === today ? (() => {
           const focus = windowOrder(liveMembers.filter((i) => statusOf(i) !== "done"));
           const cur = focus[0], after = focus[1];
@@ -956,7 +982,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
         {dayPlans.length > 0 && <button type="button" className={`btn ${sel !== null ? "primary" : "ghost"}`} data-testid="bulk-toggle" aria-pressed={sel !== null}
           onClick={() => setSel(sel === null ? [] : null)} title="Select plans to change many at once (or hold a plan)">{sel !== null ? "Done selecting" : "☑ Select plans"}</button>}
       </div>
-      {sel !== null && <BulkPanel selected={sel.map((id) => items.find((i) => i.id === id)).filter((i): i is PlanItem => !!i)} windows={windows} today={today}
+      {sel !== null && !cardW && <BulkPanel selected={sel.map((id) => items.find((i) => i.id === id)).filter((i): i is PlanItem => !!i)} windows={windows} today={today}
         onRemove={(id) => setSel(sel.filter((x) => x !== id))} onClear={() => setSel([])}
         onApply={(c: BulkChange) => { const r = bulkApply(windows, items, sel, c, localStamp(new Date()), uid); act(r, r.text); }}
         onComplete={() => { const r = bulkApply(windows, items, sel, { status: "done" }, localStamp(new Date()), uid); act(r, r.text); setSel([]); }}

@@ -2926,3 +2926,14 @@ Feature: Import Data Package (slice 155)
   Scenario: Device settings and secrets never come from a package
     Given a package carrying a NORTH key, assistant settings, a demo flag and a name
     Then merge and replace keep this device's own
+
+Feature: The window card (slice 156)
+  Owner 2026-12-31 (Plan View + Time as Currency, Figure 1): the window in focus as one dense, fully controllable card.
+
+  Scenario: The window in focus is one dense card with a ring, its time, a plan table and one row of actions
+    Given a running window with three plans on synthetic demo data
+    Then Plan shows one card above everything else with a ring of done, the window's time, total and planned time
+    And each plan has a drag handle, its status and its cost, and a pencil renames it in place
+    And Start, Pause, Resume and Complete act on the chosen plan and the status follows
+    And Add Cost, Reschedule and More open their sheets, and the list folds and unfolds
+    And Select several shows the bulk panel beside the card on a computer and below it on a phone, and applies to every selected plan

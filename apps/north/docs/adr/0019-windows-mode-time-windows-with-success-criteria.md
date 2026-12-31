@@ -1108,3 +1108,9 @@ package can't break the app. Device-only fields (cloud link and keys, assistant,
 never read from a package. A brand-new workspace (only its starter accounts) has no merge choice. The import needs
 the NORTH passphrase (and REPLACE when replacing existing data), keeps a safety copy first (refusing if it can't), and
 is undone with that copy. Onboarding's "Start from a data package" sets a one-shot session flag that opens the dialog.
+
+### Amendment 116 (slice 156): The window card
+
+**Decision:** the Plan view opens with one card for the window in focus (running now, else the next open one that day), after FEAT-PLAN-002 Figure 1. The card only draws; every change goes through the Plan view's existing paths (clock in and out with the start confirmation, the stop note, costs, the move sheet, the plan sheet, reorder, rename with Undo), so clocks, the ledger and Undo stay one path. The bulk panel moves next to the card (below it on a phone) instead of floating, and opens with Bulk edit shown. Card rows carry their own attribute, not data-plan-id, so the keyboard and the window list are unchanged. The existing focus block, time bank and window list stay below.
+
+**Rollback:** revert the slice's commit; nothing is stored.

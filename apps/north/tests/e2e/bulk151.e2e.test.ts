@@ -62,8 +62,7 @@ for (const device of ["phone", "desktop"] as const) {
         const chips = (await panel.getByTestId("bulk-chip").allInnerTexts()).map(flat);
         expect(chips).toEqual([`${PLANS[0]!} ×`, `${PLANS[1]!} ×`]);
 
-        // A planned cost on each, in one go, then Undo.
-        await panel.getByTestId("bulk-edit-toggle").click();
+        // A planned cost on each, in one go, then Undo. Bulk edit is open from the start (Figure 1).
         await panel.getByTestId("bulk-cost").fill("15");
         if (SHOTS) await panel.screenshot({ path: `${SHOTS}/bulk151-panel-${device}.png` });
         await panel.getByTestId("bulk-apply").click();

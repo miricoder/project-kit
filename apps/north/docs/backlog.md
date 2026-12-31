@@ -1158,3 +1158,11 @@
 - **Touches:** packages/domain/src/dataimport.ts (new), domain index, apps/web/src/components/ImportPackage.tsx (new), DataGraph.tsx, App.tsx (onboarding button), styles.css, tour/steps.ts, tests.
 - **Decision:** ADR-0019 amendment 115
 - **Rollback:** revert this slice's commit. Nothing new is stored; an import is undone in the app with Undo the import (the safety copy).
+
+## Slice 156: The window card (FEAT-PLAN-002 Figure 1, 2026-12-31 "I don't see plan mode being updated")
+- **Delivers:** Plan opens with the window in focus (running now, else the next one today) as one dense card, drawn after the design's Figure 1: Daily Plan and the date, the kind of time in focus, a ring of done (weighted by priority), TIME WINDOW with the start and end, total and planned time with a thin bar, a plan table (drag handle, kind dot, title with a pencil to rename, status, cost with a pencil, details), + Add plan item, and one action row for the chosen plan: Complete, Pause, Start or Resume, Add Cost, Reschedule, More. The list folds for an ultra-compact card. Select several puts a box on each row and the bulk panel (BULK SELECT, BULK EDIT open, Apply to N items) beside the card on a computer and below it on a phone.
+- **Why:** the owner said Plan did not look updated: the earlier slices added pieces to the old screen instead of the Figure 1 card.
+- **Scenarios:** The window in focus is one dense card with a ring, its time, a plan table and one row of actions (phone and desktop).
+- **Touches:** apps/web/src/components/PlanCard.tsx (new), views/Windows.tsx, components/BulkPanel.tsx, styles.css, tour/steps.ts, tests (card156 new; bulk151 opens with bulk edit shown).
+- **Decision:** ADR-0019 amendment 116
+- **Rollback:** revert this slice's commit. Nothing new is stored.

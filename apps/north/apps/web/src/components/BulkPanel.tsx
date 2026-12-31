@@ -18,7 +18,7 @@ export function BulkPanel({ selected, windows, today, onApply, onComplete, onDel
   const [end, setEnd] = useState("");
   const [win, setWin] = useState("");
   const [sure, setSure] = useState(false);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(true);
   const n = selected.length;
   const amount = cost.trim() ? Math.round(Number(cost) * 100) : 0;
   const change: BulkChange = {
@@ -30,6 +30,7 @@ export function BulkPanel({ selected, windows, today, onApply, onComplete, onDel
   const reset = () => { setStatus(""); setCost(""); setDate(""); setStart(""); setEnd(""); setWin(""); };
   return (
     <section className="bulk-panel" data-testid="bulk-panel" aria-label="Bulk select">
+      <div className="bulk-title"><span><span aria-hidden="true">⧉</span> BULK SELECT</span></div>
       <div className="bulk-head">
         <strong data-testid="bulk-count">{n} selected</strong>
         <span className="bulk-head-acts">
@@ -47,7 +48,8 @@ export function BulkPanel({ selected, windows, today, onApply, onComplete, onDel
             <button type="button" className="btn" onClick={() => setSure(false)}>Keep</button></span>
           : <button type="button" className="btn ghost danger" data-testid="bulk-delete" disabled={n === 0} onClick={() => setSure(true)}>Delete…</button>}
       </div>
-      {editing && <form className="bulk-edit" onSubmit={(e) => { e.preventDefault(); if (problem) return; onApply(change); reset(); setEditing(false); }}>
+      {editing && <form className="bulk-edit" aria-label="Bulk edit" onSubmit={(e) => { e.preventDefault(); if (problem) return; onApply(change); reset(); setEditing(false); }}>
+        <span className="bulk-kicker">BULK EDIT</span>
         <label className="field">Status<select data-testid="bulk-status" value={status} onChange={(e) => setStatus(e.target.value as PlanStatus | "")}>
           <option value="">Keep</option>{STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select></label>
         <div className="bulk-row">
