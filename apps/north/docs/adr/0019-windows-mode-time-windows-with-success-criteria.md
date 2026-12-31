@@ -948,3 +948,11 @@ uses the daily limit's own sums (budgetStatus, daySpendLines), and the month and
 the year view and the money story, so the numbers agree with the rest of the app. The old page is kept whole behind
 a per-device switch (`north.money` = previous), as the quick rollback; nothing is stored differently. Test suites
 written before slice 140 keep testing the old page, as slice 104 did for the classic layout.
+
+### Amendment 101 (slice 141): a session's end is asked too, and time can be added on another day
+Owner, 2026-12-30 (PBIs 47 and 48). After ⏸ or ✓ the sheet asks for both the start and the end of the session it
+just closed, using the slice 113 rules (not in the future, end after start, no overlap). When the end of a done plan's
+last session changes, its done time and its window's clock-out (if they were that end) move with it, so pace,
+"finished late" and the window clock agree. ▶ stays a clock-in at this minute and so only shows on today; on a day
+before today a plan not done gets Add time, a past session with Started and Ended (`addSession`), kept in time order.
+No stored shape changes: an added session is an ordinary session.

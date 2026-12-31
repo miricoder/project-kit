@@ -42,15 +42,15 @@ for (const device of ["phone", "desktop"] as const) {
       await page.getByTestId("start-go").click();
       const f = page.getByRole("form", { name: "Add a plan" });
             const row = (t: string) => page.getByTestId("win-plan").filter({ hasText: t });
-      const sheet = page.getByRole("dialog", { name: "When did you start?" });
+      const sheet = page.getByRole("dialog", { name: /^When did you start/ });
       await at(page, "22:11");
       // Slice 117: with real time logged, ✓ still asks, and one tap confirms the start.
       await f.getByLabel("New plan").fill("Read paper"); await f.getByRole("button", { name: "Add", exact: true }).click();
       await row("Read paper").getByTestId("row-clock-in").click();
       await at(page, "22:30");
       await row("Read paper").getByTestId("row-complete").click();
-      await expect(sheet.getByTestId("start-done-note").innerText()).resolves.toBe("You completed it at 22:30 after 19 min. Did you start at 22:11?");
-      await expect(sheet.getByTestId("start-keep").innerText()).resolves.toBe("Yes, started 22:11");
+      await expect(sheet.getByTestId("start-done-note").innerText()).resolves.toBe("You completed it at 22:30 after 19 min. Did you work on it 22:11–22:30?");
+      await expect(sheet.getByTestId("start-keep").innerText()).resolves.toBe("Yes, 22:11–22:30");
       await sheet.getByTestId("start-keep").click();
       await expect(sheet.count()).resolves.toBe(0);
       await expect(page.getByTestId("windows-msg").innerText()).resolves.toMatch(/Read paper complete at 22:30/);

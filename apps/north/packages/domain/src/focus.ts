@@ -467,8 +467,51 @@ export function editSession(items: readonly PlanItem[], windows: readonly TimeWi
   const next: PlanItem = k < past.length
     ? { ...it, sessions: past.map((s, x) => (x === k ? { ...set, out: t.out! } : s)) }
     : { ...it, clock: set };
-  const its = items.map((i) => (i.id === id ? next : i));
+  // Slice 141 (PBI 47): a new end for the latest session of a done plan is when it was done.
+  const last = k === planSessions(it).length - 1, oldOut = planSessions(it)[k]?.out;
+  const fixed: PlanItem = last && t.out !== undefined && it.doneAt && it.doneAt === oldOut ? { ...next, doneAt: t.out } : next;
+  const its = items.map((i) => (i.id === id ? fixed : i));
   // The window was clocked in at its first plan's start: an earlier start moves it earlier.
+  // Its clock-out was this plan's end (all plans done): a new end moves it too.
+  const ws = windows.map((w) => {
+    if (w.id !== it.windowId) return w;
+    let x = w.clockIn && t.in < w.clockIn ? { ...w, clockIn: t.in } : w;
+    if (last && t.out !== undefined && oldOut && x.clockOut === oldOut) x = { ...x, clockOut: t.out };
+    return x;
+  });
+  return { items: its, windows: ws };
+}
+
+/**
+ * Slice 141 (PBI 48): log time on a plan after the fact, on a day that is not today or without ▶.
+ * Same rules as fixing a session: a start before its end, nothing in the future, no overlap with
+ * the plan's other sessions. The session is kept in time order; a plan not started is now in progress.
+ */
+export function addSessionProblem(i: Pick<PlanItem, "sessions" | "clock">, t: { in: string; out: string }, now: string): string | null {
+  const n = now.slice(0, 16), re = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+  if (!re.test(t.in) || !re.test(t.out)) return "Enter a time";
+  if (t.in > n) return "The start can't be in the future";
+  if (t.out > n) return "The end can't be in the future";
+  if (t.out <= t.in) return "The end must be after the start";
+  const clash = planSessions(i).find((s) => t.in < (s.out ?? n) && s.in < t.out);
+  return clash ? `It overlaps a session already logged (${clash.in.slice(11, 16)}–${clash.out ? clash.out.slice(11, 16) : "now"})` : null;
+}
+export function addSession(items: readonly PlanItem[], windows: readonly TimeWindow[], id: string, t: { in: string; out: string }, now: string): { items: PlanItem[]; windows: TimeWindow[] } {
+  const it = items.find((i) => i.id === id);
+  if (!it) throw new Error("That plan is gone");
+  const bad = addSessionProblem(it, t, now);
+  if (bad) throw new Error(bad);
+  const s = { in: t.in, out: t.out, edited: now.slice(0, 16) };
+  let next: PlanItem;
+  if (isClockedIn(it)) next = { ...it, sessions: [...(it.sessions ?? []), s].sort((a, b) => a.in.localeCompare(b.in)) };
+  else {
+    const all = [...planSessions(it), s].sort((a, b) => a.in.localeCompare(b.in));
+    const top = all.at(-1)!;
+    next = { ...it, clock: top, ...(all.length > 1 ? { sessions: all.slice(0, -1).map((x) => ({ ...x, out: x.out! })) } : {}) };
+  }
+  if (statusOf(next) === "committed" || statusOf(next) === "tbd") next = { ...next, status: "in_progress" };
+  next = minutesBetween(t.in, t.out) >= 2 ? showUp([next], id, t.in.slice(0, 10))[0]! : next;
+  const its = items.map((i) => (i.id === id ? next : i));
   const ws = windows.map((w) => (w.id === it.windowId && w.clockIn && t.in < w.clockIn ? { ...w, clockIn: t.in } : w));
   return { items: its, windows: ws };
 }

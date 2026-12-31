@@ -49,7 +49,7 @@ for (const device of ["phone", "desktop"] as const) {
       const row = () => page.getByTestId("win-plan").filter({ hasText: "Quantum review" });
       await row().getByTestId("row-clock-in").click();
       await page.getByTestId("fix-start").click();
-      const sheet = page.getByRole("dialog", { name: "When did you start?" });
+      const sheet = page.getByRole("dialog", { name: /^When did you start/ });
       await expect(sheet.getByTestId("start-pick").allInnerTexts()).resolves.toEqual(["When the window started, 09:10", "15 min ago, 10:00", "30 min ago, 09:45", "60 min ago, 09:15"]);
       // A time in the future is refused, with the reason.
       await sheet.getByTestId("session-in").fill("11:00");

@@ -1029,3 +1029,12 @@
 - **Decision:** ADR-0019 amendment 100
 - **Rollback:** **Previous Money view** (bottom of Money) brings back the old page whole on this device; **Back to the new Money view** returns. A view choice only: nothing is stored differently and no data is moved, so nothing can be lost.
 - **Not in this slice:** Scan receipt (PBI 45) is left out until it is built, rather than a button that does nothing. Goals and Schengen are not on the new page; they stay in Goals and Trips, and in the previous view.
+
+## Slice 141: When a plan really started and ended, and time on a day that is not today (PBIs 47 and 48, owner 2026-12-30)
+- **Delivers:** after ⏸ or ✓ the sheet asks **When did you start and end?** with the start and the end, each in a time box, and the time worked shown before Save. One tap, **Yes, HH:MM–HH:MM**, keeps both. A new end moves the plan's done time and the window's clock-out with it. On a day before today a plan not done shows **⏱ Add time**, which asks Started and Ended (the window's times as the guess) and logs that session.
+- **Why:** owner 2026-12-30: the sheet "is only asking when started. It should instead ask when the task was actually started and ended." And: "there is no clocking button when not start and finish times are added for the plan, why?" Why: ▶ clocks in now, so it only shows on today's date; on any other day a plan had no way to log time.
+- **Scenarios:** Completing asks when it started and ended; a past day's plan gets Add time (phone and desktop); Completing a plan later, I set the real end and the time worked follows it; A plan on a past day gets its time with Started and Ended, never in the future or overlapping.
+- **Touches:** packages/domain/src/focus.ts (editSession end, addSession), apps/web/src/views/StopNote.tsx (RealStartSheet, AddTimeSheet), apps/web/src/views/Windows.tsx, tests/domain/startend141.test.ts, tests/e2e/startend141.e2e.test.ts, tests 113, 115, 116, 117 and helpers (new sheet wording).
+- **Decision:** ADR-0019 amendment 101
+- **Rollback:** revert this slice's commit; sessions saved by it are ordinary sessions and stay readable by the previous build.
+- **Not in this slice:** a future day still has no ▶ or Add time (time can't be logged ahead); a closed window's plans stay read-only.

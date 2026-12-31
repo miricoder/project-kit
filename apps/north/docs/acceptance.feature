@@ -2487,3 +2487,25 @@ Feature: The Money tab shows one span at a time (slice 140)
 
   Scenario: This year is the whole year from the same source
     Then what comes in less what goes out is what I keep, and spent so far is the past part of the same list
+
+Feature: When a plan really started and ended (slice 141)
+  Owner 2026-12-30: ⏸ and ✓ asked only when it started; a plan on another day had no ▶.
+
+  Scenario: Completing asks when it started and ended; a past day's plan gets Add time
+    Given the synthetic demo on Wed 3 Mar 2027, a window at 21:00 with plans Read paper and Write notes, on a phone and on a computer
+    When I press ▶ on Read paper at 21:10 and ✓ at 22:40
+    Then the sheet says "Did you work on it 21:10–22:40?" with Started 21:10 and Ended 22:40
+    And an end in the future is refused, and Ended 22:15 shows "1 h 5 min worked" and saves as 21:10–22:15
+    When the next morning at 08:06 I open Mar 3
+    Then Write notes has no ▶ but has ⏱ Add time, and 21:30–22:00 saves as 30 min worked
+    And a second entry that overlaps it is refused, and today shows no Add time
+
+  Scenario: Completing a plan later, I set the real end and the time worked follows it
+    Given a plan clocked in at 09:00 and completed at 12:30
+    When I set the end to 11:15
+    Then it worked 2 h 15 min, its done time is 11:15 and its window's clock-out is 11:15
+
+  Scenario: A plan on a past day gets its time with Started and Ended, never in the future or overlapping
+    Given a plan on Mar 3 never started, and it is Mar 4 08:06
+    Then 09:30–11:00 logs 90 minutes and the plan is in progress
+    And an end before the start, an end in the future or an overlap is refused, and an earlier session is kept in time order

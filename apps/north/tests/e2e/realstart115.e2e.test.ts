@@ -48,7 +48,7 @@ for (const device of ["phone", "desktop"] as const) {
       await at(page, "22:11");
       await row("Quantum review").getByTestId("row-clock-in").click();
       await row("Quantum review").getByTestId("row-complete").click();
-      const sheet = page.getByRole("dialog", { name: "When did you start?" });
+      const sheet = page.getByRole("dialog", { name: /^When did you start/ });
       await expect(sheet.getByTestId("start-done-note").innerText()).resolves.toMatch(/completed it at 22:11, but only 0 min were logged/);
       await expect(sheet.getByTestId("start-pick").allInnerTexts()).resolves.toEqual(["When the window started, 21:00", "15 min ago, 21:56", "30 min ago, 21:41", "60 min ago, 21:11"]);
       await sheet.getByTestId("start-pick").first().click();

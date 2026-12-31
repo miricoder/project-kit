@@ -104,8 +104,10 @@ export function SessionEditor({ session, onSave, onCancel }: { session: { in: st
   const outDay = (session.out ?? session.in).slice(0, 10);
   return (
     <div className="session-edit" data-testid="session-editor">
-      <label className="field">Started<input type="time" value={from} onChange={(e) => setFrom(e.target.value)} data-testid="session-in" /></label>
-      {session.out && <label className="field">Ended<input type="time" value={to} onChange={(e) => setTo(e.target.value)} data-testid="session-out" /></label>}
+      <label className="field">Started<input type="time" value={from} onChange={(e) => { setFrom(e.target.value); setErr(null); }} data-testid="session-in" /></label>
+      {session.out && <label className="field">Ended<input type="time" value={to} onChange={(e) => { setTo(e.target.value); setErr(null); }} data-testid="session-out" /></label>}
+      {session.out && (() => { const m = /^\d{2}:\d{2}$/.test(from) && /^\d{2}:\d{2}$/.test(to) ? minutesBetween(`${session.in.slice(0, 10)}T${from}`, `${outDay}T${to}`) : NaN;
+        return <span className="small muted" data-testid="session-worked">{Number.isFinite(m) && m > 0 ? `${fmtMin(m)} worked` : "Ended must be after Started"}</span>; })()}
       {err && <span className="small over-text" role="alert" data-testid="session-error">{err}</span>}
       <span className="controls">
         <button type="button" className="btn primary" data-testid="session-save"
@@ -116,28 +118,68 @@ export function SessionEditor({ session, onSave, onCancel }: { session: { in: st
   );
 }
 
-/** Slice 113: "When did you start?" for the plan running now: quick picks, or any time. */
+/**
+ * Slice 113: "When did you start?" for the plan running now: quick picks, or any time.
+ * Slice 141 (PBI 47): after ⏸ or ✓ it asks for both: when the work started and when it ended.
+ */
 export function RealStartSheet({ item, window, now, onSave, onClose }: {
-  item: PlanItem; window?: Pick<TimeWindow, "start">; now: string; onSave: (at: string) => string | null; onClose: () => void;
+  item: PlanItem; window?: Pick<TimeWindow, "start">; now: string; onSave: (t: SessionTimes) => string | null; onClose: () => void;
 }) {
   const ss = planSessions(item), cur = ss.at(-1);
   const [err, setErr] = useState<string | null>(null);
   if (!cur) return null;
-  const pick = (at: string) => setErr(onSave(at));
+  const pick = (at: string) => setErr(onSave({ in: at, ...(cur.out ? { out: cur.out } : {}) }));
+  const hm = (x: string) => x.slice(11, 16);
   return (
-    <Modal open onClose={onClose} title="When did you start?">
+    <Modal open onClose={onClose} title={cur.out ? "When did you start and end?" : "When did you start?"}>
       {cur.out
         ? <p className="small muted" data-testid="start-done-note">{minutesBetween(cur.in, cur.out) < 2
-          ? <>You {item.done ? "completed" : "stopped"} it at {cur.out.slice(11, 16)}, but only {fmtMin(Math.max(0, minutesBetween(cur.in, cur.out)))} were logged. If you worked on it before, pick when you started.</>
-          : <>You {item.done ? "completed" : "stopped"} it at {cur.out.slice(11, 16)} after {fmtMin(minutesBetween(cur.in, cur.out))}. Did you start at {cur.in.slice(11, 16)}?</>}</p>
-        : <p className="small muted">You clocked in at {cur.in.slice(11, 16)}. If the work began earlier, pick when, so the time you worked is right.</p>}
-      {cur.out && <button type="button" className="btn primary" data-testid="start-keep" onClick={onClose}>Yes, started {cur.in.slice(11, 16)}</button>}
-      {cur.out && startChoices(item, window, now).length > 0 && <p className="small muted">Or earlier:</p>}
+          ? <>You {item.done ? "completed" : "stopped"} it at {hm(cur.out)}, but only {fmtMin(Math.max(0, minutesBetween(cur.in, cur.out)))} were logged. Set when you really started and ended.</>
+          : <>You {item.done ? "completed" : "stopped"} it at {hm(cur.out)} after {fmtMin(minutesBetween(cur.in, cur.out))}. Did you work on it {hm(cur.in)}–{hm(cur.out)}?</>}</p>
+        : <p className="small muted">You clocked in at {hm(cur.in)}. If the work began earlier, pick when, so the time you worked is right.</p>}
+      {cur.out && <button type="button" className="btn primary" data-testid="start-keep" onClick={onClose}>Yes, {hm(cur.in)}–{hm(cur.out)}</button>}
+      {cur.out && startChoices(item, window, now).length > 0 && <p className="small muted">Or it started earlier:</p>}
       <div className="start-picks" role="group" aria-label="When it started">
         {startChoices(item, window, now).map((c) => <button key={c.at} type="button" className="chip" data-testid="start-pick" onClick={() => pick(c.at)}>{c.label}</button>)}
       </div>
       {err && <span className="small over-text" role="alert" data-testid="start-error">{err}</span>}
-      <SessionEditor session={{ in: cur.in }} onCancel={onClose} onSave={(t) => onSave(t.in)} />
+      {cur.out && <p className="small muted">Or set both times:</p>}
+      <SessionEditor session={cur.out ? { in: cur.in, out: cur.out } : { in: cur.in }} onCancel={onClose} onSave={(t) => onSave(t)} />
     </Modal>
   );
 }
+
+/**
+ * Slice 141 (PBI 48): log time on a plan without ▶, for a day that is not today (▶ only clocks in
+ * now). Asks when the work started and ended; the guess is the window's times, never after now.
+ */
+export function AddTimeSheet({ item, window, day, now, onSave, onClose }: {
+  item: PlanItem; window?: Pick<TimeWindow, "start" | "end">; day: string; now: string; onSave: (t: { in: string; out: string }) => string | null; onClose: () => void;
+}) {
+  const n = now.slice(0, 16), hm = (x: string) => x.slice(11, 16);
+  const ws = window && window.start.slice(0, 10) === day ? window.start.slice(0, 16) : `${day}T09:00`;
+  const we0 = window && window.end.slice(0, 10) === day ? window.end.slice(0, 16) : `${day}T10:00`;
+  const we = we0 > n ? n : we0;
+  const [from, setFrom] = useState(hm(ws));
+  const [to, setTo] = useState(hm(we));
+  const [err, setErr] = useState<string | null>(null);
+  const ok = /^\d{2}:\d{2}$/.test(from) && /^\d{2}:\d{2}$/.test(to);
+  const m = ok ? minutesBetween(`${day}T${from}`, `${day}T${to}`) : NaN;
+  return (
+    <Modal open onClose={onClose} title="Add time">
+      <p className="small muted" data-testid="addtime-note">When did you work on {item.text.length > 60 ? `${item.text.slice(0, 59)}…` : item.text} on {prettyDay(day)}?</p>
+      <div className="session-edit" data-testid="addtime-editor">
+        <label className="field">Started<input type="time" value={from} onChange={(e) => { setFrom(e.target.value); setErr(null); }} data-testid="addtime-in" /></label>
+        <label className="field">Ended<input type="time" value={to} onChange={(e) => { setTo(e.target.value); setErr(null); }} data-testid="addtime-out" /></label>
+        <span className="small muted" data-testid="addtime-worked">{Number.isFinite(m) && m > 0 ? `${fmtMin(m)} worked` : "Ended must be after Started"}</span>
+        {err && <span className="small over-text" role="alert" data-testid="addtime-error">{err}</span>}
+        <span className="controls">
+          <button type="button" className="btn primary" data-testid="addtime-save" onClick={() => setErr(ok ? onSave({ in: `${day}T${from}`, out: `${day}T${to}` }) : "Enter a time")}>Save</button>
+          <button type="button" className="btn ghost" onClick={onClose}>Cancel</button>
+        </span>
+      </div>
+    </Modal>
+  );
+}
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const prettyDay = (d: string) => `${MONTHS[Number(d.slice(5, 7)) - 1]} ${Number(d.slice(8, 10))}`;
