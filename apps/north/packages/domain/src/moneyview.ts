@@ -9,6 +9,7 @@
 import { addDays, eachDay, monthBounds, monthKey } from "./plaindate.ts";
 import { budgetStatus, daySpendLines, type SpendLimit } from "./daybudget.ts";
 import { spendItems, type MoneyInput, type SpendItem } from "./moneystory.ts";
+import { recordsSince } from "./yearview.ts";
 import { PLAN_COST_LABEL } from "./plancosts.ts";
 import type { PlanItem } from "./plan.ts";
 
@@ -115,7 +116,9 @@ export function moneyView({ input, items, windows, limit, span }: MoneyViewInput
     return { span, from, to, spentMinor: sum(past), ofMinor: sum(all), overMinor: null, kinds: byClass(past), stillPlanned: [], coming, comingMinor: sum(coming), days,
       ...(input.livingPerDayMinor > 0 ? { livingPerDayMinor: input.livingPerDayMinor } : {}) };
   }
-  const y = today.slice(0, 4), from = `${y}-01-01`, to = `${y}-12-31`;
+  // Slice 144: the year starts at your first record, as Your year does; bills are not counted for months with no pay on record.
+  const y = today.slice(0, 4), jan1 = `${y}-01-01`, first = recordsSince(input), to = `${y}-12-31`;
+  const from = first > jan1 ? first : jan1;
   const whole = spendItems(input, from, to);
   const all = whole.items.filter((x) => !x.optional);
   const past = all.filter((x) => x.date <= today);

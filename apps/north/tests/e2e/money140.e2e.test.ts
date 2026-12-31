@@ -89,7 +89,8 @@ for (const device of ["phone", "desktop"] as const) {
 
         // This year: what you keep, 12 month bars, where it goes, big costs ahead.
         await page.getByTestId("mv-span-year").click();
-        await expect(flat(await page.getByTestId("mv-hero").innerText())).toMatch(/^2027: WHAT YOU KEEP \$[\d,]+ about \$[\d,]+ a day/i);
+        // Slice 144: the year starts at the first record (the demo's earliest transaction), as Your year does.
+        await expect(flat(await page.getByTestId("mv-hero").innerText())).toMatch(/^2027 since Feb 1, your first record: WHAT YOU KEEP \$[\d,]+ about \$[\d,]+ a day/i);
         await expect(page.locator(".mv-months > span").count()).resolves.toBe(12);
         await expect(page.getByTestId("mv-where").getByRole("heading").innerText()).resolves.toBe("Where it goes this year");
         await expect(flat(await page.getByTestId("mv-coming").innerText())).toMatch(/^Big costs ahead: trips and events Synthport conference/);

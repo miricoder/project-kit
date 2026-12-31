@@ -2554,3 +2554,27 @@ Feature: Scan a receipt into a store run (slice 143)
     Given a class I set on an earlier receipt
     Then the same word gets my class next time, and a guess I did not correct is not learned
     And approving adds the lines and tax as bought items whose costs add up to the receipt's total
+
+Feature: Money's numbers count each amount once (slice 144)
+  Owner 2026-12-31 (asks review step 1, the number check): fix the wrong Money numbers.
+
+  Scenario: Money's numbers match my file: cards owed, by Dec 31, the year and trips
+    Given an empty workspace on Wed 31 Mar 2027 and a made-up file with a card owing $300 on Mar 1, card payments before and after it, a refund, pay from Mar 5, a phone bill since 2026 and a stay paid by its payment, on a phone and on a computer
+    When I import it
+    Then Cards owed is $290 and By Dec 31 is $20,260
+    And This year starts at Feb 10, my first record, with $22,000 coming in and $740 going out, the same as the import's year
+    And Trips & events is $220, with the refund taken off and the stay counted once
+
+  Scenario: A balance entered on a date already holds what was paid before it
+    Given a card balance entered on Mar 1 and payments before, on and after that day
+    Then only the payments on or after Mar 1 change the balance, and all of them are still spending
+    And a newer balance replaces an older one
+
+  Scenario: The year starts at my first record on both year screens, and a refund is less spending, not income
+    Given pay from Mar 5, a phone bill since 2026, a first record on Feb 10 and a refund imported as income
+    Then This year and Your year both start on Feb 10, and the refund is less spending, not income
+
+  Scenario: A stay paid by payments that add up to its price is counted once
+    Given a stay whose city is named by two lodging payments that add up to its price, and another stay with a different payment
+    Then the first stay's own price is not counted again, and the other keeps its price
+

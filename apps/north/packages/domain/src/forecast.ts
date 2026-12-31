@@ -1,5 +1,5 @@
 import { convert, type FxRate } from "./fx.ts";
-import { expenseOf, incomeOf, validate, type Account, type Transaction } from "./ledger.ts";
+import { balanceStarts, expenseOf, incomeOf, postingCounts, validate, type Account, type Transaction } from "./ledger.ts";
 import { addDays, eachDay, monthBounds, monthKey, quarterBounds, quarterKey } from "./plaindate.ts";
 import { occurrences, type Rule } from "./recurrence.ts";
 
@@ -40,11 +40,12 @@ export function forecast(input: ForecastInput): ForecastResult {
   const flows: Flow[] = [];
   const actualByDay = new Map<string, { exp: number; inc: number }>();
 
+  const starts = balanceStarts(input.transactions.filter((t) => t.date <= to));
   for (const t of input.transactions) {
     validate(t, byId);
-    if (t.date < from) { for (const p of t.postings) balances.set(p.accountId, balances.get(p.accountId)! + p.amountMinor); continue; }
+    if (t.date < from) { for (const p of t.postings) if (postingCounts(t, p.accountId, starts)) balances.set(p.accountId, balances.get(p.accountId)! + p.amountMinor); continue; }
     if (t.date > to) continue;
-    for (const p of t.postings) flows.push({ date: t.date, accountId: p.accountId, amountMinor: p.amountMinor, projected: false });
+    for (const p of t.postings) if (postingCounts(t, p.accountId, starts)) flows.push({ date: t.date, accountId: p.accountId, amountMinor: p.amountMinor, projected: false });
     const cur = actualByDay.get(t.date) ?? { exp: 0, inc: 0 };
     cur.exp += expenseOf(t); cur.inc += incomeOf(t);
     actualByDay.set(t.date, cur);

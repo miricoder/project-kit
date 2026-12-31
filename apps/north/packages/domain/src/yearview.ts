@@ -41,9 +41,14 @@ export function tripSpan(t: Trip): { from: string; to: string } | null {
  * The last `back` months up to this one, and `ahead` months after it. Optional costs are left out (never counted).
  * The past starts at your first record (the earliest real transaction): bills are not guessed back before it.
  */
+/** Slice 144: the first day NORTH has a record for (the earliest real transaction), or today. Both year views start here. */
+export function recordsSince(input: Pick<MoneyInput, "transactions" | "today">): string {
+  return input.transactions.filter((t) => t.status !== "projected").reduce((m, t) => (t.date < m ? t.date : m), input.today);
+}
+
 export function yearView(input: MoneyInput, trips: readonly Trip[], back = 12, ahead = 6): YearView {
   const now = monthKey(input.today);
-  const since = input.transactions.filter((t) => t.status !== "projected").reduce((m, t) => (t.date < m ? t.date : m), input.today);
+  const since = recordsSince(input);
   const months: YearMonth[] = [];
   let prev: Map<string, number> | null = null;
   const tripTotals = new Map<string, { amountMinor: number; ahead: boolean }>();

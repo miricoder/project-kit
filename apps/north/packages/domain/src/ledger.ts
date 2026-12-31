@@ -39,15 +39,38 @@ export function validate(t: Transaction, byId: Map<string, Account>): void {
   if (t.type === "income" && t.postings.some((p) => p.amountMinor < 0)) throw new Error(`income ${t.id} must increase an account`);
 }
 
+/** Slice 144: money back in with the category "refund" is a refund (less spending), not income, even when imported as income. */
+export const isRefund = (t: Pick<Transaction, "type" | "category">): boolean => t.type === "refund" || (t.type === "income" && /^refunds?$/i.test((t.category ?? "").trim()));
 /** Expense amount of one transaction (positive), refunds negative. Transfers/payments 0. */
 export function expenseOf(t: Transaction): number {
   const total = t.postings.reduce((s, p) => s + p.amountMinor, 0);
   if (t.type === "expense") return -total;
-  if (t.type === "refund") return -total; // refund increases an account -> negative expense
+  if (isRefund(t)) return -total; // refund increases an account -> negative expense
   return 0;
 }
 export function incomeOf(t: Transaction): number {
-  return t.type === "income" ? t.postings.reduce((s, p) => s + p.amountMinor, 0) : 0;
+  return t.type === "income" && !isRefund(t) ? t.postings.reduce((s, p) => s + p.amountMinor, 0) : 0;
+}
+
+/**
+ * Slice 144: a balance entered for an account on a date already holds everything posted to that account before
+ * that date. So for each account the latest opening balance is the start, and earlier postings to it (older
+ * openings included) are not added again. Postings on or after that date count as usual. Nothing is deleted.
+ */
+export function balanceStarts(txns: readonly Transaction[]): Map<string, { id: string; date: string }> {
+  const out = new Map<string, { id: string; date: string }>();
+  for (const t of txns) if (t.type === "opening-balance") for (const p of t.postings) {
+    const cur = out.get(p.accountId);
+    if (!cur || t.date > cur.date || (t.date === cur.date && t.id > cur.id)) out.set(p.accountId, { id: t.id, date: t.date });
+  }
+  return out;
+}
+/** Whether one posting moves its account's balance, given the starts from balanceStarts. */
+export function postingCounts(t: Transaction, accountId: string, starts: ReadonlyMap<string, { id: string; date: string }>): boolean {
+  const s = starts.get(accountId);
+  if (!s) return true;
+  if (t.type === "opening-balance") return t.id === s.id;
+  return t.date >= s.date;
 }
 
 export function snapshot(accounts: readonly Account[], txns: readonly Transaction[], currency: string,
@@ -55,12 +78,13 @@ export function snapshot(accounts: readonly Account[], txns: readonly Transactio
   const byId = new Map(accounts.map((a) => [a.id, a]));
   const balances: Record<string, number> = Object.fromEntries(accounts.map((a) => [a.id, 0]));
   let newExpenseMinor = 0, newIncomeMinor = 0;
+  const starts = balanceStarts(txns.filter((t) => !opts.to || t.date <= opts.to));
   for (const t of txns) {
     validate(t, byId);
     if (opts.to && t.date > opts.to) continue;
     for (const p of t.postings) {
       if (byId.get(p.accountId)!.currency !== currency) throw new Error(`account ${p.accountId} is not ${currency}; convert first`);
-      balances[p.accountId] = balances[p.accountId]! + p.amountMinor;
+      if (postingCounts(t, p.accountId, starts)) balances[p.accountId] = balances[p.accountId]! + p.amountMinor;
     }
     if (!opts.from || t.date >= opts.from) { newExpenseMinor += expenseOf(t); newIncomeMinor += incomeOf(t); }
   }

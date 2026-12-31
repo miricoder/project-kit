@@ -1,5 +1,5 @@
 import {
-  addDays, diffDays, forecast, journeyPresence, maxStay, monthKey, remainingDays, schengen, snapshot, tripCosts, tripPresence, tripRules, windowRules,
+  addDays, diffDays, forecast, journeyPresence, maxStay, monthKey, remainingDays, schengen, snapshot, stayPaidByTransactions, tripCosts, tripPresence, tripRules, windowRules,
   usedOn, presenceSet, reconcile, goalRules, awayDays, pricedItems, spanLastDay, ENGINE_VERSION, type Reconciliation, type ForecastResult, type Presence, type Rule, type Scenario, type MoneyInput,
   withWindowCosts, plannedPaymentTxns, moneyCalm,
 } from "@north/domain";
@@ -36,6 +36,7 @@ export function reconciliation(ws: Workspace): Reconciliation {
 export function allRules(ws: Workspace): Rule[] {
   const chk = ws.accounts.find((a) => a.kind === "checking")?.id ?? "chk";
   const paid = new Set(reconciliation(ws).paidBy.keys());   // stays/flights carried by a linked payment are counted once, as that payment
+  for (const id of stayPaidByTransactions(ws.trips, ws.transactions).keys()) paid.add(id);   // slice 144: or by real payments that add up to it
   // Goals in the plan add their costs; a line the linked trip already prices (flights, stays) is not added again.
   const priced = pricedItems(ws.trips);
   const goals = (ws.goals ?? []).flatMap((g) => goalRules(g, chk, {

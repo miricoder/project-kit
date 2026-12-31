@@ -101,7 +101,7 @@ function Hero({ v, today, onLimit }: { v: MV; today: string; onLimit: () => void
   }
   const kept = v.keptMinor ?? 0;
   return (<div className="mv-hero" data-testid="mv-hero">
-    <span className="kicker">{today.slice(0, 4)}: what you keep</span>
+    <span className="kicker" data-testid="mv-year-kicker">{today.slice(0, 4)}{v.from > `${today.slice(0, 4)}-01-01` ? ` since ${prettyDate(v.from)}, your first record` : ""}: what you keep</span>
     <p className="mv-big"><b className={`num ${kept < 0 ? "bad" : ""}`} data-testid="mv-spent">{usd0(kept)}</b><span className="muted"> about {usd0(v.keptPerDayMinor ?? 0)} a day</span></p>
     <p className="small muted" data-testid="mv-hero-note">{usd0(v.incomeMinor ?? 0)} comes in, {usd0(v.ofMinor ?? 0)} goes out (spent so far {usd0(v.spentMinor)}, the rest expected).</p>
   </div>);

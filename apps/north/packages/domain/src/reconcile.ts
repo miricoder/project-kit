@@ -13,6 +13,7 @@
 import type { Rule } from "./recurrence.ts";
 import { nights, type Trip } from "./travel.ts";
 import { epochDay } from "./plaindate.ts";
+import type { Transaction } from "./ledger.ts";
 
 export type Purpose = "lodging" | "fare" | "other";
 const LODGING = /lodging|hotel|hostel|airbnb|apartment|accommodation|room|\bstay\b|nights?\b|b&b|guesthouse|rent(al)? in/i;
@@ -132,6 +133,34 @@ export function reconcile(rules: readonly Rule[], trips: readonly Trip[]): Recon
   }
   suggestions.sort((a, b) => (a.confidence === b.confidence ? 0 : a.confidence === "high" ? -1 : 1));
   return { paidBy, refunds, suggestions };
+}
+
+/**
+ * Slice 144: a stay already paid by real payments. A priced stay whose city is named by lodging payments
+ * (expenses paid from 60 days before check-in to check-out, each used once) that add up to the stay's price,
+ * to the cent or within 1%, is the same money: the payments count and the stay's own price does not.
+ * Only an exact total links them, so two different costs are never merged by a guess.
+ */
+export function stayPaidByTransactions(trips: readonly Trip[], txns: readonly Transaction[]): Map<string, string[]> {
+  const out = new Map<string, string[]>(), used = new Set<string>();
+  const pays = txns.filter((t) => t.type === "expense" && t.status !== "projected")
+    .map((t) => ({ t, amt: -t.postings.reduce((n, p) => n + p.amountMinor, 0), text: `${t.payee ?? ""} ${t.category ?? ""}`.toLowerCase() }))
+    .filter((x) => x.amt > 0 && purposeOf(x.text) === "lodging");
+  const items = pricedItems(trips).filter((i) => i.kind === "lodging").sort((a, b) => a.from.localeCompare(b.from));
+  for (const i of items) {
+    const city = i.place.trim().toLowerCase();
+    if (city.length < 3) continue;
+    const start = epochDay(i.from) - 60, end = epochDay(i.to);
+    const pool = pays.filter((x) => !used.has(x.t.id) && x.text.includes(city) && epochDay(x.t.date) >= start && epochDay(x.t.date) <= end).slice(0, 10);
+    const tol = Math.max(1, Math.round(i.amountMinor / 100));
+    let best: typeof pool | null = null;
+    for (let m = 1; m < 1 << pool.length; m++) {
+      const pick = pool.filter((_, k) => m & (1 << k));
+      if (Math.abs(pick.reduce((n, x) => n + x.amt, 0) - i.amountMinor) <= tol && (!best || pick.length < best.length)) best = pick;
+    }
+    if (best) { for (const x of best) used.add(x.t.id); out.set(i.id, best.map((x) => x.t.id)); }
+  }
+  return out;
 }
 
 /** Plain description of a stay or flight for explanations. */

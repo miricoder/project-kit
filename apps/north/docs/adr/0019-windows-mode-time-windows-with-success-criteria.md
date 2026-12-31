@@ -971,3 +971,14 @@ checked against the receipt's printed subtotal (or total less tax), with subtota
 difference is shown and approving with it is an explicit choice. Approved lines become bought store-run items
 (slice 138), so they count once, as Shopping. Classes start from a fixed list; owner-set classes are learned per word.
 A plan or window keeps `receipts` (lines, classes, the text read, no photo) for history and later training (PBI 46).
+
+### Amendment 104 (slice 144): a balance holds what came before it; the year starts at the first record
+Owner, 2026-12-31 ("Fix wrong numbers", after the number check). A balance entered for an account on a date is what
+the account held then, so it already holds every earlier posting: an account moves from its latest balance and from
+postings on or after its date (`balanceStarts`, `postingCounts`), in both the snapshot and the forecast. Earlier
+postings stay spending. Money's This year starts at the first record (`recordsSince`), the rule Your year already
+used, so pay and bills cover the same months. A positive transaction with the category "refund" is a refund, read at
+calculation time so data already imported is right without being rewritten. Real payments that name a priced stay's
+city and add up exactly (within 1%) to its price pay for it (`stayPaidByTransactions`), joining the reconciliation's
+`paidBy`; anything less certain is left for the owner, so two costs are never merged by a guess. No data changes.
+
