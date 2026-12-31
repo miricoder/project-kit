@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "north",
   "created_at": "2026-11-29T17:18:26+00:00",
-  "updated_at": "2026-12-31T02:45:26+00:00",
+  "updated_at": "2026-12-31T03:02:32+00:00",
   "mode": "yolo",
   "budget": {
     "max_usd": 25.0,
@@ -53,7 +53,7 @@
     "build": {
       "status": "complete",
       "artifacts": [],
-      "completed_at": "2026-12-31T02:45:26+00:00"
+      "completed_at": "2026-12-31T03:02:32+00:00"
     },
     "devops": {
       "status": "blocked",
@@ -995,6 +995,12 @@
       "name": "Three answers on top of Money (asks review step 2, owner 2026-12-31 \"Add 3 lines on top\")",
       "started_at": "2026-12-31T02:36:44+00:00",
       "completed_at": "2026-12-31T02:45:26+00:00"
+    },
+    "146": {
+      "status": "complete",
+      "name": "Timeline folds empty runs (asks review step 3, owner 2026-12-31 \"Start step 3\")",
+      "started_at": "2026-12-31T02:53:55+00:00",
+      "completed_at": "2026-12-31T03:02:32+00:00"
     }
   },
   "ship": {
