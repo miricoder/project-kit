@@ -2864,3 +2864,36 @@ Feature: Data storage graph (slice 153)
   Scenario: The activity log keeps the newest 200
     Given 205 actions
     Then the log keeps the newest 200, newest first
+
+Feature: Kill The Data (slice 154)
+  Owner 2026-12-31 (Data Storage Plug-in-Play, Figure 2): export everything, protect it, then wipe it all.
+
+  Scenario: I export everything, lock it with a password, save it, and only then wipe it all
+    Given the synthetic demo on a phone and on a computer, signed in to a stand-in NORTH server
+    When I open Kill the data
+    Then the four steps show and nothing can be wiped yet, and a weak password makes no files
+    And "Make a strong password for me" shows it once, and Markdown alone and all three in a zip download as north-data-YYYYMMDD-HHMM
+    And each file opens only with that password, holds no NORTH key, and opens in a browser
+    And after "I have the files", KILL, my passphrase and "I understand", a wrong passphrase deletes nothing
+    And if the server fails nothing is deleted anywhere
+    And then the server copy and this device are wiped and NORTH starts from the beginning
+
+  Scenario: I wipe only the server copy from its node, after a mini export
+    Given the demo signed in and synced
+    When I wipe the server copy from its node after a mini export and typing WIPE
+    Then only the synced copy is erased, the server reads Not connected and this device keeps its data
+
+  Scenario: Wipe this source only deletes the synced copy; Kill The Data deletes everything kept for me
+    Given a synced copy and a reminder on NORTH's server
+    Then erase "sync" removes only the synced copy, and erase "all" removes reminders, alerts and plans and cancels queued reminders
+
+  Scenario: Each export is locked with my password and opens only with it
+    Given a workspace with a NORTH key
+    Then the locked file holds no readable data and no key, opens with the password and not with another
+
+  Scenario: The reports hold every collection, and CSV cells cannot run as formulas
+    Given windows with plans and a cell starting with "="
+    Then Markdown nests plans under windows, CSV escapes the cell but not negative amounts, and HTML is escaped
+
+  Scenario: The password meter and generator
+    Then short or common passwords are weak and a generated one is strong

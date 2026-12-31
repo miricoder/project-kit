@@ -1085,3 +1085,14 @@ a screen reader. Actions reuse existing paths: sync (`syncOnce`), "Use this copy
 `before-restore` safety snapshot so Undo works), Disconnect (drops `syncId` only), backup (`createArchive`). The
 activity log (`north.data.audit`, newest 200) and the last backup time (`north.backup.last`) stay in this browser: no
 plan names, no keys. Shared workspace is shown greyed out until it exists.
+
+### Amendment 114 (slice 154): Kill The Data
+Owner, 2026-12-31 (Data Storage Plug-in-Play, Figure 2). Order is enforced in the UI: files are made and locked only
+with a password the meter calls Strong or better; Confirm deletion stays disabled until a download or an email succeeded
+and the owner ticked "I have the files"; then KILL, the vault passphrase (checked by unlocking a second vault handle) and
+the checkbox. Each file is a self-contained HTML page: PBKDF2-SHA256 (600,000 rounds) and AES-256-GCM over the gzipped
+report, with the decryptor inline and a strict CSP, so it opens offline in any browser. The password is never stored.
+The data excludes the NORTH key, the cloud link and the assistant settings. The server route `data/erase` (scope
+`sync` or `all`) needs the NORTH key; `all` also clears reminders (and cancels those queued in QStash), push
+subscriptions, plans and proposals, and the email address. The server is wiped first; if it fails, nothing is deleted.
+Google Drive is shown and disabled: NORTH has no Drive connection.

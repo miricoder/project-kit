@@ -78,6 +78,8 @@ interface Ctx {
   createModule: (d: ModuleDraft) => string[] | null;
   addModuleRecord: (m: CustomModule, input: Record<string, unknown>) => string[] | null;
   wipeLocal: () => Promise<void>;
+  /** Slice 154: true when this is the passphrase that unlocks this device's vault (Kill The Data asks for it). */
+  checkPassphrase: (passphrase: string) => Promise<boolean>;
   /** Slice 97–98: what the encrypted vault on this device holds, and one record as stored. */
   inspectVault: () => Promise<VaultInspect | null>;
   storedRecord: (id: string) => Promise<(EncryptedRecord & { ver?: number }) | null>;
@@ -194,6 +196,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const wipeLocal = useCallback(async () => { if (touringRef.current) return; vault.current = null; setLink(null); await destroyVault(); dispatch({ type: "reset" }); setQueued(0); setPhase("setup"); }, []);
 
   // ---- Private server
+  const checkPassphrase = useCallback(async (p: string) => !!p && !!(await Vault.unlock(p).catch(() => null)), []);
   const inspectVault = useCallback(async () => (vault.current ? vault.current.inspect() : null), []);
   const storedRecord = useCallback(async (id: string) => (vault.current ? vault.current.stored(id) : null), []);
   const safety = useMemo<Ctx["safety"]>(() => ({
@@ -304,10 +307,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [link?.linked, phase, syncNow]);
 
   const tour = useMemo<Ctx["tour"]>(() => ({ active: touring, start: (ws) => sampleDispatch({ type: "tour-set", ws }), stop: () => sampleDispatch({ type: "tour-set", ws: null }) }), [touring]);
-  const value = useMemo<Ctx>(() => ({ ...(touring ? sample : state), dispatch: touring ? sampleDispatch : dispatch, tour, phase, online, savedAt, saveError, queued, createVault, unlock, lock, createModule, addModuleRecord, wipeLocal, inspectVault, storedRecord, safety,
+  const value = useMemo<Ctx>(() => ({ ...(touring ? sample : state), dispatch: touring ? sampleDispatch : dispatch, tour, phase, online, savedAt, saveError, queued, createVault, unlock, lock, createModule, addModuleRecord, wipeLocal, checkPassphrase, inspectVault, storedRecord, safety,
     server: { link, syncing, error: serverError, count: syncCount }, signInServer, serverHasData, linkThisDevice, syncNow, resolve, eraseAll,
     receipt, clearReceipt: () => setReceipt(null), notice, serverAvailable }),
-    [state, sample, touring, tour, phase, online, savedAt, saveError, queued, createVault, unlock, lock, createModule, addModuleRecord, wipeLocal, inspectVault, storedRecord, safety,
+    [state, sample, touring, tour, phase, online, savedAt, saveError, queued, createVault, unlock, lock, createModule, addModuleRecord, wipeLocal, checkPassphrase, inspectVault, storedRecord, safety,
       link, syncing, syncCount, serverError, signInServer, serverHasData, linkThisDevice, syncNow, resolve, eraseAll, receipt, notice]);
   return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>;
 }

@@ -53,7 +53,7 @@ async function resend(ctx, msg) {
 /** Checks an email the app asks to send; returns a reason it cannot, or the clean email. */
 function cleanMail({ subject, text, file } = {}, maxFile = MAX_FILE_B64) {
   if (typeof subject !== "string" || !subject.trim() || subject.length > 200 || typeof text !== "string" || text.length > MAX_TEXT) return "The email is empty or too long.";
-  if (file !== undefined && file !== null && (typeof file?.name !== "string" || !/^north-windows-[\d-]{10}\.north$/.test(file.name) || typeof file.base64 !== "string" || file.base64.length > maxFile || !/^[A-Za-z0-9+/=]+$/.test(file.base64)))
+  if (file !== undefined && file !== null && (typeof file?.name !== "string" || !/^(north-windows-[\d-]{10}\.north|north-data-\d{8}-\d{4}\.zip)$/.test(file.name) || typeof file.base64 !== "string" || file.base64.length > maxFile || !/^[A-Za-z0-9+/=]+$/.test(file.base64)))
     return "The restore file is not one NORTH made, or it is too large.";
   return { subject: subject.trim(), text, ...(file ? { file: { name: file.name, base64: file.base64 } } : {}) };
 }

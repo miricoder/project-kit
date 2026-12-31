@@ -85,6 +85,7 @@ export async function handle(req, deps = {}) {
       case "plan/dismiss": return await dismiss(req, ctx);
       case "sync/pull": return await syncPull(ctx);
       case "sync/push": return await syncPush(req, ctx);
+      case "data/erase": return await dataErase(req, ctx);
       case "pair/start": return await pairStart(req, ctx);
       case "email/status": case "email/start": case "email/verify": case "email/send": case "email/schedule": case "email/remove": return await emailRoute(route, req, ctx, { json, body });
       default: return json({ error: "not found" }, 404);
@@ -241,6 +242,22 @@ async function syncPush(req, ctx) {
   const rev = Number(await ctx.r.cmd("EVAL", SYNC_CAS, 2, K.syncRev, K.syncBlob, Number(b.ifRev) || 0, value));
   if (rev < 0) return json({ error: "conflict", ...(await (await syncPull(ctx)).json()) }, 409);
   return json({ ok: true, rev });
+}
+
+// ------------------------------------------------------------------ wiping (slice 154, FEAT-DS-001 PBI-3)
+// "sync" deletes only the encrypted synced copy (Wipe this source only); "all" also deletes the phone alerts,
+// reminders and assistant plans kept for this owner, and cancels reminders already handed to QStash.
+async function dataErase(req, ctx) {
+  const { scope } = await body(req, 2_000);
+  if (scope !== "sync" && scope !== "all") return json({ error: "Say what to erase: sync or all." }, 400);
+  const keys = [K.syncBlob, K.syncRev];
+  if (scope === "all") {
+    await ctx.r.set(K.nudges, []);
+    if (ctx.q) await reconcile(ctx).catch(() => null);
+    keys.push(K.nudges, K.sched, K.subs, K.plan, K.proposals);
+  }
+  for (const k of keys) await ctx.r.del(k);
+  return json({ ok: true, erased: scope });
 }
 
 // ------------------------------------------------------------------ adding a device with a one-time code

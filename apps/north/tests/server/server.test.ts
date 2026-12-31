@@ -289,3 +289,23 @@ describe("Adding a device with a one-time code (slice 35)", () => {
   });
 });
 
+
+describe("Wiping the server copy (slice 154)", () => {
+  it("Scenario: Wipe this source only deletes the synced copy; Kill The Data deletes everything kept for me", async () => {
+    const { sealWorkspace } = await import("@north/storage");
+    const w = world();
+    const key = w.env.NORTH_CONNECTOR_PASSWORD!;
+    const sealed = await sealWorkspace({ name: "Mine", planItems: [{ id: "p1", text: "Synthetic" }] }, key);
+    expect((await w.call("/n/sync/push", { json: { ifRev: 0, blob: sealed, device: "iPhone" } })).status).toBe(200);
+    expect((await w.call("/n/push/nudges", { json: { nudges: [{ id: "n1", at: w.clock + 3_600_000, title: "Synthetic", body: "x" }] } })).status).toBe(200);
+    expect((await w.call("/n/data/erase", { json: { scope: "nope" } })).status).toBe(400);
+    expect((await w.call("/n/data/erase", { json: { scope: "sync" }, auth: "wrong" })).status).toBe(401);
+    expect(await (await w.call("/n/data/erase", { json: { scope: "sync" } })).json()).toEqual({ ok: true, erased: "sync" });
+    expect(await (await w.call("/n/sync/pull")).json()).toMatchObject({ rev: 0, blob: null });
+    expect(w.kv.get("north:nudges")).toBeTruthy();
+    expect(await (await w.call("/n/data/erase", { json: { scope: "all" } })).json()).toEqual({ ok: true, erased: "all" });
+    expect(w.kv.has("north:nudges")).toBe(false);
+    expect(w.cancelled.length).toBeGreaterThan(0);
+    expect([...w.kv.keys()].filter((k) => /north:(sync|nudges|plan|proposals)/.test(k))).toEqual([]);
+  });
+});

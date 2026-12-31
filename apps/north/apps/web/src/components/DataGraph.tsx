@@ -14,6 +14,7 @@ import { deviceName, linkDevice, remoteCopy, syncNow, syncOnce, useSyncState } f
 import { scrollToWhenReady } from "../scrollTo.ts";
 import { prettyDate, prettyTime } from "../time.ts";
 import { Modal } from "./ui.tsx";
+import { KillTheData, WipeSource } from "./KillTheData.tsx";
 
 export const LAST_BACKUP_KEY = "north.backup.last";
 const ls = {
@@ -24,6 +25,8 @@ const ls = {
 let auditMem: AuditEntry[] | null = null;
 const auditListeners = new Set<() => void>();
 export function readAudit(): AuditEntry[] { return (auditMem ??= parseAudit(ls.get(AUDIT_KEY))); }
+/** Kill The Data: forget every earlier line (the next one starts a fresh log). */
+export function clearAudit() { auditMem = []; ls.set(AUDIT_KEY, "[]"); auditListeners.forEach((l) => l()); }
 /** Adds one line to the data audit log. Never holds record contents: only what was done, where and when. */
 export function audit(action: string, node: AuditEntry["node"], ok = true, detail?: string) {
   auditMem = addAudit(readAudit(), { at: new Date().toISOString(), action, node, ok, ...(detail ? { detail } : {}) });
@@ -60,6 +63,7 @@ export function DataGraph({ ws }: { ws: Workspace }) {
   const [ask, setAsk] = useState<"switch" | "disconnect" | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [undo, setUndo] = useState(false);
+  const [wipe, setWipe] = useState<"device" | "server" | null>(null);
   const key = ws.cloud?.key, linked = !!(key && ws.cloud?.syncId);
   const apply = (next: Workspace) => dispatch({ type: "remote", ws: next });
 
@@ -179,6 +183,7 @@ export function DataGraph({ ws }: { ws: Workspace }) {
                   <span aria-hidden="true">{ICON[n.kind]}</span> {n.title}<span className={`dg-tag e-${n.edge}`}>{EDGE_LABEL[n.edge]}</span></button></li>))}
             </ul>
             <button type="button" className="btn" data-testid="dg-connect-source" onClick={() => goTo("cloud-h", "Sync and devices", "server")}>Connect a source</button>
+            <KillTheData ws={ws} />
           </aside>
         )}
         {node && (
@@ -195,11 +200,13 @@ export function DataGraph({ ws }: { ws: Workspace }) {
               {node.id === "device" && (<>
                 <button type="button" className="btn" data-testid="dg-backup" onClick={() => goTo("backup-box", "the backup box", "device")}>Save an encrypted backup</button>
                 <button type="button" className="btn" data-testid="dg-browse" onClick={() => goTo("storage-card", "what is stored", "device")}>See what is stored</button>
+                <button type="button" className="btn danger" data-testid="dg-wipe-device" onClick={() => setWipe("device")}>Wipe this device only…</button>
               </>)}
               {node.id === "server" && (node.enabled ? (<>
                 <button type="button" className="btn primary" data-testid="dg-sync" disabled={sync.busy || !online} onClick={() => void forceSync()}>{sync.busy ? "Syncing…" : node.edge === "conflict" ? "Resolve: sync and merge" : "Sync now"}</button>
                 <button type="button" className="btn" data-testid="dg-switch" disabled={!online} onClick={() => setAsk("switch")}>Use this copy on this device</button>
                 <button type="button" className="btn" data-testid="dg-disconnect" onClick={() => setAsk("disconnect")}>Disconnect</button>
+                <button type="button" className="btn danger" data-testid="dg-wipe-server" disabled={!online} onClick={() => setWipe("server")}>Wipe the server copy only…</button>
               </>) : (
                 <button type="button" className="btn primary" data-testid="dg-connect" onClick={() => goTo("cloud-h", "Sync and devices", "server")}>{key ? "Link this device" : "Set up your server"}</button>
               ))}
@@ -225,7 +232,9 @@ export function DataGraph({ ws }: { ws: Workspace }) {
       <ul className="dg-legend" aria-label="What the link colours mean">
         {(["synced", "pending", "conflict", "offline"] as EdgeState[]).map((e) => <li key={e} className={`e-${e}`}><i aria-hidden="true" />{e === "offline" ? "Offline or not connected" : EDGE_LABEL[e]}</li>)}
       </ul>
+      {!pick && <div className="dg-kill"><KillTheData ws={ws} /></div>}
       {!pick && <AuditList log={log} title="Data activity" />}
+      <WipeSource ws={ws} which={wipe} onClose={(m) => { setWipe(null); if (m) setMsg({ ok: true, text: m }); }} />
 
       <Modal open={ask === "switch"} onClose={() => setAsk(null)} title="Use the server copy on this device?">
         <p>This device will show the copy on your server{remote?.device ? `, last changed on your ${remote.device}` : ""}{remote?.at ? ` ${prettyDate(remote.at.slice(0, 10))} ${prettyTime(remote.at)}` : ""}.</p>
