@@ -1072,3 +1072,11 @@
 - **Rollback:** **Hide the 3 lines on top** (bottom of Money) hides them on this device, and Show brings them back; or revert this slice's commit. Nothing is stored differently, so no data can be lost.
 - **Not in this slice:** pending vs cleared money and a "Yes, still right" answer that records the check (asks review step 6); the four drill buttons of the review's sketch, since the owner kept the Dec 30 page under the lines.
 
+## Slice 146: Timeline folds empty runs (asks review step 3, owner 2026-12-31 "Start step 3")
+- **Delivers:** in the Timeline story at Week, Month and Year, two or more empty days, weeks or months in a row read as one line: "Apr 1 – Dec 31 · 9 months, nothing planned · Open ›". Tap it to open the rows under it (indented), tap again to fold. The day, week or month under way never folds, a single empty one stays as it was, and the Day scale (one line per window) does not fold. **Show every line** under the story turns folding off on this device.
+- **Why:** asks review step 3: "Runs of empty days, weeks or months become one line." A year with one trip read as twelve lines of "Nothing planned".
+- **Scenarios:** Empty weeks and months in the Timeline fold into one line I can open (phone and desktop); Two or more empty weeks in a row read as one line, and the week under way never folds; Empty months fold on either side of the plans, and a single empty one stays as it is.
+- **Touches:** packages/domain/src/focus.ts (foldStory, StoryRow), apps/web/src/views/Focus.tsx (StoryView), styles.css, tour/steps.ts, tests/domain/fold146.test.ts, tests/e2e/fold146.e2e.test.ts.
+- **Decision:** ADR-0019 amendment 106
+- **Rollback:** **Show every line** (under the Timeline story) on this device; or revert this slice's commit. It only changes how the list is drawn, so no data can be lost.
+- **Not in this slice:** folding past weeks that do have plans behind a "Show past" tap (in the review mockup's caption, not in the step's text); the Timeline list view's "No plans" cells.

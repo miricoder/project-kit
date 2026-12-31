@@ -2600,3 +2600,23 @@ Feature: Three answers on top of Money (slice 145)
     Then each account's date is its latest real record up to today, and an account with none has no date
     And with no checking balance entered, Until payday reads "—"
 
+Feature: Timeline folds empty runs (slice 146)
+  Owner 2026-12-31 (asks review step 3, "Start step 3"): runs of empty days, weeks or months become one line.
+
+  Scenario: Empty weeks and months in the Timeline fold into one line I can open
+    Given the synthetic demo on Wed 3 Mar 2027, on a phone and on a computer
+    When I open Timeline and pick Year, then Month
+    Then each run of two or more empty months or weeks reads as one line with its dates and how many, "nothing planned", and Open
+    And the lines shown plus the ones folded make the whole year or month, and no two empty ones are left side by side
+    And tapping a folded line shows its rows under it, and tapping again folds them
+    And Show every line turns folding off on this device, and Fold empty runs into one line turns it back on
+    And the Day scale does not fold
+
+  Scenario: Two or more empty weeks in a row read as one line, and the week under way never folds
+    Given March 2027 by week, today Wed Mar 3 and one plan on Mar 10
+    Then the week under way and the week with the plan stay as they are, and Mar 15 to Apr 4 is one line of 3 weeks
+
+  Scenario: Empty months fold on either side of the plans, and a single empty one stays as it is
+    Given 2027 with today in March and one plan in June
+    Then Jan–Feb, Apr–May and Jul–Dec are each one line, and March and June stay
+    And in a week with plans on Monday and Wednesday, Tuesday stays a day of its own and Thursday to Sunday fold

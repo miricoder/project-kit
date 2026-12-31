@@ -380,6 +380,26 @@ export function periodStory(level: "week" | "month" | "year", date: string, item
   return { chapters, earnedMin, lostMin, leftMin, headline, restLost };
 }
 
+/**
+ * Slice 146 (asks review step 3): a run of two or more empty chapters (nothing planned, not the one under way)
+ * reads as one line. A single empty chapter stays as it is. `from` and `to` are the run's first and last day.
+ */
+export type StoryRow = { kind: "one"; chapter: Chapter } | { kind: "fold"; key: string; from: string; to: string; chapters: Chapter[] };
+export function foldStory(chapters: readonly Chapter[]): StoryRow[] {
+  const out: StoryRow[] = [];
+  const empty = (c: Chapter) => c.total === 0 && c.when !== "now";
+  for (let k = 0; k < chapters.length;) {
+    let e = k;
+    while (e < chapters.length && empty(chapters[e]!)) e++;
+    if (e - k >= 2) {
+      const run = chapters.slice(k, e);
+      out.push({ kind: "fold", key: `fold:${run[0]!.key}`, from: run[0]!.from.slice(0, 10), to: addDays(run[run.length - 1]!.to.slice(0, 10), -1), chapters: run });
+      k = e;
+    } else { out.push({ kind: "one", chapter: chapters[k]! }); k++; }
+  }
+  return out;
+}
+
 /** Time zone as the owner reads it: "Lisbon" from "Europe/Lisbon". */
 export const zoneName = (tz: string) => (tz.split("/").pop() ?? tz).replace(/_/g, " ");
 

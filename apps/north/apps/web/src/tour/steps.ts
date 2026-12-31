@@ -15,6 +15,7 @@ const tid = (...ids: string[]) => ids.map((i) => `[data-testid="${i}"]`);
 
 /** Newest first. `slice` is the backlog slice; each entry is also a step of the "What's new" demo. */
 export const WHATS_NEW: Array<{ slice: number; title: string; body: string; go: TourGo; target: string[] }> = [
+  { slice: 146, title: "Empty weeks fold", body: "In Timeline, two or more empty days, weeks or months in a row read as one line, like \"Apr 1 – Dec 31 · 9 months, nothing planned\". Tap it to open them. Show every line turns it off.", go: "timeline", target: tid("story-river", "view-timeline") },
   { slice: 145, title: "Money's 3 answers", body: "Money opens with Left today, Until payday (tap for the sum) and Watch (old balances, cards due). Each balance shows its date. Hide them at the bottom of Money.", go: "money", target: tid("money-view") },
   { slice: 144, title: "Money adds up", body: "Money counts each amount once: a card balance already holds what was paid before its date, the year starts at your first record, refunds lower spending, and a stay paid by its payments is not added twice.", go: "money", target: tid("money-view") },
   { slice: 143, title: "Scan a receipt", body: "On a store run, Scan receipt reads the photo on your phone. Check each line, price and class; it checks they add up to the receipt's total. Approve counts them in Spent today.", go: "today", target: tid("win-plan") },
@@ -22,7 +23,6 @@ export const WHATS_NEW: Array<{ slice: number; title: string; body: string; go: 
   { slice: 141, title: "Start and end times", body: "After ⏸ or ✓, set when the work really started and ended; the time worked shows before Save. On a past day, ⏱ Add time logs a plan's time, since ▶ only starts now.", go: "today", target: tid("win-plan") },
   { slice: 140, title: "Money, one span at a time", body: "Money shows Today, This month or This year: what was spent, where it went (tap a row for its lines), what is coming and what you have. Previous Money view brings the old page back.", go: "money", target: tid("money-view") },
   { slice: 139, title: "Plan names on a computer", body: "In a window on a computer, a plan's buttons go under its name when the window is narrow, so the name reads in full instead of one letter per line.", go: "today", target: tid("win-plan") },
-  { slice: 138, title: "Store runs", body: "Switch a plan or window to Store run: list what to buy with each price. Tick what you bought. Each price counts in today's spending as Shopping, and shows under Spent today.", go: "today", target: tid("glance-money", "day-summary") },
 ];
 
 /**

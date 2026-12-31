@@ -1,10 +1,11 @@
 import { Measures } from "../components/Measures.tsx";
 import { budgetStats, costLabel, hourPressure, pressure, pressureRange, type DayPressure, headStartLine, headStartRecord, costsBetween, planCostSum, sumCosts, windowPlans as plansInWindow, withWindowCosts } from "@north/domain";
 import { usd as usdC } from "../fmt.ts";
+import { prettyDate } from "../time.ts";
 import { useEffect, useMemo, useState } from "react";
 import type { Workspace } from "@north/test-fixtures";
 import {
-  TONE_LABEL, childPeriods, clashAt, clockInPreview, dayStory, defaultRoutine, fmtMin, levelPace, minutesBetween, periodOf, periodStory, periodTone,
+  TONE_LABEL, foldStory, childPeriods, clashAt, clockInPreview, dayStory, defaultRoutine, fmtMin, levelPace, minutesBetween, periodOf, periodStory, periodTone,
   periodPlans, spanLastDay, diffDays, spanTimes, spanWindow, spansIn, statusOf, windowBurn, windowPace, windowPlans, zoneName, addDays, velocitySummary,
   LEVEL_NAMES, UNLOCK_SHOWUPS, levelOf, recentShowUps, ringLeft, streak, suggestStarters, weekDots, isHabit,
   type Burn, type ClockState, type GiveChoice, type Level, type Period, type PlanItem, type Routine, type SpanLevel, type TimeWindow, type Tone,
@@ -334,6 +335,16 @@ export function StoryView({ ws, today, onOpenDay, onOpenWindows }: { ws: Workspa
   const setScale = (s: StoryScale) => transition(() => { setScaleState(s); setAnchor(today); try { localStorage.setItem(STORY_KEY, s); } catch { /* per-device */ } });
   const items = ws.planItems ?? [], windows = ws.windows ?? [];
   const story = useMemo(() => (scale === "day" ? dayStory(windows, items, anchor, now) : periodStory(scale, anchor, items, now, windows)), [scale, anchor, windows, items, now]);
+  // Slice 146: in a week, month or year, two or more empty days, weeks or months in a row read as one line; tap to open.
+  const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(new Set());
+  // Rollback: "Show every line" turns folding off on this device.
+  const [foldOn, setFoldOn] = useState(() => { try { return localStorage.getItem("north.story.fold") !== "off"; } catch { return true; } });
+  const setFold = (on: boolean) => { setFoldOn(on); try { localStorage.setItem("north.story.fold", on ? "on" : "off"); } catch { /* private mode */ } };
+  const rows = useMemo(() => (scale === "day" || !foldOn ? story.chapters.map((chapter) => ({ kind: "one" as const, chapter })) : foldStory(story.chapters)), [scale, story, foldOn]);
+  const inside = new Set(rows.flatMap((r) => (r.kind === "fold" && unfolded.has(r.key) ? r.chapters.map((c) => c.key) : [])));
+  const canFold = scale !== "day" && story.chapters.some((c, k, a) => c.total === 0 && c.when !== "now" && a[k + 1] && a[k + 1]!.total === 0 && a[k + 1]!.when !== "now");
+  const flip = (key: string) => setUnfolded((u) => { const n = new Set(u); if (n.has(key)) n.delete(key); else n.add(key); return n; });
+  const unit = scale === "week" ? "day" : scale === "month" ? "week" : "month";
   const step = (k: number) => setAnchor(scale === "day" ? addDays(anchor, k) : scale === "week" ? addDays(anchor, 7 * k) : scale === "year" ? `${+anchor.slice(0, 4) + k}-01-01` : (() => { const y = +anchor.slice(0, 4), m = +anchor.slice(5, 7) - 1 + k; const yy = y + Math.floor(m / 12), mm = ((m % 12) + 12) % 12; return `${yy}-${String(mm + 1).padStart(2, "0")}-01`; })());
   const p = scale === "day" ? periodOf("day", anchor) : periodOf(scale, anchor);
   const title = scale === "day" ? (anchor === today ? "Today" : p.label) : scale === "week" || scale === "year" ? p.label : `${p.label} ${anchor.slice(0, 4)}`;
@@ -377,19 +388,36 @@ export function StoryView({ ws, today, onOpenDay, onOpenWindows }: { ws: Workspa
         <button type="button" className="lane-empty" onClick={onOpenWindows}>No windows {scale === "day" ? "this day" : "here"} yet. Open Windows to start one.</button>
       ) : (
         <ol className="river" data-testid="story-river">
-          {story.chapters.map((c, k) => (
-            <li key={c.key} className={`chapter ${c.tone} ${c.when}`} data-testid="story-chapter" data-tone={c.tone}>
-              {k === here && <span className="you-are-here small" data-testid="story-now">you are here · {hm(now)}</span>}
-              <button type="button" className="chapter-body" onClick={() => open(c)} aria-label={`${c.title}: ${c.caption}. Open`}>
-                <span className="small muted">{scale === "day" ? `${hm(c.from)}–${hm(c.to)} · ` : ""}{c.title}</span>
-                <strong className={`chapter-cap ${c.tone}`}>{c.caption}</strong>
-                {c.detail && <span className="small muted">{c.detail}</span>}
-                {(() => { const w = scale === "day" ? windows.find((x) => x.id === c.windowId) : undefined;
-                  const t = w ? (() => { const a = sumCosts(plansInWindow(w, items)), b = planCostSum(w); return { spent: a.spent + b.spent, planned: a.planned + b.planned, total: a.total + b.total, count: a.count + b.count }; })() : costsBetween(withWindowCosts(items, windows, ws.dayCosts), c.from.slice(0, 10), addDays(c.to.slice(0, 10), -1));
-                  return t.count ? <span className="small chapter-cost" data-testid="chapter-cost">💵 {costLabel(t, usdC)}</span> : null; })()}
-              </button>
-            </li>))}
+          {rows.flatMap((r) => (r.kind === "one" ? [r.chapter] : unfolded.has(r.key) ? [r, ...r.chapters] : [r])).map((c) => {
+            if ("kind" in c) {
+              const open = unfolded.has(c.key);
+              return (<li key={c.key} className="chapter idle story-fold" data-testid="story-fold">
+                <button type="button" className="chapter-body" aria-expanded={open} onClick={() => flip(c.key)}>
+                  <span className="small muted">{prettyDate(c.from)} – {prettyDate(c.to)}</span>
+                  <strong className="chapter-cap idle">{c.chapters.length} {unit}s, nothing planned</strong>
+                  <span className="small muted">{open ? "Fold ⌃" : "Open ›"}</span>
+                </button>
+              </li>);
+            }
+            const k = story.chapters.indexOf(c);
+            return (
+            <li key={c.key} className={`chapter ${c.tone} ${c.when}${inside.has(c.key) ? " folded-in" : ""}`} data-testid="story-chapter" data-tone={c.tone}>
+                {k === here && <span className="you-are-here small" data-testid="story-now">you are here · {hm(now)}</span>}
+                <button type="button" className="chapter-body" onClick={() => open(c)} aria-label={`${c.title}: ${c.caption}. Open`}>
+                  <span className="small muted">{scale === "day" ? `${hm(c.from)}–${hm(c.to)} · ` : ""}{c.title}</span>
+                  <strong className={`chapter-cap ${c.tone}`}>{c.caption}</strong>
+                  {c.detail && <span className="small muted">{c.detail}</span>}
+                  {(() => { const w = scale === "day" ? windows.find((x) => x.id === c.windowId) : undefined;
+                    const t = w ? (() => { const a = sumCosts(plansInWindow(w, items)), b = planCostSum(w); return { spent: a.spent + b.spent, planned: a.planned + b.planned, total: a.total + b.total, count: a.count + b.count }; })() : costsBetween(withWindowCosts(items, windows, ws.dayCosts), c.from.slice(0, 10), addDays(c.to.slice(0, 10), -1));
+                    return t.count ? <span className="small chapter-cost" data-testid="chapter-cost">💵 {costLabel(t, usdC)}</span> : null; })()}
+                </button>
+              </li>);
+          })}
         </ol>)}
+      {canFold && (
+        <button type="button" className="linkish small" data-testid="story-fold-toggle" onClick={() => setFold(!foldOn)}>
+          {foldOn ? "Show every line" : "Fold empty runs into one line"}
+        </button>)}
     </section>
   );
 }

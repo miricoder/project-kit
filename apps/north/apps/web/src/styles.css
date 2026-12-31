@@ -769,6 +769,11 @@ span.crumb.here { cursor: default; }
 .chapter-body { display: grid; gap: 3px; width: 100%; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .chapter-cap { font-size: 16px; }
 .chapter-cap.green { color: var(--pace-green); } .chapter-cap.yellow { color: var(--pace-yellow); } .chapter-cap.red { color: var(--pace-red); }
+/* Slice 146: a run of empty days, weeks or months as one line; its rows indent when opened. */
+.chapter.story-fold .chapter-cap { font-size: 15px; color: var(--muted); }
+.chapter.folded-in { margin-left: 14px; }
+.chapter.folded-in .chapter-cap { font-size: 14px; }
+[data-testid=story-fold-toggle] { margin-top: 10px; }
 .you-are-here { display: block; color: var(--text); font-weight: 600; margin-bottom: 2px; }
 ::view-transition-old(focus), ::view-transition-new(focus) { animation-duration: 180ms; }
 .slot-more { list-style: none; padding: 6px 0; }

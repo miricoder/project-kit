@@ -991,3 +991,9 @@ the date of its latest record, and `bills`), so the screen shows the same lines 
 gives each account's latest real record up to today; an account with none is unknown, shown as "—", never $0. Hiding
 the lines is a per-device view choice. No data changes.
 
+### Amendment 106 (slice 146): empty runs in the Timeline story fold into one line
+Owner, 2026-12-31 (asks review step 3, "Start step 3"). `foldStory` turns the story's chapters into rows: two or
+more chapters in a row with nothing planned (and not the one under way) become one fold row with the first and last
+day and the chapters inside; everything else stays a row of its own. It is applied at Week, Month and Year only; the
+Day scale's chapters are windows and stay one per line. Every chapter is still there, folded or not, and opening a
+fold is a view state. **Show every line** is a per-device view choice (`north.story.fold`). No data changes.
