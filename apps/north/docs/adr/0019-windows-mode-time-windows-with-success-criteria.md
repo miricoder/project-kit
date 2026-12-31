@@ -962,3 +962,12 @@ Owner, 2026-12-31. A session can't be logged ahead of time, so ▶ on a later da
 plan is moved to today with the same rule as ⇢ (`moveTo` at this minute, so it joins the window running now if any)
 and then clocked in (`planClockIn`). A confirm sheet names both steps first, since a stray tap would otherwise move a
 plan. No stored shape changes.
+
+### Amendment 103 (slice 143): receipts are read on the phone and checked against their own total
+Owner, 2026-12-29 and 2026-12-31. The on-phone assistant (Qwen2.5 0.5B) reads text only, so a receipt photo is read by
+Tesseract in a worker, with its program and English data served by NORTH itself and cached on the phone; the photo is
+never sent anywhere, and the CSP is unchanged. Reading is not trusted: every line is shown to fix, and the lines are
+checked against the receipt's printed subtotal (or total less tax), with subtotal plus tax against the total. A
+difference is shown and approving with it is an explicit choice. Approved lines become bought store-run items
+(slice 138), so they count once, as Shopping. Classes start from a fixed list; owner-set classes are learned per word.
+A plan or window keeps `receipts` (lines, classes, the text read, no photo) for history and later training (PBI 46).

@@ -1,5 +1,5 @@
 import { ActionsQuick, actionsLabel } from "../components/ActionItems.tsx";
-import { actionCount, withPurchases, type ActionItem, canRateRest, costLabel, planCostSum, setRestStatus, sumCosts, withWindowCosts } from "@north/domain";
+import { actionCount, withPurchases, withReceipt, type ActionItem, canRateRest, costLabel, planCostSum, setRestStatus, sumCosts, withWindowCosts } from "@north/domain";
 import { CostsQuick, WindowCosts } from "../components/PlanCosts.tsx";
 import { usd as usdC } from "../fmt.ts";
 import { useEffect, useMemo, useRef, useState, type TextareaHTMLAttributes } from "react";
@@ -1018,7 +1018,9 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
           : save({ windows: windows.map((x) => (x.id === wn!.id ? withPurchases(x, next, run, nowISO()) : x)) });
         const owner = (it ?? wn)!;
         return <ActionsQuick title={it ? it.text : wn!.title} sub={it ? "Plan" : `Window · ${time(wn!.start)}–${time(wn!.end)}`} list={owner.actions ?? []} onClose={() => setActionsOf(null)}
-          storeRun={!!owner.storeRun} onStoreRun={(on) => keep(owner.actions ?? [], on)} onChange={(next) => keep(next, !!owner.storeRun)} />;
+          storeRun={!!owner.storeRun} onStoreRun={(on) => keep(owner.actions ?? [], on)} onChange={(next) => keep(next, !!owner.storeRun)}
+          receipts={[...items, ...windows].flatMap((o) => o.receipts ?? [])}
+          onReceipt={(r) => it ? save({ items: items.map((x) => (x.id === it.id ? withReceipt(x, r, nowISO()) : x)) }) : save({ windows: windows.map((x) => (x.id === wn!.id ? withReceipt(x, r, nowISO()) : x)) })} />;
       })()}
       {placing && <PlaceSheet item={items.find((i) => i.id === placing)!} windows={day.filter((w) => !isRest(w) && !w.closed && w.end > now)} slots={slots.filter((sl) => !sl.rest && sl.end > now && !day.some((w) => w.start < sl.end && sl.start < w.end))}
         onClose={() => setPlacing(null)} onWindow={(wid) => place(placing, wid)} onSlot={(sl) => { fillSlot(sl, placing); setPlacing(null); setMsg("Window set from the slot."); }}

@@ -77,6 +77,8 @@ export interface TimeWindow {
   costs?: import("./plancosts.ts").PlanCost[];
   /** Slice 138: its action items are things to buy, each with its price. */
   storeRun?: boolean;
+  /** Slice 143: receipts scanned into this store run, kept as history. */
+  receipts?: import("./receipt.ts").Receipt[];
   budget?: import("./budget.ts").WindowBudget;
   /** Slice 74: Schengen or not, when the owner corrected what "where" says. */
   zone?: import("./schengen.ts").Zone;

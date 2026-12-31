@@ -5,7 +5,7 @@ import { Measures } from "../components/Measures.tsx";
 import { ActionsQuick, actionsLabel } from "../components/ActionItems.tsx";
 import { useEffect, useState } from "react";
 import {
-  COST_KINDS, withPurchases, addCost, approveBudget, budgetRows, budgetChecks, unapproveBudget, budgetTotal, costLine, costSum, dayCosts, dayTasks, diffDays, removeCost, replaceCost, statusOf, usd, wholeTasks, windowDays, windowPace, windowPlans, windowSchengen, windowVelocity, measuresOfWindow, type Presence, type Zone,
+  COST_KINDS, withPurchases, withReceipt, addCost, approveBudget, budgetRows, budgetChecks, unapproveBudget, budgetTotal, costLine, costSum, dayCosts, dayTasks, diffDays, removeCost, replaceCost, statusOf, usd, wholeTasks, windowDays, windowPace, windowPlans, windowSchengen, windowVelocity, measuresOfWindow, type Presence, type Zone,
   type CostKind, type CostLine, type PlanItem, type TimeWindow,
 } from "@north/domain";
 import { Modal } from "../components/ui.tsx";
@@ -241,7 +241,8 @@ export function WindowPage({ w, items, today, now, onEmail, onToggle, onAddTask,
           {w.actions?.length ? `${actionsLabel(w.actions, !!w.storeRun)} ${w.storeRun ? "to buy" : "action items open"}` : w.storeRun ? "🛒 Add things to buy" : "📝 Add action items"}</button>
         {showActions && <ActionsQuick title={w.title} sub="Window" list={w.actions ?? []} onClose={() => setShowActions(false)}
           storeRun={!!w.storeRun} onStoreRun={(on) => onSave(withPurchases(w, w.actions ?? [], on, new Date().toISOString()))}
-          onChange={(next) => onSave(withPurchases(w, next, !!w.storeRun, new Date().toISOString()))} />}
+          onChange={(next) => onSave(withPurchases(w, next, !!w.storeRun, new Date().toISOString()))}
+          receipts={w.receipts ?? []} onReceipt={(r) => onSave(withReceipt(w, r, new Date().toISOString()))} />}
 
         {<div className="wp-tabs" role="tablist" aria-label="Window">
           {(hasBudget ? ["days", "budget", "schengen", "velocity"] as const : ["days", "schengen", "velocity"] as const).map((t) => <button key={t} type="button" role="tab" aria-selected={tab === t} className={`chip${tab === t ? " on" : ""}`} data-testid={`wp-tab-${t}`}

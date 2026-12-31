@@ -31,7 +31,7 @@ self.addEventListener("fetch", (e) => {
     return;
   }
   e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request).then((res) => {
-    if (res.ok && url.pathname.includes("/assets/")) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(e.request, copy)); }
+    if (res.ok && (url.pathname.includes("/assets/") || url.pathname.includes("/ocr/"))) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(e.request, copy)); }
     return res;
   })));
 });

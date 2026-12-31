@@ -2531,3 +2531,26 @@ Feature: Start now on a later day's plan (slice 142)
     Given no window running at 19:00
     When I start tomorrow's plan now
     Then it is due today with no window and clocked in
+
+Feature: Scan a receipt into a store run (slice 143)
+  Owner 2026-12-29 (PBI 45): scan the receipt and the app lists each item, its price and its purchase class, keeps them, and counts the total against the day's budget.
+
+  Scenario: I scan a store run's receipt, check its lines against its total, and approve them as spent today
+    Given the synthetic demo on Wed 3 Mar 2027 with a 17:30 window and the plan "Target Run", on a phone and on a computer
+    When I make it a store run and scan a photo of a made-up receipt
+    Then it is read on the device with nothing sent, listing 5 lines with prices and classes, and the store
+    And it says the lines add up to $22.50, the receipt's subtotal, and with $1.86 tax $24.36, its total
+    When I change a price to a wrong one
+    Then it shows how much is missing and Approve says "with the difference"
+    When I fix the price, set a class of my own, and approve
+    Then the lines and tax are bought, $24.36 is Spent today, and Spent today lists each line
+
+  Scenario: The lines read from a receipt add up to its printed subtotal and total, or the difference is shown
+    Given the text read from a receipt with a coupon, tax and a card payment
+    Then the lines, subtotal, tax and total are found, the coupon is taken off its line, and the payment is not a line
+    And a wrong price, or a total that is not subtotal plus tax, shows the difference
+
+  Scenario: Each line gets a purchase class, learned from my corrections, and approving adds the lines as bought
+    Given a class I set on an earlier receipt
+    Then the same word gets my class next time, and a guess I did not correct is not learned
+    And approving adds the lines and tax as bought items whose costs add up to the receipt's total

@@ -8,6 +8,8 @@ export interface ActionItem {
   doneAt?: string;
   /** Slice 138: on a store run, the price paid (or to pay), in cents. */
   priceMinor?: number;
+  /** Slice 143: on a store run filled from a receipt, the line's purchase class and the receipt it came from. */
+  cls?: string; receiptId?: string;
 }
 export const ACTION_MAX = 300, ACTIONS_MAX = 50;
 

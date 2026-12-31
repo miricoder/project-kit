@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { ACTION_MAX, actionCount, addActions, editAction, parseAmount, purchaseTotals, removeAction, setActionPrice, toggleAction, type ActionItem } from "@north/domain";
 import { Modal } from "./ui.tsx";
+import { ScanReceipt } from "./ReceiptScan.tsx";
+import type { Receipt } from "@north/domain";
 import { usd } from "../fmt.ts";
 
 /** The price box's text for an item: "4.99", or empty when it has no price. */
@@ -44,6 +46,7 @@ export function ActionList({ list, onChange, name, storeRun = false }: { list: r
               onChange={(e) => setEditing({ id: a.id, text: e.target.value })} onBlur={saveEdit}
               onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); saveEdit(); } if (e.key === "Escape") { e.stopPropagation(); setEditing(null); } }} />
             : <button type="button" className="action-text" onClick={() => setEditing({ id: a.id, text: a.text })} aria-label={`Edit ${a.text}`}>{a.text}</button>}
+          {storeRun && a.cls && <span className="action-cls small muted" data-testid="action-cls">{a.cls}</span>}
           {storeRun && <PriceBox key={`${a.id}:${a.priceMinor ?? 0}`} item={a} onPrice={(m) => onChange(setActionPrice(list, a.id, m))} />}
           <button type="button" className="btn ghost action-del" onClick={() => onChange(removeAction(list, a.id))} aria-label={`Remove ${a.text}`}>✕</button>
         </li>))}</ul>}
@@ -75,8 +78,10 @@ export function storeRunLine(list: readonly ActionItem[] | undefined): string {
 }
 
 /** The quick view: a plan's or window's action items, over whatever you are looking at. */
-export function ActionsQuick({ title, sub, list, onChange, onClose, storeRun, onStoreRun }: { title: string; sub?: string; list: readonly ActionItem[]; onChange: (next: ActionItem[]) => void; onClose: () => void;
-  storeRun?: boolean; onStoreRun?: (on: boolean) => void }) {
+export function ActionsQuick({ title, sub, list, onChange, onClose, storeRun, onStoreRun, receipts = [], onReceipt }: { title: string; sub?: string; list: readonly ActionItem[]; onChange: (next: ActionItem[]) => void; onClose: () => void;
+  storeRun?: boolean; onStoreRun?: (on: boolean) => void;
+  /** Slice 143: receipts scanned before (classes are learned from them), and approving a new one. */
+  receipts?: readonly Receipt[]; onReceipt?: (r: Receipt) => void }) {
   const c = actionCount(list);
   return (
     <Modal open onClose={onClose} title={title}>
@@ -87,6 +92,7 @@ export function ActionsQuick({ title, sub, list, onChange, onClose, storeRun, on
           ? <p className="small store-run-sum" style={{ margin: 0 }} data-testid="store-run-sum">{sub ? `${sub} · ` : ""}{storeRunLine(list)}</p>
           : <p className="small muted" style={{ margin: 0 }} data-testid="actions-sum">{sub ? `${sub} · ` : ""}{c.total ? `${c.open} of ${c.total} action item${c.total === 1 ? "" : "s"} open` : "No action items yet. Jot down what to bring up or do."}</p>}
         {storeRun && <p className="small muted" style={{ margin: 0 }}>Each price counts in today's spending: planned until you tick it bought, then spent.</p>}
+        {storeRun && onReceipt && <ScanReceipt past={receipts} onApprove={onReceipt} />}
         <ActionList list={list} onChange={onChange} name={title} storeRun={!!storeRun} />
       </div>
     </Modal>

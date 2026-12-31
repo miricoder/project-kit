@@ -48,6 +48,8 @@ export interface PlanItem {
   costs?: PlanCost[];
   /** Slice 138: its action items are things to buy, each with its price. */
   storeRun?: boolean;
+  /** Slice 143: receipts scanned into this store run, kept as history. */
+  receipts?: import("./receipt.ts").Receipt[];
   /** Progress (owner feedback 2026-12-06, slice 20). Optional: plans saved before it read as Committed or Done. */
   status?: PlanStatus;
   /** The owner chose to leave this unfinished plan on its past day; it is not offered for carry-over again. */

@@ -1,6 +1,8 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
-import { readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname } from "node:path";
 import { crc32 } from "node:zlib";
 import { createHash } from "node:crypto";
 import { execSync } from "node:child_process";
@@ -47,6 +49,12 @@ export default defineConfig({
       const sw = readFileSync(`${dir}/sw.js`, "utf8");
       writeFileSync(`${dir}/sw.js`, sw.replace("__BUILD__", createHash("sha256").update(html).digest("hex").slice(0, 12)));
       writeFileSync(`${dir}/north-time-coach.zip`, zip([{ name: "north-time-coach/SKILL.md", data: readFileSync(r("../../skills/north-time-coach/SKILL.md")) }]));
+      // Slice 143: the on-phone receipt reader (Tesseract) and its English data, served from NORTH itself.
+      const req = createRequire(import.meta.url), pkg = (n: string) => dirname(req.resolve(`${n}/package.json`));
+      mkdirSync(`${dir}/ocr`, { recursive: true });
+      copyFileSync(`${pkg("tesseract.js")}/dist/worker.min.js`, `${dir}/ocr/worker.min.js`);
+      for (const f of ["tesseract-core-simd-lstm.wasm.js", "tesseract-core-lstm.wasm.js"]) copyFileSync(`${pkg("tesseract.js-core")}/${f}`, `${dir}/ocr/${f}`);
+      copyFileSync(`${pkg("@tesseract.js-data/eng")}/4.0.0_best_int/eng.traineddata.gz`, `${dir}/ocr/eng.traineddata.gz`);
       writeFileSync(`${dir}/version.json`, JSON.stringify({ build: BUILD, builtAt: new Date().toISOString() }) + "\n");
     },
   }],
