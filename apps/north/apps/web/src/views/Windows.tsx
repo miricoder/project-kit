@@ -52,6 +52,8 @@ import type { Proposal } from "@north/domain";
 import { EmailSheet } from "../components/EmailWindows.tsx";
 import { TimeBar, TimeDashboard, useHourValue } from "../components/TimeMoney.tsx";
 import { ledgerChip, planLedger, fmtDur as fmtEh } from "@north/domain";
+import { bulkApply, bulkDelete, canSplit, makeRecurring, nextFocus, splitRemaining, type BulkChange, type Repeat } from "@north/domain";
+import { BulkPanel } from "../components/BulkPanel.tsx";
 import { noteWindowFocus } from "../components/EmailFollowUp.tsx";
 import { scrollToWhenReady } from "../scrollTo.ts";
 import { scrollPageTop } from "../shell.ts";
@@ -108,7 +110,15 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
   useEffect(() => { if (lastToday.current !== today) { const prev = lastToday.current; lastToday.current = today; setDate((d) => (d === prev ? today : d)); } }, [today]);
   // Planning in Windows (slice 41): quick add, the plan sheet, rescheduling, and the daily prompt about unfinished plans.
   const [qa, setQa] = useState("");
-  const [pdrag, setPdrag] = useState<{ id: string; over: string | null; after: boolean } | null>(null);
+  const [pdrag, setPdrag] = useState<{ id: string; over: string | null; after: boolean; win?: string } | null>(null);
+  // Slice 151: select many plans (null: not selecting), Undo for every change made here, More, rename.
+  const [sel, setSel] = useState<string[] | null>(null);
+  const [toast, setToast] = useState<{ text: string; windows: TimeWindow[]; items: PlanItem[]; at: number } | null>(null);
+  const [moreOf, setMoreOf] = useState<string | null>(null);
+  const [moreRepeat, setMoreRepeat] = useState<Repeat>("weekly");
+  const [renaming, setRenaming] = useState<{ id: string; text: string } | null>(null);
+  const [kfocus, setKfocus] = useState<string | null>(null);
+  const press = useRef<{ t: number; fired: boolean } | null>(null);
   const [qaStarter, setQaStarter] = useState(""), [qaStarterOn, setQaStarterOn] = useState(false);
   const [addTo, setAddTo] = useState<string | null>(null);
   const [sheet, setSheet] = useState<{ id: string; isNew?: boolean } | null>(null);
@@ -216,6 +226,29 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
     const nextWindows = patch.windows || patch.items ? refreshLabels(markScheduled(windows, patch.windows ?? windows, localStamp(new Date())), nextItems) : undefined;
     dispatch({ type: "patch", patch: { ...(nextWindows ? { windows: nextWindows } : {}), ...(patch.items ? { planItems: patch.items } : {}), ...(patch.routine ? { routines: [patch.routine] } : {}) } });
   };
+  /** Slice 151: a change made here, with Undo back to how it was. */
+  const act = (next: { windows?: TimeWindow[]; items?: PlanItem[] }, text: string) => { setToast({ text, windows, items, at: Date.now() }); save(next); };
+  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast((x) => (x?.at === toast.at ? null : x)), 10_000); return () => clearTimeout(t); }, [toast?.at]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Slice 151: keyboard on a computer: J/K move, Enter opens, Space selects, C completes, Esc clears.
+  const keyRef = useRef<(e: KeyboardEvent) => void>(() => {});
+  keyRef.current = (e: KeyboardEvent) => {
+    const t = e.target as HTMLElement | null;
+    if (e.metaKey || e.ctrlKey || e.altKey || (t && (t.closest("input,textarea,select,[contenteditable=true],[role=dialog],dialog") || t.tagName === "BUTTON" && e.key !== "Escape" && (e.key === "Enter" || e.key === " ")))) return;
+    if (document.querySelector("[role=dialog],dialog[open]")) return;
+    const ids = [...document.querySelectorAll<HTMLElement>("[data-testid=win-plan][data-plan-id]")].map((x) => x.dataset.planId!);
+    const k = e.key.toLowerCase();
+    if (k === "j" || k === "k") { const n = nextFocus(ids, kfocus && ids.includes(kfocus) ? kfocus : null, k === "j" ? 1 : -1); setKfocus(n);
+      if (n) document.querySelector(`[data-plan-id="${n}"]`)?.scrollIntoView({ block: "nearest" }); e.preventDefault(); return; }
+    if (e.key === "Escape") { if (sel !== null) { setSel(null); e.preventDefault(); } else if (kfocus) setKfocus(null); return; }
+    if (!kfocus || !ids.includes(kfocus)) return;
+    if (e.key === "Enter") { setSheet({ id: kfocus }); e.preventDefault(); }
+    else if (e.key === " ") { setSel((x) => { const cur = x ?? []; return cur.includes(kfocus) ? cur.filter((y) => y !== kfocus) : [...cur, kfocus]; }); e.preventDefault(); }
+    else if (k === "c") { const it = items.find((i) => i.id === kfocus); if (it && statusOf(it) !== "done") toggle(kfocus); e.preventDefault(); }
+  };
+  useEffect(() => { const h = (e: KeyboardEvent) => keyRef.current(e); document.addEventListener("keydown", h); return () => document.removeEventListener("keydown", h); }, []);
+  useEffect(() => { if (!moreOf) return; const h = (e: PointerEvent) => { if (!(e.target as HTMLElement | null)?.closest?.(".row-more-wrap")) setMoreOf(null); };
+    document.addEventListener("pointerdown", h); return () => document.removeEventListener("pointerdown", h); }, [moreOf]);
+  const pick = (id: string) => setSel((x) => { const cur = x ?? []; return cur.includes(id) ? cur.filter((y) => y !== id) : [...cur, id]; });
   useEffect(() => {
     if (!openTarget) return;
     onOpened?.();
@@ -262,7 +295,8 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
   const parsed = qa.trim() ? parseQuickAdd(qa, today) : null;
   const addWin = addTo ? windows.find((w) => w.id === addTo) : undefined;
   const nextAuto = date === today ? autoTarget(routine, windows, now) : null;
-  const toggle = (id: string) => save({ items: items.map((i) => (i.id === id ? withStatus(i, statusOf(i) === "done" ? "committed" : "done", localStamp(new Date())) : i)) });
+  const toggle = (id: string) => { const t = items.find((i) => i.id === id); const was = t ? statusOf(t) === "done" : false;
+    act({ items: items.map((i) => (i.id === id ? withStatus(i, was ? "committed" : "done", localStamp(new Date())) : i)) }, `${short(t?.text ?? "Plan", 40)} ${was ? "is open again" : "done"}.`); };
   const liveTarget = date === today && live && !isRest(live) && !live.closed ? live : undefined;
   const quickAdd = () => {
     if (!parsed || !parsed.text) return;
@@ -505,7 +539,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
           const multi = isRest(w) ? [] : multitaskWith(w, windows, items);
           const wp = !isRest(w) && mem.length ? windowPace(w, items, now) : null;
           return (
-            <li key={w.id} data-window-id={w.id} className={`window-row${isLive ? " live" : ""}${w.closed ? " closed" : ""}${isRest(w) ? " rest" : ""}${dragOver === w.id ? " over" : ""}`} data-testid="window-row" data-title={w.title}
+            <li key={w.id} data-window-id={w.id} className={`window-row${isLive ? " live" : ""}${w.closed ? " closed" : ""}${isRest(w) ? " rest" : ""}${dragOver === w.id || pdrag?.win === w.id ? " over" : ""}`} data-testid="window-row" data-title={w.title}
               onDragOver={(ev) => { if (!isRest(w) && !w.closed) { ev.preventDefault(); setDragOver(w.id); } }} onDragLeave={() => setDragOver(null)}
               onDrop={(ev) => { ev.preventDefault(); setDragOver(null); const id = ev.dataTransfer.getData("text/plain"); if (id) place(id, w.id); }}>
               <span className="window-time">{time(w.start)}</span>
@@ -552,21 +586,40 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
                   return (<>
                     {shownPlans.length > 0 && <ul className="win-plans" aria-label={`Plans in ${w.title}`}>
                       {windowOrder(shownPlans).map((i, k, list) => (
-                        <li key={i.id} className={`win-plan${statusOf(i) === "done" ? " done" : ""}${pdrag?.id === i.id ? " dragging" : ""}${pdrag?.over === i.id && pdrag.id !== i.id ? ` drop-${pdrag.after ? "after" : "before"}` : ""}`} data-testid="win-plan" data-plan-id={i.id}>
-                          {!w.closed && list.length > 1 && <span className="plan-grip" data-testid="plan-grip" aria-hidden="true" title="Drag to change the order"
+                        <li key={i.id} className={`win-plan${statusOf(i) === "done" ? " done" : ""}${pdrag?.id === i.id ? " dragging" : ""}${pdrag?.over === i.id && pdrag.id !== i.id ? ` drop-${pdrag.after ? "after" : "before"}` : ""}${sel?.includes(i.id) ? " picked" : ""}${kfocus === i.id ? " kfocus" : ""}`} data-testid="win-plan" data-plan-id={i.id}>
+                          {!w.closed && <span className="plan-grip" data-testid="plan-grip" aria-hidden="true" title="Drag to change the order or to another window"
                             onPointerDown={(e) => { e.stopPropagation(); e.currentTarget.setPointerCapture(e.pointerId); setPdrag({ id: i.id, over: null, after: false }); }}
-                            onPointerMove={(e) => { if (pdrag?.id !== i.id) return; const row = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-plan-id]");
-                              if (!row || !list.some((x) => x.id === row.dataset.planId)) return; const r = row.getBoundingClientRect();
+                            onPointerMove={(e) => { if (pdrag?.id !== i.id) return; const under = document.elementFromPoint(e.clientX, e.clientY);
+                              const row = under?.closest<HTMLElement>("[data-plan-id]");
+                              if (!row || !list.some((x) => x.id === row.dataset.planId)) {
+                                // Slice 151: over another open window: drop it there.
+                                const wr = under?.closest<HTMLElement>("li.window-row[data-window-id]"), wid = wr?.dataset.windowId;
+                                const tw = wid && wid !== w.id ? windows.find((x) => x.id === wid) : undefined;
+                                setPdrag({ id: i.id, over: null, after: false, ...(tw && !tw.closed && !isRest(tw) ? { win: tw.id } : {}) }); return; }
+                              const r = row.getBoundingClientRect();
                               setPdrag({ id: i.id, over: row.dataset.planId!, after: e.clientY > r.top + r.height / 2 }); }}
-                            onPointerUp={(e) => { e.stopPropagation(); const d = pdrag; setPdrag(null); if (!d?.over || d.over === i.id) return;
+                            onPointerUp={(e) => { e.stopPropagation(); const d = pdrag; setPdrag(null);
+                              if (d?.win) { const tw = windows.find((x) => x.id === d.win)!; act(assignToWindow(windows, items, i.id, tw.id), `${short(i.text, 40)} moved to ${tw.title} (${time(tw.start)}–${time(tw.end)}).`); return; }
+                              if (!d?.over || d.over === i.id) return;
                               const ids = list.map((x) => x.id), rest = ids.filter((x) => x !== i.id), before = d.after ? rest[rest.indexOf(d.over) + 1] ?? null : d.over;
                               save({ items: reorderPlans(items, ids, i.id, before) }); setMsg(`${short(i.text)} moved. Do now follows this order.`); }}
                             onPointerCancel={() => setPdrag(null)}>⋮⋮</span>}
+                          {sel !== null && <input type="checkbox" className="row-select" data-testid="row-select" checked={sel.includes(i.id)} onChange={() => pick(i.id)} aria-label={`Select ${i.text}`} />}
                           <input type="checkbox" checked={statusOf(i) === "done"} onChange={() => toggle(i.id)} aria-label={`${i.text} done`} disabled={!!w.closed} />
                           <button type="button" className="prio-dot" disabled={!!w.closed} onClick={() => { const n = cyclePriority(items, i.id); save({ items: n }); setMsg(`${short(i.text)}: ${PRIORITIES.find((p) => p.id === n.find((x) => x.id === i.id)!.priority)!.label} priority.`); }}
                             aria-label={`Priority of ${short(i.text)}: ${PRIORITIES.find((p) => p.id === (i.priority ?? "medium"))!.label}. Tap to change`} title="Priority: tap to change">
                             <span className="dot" style={{ background: prioColor(i.priority) }} aria-hidden="true" /></button>
-                          <button type="button" className="win-plan-main" onClick={() => setSheet({ id: i.id })}>
+                          {renaming?.id === i.id ? <form className="win-plan-main row-rename-form" onSubmit={(e) => { e.preventDefault(); const t = renaming.text.trim();
+                              if (t && t !== i.text) act({ items: items.map((x) => (x.id === i.id ? { ...x, text: t.slice(0, 1200) } : x)) }, `Renamed to ${short(t, 40)}.`); setRenaming(null); }}>
+                              <input data-testid="row-rename-input" aria-label={`New name for ${i.text}`} value={renaming.text} maxLength={1200} autoFocus onChange={(e) => setRenaming({ id: i.id, text: e.target.value })}
+                                onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); setRenaming(null); } }} />
+                              <button type="submit" className="btn primary win-plan-clock" data-testid="row-rename-save" aria-label="Save the name">✓</button></form>
+                          : <button type="button" className="win-plan-main" onClick={() => { if (press.current?.fired) { press.current = null; return; } if (sel !== null) { pick(i.id); return; } setSheet({ id: i.id }); }}
+                            onPointerDown={(e) => { if (e.pointerType === "mouse") return; const t = window.setTimeout(() => { press.current = { t: 0, fired: true }; setSel((x) => (x ?? []).includes(i.id) ? x : [...(x ?? []), i.id]); }, 550); press.current = { t, fired: false }; }}
+                            onPointerUp={() => { if (press.current && !press.current.fired) { clearTimeout(press.current.t); press.current = null; } }}
+                            onPointerMove={(e) => { if (press.current && !press.current.fired && (Math.abs(e.movementX) > 4 || Math.abs(e.movementY) > 4)) { clearTimeout(press.current.t); press.current = null; } }}
+                            onPointerCancel={() => { if (press.current && !press.current.fired) { clearTimeout(press.current.t); press.current = null; } }}
+                            onContextMenu={(e) => { if (press.current?.fired) e.preventDefault(); }}>
                             <span className="pbody"><span className="ptext">{i.text}</span>
                             <span className="small muted pmeta">{[
                               i.clock ? (() => {
@@ -583,7 +636,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
                             {!outsideIds.has(i.id) && statusOf(i) !== "done" && !w.closed && startsEarly(i, w) && <span className="small plan-headstart" data-testid="plan-headstart">Planned to start early, {i.start} ({fmtMin(minutesBetween(`${w.date}T${i.start}`, w.start))} head start)</span>}
                             {outsideIds.has(i.id) && <span className="small plan-outside" data-testid="plan-outside">⚠ {i.start}{i.time ? `–${i.time}` : ""} is outside {time(w.start)}–{time(w.end)}: tap to change</span>}
                             {(() => { const l = planLedger(i, w, now, hour.minor); const t = ledgerChip(l, usdC); return t ? <span className={`small plan-ledger k-${l.kind}`} data-testid="plan-ledger" title={l.guessed ? "Kind of time guessed: tap to set it" : "Money · time · kind of time"}>{t}</span> : null; })()}</span>
-                          </button>
+                          </button>}
                           <span className="win-plan-acts">
                           {(() => { const cs = planCostSum(i); return <button type="button" className={`btn ghost win-plan-clock cost-chip${cs.count ? " has" : ""}`} data-testid="row-cost" onClick={() => setCostsOf(i.id)}
                             aria-label={cs.count ? `Costs for ${i.text}: ${costLabel(cs, usdC)}` : `Add a cost to ${i.text}`} title={cs.count ? "Costs" : "Add a cost"}>{cs.count ? usdC(cs.total).replace(/\.00$/, "") : "+$"}</button>; })()}
@@ -601,6 +654,16 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
                           {!w.closed && statusOf(i) !== "done" && !isClockedIn(i) && i.clock?.out && <button type="button" className={`btn ${needsStopNote(i) ? "primary" : "ghost"} win-plan-clock`} data-testid="row-note"
                             onClick={() => setStopFor(i.id)} aria-label={`${needsStopNote(i) ? "Add" : "Edit"} the stop note for ${i.text}`} title={needsStopNote(i) ? "Add a note" : "Edit the note"}>📝</button>}
                           {!w.closed && statusOf(i) !== "done" && <button type="button" className="btn ghost win-plan-move" onClick={() => setMoving(i.id)} aria-label={`Move ${i.text}`} title="Move to another day or time">⇢</button>}
+                          {!w.closed && <span className="row-more-wrap">
+                            <button type="button" className="btn ghost win-plan-clock" data-testid="row-more" aria-expanded={moreOf === i.id} onClick={() => { setMoreOf(moreOf === i.id ? null : i.id); setMoreRepeat(i.repeat ?? "weekly"); }} aria-label={`More for ${i.text}`} title="More">⋯</button>
+                            {moreOf === i.id && <span className="row-more-menu" role="menu" data-testid="row-more-menu">
+                              <button type="button" role="menuitem" className="btn ghost" data-testid="row-rename" onClick={() => { setMoreOf(null); setRenaming({ id: i.id, text: i.text }); }}>✎ Rename</button>
+                              <button type="button" role="menuitem" className="btn ghost" data-testid="row-select-one" onClick={() => { setMoreOf(null); setSel((x) => (x ?? []).includes(i.id) ? x : [...(x ?? []), i.id]); }}>☑ Select</button>
+                              {canSplit(i, now) && <button type="button" role="menuitem" className="btn ghost" data-testid="row-split" onClick={() => { setMoreOf(null); const r = splitRemaining(windows, items, i.id, now, uid()); if (r) act(r, r.text); }}>✂ Split remaining time</button>}
+                              <span className="row-repeat"><select aria-label={`Repeat ${i.text}`} data-testid="row-repeat-every" value={moreRepeat} onChange={(e) => setMoreRepeat(e.target.value as Repeat)}>
+                                {REPEATS.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}</select>
+                                <button type="button" role="menuitem" className="btn ghost" data-testid="row-repeat" onClick={() => { setMoreOf(null); act({ items: makeRecurring(items, i.id, moreRepeat) }, `${short(i.text, 40)} repeats ${REPEATS.find((r) => r.id === moreRepeat)!.label.toLowerCase()}.`); }}>↻ Make it repeat</button></span>
+                            </span>}</span>}
                           </span>
                         </li>))}
                     </ul>}
@@ -839,7 +902,14 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
       <div className="controls qa-summary">
         <span className="muted" data-testid="plan-day-summary-full">{summary.text}</span>
         {dayPlans.length > 0 && <button type="button" className="btn ghost" onClick={() => setResched("day")}>Move plans to other days…</button>}
+        {dayPlans.length > 0 && <button type="button" className={`btn ${sel !== null ? "primary" : "ghost"}`} data-testid="bulk-toggle" aria-pressed={sel !== null}
+          onClick={() => setSel(sel === null ? [] : null)} title="Select plans to change many at once (or hold a plan)">{sel !== null ? "Done selecting" : "☑ Select plans"}</button>}
       </div>
+      {sel !== null && <BulkPanel selected={sel.map((id) => items.find((i) => i.id === id)).filter((i): i is PlanItem => !!i)} windows={windows} today={today}
+        onRemove={(id) => setSel(sel.filter((x) => x !== id))} onClear={() => setSel([])}
+        onApply={(c: BulkChange) => { const r = bulkApply(windows, items, sel, c, localStamp(new Date()), uid); act(r, r.text); }}
+        onComplete={() => { const r = bulkApply(windows, items, sel, { status: "done" }, localStamp(new Date()), uid); act(r, r.text); setSel([]); }}
+        onDelete={() => { const r = bulkDelete(windows, items, sel); act(r, r.text); setSel([]); }} />}
       {carry.length > 0 && (
         <div className="plan-carry-banner" role="status" data-testid="plan-carry-banner">
           <span><strong>{carry.length}</strong> unfinished plan{carry.length === 1 ? "" : "s"} from earlier days</span>
@@ -930,6 +1000,9 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
           </span>
         </div>)}
       {msg && !level && <p className="small muted" role="status" data-testid="windows-msg">{msg}</p>}
+      {toast && <div className="undo-toast" role="status" data-testid="undo-toast"><span>{toast.text}</span>
+        <button type="button" className="btn" data-testid="undo-btn" onClick={() => { save({ windows: toast.windows, items: toast.items }); setToast(null); }}>Undo</button>
+        <button type="button" className="bulk-x" aria-label="Close" onClick={() => setToast(null)}>×</button></div>}
       {msg && !level && fixOffer && items.some((x) => x.id === fixOffer && isClockedIn(x)) && <p className="fix-start-row">
         <button type="button" className="chip" data-testid="fix-start" onClick={() => setFixStart(fixOffer)}>Started earlier? Fix the start</button></p>}
       {!level && (() => {

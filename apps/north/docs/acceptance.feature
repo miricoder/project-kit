@@ -2767,3 +2767,43 @@ Feature: Time as currency (slice 150)
   Scenario: Wealth ahead, the best return and the time sinks
     Given plans ahead, a plan worth $700 and low-multiplier plans
     Then 30 days of free effective hours, the return on time, and the time sinks by time lost are shown
+
+Feature: Bulk actions on plans (slice 151)
+  Owner 2026-12-31 (Plan View + Time as Currency, PBI-1, 2, 7): change many plans at once, and undo it.
+
+  Scenario: I select several plans and change, complete or delete them at once, with Undo
+    Given the synthetic demo on 3 Mar 2027, on a phone and on a computer, and three plans in a 2 hour window
+    When I choose Select plans and pick two of them
+    Then a $15 cost on each is added in one go and Undo takes it back
+    And a time without a day is refused with "Pick a day for the new time."
+    And both are set in progress, then completed together
+    And a plan deleted after one question comes back with Undo
+
+  Scenario: More on a plan renames it, makes it repeat and splits the remaining time
+    Given three plans in a window
+    Then More renames a plan in place and makes it repeat every week
+    And a 90 minute plan worked for 40 minutes splits into 40 kept and 50 in a new plan right after it, and Undo joins them again
+
+  Scenario: On a computer the keyboard moves, opens, selects and completes plans
+    Given plans on Today on a computer
+    Then J and K move between plans, Enter opens one, Space selects it, Esc clears and C completes it
+
+  Scenario: Several plans change status, cost, day or window at once
+    Given three plans in a window and one in another
+    Then status, a cost each or per hour planned, a move to a window and a new day and time change only the plans selected
+
+  Scenario: A bulk change that makes no sense is refused
+    Given changes with nothing chosen, no plans, a cost of $0, an end before the start, a time without a day, or a day and a window
+    Then each is refused with its reason
+
+  Scenario: Selected plans are deleted from their windows
+    Given two plans in two windows
+    Then deleting them removes them from the plans and from their windows
+
+  Scenario: Split remaining time keeps what was worked and moves the rest to a new plan
+    Given a 90 minute plan worked for 40 minutes
+    Then it keeps 40 minutes and a new plan "(rest)" of 50 minutes follows it in the same window
+
+  Scenario: Convert to recurring and move focus with the keyboard
+    Given a plan and a list of plans
+    Then the plan repeats from its next date, and focus moves down and up and stops at the ends

@@ -1059,3 +1059,14 @@ income ÷ 2,080 hours, else not set (no dollars shown). Budgets by kind (minutes
 Deep 120, Admin 90, Learning 60, Shallow 30, Recovery 60, Buffer 30) scale by days in the span; alerts warn when
 shallow or buffer time is over budget, and when deep time is under budget in a finished span. **Return** is worth ÷
 (EH × your hour). `timeMoney` syncs as a doc field; the previous build ignores it and the plan fields.
+
+### Amendment 111 (slice 151): bulk actions, Undo and More on the Plan view
+Owner, 2026-12-31 (Plan View + Time as Currency, PBI-1, 2, 7). `bulk.ts` is pure. `bulkApply` changes only the plans
+selected: status through `withStatus` (so done stamps doneAt as before), a planned cost per plan or per hour planned
+(a plan with no planned length gets none and the message says so), a move to a window through `assignToWindow`, or a
+new day through `movePlans` with an optional start and end (the plan leaves its window). A day and a window together,
+a time without a day, an end not after the start or a cost of $0 is refused (`bulkProblem`). `bulkDelete` removes the
+plans and their ids from every window. `splitRemaining` keeps the minutes worked on the plan and puts the rest in a new
+plan "(rest)" ranked right after it in its window (the window's open plans are ranked in the order shown). Undo keeps
+the plans and windows before the last change in memory for 10 seconds and puts them back with one save; nothing new
+is stored. Keyboard keys are ignored while typing or with a sheet open.
