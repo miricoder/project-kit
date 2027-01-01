@@ -110,6 +110,15 @@ for (const device of ["phone", "desktop"] as const) {
         await expect(row(PLANS[2]!).getByTestId("pc-cost").innerText().then(flat)).resolves.toMatch(/^\$15\.00/);
         await panel.getByTestId("bulk-complete").click();
         await expect(card.getByTestId("pc-ring").getAttribute("aria-label")).resolves.toBe("100% complete");
+        // Every plan done: the actions still work on the chosen plan, and Complete becomes Reopen (owner 2027-01-01).
+        await card.getByTestId("pc-select-mode").click();
+        await expect(card.getByTestId("pc-more").isDisabled()).resolves.toBe(false);
+        await expect(card.getByTestId("pc-addcost").isDisabled()).resolves.toBe(false);
+        await expect(card.getByTestId("pc-complete").innerText().then(flat)).resolves.toBe("↺ Reopen");
+        await expect(card.getByTestId("pc-chosen").isVisible()).resolves.toBe(true);
+        await card.getByTestId("pc-complete").click();
+        await expect(card.getByTestId("pc-ring").getAttribute("aria-label")).resolves.not.toBe("100% complete");
+        await expect(card.getByTestId("pc-complete").innerText().then(flat)).resolves.toBe("✔ Complete");
 
         // Touch targets are at least 44 px tall on the action row.
         for (const h of await card.locator(".pc-act").evaluateAll((es) => es.map((e) => e.getBoundingClientRect().height))) expect(h).toBeGreaterThanOrEqual(44);

@@ -1165,6 +1165,7 @@
 - **Scenarios:** The window in focus is one dense card with a ring, its time, a plan table and one row of actions (phone and desktop).
 - **Touches:** apps/web/src/components/PlanCard.tsx (new), views/Windows.tsx, components/BulkPanel.tsx, styles.css, tour/steps.ts, tests (card156 new; bulk151 opens with bulk edit shown).
 - **Decision:** ADR-0019 amendment 116
+- **Fix 2027-01-01 (owner: action row not tappable):** when every plan in the window is done the card still chooses one, so Add Cost, More and Reopen (Complete turns into Reopen) work; the note no longer says to add a plan.
 - **Rollback:** revert this slice's commit. Nothing new is stored.
 
 ## Slice 157: The timeline with time currency (FEAT-PLAN-002 Figure 2)

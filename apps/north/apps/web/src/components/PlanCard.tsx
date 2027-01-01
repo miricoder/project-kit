@@ -23,7 +23,7 @@ export function PlanCard({
   const [folded, setFolded] = useState(false);
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
   const [drag, setDrag] = useState<{ id: string; over: string | null; after: boolean } | null>(null);
-  const chosen = rows.find((r) => r.item.id === cur) ?? rows.find((r) => r.clockedIn) ?? open[0] ?? null;
+  const chosen = rows.find((r) => r.item.id === cur) ?? rows.find((r) => r.clockedIn) ?? open[0] ?? rows[0] ?? null;
   const c = chosen?.item, done = !!c && statusOf(c) === "done";
   const hm = (m: number) => `${Math.floor(m / 60)}h ${String(Math.round(m % 60)).padStart(2, "0")}m`;
   const barPct = totalMin ? Math.min(100, Math.round((plannedMin / totalMin) * 100)) : 0;
@@ -99,7 +99,7 @@ export function PlanCard({
         </div>}
         {folded && <p className="small muted pc-folded" data-testid="pc-folded">{rows.length} plan{rows.length === 1 ? "" : "s"} · {open.length} open · tap ⤢ to show</p>}
         <div className="pc-actions" role="toolbar" aria-label={c ? `Actions for ${c.text}` : "Plan actions"} data-testid="pc-actions">
-          <button type="button" className="pc-act ok" data-testid="pc-complete" disabled={!c || done} onClick={() => c && onComplete(c.id)}><span aria-hidden="true">✔</span> Complete</button>
+          <button type="button" className="pc-act ok" data-testid="pc-complete" disabled={!c} onClick={() => c && onComplete(c.id)}><span aria-hidden="true">{done ? "↺" : "✔"}</span> {done ? "Reopen" : "Complete"}</button>
           <button type="button" className="pc-act" data-testid="pc-pause" disabled={!c || !chosen?.clockedIn} onClick={() => c && onPause(c.id)}><span aria-hidden="true">❙❙</span> Pause</button>
           <button type="button" className="pc-act go" data-testid="pc-start" disabled={!c || done || !!chosen?.clockedIn} onClick={() => c && onStart(c.id)}><span aria-hidden="true">▷</span> {chosen?.paused ? "Resume" : "Start"}</button>
           <button type="button" className="pc-act" data-testid="pc-addcost" disabled={!c} onClick={() => c && onCost(c.id)}><span aria-hidden="true">＋</span> Add Cost</button>
