@@ -1191,3 +1191,11 @@
 - **Touches:** TimeMoney.tsx, GlanceRow.tsx, Windows.tsx (ledger wording), styles.css, tour/steps.ts, tests (dash158, time150, tl157, glance125).
 - **Decision:** ADR-0019 amendment 119
 - **Rollback:** revert this slice's commit. Nothing new is stored.
+
+## Slice 160: Planned vs used time in place of time worth
+- **Delivers:** the owner's 2027-01-01 follow-up: the time bar and the Time Currency panel drop the dollar worth of free time. They show planned time used against planned time today (for example "1h / 30m planned time used · 200% (over plan)") and the hours of the day not planned yet (free waking time left less planned work still to do). The dashboard sentence now starts from planned, used and unplanned time; dollar figures stay only inside the dashboard, marked as worth, not money.
+- **Why:** owner: the free time worth was overkill and confusing.
+- **Scenarios:** Today shows planned time used and the hours not planned yet, with no dollars (phone and desktop).
+- **Touches:** TimeMoney.tsx (dayPlan, TimeBar, TimePanel, dashboard sentence), tour/steps.ts, tests (dash158, time150, tl157).
+- **Decision:** ADR-0019 amendment 120
+- **Rollback:** revert this slice's commit. Nothing new is stored.

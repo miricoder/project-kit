@@ -2971,3 +2971,13 @@ Feature: Time as currency in plain words (slice 159)
     And "How is this worked out?" lists the multiplier for each kind of time
     And the dashboard never shows "EH"; hours worked read "1.4 focus h"
     And the Today tile for planned time is called "Plans left"
+
+Feature: Planned vs used time (slice 160)
+  Owner 2027-01-01: show the ratio of planned to used time and the hours not planned yet, instead of what free time is worth.
+
+  Scenario: Today shows planned time used and the hours not planned yet, with no dollars
+    Given a 2 hour window with a plan and an hour worked on it, on synthetic demo data
+    Then the time bar shows time used over time planned with the percentage, and says when it is over plan
+    And it shows the hours of the day not planned yet and productivity, and no dollar figure
+    And the Time Currency panel shows Planned time used and Not planned yet
+    And the time dashboard starts with what I planned, what I used and what is not planned yet

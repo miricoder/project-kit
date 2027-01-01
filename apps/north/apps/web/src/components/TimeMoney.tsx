@@ -8,7 +8,7 @@
 import { useMemo, useState } from "react";
 import type { Workspace } from "@north/test-fixtures";
 import {
-  addDays, budgetOfKind, defaultRoutine, fmtDur, hourValue, incomeRows, kindInfo, mondayOfDate, perUnit, TIME_KINDS, timeSinks, timeSpan, timeToday, topRoi, wealthAhead,
+  addDays, budgetOfKind, defaultRoutine, fmtDur, hourValue, incomeRows, kindInfo, ledger, mondayOfDate, perUnit, TIME_KINDS, timeSinks, timeSpan, timeToday, topRoi, wealthAhead,
   type TimeKind, type TimeMoney,
 } from "@north/domain";
 import { useStore } from "../store.tsx";
@@ -31,6 +31,16 @@ export function useHourValue(ws: Workspace, today: string) {
   }, [ws.rules, ws.incomeStreams, ws.moneyAsk, ws.timeMoney, today]);
 }
 
+/**
+ * Owner 2027-01-01: today in plain time, no dollars. Planned = plan minutes due today; used = real time worked on them;
+ * unplanned = free waking time left less the planned work still to do.
+ */
+export function dayPlan(ws: Workspace, today: string, now: string, leftMin: number, spentMin: number) {
+  const b = ledger(ws.windows ?? [], ws.planItems ?? [], today, now);
+  const planned = b.scheduled, workLeft = Math.max(0, b.left);
+  return { planned, used: spentMin, pct: planned ? Math.round((spentMin / planned) * 100) : null, unplanned: Math.max(0, leftMin - workLeft) };
+}
+
 function spanRange(s: Span, today: string): [string, string, string] {
   if (s === "day") return [today, today, "Today"];
   if (s === "week") { const m = mondayOfDate(today); return [m, addDays(m, 6), `Week of ${prettyDate(m)}`]; }
@@ -41,10 +51,12 @@ function spanRange(s: Span, today: string): [string, string, string] {
 export function TimeBar({ ws, today, now, onOpen }: { ws: Workspace; today: string; now: string; onOpen: () => void }) {
   const rate = useHourValue(ws, today);
   const t = timeToday(ws.planItems ?? [], ws.windows ?? [], ws.routines?.[0] ?? defaultRoutine(), today, now, ws.timeMoney, rate.minor);
+  const d = dayPlan(ws, today, now, t.leftMin, t.spentMin);
+  const usedText = d.planned ? `${fmtDur(d.used)} of ${fmtDur(d.planned)} planned used${d.pct !== null ? `, ${d.pct}%` : ""}` : "nothing planned yet";
   return (
-    <button type="button" className="tc-bar" data-testid="tc-bar" onClick={onOpen} aria-label={`Today: ${fmtDur(t.leftMin)} of free time left${t.valueLeftMinor !== null ? `, worth about ${usd0(t.valueLeftMinor)} of your time (not money you have)` : ""}, productivity ${t.score ?? "not started"}. Open the time dashboard`}>
-      <span className="tc-bit" data-testid="tc-left"><span aria-hidden="true">⏱</span> <b>{fmtDur(t.leftMin)}</b> <small>free time left</small></span>
-      <span className="tc-bit" data-testid="tc-value"><span aria-hidden="true">⌛</span> <b>{t.valueLeftMinor !== null ? `≈${usd0(t.valueLeftMinor)}` : "—"}</b> <small>{t.valueLeftMinor !== null ? "your free time's worth" : "set your hour"}</small></span>
+    <button type="button" className="tc-bar" data-testid="tc-bar" onClick={onOpen} aria-label={`Today: ${usedText}; ${fmtDur(d.unplanned)} of the day not planned yet; productivity ${t.score ?? "not started"}. Open the time dashboard`}>
+      <span className="tc-bit" data-testid="tc-used"><span aria-hidden="true">⌛</span> <b>{d.planned ? `${fmtDur(d.used)} / ${fmtDur(d.planned)}` : "—"}</b> <small>{d.planned ? `planned time used${d.pct !== null ? ` · ${d.pct}%${d.pct > 100 ? " (over plan)" : ""}` : ""}` : "nothing planned yet"}</small></span>
+      <span className="tc-bit" data-testid="tc-left"><span aria-hidden="true">⏱</span> <b>{fmtDur(d.unplanned)}</b> <small>not planned yet</small></span>
       <span className="tc-bit" data-testid="tc-score"><span aria-hidden="true">⚡</span> <b>{t.score ?? "—"}</b> <small>{t.score === null ? "productivity · no work yet" : "productivity"}</small></span>
     </button>
   );
@@ -58,6 +70,7 @@ export function TimeDashboard({ ws, today, now, onClose, onOpenPlan }: { ws: Wor
   const [drill, setDrill] = useState<TimeKind | null>(null);
   const [edit, setEdit] = useState(false);
   const t = timeToday(items, windows, routine, today, now, ws.timeMoney, rate.minor);
+  const dp = dayPlan(ws, today, now, t.leftMin, t.spentMin);
   const [from, to, label] = spanRange(span, today);
   const s = timeSpan(items, windows, from, to, now, ws.timeMoney, rate.minor);
   const wk = spanRange("week", today);
@@ -74,8 +87,8 @@ export function TimeDashboard({ ws, today, now, onClose, onOpenPlan }: { ws: Wor
     <Modal open onClose={onClose} title="Time as currency" className="sheet-dlg tc-sheet">
       <div className="tc-dash" data-testid="tc-dash">
         <div className="tc-story" data-testid="tc-story">
-          <p>Today you have <b>{fmtDur(t.leftMin)}</b> of free time left{rate.minor !== null ? <> — about <b>{usd0(t.valueLeftMinor ?? 0)}</b> of your time at <b>{usd(rate.minor)}/h</b></> : ""}. You have worked <b>{fmtDur(t.spentMin)}</b> so far.</p>
-          <p className="small muted">These dollars are what your time is worth, not money in your account. Money you can spend is in Money left.</p>
+          <p>{dp.planned ? <>You planned <b>{fmtDur(dp.planned)}</b> today and have used <b>{fmtDur(dp.used)}</b> of it ({dp.pct}%).</> : <>Nothing is planned today yet; you have worked <b>{fmtDur(dp.used)}</b>.</>} <b>{fmtDur(dp.unplanned)}</b> of your day is not planned yet.</p>
+          <p className="small muted">Dollar figures below are what your time is worth at your hour, not money in your account.</p>
           <details className="tc-how" data-testid="tc-how"><summary>How is this worked out?</summary>
             <ul className="small">
               <li><b>Your hour</b>: {rate.from === "you" ? "the value you set" : rate.from === "income" ? "your income ÷ 40 hours a week (set your own below)" : "not set yet (set it below)"}.</li>
@@ -213,24 +226,23 @@ export function TimePanel({ ws, today, now, running, onComplete, onPause, onHist
 }) {
   const rate = useHourValue(ws, today);
   const t = timeToday(ws.planItems ?? [], ws.windows ?? [], ws.routines?.[0] ?? defaultRoutine(), today, now, ws.timeMoney, rate.minor);
-  const dayPct = t.wakeMin ? Math.min(100, Math.round((t.leftMin / t.wakeMin) * 100)) : 0;
+  const d = dayPlan(ws, today, now, t.leftMin, t.spentMin);
+  const dayPct = t.wakeMin ? Math.min(100, Math.round((d.unplanned / t.wakeMin) * 100)) : 0;
   const nowMin = +now.slice(11, 13) * 60 + +now.slice(14, 16), reset = 1440 - nowMin;
-  const dayValue = rate.minor !== null ? Math.round((t.wakeMin / 60) * t.mult * rate.minor) : null;
-  const valPct = dayValue && t.valueLeftMinor !== null ? Math.min(100, Math.round((t.valueLeftMinor / dayValue) * 100)) : 0;
   const score = t.score ?? null;
   return (
     <aside className="tc-panel" data-testid="tc-panel" aria-label="Time currency">
       <h3 className="tc-panel-h">Time Currency <span className="small muted">· today</span></h3>
+      <div className="tc-row" data-testid="tcp-used">
+        <span className="tc-ico" aria-hidden="true">⌛</span>
+        <span className="tc-txt"><b>{d.planned ? `${fmtDur(d.used)} / ${fmtDur(d.planned)}` : "—"}</b><small>Planned time used</small></span>
+        <span className="tc-meter"><i className="m-value" style={{ width: `${Math.min(100, d.pct ?? 0)}%` }} /></span>
+        <small className="tc-note">{d.pct !== null ? `${d.pct}% of what you planned${d.pct > 100 ? " · over plan" : ""}` : "Nothing planned yet"}</small>
+      </div>
       <div className="tc-row" data-testid="tcp-left">
         <span className="tc-ico" aria-hidden="true">⏱</span>
-        <span className="tc-txt"><b>{fmtDur(t.leftMin)}</b><small>Free time left</small></span>
-        <span className="tc-meter"><i className="m-time" style={{ width: `${dayPct}%` }} /></span><small className="tc-note">{dayPct}% of day</small>
-      </div>
-      <div className="tc-row" data-testid="tcp-value">
-        <span className="tc-ico" aria-hidden="true">⌛</span>
-        <span className="tc-txt"><b>{t.valueLeftMinor !== null ? `≈${usd0(t.valueLeftMinor)}` : "—"}</b><small>Your free time's worth</small></span>
-        <span className="tc-meter"><i className="m-value" style={{ width: `${valPct}%` }} /></span>
-        <small className="tc-note">{rate.minor !== null ? `at ${usd(rate.minor)}/h · not money you have` : "Set your hourly value in the dashboard"}</small>
+        <span className="tc-txt"><b>{fmtDur(d.unplanned)}</b><small>Not planned yet</small></span>
+        <span className="tc-meter"><i className="m-time" style={{ width: `${dayPct}%` }} /></span><small className="tc-note">{dayPct}% of your waking day</small>
       </div>
       <div className="tc-row" data-testid="tcp-score">
         <span className="tc-ico" aria-hidden="true">◎</span>

@@ -49,12 +49,12 @@ for (const device of ["phone", "desktop"] as const) {
         await f.getByLabel("New plan").fill("Write the quarterly report"); await f.getByRole("button", { name: "Add", exact: true }).click();
         const row = () => page.getByTestId("win-plan").filter({ hasText: "Write the quarterly report" });
 
-        // The mini bar on Today: free time left, its worth, productivity.
+        // The mini bar on Today: planned time used, time not planned yet, productivity (no dollars).
         const bar = page.getByTestId("tc-bar");
-        await expect(bar.getByTestId("tc-left").innerText().then(flat)).resolves.toMatch(/^⏱ \d+h( \d\dm)? free time left$/);
-        // Slice 159: one "$" only, and it reads as what free time is worth, not cash.
-        await expect(bar.getByTestId("tc-value").innerText().then(flat)).resolves.toMatch(/^⌛ ≈\$[\d,]+ your free time's worth$/);
-        expect(await bar.getAttribute("aria-label")).toContain("not money you have");
+        await expect(bar.getByTestId("tc-left").innerText().then(flat)).resolves.toMatch(/^⏱ (\d+h( \d\dm)?|\d+m) not planned yet$/);
+        // Slice 160: no dollars on the bar: planned time used against planned, and time not planned yet.
+        await expect(bar.getByTestId("tc-used").innerText().then(flat)).resolves.toMatch(/^⌛ (\d+h( \d\dm)?|\d+m) \/ (\d+h( \d\dm)?|\d+m) planned time used · \d+%( \(over plan\))?$/);
+        expect(await bar.getAttribute("aria-label")).not.toContain("$");
         await expect(bar.getByTestId("tc-score").innerText().then(flat)).resolves.toMatch(/productivity( · no work yet)?$/);
 
         // The plan: a kind of time and a multiplier. Out of range is refused.
@@ -87,7 +87,7 @@ for (const device of ["phone", "desktop"] as const) {
         await dash.getByTestId("tc-rate-input").fill("50");
         await dash.getByTestId("tc-save").click();
         // The story in words first, with how it is worked out (owner 2027-01-01: EH was hard to read).
-        await expect(dash.getByTestId("tc-story").innerText().then(flat)).resolves.toMatch(/^Today you have \d+h( \d\dm)? of free time left — about \$[\d,]+ of your time at \$50\.00\/h\. You have worked 1h so far\. These dollars are what your time is worth, not money in your account\./);
+        await expect(dash.getByTestId("tc-story").innerText().then(flat)).resolves.toMatch(/^You planned (\d+h( \d\dm)?|\d+m) today and have used 1h of it \(\d+%\)\. (\d+h( \d\dm)?|\d+m) of your day is not planned yet\. Dollar figures below are what your time is worth at your hour, not money in your account\./);
         await dash.getByTestId("tc-how").locator("summary").click();
         expect(flat(await dash.getByTestId("tc-how").innerText())).toContain("Deep 1.4×");
         expect(flat(await dash.innerText())).not.toMatch(/\bEH\b/);

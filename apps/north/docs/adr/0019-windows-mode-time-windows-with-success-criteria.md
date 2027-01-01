@@ -1132,3 +1132,9 @@ is undone with that copy. Onboarding's "Start from a data package" sets a one-sh
 **Decision:** effective hours are shown as "focus h", never "EH". Free time is shown in real hours; its dollar figure is always "≈$N … of your time" / "your free time's worth" and is stated not to be money you have, so it cannot be read as a spending figure beside Money left. The dashboard leads with a one-sentence summary and a "How is this worked out?" breakdown. The Today tile for planned time left is "Plans left".
 
 **Rollback:** revert the slice's commit; nothing is stored.
+
+### Amendment 120 (slice 160): Planned vs used time in place of time worth
+
+**Decision:** the time bar and panel show planned time used ÷ planned time today (real minutes worked on today's plans over their planned minutes; above 100% is marked over plan) and time not planned yet (free waking minutes left less planned work still to do). No dollar figure appears on Today; the worth of time stays inside the dashboard. Supersedes the time-value-left part of amendments 116–119.
+
+**Rollback:** revert the slice's commit; nothing is stored.

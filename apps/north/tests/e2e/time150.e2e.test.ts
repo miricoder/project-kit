@@ -28,7 +28,7 @@ const at = async (page: Page, hhmm: string) => {
 
 for (const device of ["phone", "desktop"] as const) {
   describe(device, () => {
-    it("Scenario: I see money and time on every plan, the free time left and what my time is worth", async () => {
+    it("Scenario: I see money and time on every plan, the free time left and what my time is worth · Scenario: Today shows planned time used and the hours not planned yet, with no dollars", async () => {
       const phone = device === "phone";
       const ctx = await (await launch()).newContext(phone ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, colorScheme: "dark" } : { viewport: { width: 1280, height: 800 }, colorScheme: "dark" });
       ctx.setDefaultTimeout(20_000);
@@ -49,9 +49,9 @@ for (const device of ["phone", "desktop"] as const) {
         await f.getByLabel("New plan").fill("Write the quarterly report"); await f.getByRole("button", { name: "Add", exact: true }).click();
         const row = () => page.getByTestId("win-plan").filter({ hasText: "Write the quarterly report" });
 
-        // The mini bar on Today: free time left, its worth, productivity.
+        // The mini bar on Today: planned time used, time not planned yet, productivity (no dollars).
         const bar = page.getByTestId("tc-bar");
-        await expect(bar.getByTestId("tc-left").innerText().then(flat)).resolves.toMatch(/^⏱ \d+h( \d\dm)? free time left$/);
+        await expect(bar.getByTestId("tc-left").innerText().then(flat)).resolves.toMatch(/^⏱ (\d+h( \d\dm)?|\d+m) not planned yet$/);
         await expect(bar.getByTestId("tc-score").innerText().then(flat)).resolves.toMatch(/productivity( · no work yet)?$/);
 
         // The plan: a kind of time and a multiplier. Out of range is refused.
@@ -96,7 +96,8 @@ for (const device of ["phone", "desktop"] as const) {
         if (SHOTS) { await dash.getByTestId("tc-wealth").scrollIntoViewIfNeeded(); await page.screenshot({ path: `${SHOTS}/time150-dash-${device}.png` }); await dash.getByTestId("tc-heat").scrollIntoViewIfNeeded(); await page.screenshot({ path: `${SHOTS}/time150-dash2-${device}.png` }); }
         await page.keyboard.press("Escape");
         await expect(win.getByTestId("win-ledger").innerText()).resolves.toBe("1h worked · 1.4 focus h · $70 of time");
-        await expect(bar.getByTestId("tc-value").innerText().then(flat)).resolves.toMatch(/^⌛ ≈\$[\d,]+ your free time's worth$/);
+        await expect(bar.getByTestId("tc-used").innerText().then(flat)).resolves.toMatch(/^⌛ (\d+h( \d\dm)?|\d+m) \/ (\d+h( \d\dm)?|\d+m) planned time used · \d+%( \(over plan\))?$/);
+        expect(flat(await bar.innerText())).not.toContain("$");
         if (SHOTS) await page.screenshot({ path: `${SHOTS}/time150-today-${device}.png` });
         expect(errors).toEqual([]);
       } finally { await ctx.close(); }
