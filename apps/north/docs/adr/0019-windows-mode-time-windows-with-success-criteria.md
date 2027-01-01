@@ -1138,3 +1138,9 @@ is undone with that copy. Onboarding's "Start from a data package" sets a one-sh
 **Decision:** the time bar and panel show planned time used ÷ planned time today (real minutes worked on today's plans over their planned minutes; above 100% is marked over plan) and time not planned yet (free waking minutes left less planned work still to do). No dollar figure appears on Today; the worth of time stays inside the dashboard. Supersedes the time-value-left part of amendments 116–119.
 
 **Rollback:** revert the slice's commit; nothing is stored.
+
+### Amendment 121 (slice 161): Repeating plan costs
+
+**Decision:** a plan cost asks how often it comes back (Once by default) and, if it repeats, who it is paid to. A repeating cost makes a committed Rule (the same repeatRule as slice 135) effective from the day after, on the account it was paid from (credit card, else checking), and the cost keeps ruleId, repeat and payTo. Removing the cost does not delete the bill; the bill is changed or stopped in Recurring commitments.
+
+**Rollback:** revert the slice's commit; bills made stay as ordinary Rules.

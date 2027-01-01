@@ -2981,3 +2981,15 @@ Feature: Planned vs used time (slice 160)
     And it shows the hours of the day not planned yet and productivity, and no dollar figure
     And the Time Currency panel shows Planned time used and Not planned yet
     And the time dashboard starts with what I planned, what I used and what is not planned yet
+
+Feature: Repeating plan costs (slice 161)
+  Owner 2027-01-01: rent added as a plan cost was not asked how often it comes back or where it goes, so Money could not count it.
+
+  Scenario: A plan cost asks how often it comes back and who it is paid to, and a repeating one becomes a bill in Money
+    Given a window with the plan "Pay the rent", on synthetic demo data
+    When I add a spent cost "Rent" of $1,918.72
+    Then I am asked how often it comes back, with Once chosen
+    When I choose Monthly and paid to "Landlord" and add it
+    Then the cost line says "Repeats monthly · to Landlord"
+    And a one-off cost "Gym" can be made weekly by tapping it
+    And Money → Recurring commitments lists "Rent → Landlord" $1,918.72 monthly and "Gym" $40.00 weekly

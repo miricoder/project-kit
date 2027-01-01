@@ -1199,3 +1199,11 @@
 - **Touches:** TimeMoney.tsx (dayPlan, TimeBar, TimePanel, dashboard sentence), tour/steps.ts, tests (dash158, time150, tl157).
 - **Decision:** ADR-0019 amendment 120
 - **Rollback:** revert this slice's commit. Nothing new is stored.
+
+## Slice 161: A plan cost asks how often it comes back and who it is paid to
+- **Delivers:** owner bug 2027-01-01 (rent $1,918.72 added as a plan cost was never asked how often or where). Adding a cost to a plan now asks "How often does this cost come back?" (Once, Weekly, Every 4 weeks, Monthly, Yearly; Once by default) and, when it repeats, "Paid to (optional)". The add button sits under the questions and names the choice ("Add spent cost · monthly"). A repeating cost becomes a committed bill in Money from the next due day, paid from the card it was paid with (a credit card stays on its card; debit, cash or none is checking), named "Rent → Landlord". The cost line says "Repeats monthly · to Landlord". A cost added as Once can be made to repeat by tapping it; one that repeats says to change or stop the bill in Money → Recurring commitments.
+- **Why:** owner: "This information is vital for the money tab number."
+- **Scenarios:** A plan cost asks how often it comes back and who it is paid to, and a repeating one becomes a bill in Money (phone and desktop).
+- **Touches:** packages/domain/src/plancosts.ts (ruleId, repeat, payTo), packages/domain/src/repeats.ts (billAccountId, payTo), apps/web/src/components/PlanCosts.tsx, tour/steps.ts, tests (cost161 new, repeats161 new).
+- **Decision:** ADR-0019 amendment 121
+- **Rollback:** revert this slice's commit. Bills already made stay in Money → Recurring commitments and can be deleted there; cost lines keep working without the new fields.

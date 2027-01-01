@@ -11,7 +11,9 @@ export type PlanCostKind = (typeof PLAN_COST_KINDS)[number];
 export const PLAN_COST_LABEL: Record<PlanCostKind, string> = { food: "Food", work: "Work", transport: "Transport", health: "Health", fun: "Fun", shopping: "Shopping", bills: "Bills", other: "Other" };
 export interface PlanCost { id: string; text: string; amountMinor: number; kind: PlanCostKind; status: "spent" | "planned"; at: string; note?: string;
   /** Slice 149: the card it was paid with (an account id, `<checking id>:debit`, or "cash"). */
-  cardId?: string }
+  cardId?: string;
+  /** Slice 161: it repeats; the bill it made in Money (a Rule id) and how often. */
+  ruleId?: string; repeat?: "weekly" | "every-4-weeks" | "monthly" | "yearly"; payTo?: string }
 export const PLAN_COSTS_MAX = 30;
 
 /** The kind a plan's cost most likely is, from the plan's words (Eat → Food, Work → Work). */

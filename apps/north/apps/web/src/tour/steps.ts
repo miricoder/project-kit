@@ -15,6 +15,7 @@ const tid = (...ids: string[]) => ids.map((i) => `[data-testid="${i}"]`);
 
 /** Newest first. `slice` is the backlog slice; each entry is also a step of the "What's new" demo. */
 export const WHATS_NEW: Array<{ slice: number; title: string; body: string; go: TourGo; target: string[] }> = [
+  { slice: 161, title: "Costs that repeat", body: "Adding a cost asks how often it comes back and who it is paid to. Rent set to Monthly becomes a bill in Money from the next due day.", go: "today", target: tid("tc-bar", "view-windows") },
   { slice: 160, title: "Planned vs used", body: "The time bar shows how much of your planned time you have used, the hours of the day not planned yet and productivity. No dollars on Today.", go: "today", target: tid("tc-bar", "view-windows") },
   { slice: 159, title: "Time in plain words", body: "The time dashboard starts with one sentence: free time left, what it is worth at your hour, and time worked. Those dollars are not money to spend. Focus hours replace EH; the Today tile is Plans left.", go: "today", target: tid("tc-bar", "view-windows") },
   { slice: 158, title: "Your time dashboard", body: "Tap the time bar for the dashboard: time wealth and its dollar value, your hourly rate, time spent today, a productivity gauge, spent vs budgeted bars, the week's heatmap, a 30-day forecast and ROI cards for recent plans.", go: "today", target: tid("tc-bar", "view-windows") },
@@ -22,7 +23,6 @@ export const WHATS_NEW: Array<{ slice: number; title: string; body: string; go: 
   { slice: 156, title: "One card for the window", body: "Plan opens with the window in focus as one card: a ring of done, its time, time planned, plans with status and cost, and Complete, Pause, Start, Add Cost, Reschedule, More. Select several to edit them beside it.", go: "today", target: tid("plan-card", "view-windows") },
   { slice: 155, title: "Bring your data back", body: "Import a data package in Data storage (or Start from a data package on first launch): choose the zip, type its password, see what is new or different, merge or replace, and Undo if you change your mind.", go: "settings", target: tid("imp-open", "view-settings") },
   { slice: 154, title: "Kill the data", body: "Data storage has Kill the data: export Markdown, CSV and HTML locked with your password, save or email them, then wipe this device and your server. Each node can also wipe just itself after a mini export.", go: "settings", target: tid("kill-open", "view-settings") },
-  { slice: 153, title: "Where your data lives", body: "Settings opens with Data storage: this device, your server, other devices and backups around your workspace, each Synced, Pending or Not connected. Tap one to sync, back up or disconnect. Every action is logged.", go: "settings", target: tid("data-graph", "view-settings") },
 ];
 
 /**

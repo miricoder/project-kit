@@ -26,11 +26,20 @@ export function repeatSchedule(repeat: BillRepeat, day: string): Schedule {
  * The bill an expense that repeats becomes: from the day after this one (this one is already counted on its day),
  * on its real due days. Once is no bill.
  */
-export function repeatRule(o: { id: string; name: string; amountMinor: number; day: string; repeat: BillRepeat; accountId: string }): Rule | null {
+export function repeatRule(o: { id: string; name: string; amountMinor: number; day: string; repeat: BillRepeat; accountId: string; payTo?: string }): Rule | null {
   if (o.repeat === "once") return null;
-  const name = o.name.trim().slice(0, 80);
+  const what = o.name.trim().slice(0, 80), to = (o.payTo ?? "").trim().slice(0, 60);
+  const name = to ? `${what} → ${to}` : what;
   return { id: o.id, kind: "expense", amountMinor: o.amountMinor, currency: "USD", accountId: o.accountId, schedule: repeatSchedule(o.repeat, o.day),
-    certainty: "committed", name, category: name, effectiveFrom: addDays(o.day, 1) };
+    certainty: "committed", name, category: what, effectiveFrom: addDays(o.day, 1) };
+}
+
+/** Slice 161: the account a repeating cost is paid from: a credit card stays on its card; debit, cash or none is checking. */
+export function billAccountId(cardId: string | undefined, accounts: readonly { id: string; kind: string }[]): string {
+  const chk = accounts.find((a) => a.kind === "checking")?.id ?? "chk";
+  if (!cardId || cardId === "cash") return chk;
+  if (cardId.endsWith(":debit")) return cardId.slice(0, -":debit".length);
+  return accounts.some((a) => a.id === cardId) ? cardId : chk;
 }
 
 /** "Phone plan 03/24" and "PHONE PLAN" are the same thing. */
