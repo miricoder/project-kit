@@ -2960,3 +2960,14 @@ Feature: The time dashboard (slice 158)
     And the heatmap names the days Mon to Sun and has a key, and the forecast shows the projected available hours a day
     And the plan shows as an ROI card: time invested 1h, output value $700, ROI 10x, high return
     And on a computer the four tiles sit in one row and the charts two by two
+
+Feature: Time as currency in plain words (slice 159)
+  Owner 2027-01-01: the EH and time-to-currency numbers were hard to understand, and "$ $234 time value left" next to "Money left" was confusing.
+
+  Scenario: Time as currency is told in plain words, never mistaken for money to spend
+    Given an hour of deep work at 1.4x and my productive hour set to $50, on synthetic demo data
+    Then the time bar shows free time left and "≈$N your free time's worth" with a single dollar sign, and says it is not money you have
+    And the dashboard opens with a sentence of free time left, its worth at $50.00/h and time worked, and says these dollars are not money in your account
+    And "How is this worked out?" lists the multiplier for each kind of time
+    And the dashboard never shows "EH"; hours worked read "1.4 focus h"
+    And the Today tile for planned time is called "Plans left"

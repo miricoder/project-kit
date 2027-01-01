@@ -18,7 +18,10 @@ import { Modal } from "./ui.tsx";
 
 type Span = "day" | "week" | "month" | "year";
 const SPANS: Array<[Span, string]> = [["day", "Day"], ["week", "Week"], ["month", "Month"], ["year", "Year"]];
-const ehText = (eh: number) => `${eh.toFixed(1)} EH`;
+/** Effective hours read as "focus hours": hours worked × how much that kind of time counts (Deep 1.4×, Admin 1.0×, …). */
+const ehText = (eh: number) => `${eh.toFixed(1)} focus h`;
+/** Real hours, rounded for reading. */
+const hrs = (h: number) => (h >= 10 ? `${Math.round(h)}h` : fmtDur(Math.round(h * 60)));
 
 /** Your productive hour's worth: set by you, else what your running income pays an hour at 40 h a week. */
 export function useHourValue(ws: Workspace, today: string) {
@@ -39,10 +42,10 @@ export function TimeBar({ ws, today, now, onOpen }: { ws: Workspace; today: stri
   const rate = useHourValue(ws, today);
   const t = timeToday(ws.planItems ?? [], ws.windows ?? [], ws.routines?.[0] ?? defaultRoutine(), today, now, ws.timeMoney, rate.minor);
   return (
-    <button type="button" className="tc-bar" data-testid="tc-bar" onClick={onOpen} aria-label={`Time currency today: ${fmtDur(t.leftMin)} free left${t.valueLeftMinor !== null ? `, worth ${usd0(t.valueLeftMinor)}` : ""}, productivity ${t.score ?? "not yet"}. Open the time dashboard`}>
-      <span className="tc-bit" data-testid="tc-left"><span aria-hidden="true">⏱</span> <b>{fmtDur(t.leftMin)}</b> <small>free left</small></span>
-      <span className="tc-bit" data-testid="tc-value"><span aria-hidden="true">$</span> <b>{t.valueLeftMinor !== null ? usd0(t.valueLeftMinor) : "—"}</b> <small>{t.valueLeftMinor !== null ? "time value left" : "set your hour"}</small></span>
-      <span className="tc-bit" data-testid="tc-score"><span aria-hidden="true">⚡</span> <b>{t.score ?? "—"}</b> <small>productivity</small></span>
+    <button type="button" className="tc-bar" data-testid="tc-bar" onClick={onOpen} aria-label={`Today: ${fmtDur(t.leftMin)} of free time left${t.valueLeftMinor !== null ? `, worth about ${usd0(t.valueLeftMinor)} of your time (not money you have)` : ""}, productivity ${t.score ?? "not started"}. Open the time dashboard`}>
+      <span className="tc-bit" data-testid="tc-left"><span aria-hidden="true">⏱</span> <b>{fmtDur(t.leftMin)}</b> <small>free time left</small></span>
+      <span className="tc-bit" data-testid="tc-value"><span aria-hidden="true">⌛</span> <b>{t.valueLeftMinor !== null ? `≈${usd0(t.valueLeftMinor)}` : "—"}</b> <small>{t.valueLeftMinor !== null ? "your free time's worth" : "set your hour"}</small></span>
+      <span className="tc-bit" data-testid="tc-score"><span aria-hidden="true">⚡</span> <b>{t.score ?? "—"}</b> <small>{t.score === null ? "productivity · no work yet" : "productivity"}</small></span>
     </button>
   );
 }
@@ -70,19 +73,31 @@ export function TimeDashboard({ ws, today, now, onClose, onOpenPlan }: { ws: Wor
   return (
     <Modal open onClose={onClose} title="Time as currency" className="sheet-dlg tc-sheet">
       <div className="tc-dash" data-testid="tc-dash">
+        <div className="tc-story" data-testid="tc-story">
+          <p>Today you have <b>{fmtDur(t.leftMin)}</b> of free time left{rate.minor !== null ? <> — about <b>{usd0(t.valueLeftMinor ?? 0)}</b> of your time at <b>{usd(rate.minor)}/h</b></> : ""}. You have worked <b>{fmtDur(t.spentMin)}</b> so far.</p>
+          <p className="small muted">These dollars are what your time is worth, not money in your account. Money you can spend is in Money left.</p>
+          <details className="tc-how" data-testid="tc-how"><summary>How is this worked out?</summary>
+            <ul className="small">
+              <li><b>Your hour</b>: {rate.from === "you" ? "the value you set" : rate.from === "income" ? "your income ÷ 40 hours a week (set your own below)" : "not set yet (set it below)"}.</li>
+              <li><b>Focus hours</b>: each hour counts by its kind — {TIME_KINDS.map((k) => `${k.short} ${k.mult}×`).join(", ")}. An hour of deep work is 1.4 focus hours.</li>
+              <li><b>Worth</b> = focus hours × your hour. Free time is valued at your usual mix ({t.mult.toFixed(2)}× lately).</li>
+              <li><b>Productivity</b>: 100 means every hour worked was at 1.5×; all admin-level work (1.0×) scores 67.</li>
+            </ul></details>
+        </div>
+
         <div className="tc-tiles">
-          <div className="tc-tile" data-testid="tc-wealth"><small>Time wealth balance</small><b>{ehText(t.wealthEh + aheadEh)}</b>
-            {rate.minor !== null && <span className="tc-big-sub" data-testid="tc-wealth-usd">≈ {usd0(Math.round((t.wealthEh + aheadEh) * rate.minor))}</span>}
-            <span className="small muted">{ehText(t.wealthEh)} free today at your usual {t.mult.toFixed(2)}× · {ehText(aheadEh)} in 30 days</span></div>
+          <div className="tc-tile" data-testid="tc-wealth"><small>Free time ahead · today + 30 days</small><b>{hrs((t.wealthEh + aheadEh) / Math.max(0.1, t.mult))}</b>
+            {rate.minor !== null && <span className="tc-big-sub" data-testid="tc-wealth-usd">≈ {usd0(Math.round((t.wealthEh + aheadEh) * rate.minor))} of your time</span>}
+            <span className="small muted">{fmtDur(t.leftMin)} today · about {hrs(aheadEh / 30 / Math.max(0.1, t.mult))} a day after</span></div>
           <div className="tc-tile" data-testid="tc-rate"><small>Your productive hour</small><b>{rate.minor !== null ? `${usd(rate.minor)} /h` : "Not set"}</b>
-            <span className="small muted">{rate.from === "you" ? "set by you" : rate.from === "income" ? "from your income (40 h a week): set your own" : "set it to see time in dollars"}</span></div>
-          <div className="tc-tile" data-testid="tc-spent"><small>Time spent today</small><b>{fmtDur(t.spentMin)} / {fmtDur(t.wakeMin)}</b>
+            <span className="small muted">{rate.from === "you" ? "set by you" : rate.from === "income" ? "estimated: your income ÷ 40 h a week" : "set it to see time in dollars"}</span></div>
+          <div className="tc-tile" data-testid="tc-spent"><small>Worked today</small><b>{fmtDur(t.spentMin)}</b>
             <span className="tc-meter" aria-hidden="true"><i style={{ width: `${Math.min(100, (t.spentMin / Math.max(1, t.wakeMin)) * 100)}%` }} /></span>
-            <span className="small muted">{Math.round((t.spentMin / Math.max(1, t.wakeMin)) * 100)}% of your waking day</span>
-            <span className="small muted">{ehText(t.effMin / 60)} effective{rate.minor !== null ? ` · worth ${usd0(Math.round((t.effMin / 60) * rate.minor))}` : ""}</span></div>
+            <span className="small muted">of {fmtDur(t.wakeMin)} awake · {Math.round((t.spentMin / Math.max(1, t.wakeMin)) * 100)}%</span>
+            <span className="small muted">{ehText(t.effMin / 60)}{rate.minor !== null ? ` · worth ${usd0(Math.round((t.effMin / 60) * rate.minor))}` : ""}</span></div>
           <div className="tc-tile tc-prod" data-testid="tc-prod"><small>Productivity score</small>
             <Gauge value={t.score} />
-            <span className="small muted">100 = every hour at 1.5×</span></div>
+            <span className="small muted">{t.score === null ? "Shows once you work on a plan today" : "100 = every hour at 1.5×"}</span></div>
         </div>
 
         <div className="tc-grid">
@@ -98,6 +113,7 @@ export function TimeDashboard({ ws, today, now, onClose, onOpenPlan }: { ws: Wor
                 <span className="tc-bar-num">{fmtDur(k.actualMin)} <small className="muted">/ {fmtDur(k.budgetMin)}</small></span>
               </button></li>); })}
           </ul>
+          <p className="small muted">Budget = your daily minutes for each kind × the days in the period. Change them below.</p>
           <p className="small muted tc-legend"><span className="tc-key tc-used" /> spent · <span className="tc-key tc-capk" /> budgeted · {fmtDur(s.spentMin)} spent, {ehText(s.effMin / 60)} effective{s.valueMinor !== null ? ` worth ${usd0(s.valueMinor)}` : ""}{s.moneyMinor ? ` · ${usd(s.moneyMinor)} in costs` : ""}</p>
           {s.alerts.length > 0 && <ul className="tc-alerts" data-testid="tc-alerts">{s.alerts.map((a) => <li key={a}>⚠ {a}</li>)}</ul>}
           {drill && (() => { const k = s.kinds.find((x) => x.kind === drill)!; return (
@@ -119,18 +135,18 @@ export function TimeDashboard({ ws, today, now, onClose, onOpenPlan }: { ws: Wor
 
         <section className="tc-sec" aria-labelledby="tc-ahead-h">
           <div className="tc-head"><h3 id="tc-ahead-h">Future time availability · 30 days</h3>
-            <span className="tc-proj" data-testid="tc-proj"><small className="muted">Projected available</small> <b>{(aheadEh / 30).toFixed(1)} EH/day</b></span></div>
+            <span className="tc-proj" data-testid="tc-proj"><small className="muted">Projected available</small> <b>{hrs(aheadEh / 30 / Math.max(0.1, t.mult))} free a day</b></span></div>
           <div className="tc-area-wrap">
-            <span className="tc-ymax small muted" aria-hidden="true">{aMax.toFixed(1)} EH</span>
-            <svg className="tc-ahead" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label={`About ${(aheadEh / 30).toFixed(1)} effective hours free a day for 30 days`} data-testid="tc-ahead">
+            <span className="tc-ymax small muted" aria-hidden="true">{hrs(aMax / Math.max(0.1, t.mult))}</span>
+            <svg className="tc-ahead" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label={`About ${hrs(aheadEh / 30 / Math.max(0.1, t.mult))} free a day for 30 days`} data-testid="tc-ahead">
               <line x1="0" x2="100" y1="4" y2="4" className="tc-grid-l" vectorEffect="non-scaling-stroke" /><line x1="0" x2="100" y1="22" y2="22" className="tc-grid-l" vectorEffect="non-scaling-stroke" />
               <polygon points={`0,40 ${pts} 100,40`} fill="var(--accent)" opacity="0.18" />
               <polyline points={pts} fill="none" stroke="var(--accent)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-              {ahead.map((x, k) => <rect key={x.date} x={(k / Math.max(1, ahead.length - 1)) * 100 - 1.6} y="0" width="3.2" height="40" fill="transparent"><title>{`${prettyDate(x.date)}: ${x.eh} EH free`}</title></rect>)}
+              {ahead.map((x, k) => <rect key={x.date} x={(k / Math.max(1, ahead.length - 1)) * 100 - 1.6} y="0" width="3.2" height="40" fill="transparent"><title>{`${prettyDate(x.date)}: ${hrs(x.eh / Math.max(0.1, t.mult))} free`}</title></rect>)}
             </svg>
           </div>
           <p className="tc-xaxis small muted" aria-hidden="true"><span>Today</span><span>+15 days</span><span>+30 days</span></p>
-          <p className="small muted">Waking time less fixed commitments and planned plans, at {t.mult.toFixed(2)}×</p>
+          <p className="small muted">Waking time less fixed commitments and plans already planned</p>
         </section>
 
         <section className="tc-sec" aria-labelledby="tc-roi-h" data-testid="tc-roi"><h3 id="tc-roi-h">Recent plans ROI</h3>
@@ -207,20 +223,20 @@ export function TimePanel({ ws, today, now, running, onComplete, onPause, onHist
       <h3 className="tc-panel-h">Time Currency <span className="small muted">· today</span></h3>
       <div className="tc-row" data-testid="tcp-left">
         <span className="tc-ico" aria-hidden="true">⏱</span>
-        <span className="tc-txt"><b>{fmtDur(t.leftMin)}</b><small>Hours left</small></span>
+        <span className="tc-txt"><b>{fmtDur(t.leftMin)}</b><small>Free time left</small></span>
         <span className="tc-meter"><i className="m-time" style={{ width: `${dayPct}%` }} /></span><small className="tc-note">{dayPct}% of day</small>
       </div>
       <div className="tc-row" data-testid="tcp-value">
-        <span className="tc-ico" aria-hidden="true">$</span>
-        <span className="tc-txt"><b>{t.valueLeftMinor !== null ? usd0(t.valueLeftMinor) : "—"}</b><small>Time value left</small></span>
+        <span className="tc-ico" aria-hidden="true">⌛</span>
+        <span className="tc-txt"><b>{t.valueLeftMinor !== null ? `≈${usd0(t.valueLeftMinor)}` : "—"}</b><small>Your free time's worth</small></span>
         <span className="tc-meter"><i className="m-value" style={{ width: `${valPct}%` }} /></span>
-        <small className="tc-note">{rate.minor !== null ? `at ${usd(rate.minor)}/hr · ${valPct}% of the day's value` : "Set your hourly value in the dashboard"}</small>
+        <small className="tc-note">{rate.minor !== null ? `at ${usd(rate.minor)}/h · not money you have` : "Set your hourly value in the dashboard"}</small>
       </div>
       <div className="tc-row" data-testid="tcp-score">
         <span className="tc-ico" aria-hidden="true">◎</span>
         <span className="tc-txt"><b>{score !== null ? `${score}%` : "—"}</b><small>Productivity · focus-weighted</small></span>
         <span className="tc-meter"><i className="m-score" style={{ width: `${score ?? 0}%` }} /></span>
-        <small className="tc-note">{score === null ? "Nothing worked yet today" : score >= 80 ? "High" : score >= 50 ? "Steady" : "Low"}</small>
+        <small className="tc-note">{score === null ? "Shows once you work on a plan" : score >= 80 ? "High" : score >= 50 ? "Steady" : "Low"}</small>
       </div>
       <p className="small muted tc-reset" data-testid="tcp-reset">Resets in {fmtDur(reset)}</p>
       <div className="tc-btns">

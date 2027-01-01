@@ -39,7 +39,9 @@ for (const device of ["phone", "desktop"] as const) {
         const row = page.getByTestId("glance-row");
         await expect(row.getAttribute("role")).resolves.toBe("group");
         // An empty day: nothing planned, no limit (never $0), no goals, free until the day ends.
-        await expect(texts(page, "time")).resolves.toEqual(["0 min", "nothing planned"]);
+        // Slice 159: planned time left is "Plans left", so it is not confused with free time left.
+        await expect(page.getByTestId("glance-time").locator(".glance-label").innerText()).resolves.toBe("Plans left");
+        await expect(texts(page, "time")).resolves.toEqual(["0m", "nothing planned"]);
         await expect(texts(page, "money")).resolves.toEqual(["—", "Set a limit"]);
         await expect(texts(page, "one")).resolves.toEqual(["—", "Add a goal"]);
         await expect(texts(page, "next")).resolves.toEqual(["Free", "until 22:00"]);
@@ -73,7 +75,7 @@ for (const device of ["phone", "desktop"] as const) {
         await goals.getByTestId("goal-chip").filter({ hasText: "Quantum Computing" }).getByRole("button", { name: "Do it now: 1 h 12 min for Quantum Computing" }).click();
         await goals.waitFor({ state: "hidden" });
         await expect(page.getByTestId("goal-undo").innerText()).resolves.toMatch(/^Quantum Computing: a 1 h 12 min window started at 11:30/);
-        await expect(texts(page, "time")).resolves.toEqual(["1 h 12 min", "of 1 h 12 min planned"]);
+        await expect(texts(page, "time")).resolves.toEqual(["1h 12m", "of 1 h 12 min planned"]);
         // While a window runs, Next is the one after it.
         await expect(texts(page, "next")).resolves.toEqual(["19:30", evening!]);
 
@@ -127,7 +129,7 @@ for (const device of ["phone", "desktop"] as const) {
         await page.getByTestId("win-plan").filter({ hasText: "Quantum Computing" }).getByTestId("row-complete").click();
         await yesStarted(page);
         await expect.poll(() => texts(page, "one")).toEqual(["1/1", "met ✓"]);
-        await expect(texts(page, "time")).resolves.toEqual(["0 min", "all 1 h 12 min done"]);
+        await expect(texts(page, "time")).resolves.toEqual(["0m", "all 1 h 12 min done"]);
 
         // Other days keep the layout they had: Goals today and Today at a glance on the page.
         await page.getByRole("button", { name: "Next day" }).click();

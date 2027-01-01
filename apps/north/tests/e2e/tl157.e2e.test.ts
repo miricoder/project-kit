@@ -79,8 +79,8 @@ for (const device of ["phone", "desktop"] as const) {
         // The Time Currency panel: beside the timeline on a computer, under it on a phone.
         const panel = page.getByTestId("tc-panel");
         await panel.scrollIntoViewIfNeeded();
-        expect(flat(await panel.getByTestId("tcp-left").innerText())).toMatch(/Hours left .*% of day/);
-        expect(flat(await panel.getByTestId("tcp-value").innerText())).toContain("Time value left");
+        expect(flat(await panel.getByTestId("tcp-left").innerText())).toMatch(/Free time left .*% of day/);
+        expect(flat(await panel.getByTestId("tcp-value").innerText())).toContain("Your free time's worth");
         expect(flat(await panel.getByTestId("tcp-score").innerText())).toContain("Productivity");
         await expect(panel.getByTestId("tcp-reset").innerText()).resolves.toBe("Resets in 15h");
         const pb = (await panel.boundingBox())!, wb = (await win.boundingBox())!;

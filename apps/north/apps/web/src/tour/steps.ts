@@ -15,6 +15,7 @@ const tid = (...ids: string[]) => ids.map((i) => `[data-testid="${i}"]`);
 
 /** Newest first. `slice` is the backlog slice; each entry is also a step of the "What's new" demo. */
 export const WHATS_NEW: Array<{ slice: number; title: string; body: string; go: TourGo; target: string[] }> = [
+  { slice: 159, title: "Time in plain words", body: "The time dashboard starts with one sentence: free time left, what it is worth at your hour, and time worked. Those dollars are not money to spend. Focus hours replace EH; the Today tile is Plans left.", go: "today", target: tid("tc-bar", "view-windows") },
   { slice: 158, title: "Your time dashboard", body: "Tap the time bar for the dashboard: time wealth and its dollar value, your hourly rate, time spent today, a productivity gauge, spent vs budgeted bars, the week's heatmap, a 30-day forecast and ROI cards for recent plans.", go: "today", target: tid("tc-bar", "view-windows") },
   { slice: 157, title: "Timeline with time currency", body: "Timeline shows each window with its time and cost, plans with their kind and cost, and + Plan, + Break, + Focus session. Beside it (below on a phone): hours left, time value left, productivity, Complete now and Pause day.", go: "today", target: tid("layout-timeline", "view-windows") },
   { slice: 156, title: "One card for the window", body: "Plan opens with the window in focus as one card: a ring of done, its time, time planned, plans with status and cost, and Complete, Pause, Start, Add Cost, Reschedule, More. Select several to edit them beside it.", go: "today", target: tid("plan-card", "view-windows") },
@@ -22,7 +23,6 @@ export const WHATS_NEW: Array<{ slice: number; title: string; body: string; go: 
   { slice: 154, title: "Kill the data", body: "Data storage has Kill the data: export Markdown, CSV and HTML locked with your password, save or email them, then wipe this device and your server. Each node can also wipe just itself after a mini export.", go: "settings", target: tid("kill-open", "view-settings") },
   { slice: 153, title: "Where your data lives", body: "Settings opens with Data storage: this device, your server, other devices and backups around your workspace, each Synced, Pending or Not connected. Tap one to sync, back up or disconnect. Every action is logged.", go: "settings", target: tid("data-graph", "view-settings") },
   { slice: 152, title: "A dense timeline", body: "Today has Cards or Timeline. Timeline fits each window in one line with its plans as small chips coloured by kind of time, plus hour marks. Tap ✓ or ▶ on a chip; tap a window to fold it.", go: "today", target: tid("layout-timeline", "view-windows") },
-  { slice: 151, title: "Change many at once", body: "Select plans (or hold one) to complete, delete or change many at once: status, cost, day or window. Every change shows Undo. ⋯ on a plan renames it, makes it repeat or splits the time left.", go: "today", target: tid("bulk-toggle", "view-windows") },
 ];
 
 /**

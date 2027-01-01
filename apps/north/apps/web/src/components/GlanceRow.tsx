@@ -4,7 +4,7 @@
  * goal with ▶ Do it now and Plan it; Next goes to that window.
  */
 import { useLayoutEffect, useRef } from "react";
-import { fmtMin, type Glance } from "@north/domain";
+import { fmtDur, fmtMin, type Glance } from "@north/domain";
 import { usd } from "../fmt.ts";
 
 const money = (minor: number) => usd(minor).replace(/\.00$/, "");
@@ -63,8 +63,8 @@ export function GlanceRow({ g, onDetails, onOne, onNext, pay, onPay }: { g: Glan
   return (
     <div className="glance-row" role="group" aria-label="Today at a glance" data-testid="glance-row">
       <button type="button" className="glance-tile" data-testid="glance-time" onClick={onDetails}
-        aria-label={`Time left: ${fmtMin(t.left)} ${timeSmall}. Open Today at a glance`}>
-        <span className="glance-label">Time left</span><b className="glance-big glance-time-big" data-testid="glance-time-big">{fmtMin(t.left)}</b>
+        aria-label={`Planned time left: ${fmtMin(t.left)} ${timeSmall}. Open Today at a glance`}>
+        <span className="glance-label">Plans left</span><b className="glance-big glance-time-big" data-testid="glance-time-big">{fmtDur(t.left)}</b>
         <span className="glance-small" data-testid="glance-time-small">{timeSmall}</span>
       </button>
       <button type="button" className={`glance-tile money-${tone}`} data-testid="glance-money" onClick={onDetails}

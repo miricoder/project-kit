@@ -2545,3 +2545,9 @@ dialog.tc-sheet { width: min(1120px, calc(100vw - 16px)); max-width: none; }
 .tc-heat th { padding: 2px 3px; letter-spacing: 0; font-size: 11px; text-transform: none; background: none; border: 0; }
 .tc-heat thead th:first-child { width: 4.8em; }
 @media (max-width: 480px) { .tc-heat thead th:first-child { width: 3.6em; } .tc-heat th { font-size: 10px; } }
+
+/* 2027-01-01: the time dashboard tells its story in words first. */
+.tc-story { background: var(--inset); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; display: grid; gap: 6px; }
+.tc-story p { margin: 0; }
+.tc-how summary { cursor: pointer; color: var(--accent); font-size: .85rem; min-height: 32px; display: flex; align-items: center; }
+.tc-how ul { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 4px; }

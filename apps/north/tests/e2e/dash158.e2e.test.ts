@@ -28,7 +28,7 @@ const at = async (page: Page, hhmm: string) => {
 
 for (const device of ["phone", "desktop"] as const) {
   describe(device, () => {
-    it("Scenario: The time dashboard shows balance, rate, time spent and a productivity gauge, with spent vs budget, heatmap, forecast and ROI cards", async () => {
+    it("Scenario: The time dashboard shows balance, rate, time spent and a productivity gauge, with spent vs budget, heatmap, forecast and ROI cards · Scenario: Time as currency is told in plain words, never mistaken for money to spend", async () => {
       const phone = device === "phone";
       const ctx = await (await launch()).newContext(phone ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, colorScheme: "dark" } : { viewport: { width: 1280, height: 800 }, colorScheme: "dark" });
       ctx.setDefaultTimeout(20_000);
@@ -51,8 +51,11 @@ for (const device of ["phone", "desktop"] as const) {
 
         // The mini bar on Today: free time left, its worth, productivity.
         const bar = page.getByTestId("tc-bar");
-        await expect(bar.getByTestId("tc-left").innerText().then(flat)).resolves.toMatch(/^⏱ \d+h( \d\dm)? free left$/);
-        await expect(bar.getByTestId("tc-score").innerText().then(flat)).resolves.toMatch(/productivity$/);
+        await expect(bar.getByTestId("tc-left").innerText().then(flat)).resolves.toMatch(/^⏱ \d+h( \d\dm)? free time left$/);
+        // Slice 159: one "$" only, and it reads as what free time is worth, not cash.
+        await expect(bar.getByTestId("tc-value").innerText().then(flat)).resolves.toMatch(/^⌛ ≈\$[\d,]+ your free time's worth$/);
+        expect(await bar.getAttribute("aria-label")).toContain("not money you have");
+        await expect(bar.getByTestId("tc-score").innerText().then(flat)).resolves.toMatch(/productivity( · no work yet)?$/);
 
         // The plan: a kind of time and a multiplier. Out of range is refused.
         await row().locator(".win-plan-main").click();
@@ -75,7 +78,7 @@ for (const device of ["phone", "desktop"] as const) {
         await page.getByTestId("stop-note").getByTestId("stop-later").click();
         await expect(row().getByTestId("plan-ledger").innerText()).resolves.toBe("1h · Deep 1.4×");
         const win = page.locator("li.window-row").filter({ has: row() });
-        await expect(win.getByTestId("win-ledger").innerText()).resolves.toMatch(/^1h worked · 1\.4 EH/);
+        await expect(win.getByTestId("win-ledger").innerText()).resolves.toMatch(/^1h worked · 1\.4 focus h/);
 
         // The dashboard: set my productive hour to $50.
         await bar.click();
@@ -83,10 +86,15 @@ for (const device of ["phone", "desktop"] as const) {
         await dash.getByTestId("tc-edit").click();
         await dash.getByTestId("tc-rate-input").fill("50");
         await dash.getByTestId("tc-save").click();
+        // The story in words first, with how it is worked out (owner 2027-01-01: EH was hard to read).
+        await expect(dash.getByTestId("tc-story").innerText().then(flat)).resolves.toMatch(/^Today you have \d+h( \d\dm)? of free time left — about \$[\d,]+ of your time at \$50\.00\/h\. You have worked 1h so far\. These dollars are what your time is worth, not money in your account\./);
+        await dash.getByTestId("tc-how").locator("summary").click();
+        expect(flat(await dash.getByTestId("tc-how").innerText())).toContain("Deep 1.4×");
+        expect(flat(await dash.innerText())).not.toMatch(/\bEH\b/);
         // KPI tiles.
-        await expect(dash.getByTestId("tc-wealth").innerText().then(flat)).resolves.toMatch(/^Time wealth balance [\d.]+ EH ≈ \$[\d,]+ /);
+        await expect(dash.getByTestId("tc-wealth").innerText().then(flat)).resolves.toMatch(/^Free time ahead · today \+ 30 days \d+h ≈ \$[\d,]+ of your time /);
         await expect(dash.getByTestId("tc-rate").innerText().then(flat)).resolves.toBe("Your productive hour $50.00 /h set by you");
-        await expect(dash.getByTestId("tc-spent").innerText().then(flat)).resolves.toMatch(/^Time spent today 1h \/ \d+h( \d\dm)? .*\d+% of your waking day 1\.4 EH effective · worth \$70$/);
+        await expect(dash.getByTestId("tc-spent").innerText().then(flat)).resolves.toMatch(/^Worked today 1h of \d+h( \d\dm)? awake · \d+% 1\.4 focus h · worth \$70$/);
         await expect(dash.getByTestId("tc-prod").getByRole("img").getAttribute("aria-label")).resolves.toMatch(/^Productivity \d+ of 100$/);
         // Spent vs budgeted: one column per kind, a bar for each.
         await dash.getByTestId("tc-span-day").click();
@@ -97,7 +105,7 @@ for (const device of ["phone", "desktop"] as const) {
         // Heatmap with day names and a key, the forecast with its daily figure.
         await expect(dash.getByTestId("tc-heat").locator("thead th").allTextContents()).resolves.toEqual(["Kind", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]);
         await dash.locator(".tc-heat-key").waitFor();
-        await expect(dash.getByTestId("tc-proj").innerText().then(flat)).resolves.toMatch(/^Projected available [\d.]+ EH\/day$/);
+        await expect(dash.getByTestId("tc-proj").innerText().then(flat)).resolves.toMatch(/^Projected available (\d+h( \d\dm)?|\d+m) free a day$/);
         await dash.getByTestId("tc-ahead").waitFor();
         // Recent plans as ROI cards.
         await expect(dash.getByTestId("tc-roi-card").filter({ hasText: "Write the quarterly report" }).innerText().then(flat)).resolves.toBe("Write the quarterly report Time invested 1h Output value $700 ROI 10× High return");

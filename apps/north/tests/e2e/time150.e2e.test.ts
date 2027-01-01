@@ -51,8 +51,8 @@ for (const device of ["phone", "desktop"] as const) {
 
         // The mini bar on Today: free time left, its worth, productivity.
         const bar = page.getByTestId("tc-bar");
-        await expect(bar.getByTestId("tc-left").innerText().then(flat)).resolves.toMatch(/^⏱ \d+h( \d\dm)? free left$/);
-        await expect(bar.getByTestId("tc-score").innerText().then(flat)).resolves.toMatch(/productivity$/);
+        await expect(bar.getByTestId("tc-left").innerText().then(flat)).resolves.toMatch(/^⏱ \d+h( \d\dm)? free time left$/);
+        await expect(bar.getByTestId("tc-score").innerText().then(flat)).resolves.toMatch(/productivity( · no work yet)?$/);
 
         // The plan: a kind of time and a multiplier. Out of range is refused.
         await row().locator(".win-plan-main").click();
@@ -75,7 +75,7 @@ for (const device of ["phone", "desktop"] as const) {
         await page.getByTestId("stop-note").getByTestId("stop-later").click();
         await expect(row().getByTestId("plan-ledger").innerText()).resolves.toBe("1h · Deep 1.4×");
         const win = page.locator("li.window-row").filter({ has: row() });
-        await expect(win.getByTestId("win-ledger").innerText()).resolves.toMatch(/^1h worked · 1\.4 EH/);
+        await expect(win.getByTestId("win-ledger").innerText()).resolves.toMatch(/^1h worked · 1\.4 focus h/);
 
         // The dashboard: set my productive hour to $50.
         await bar.click();
@@ -84,7 +84,7 @@ for (const device of ["phone", "desktop"] as const) {
         await dash.getByTestId("tc-rate-input").fill("50");
         await dash.getByTestId("tc-save").click();
         await expect(dash.getByTestId("tc-rate").innerText().then(flat)).resolves.toBe("Your productive hour $50.00 /h set by you");
-        await expect(dash.getByTestId("tc-spent").innerText().then(flat)).resolves.toContain("1.4 EH effective · worth $70");
+        await expect(dash.getByTestId("tc-spent").innerText().then(flat)).resolves.toContain("1.4 focus h · worth $70");
         await dash.getByTestId("tc-span-day").click();
         await expect(dash.getByTestId("tc-kind-deep").innerText().then(flat)).resolves.toBe("Deep work 1h / 2h");
         await dash.getByTestId("tc-kind-deep").click();
@@ -95,8 +95,8 @@ for (const device of ["phone", "desktop"] as const) {
         await dash.getByTestId("tc-ahead").waitFor();
         if (SHOTS) { await dash.getByTestId("tc-wealth").scrollIntoViewIfNeeded(); await page.screenshot({ path: `${SHOTS}/time150-dash-${device}.png` }); await dash.getByTestId("tc-heat").scrollIntoViewIfNeeded(); await page.screenshot({ path: `${SHOTS}/time150-dash2-${device}.png` }); }
         await page.keyboard.press("Escape");
-        await expect(win.getByTestId("win-ledger").innerText()).resolves.toBe("1h worked · 1.4 EH · $70 of time");
-        await expect(bar.getByTestId("tc-value").innerText().then(flat)).resolves.toMatch(/^\$ \$[\d,]+ time value left$/);
+        await expect(win.getByTestId("win-ledger").innerText()).resolves.toBe("1h worked · 1.4 focus h · $70 of time");
+        await expect(bar.getByTestId("tc-value").innerText().then(flat)).resolves.toMatch(/^⌛ ≈\$[\d,]+ your free time's worth$/);
         if (SHOTS) await page.screenshot({ path: `${SHOTS}/time150-today-${device}.png` });
         expect(errors).toEqual([]);
       } finally { await ctx.close(); }

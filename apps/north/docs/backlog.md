@@ -1183,3 +1183,11 @@
 - **Touches:** apps/web/src/components/TimeMoney.tsx, styles.css, tour/steps.ts, tests (dash158 new; time150 reads the ROI card).
 - **Decision:** ADR-0019 amendment 118
 - **Rollback:** revert this slice's commit. Nothing new is stored.
+
+## Slice 159: Time as currency in plain words
+- **Delivers:** the owner's 2027-01-01 fixes. "EH" becomes "focus h" everywhere. The time dashboard opens with a plain sentence (free time left, what it is worth at your hour, time worked) and "these dollars are what your time is worth, not money in your account", with "How is this worked out?" (your hour, focus hours by kind, worth, productivity). Tiles are reworded: "Free time ahead · today + 30 days" in real hours, "estimated: your income ÷ 40 h a week", "Worked today … of 16h 30m awake", and an empty gauge says it shows once you work on a plan. The time bar and panel drop the second "$" (⌛ ≈$234 "your free time's worth"). The Today tile "Time left" is now "Plans left" and shows "1h 12m" so it fits a phone and is not mixed up with free time left.
+- **Why:** owner: EH and "time value left" were hard to read, and "$ $234" next to "Money left" looked like money.
+- **Scenarios:** Time as currency is told in plain words, never mistaken for money to spend (phone and desktop).
+- **Touches:** TimeMoney.tsx, GlanceRow.tsx, Windows.tsx (ledger wording), styles.css, tour/steps.ts, tests (dash158, time150, tl157, glance125).
+- **Decision:** ADR-0019 amendment 119
+- **Rollback:** revert this slice's commit. Nothing new is stored.

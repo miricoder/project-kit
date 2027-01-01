@@ -1126,3 +1126,9 @@ is undone with that copy. Onboarding's "Start from a data package" sets a one-sh
 **Decision:** the time dashboard follows FEAT-PLAN-002 Figure 3 and opens wide on a computer (up to 1120 px): KPI tiles, spent vs budgeted as vertical bar pairs (spent solid in the kind's colour, budget dashed), the weekly heatmap with a key, the 30-day forecast as an area with hover values, and ROI cards. The numbers are unchanged (timeToday, timeSpan, wealthAhead, topRoi, timeSinks); the balance tile adds today's free effective hours to the 30 days ahead and prices them at your productive hour. The figure's side navigation is not copied: NORTH keeps its own tabs.
 
 **Rollback:** revert the slice's commit; nothing is stored.
+
+### Amendment 119 (slice 159): Time as currency in plain words
+
+**Decision:** effective hours are shown as "focus h", never "EH". Free time is shown in real hours; its dollar figure is always "≈$N … of your time" / "your free time's worth" and is stated not to be money you have, so it cannot be read as a spending figure beside Money left. The dashboard leads with a one-sentence summary and a "How is this worked out?" breakdown. The Today tile for planned time left is "Plans left".
+
+**Rollback:** revert the slice's commit; nothing is stored.
