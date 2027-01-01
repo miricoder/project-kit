@@ -2937,3 +2937,15 @@ Feature: The window card (slice 156)
     And Start, Pause, Resume and Complete act on the chosen plan and the status follows
     And Add Cost, Reschedule and More open their sheets, and the list folds and unfolds
     And Select several shows the bulk panel beside the card on a computer and below it on a phone, and applies to every selected plan
+
+Feature: The timeline with time currency (slice 157)
+  Owner 2026-12-31 (Plan View + Time as Currency, Figure 2): a dense timeline with the day's time currency beside it.
+
+  Scenario: The timeline shows blocks with time and cost, chips with kind and cost, and the Time Currency panel
+    Given a running two-hour window with two plans, one costing $12, on synthetic demo data
+    When I switch Plan to Timeline
+    Then the window block shows "2h" and "$12" and each chip shows its kind with its multiplier and its cost
+    And the footer has the legend and + Plan, + Break and + Focus session
+    And the Time Currency panel shows hours left, time value left, productivity and when the day resets, beside the timeline on a computer and under it on a phone
+    And Complete now and Pause day wait until a plan is timing, then complete or pause it
+    And View time currency history opens the time dashboard

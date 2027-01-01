@@ -50,8 +50,9 @@ import { acceptOffer, addAhead, changeRest, dropRest, postponeRest, swapRests, a
 import { Burndown, Crumbs, GiveSheet, LevelView, PacePill, SpanSheet, transition, zone } from "./Focus.tsx";
 import type { Proposal } from "@north/domain";
 import { EmailSheet } from "../components/EmailWindows.tsx";
-import { TimeBar, TimeDashboard, useHourValue } from "../components/TimeMoney.tsx";
-import { ledgerChip, planLedger, fmtDur as fmtEh } from "@north/domain";
+import { TimeBar, TimeDashboard, TimePanel, useHourValue } from "../components/TimeMoney.tsx";
+import { ledgerChip, planLedger, fmtDur as fmtEh, kindInfo } from "@north/domain";
+const TIME_KIND_SHORT = (k: Parameters<typeof kindInfo>[0]) => kindInfo(k).short;
 import { bulkApply, bulkDelete, canSplit, makeRecurring, nextFocus, splitRemaining, type BulkChange, type Repeat } from "@north/domain";
 import { BulkPanel } from "../components/BulkPanel.tsx";
 import { PlanCard } from "../components/PlanCard.tsx";
@@ -544,6 +545,8 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
             <span className="dense-title">{isLive && <span className="badge window-now">NOW</span>} {w.title}</span>
             <span className="small muted dense-when">{time(w.start)}–{time(w.end)}</span>
             <span className="small muted dense-sum" data-testid="dense-sum">{sum.line}</span>
+            <span className="dense-pills">{!isRest(w) && <span className="pill p-time" data-testid="dense-dur">{fmtEh(windowMinutes(w))}</span>}
+              {(() => { const t = sumCosts(mem); return t.count ? <span className="pill p-cost" data-testid="dense-cost">{usdC(t.total).replace(/\.00$/, "")}</span> : null; })()}</span>
             <span className="dense-chev" aria-hidden="true">{open ? "▾" : "▸"}</span>
           </button>
           {open && <ul className="dense-chips" aria-label={`Plans in ${w.title}`}>
@@ -557,7 +560,9 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
                     : <button type="button" className="dense-done" data-testid="dense-done" disabled={!!w.closed} aria-pressed={st === "done"} onClick={() => toggle(i.id)} aria-label={`${i.text} ${st === "done" ? "is done: open it again" : "done"}`}>✓</button>}
                   <button type="button" className="dense-text" onClick={() => (sel !== null ? pick(i.id) : setSheet({ id: i.id }))}>
                     <span className="ptext">{i.text}</span>
-                    <span className="small muted">{ledgerChip(l, usdC)}</span>
+                    <span className="dense-tags" title={ledgerChip(l, usdC)}><span className={`pill p-kind k-${k}`}>{l.kind === "recovery" ? "Recovery" : `${TIME_KIND_SHORT(k)} ${l.mult.toFixed(1)}×`}</span>
+                      {l.moneyMinor > 0 && <span className="pill p-cost">{usdC(l.moneyMinor).replace(/\.00$/, "")}</span>}
+                      {(i.start || l.actualMin || l.plannedMin) ? <span className="small muted">{i.start ? `${i.start}${i.time ? `–${i.time}` : ""}` : fmtEh(l.actualMin || l.plannedMin)}</span> : null}</span>
                   </button>
                   {!w.closed && st !== "done" && date === today && (on
                     ? <button type="button" className="dense-clock" data-testid="dense-stop" onClick={() => doStopHere(i.id)} aria-label={`Stop ${i.text}: not complete`}>⏸</button>
@@ -845,7 +850,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
         onPointerDown={(e) => { swipe.current = { x: e.clientX, y: e.clientY }; }}
         onPointerUp={(e) => { const st = swipe.current; swipe.current = null; if (!st) return; const dx = e.clientX - st.x, dy = e.clientY - st.y;
           if (Math.abs(dx) > 70 && Math.abs(dy) < 50) transition(() => setDate(addDays(date, dx < 0 ? 1 : -1))); }}>
-        {cardW && (() => {
+        {cardW && layout !== "timeline" && (() => {
           const w = cardW, ld = windowLoad(w, cardMem, now), total = windowMinutes(w);
           const rows = cardMem.map((i) => { const l = planLedger(i, w, now, hour.minor); return { item: i, kind: l.kind, mult: l.mult, costMinor: l.moneyMinor, clockedIn: isClockedIn(i), paused: !isClockedIn(i) && !!i.clock?.out && statusOf(i) !== "done", minutes: i.durationMin ?? 0 }; });
           const isLiveCard = date === today && live?.id === w.id;
@@ -982,7 +987,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
         {dayPlans.length > 0 && <button type="button" className={`btn ${sel !== null ? "primary" : "ghost"}`} data-testid="bulk-toggle" aria-pressed={sel !== null}
           onClick={() => setSel(sel === null ? [] : null)} title="Select plans to change many at once (or hold a plan)">{sel !== null ? "Done selecting" : "☑ Select plans"}</button>}
       </div>
-      {sel !== null && !cardW && <BulkPanel selected={sel.map((id) => items.find((i) => i.id === id)).filter((i): i is PlanItem => !!i)} windows={windows} today={today}
+      {sel !== null && (!cardW || layout === "timeline") && <BulkPanel selected={sel.map((id) => items.find((i) => i.id === id)).filter((i): i is PlanItem => !!i)} windows={windows} today={today}
         onRemove={(id) => setSel(sel.filter((x) => x !== id))} onClear={() => setSel([])}
         onApply={(c: BulkChange) => { const r = bulkApply(windows, items, sel, c, localStamp(new Date()), uid); act(r, r.text); }}
         onComplete={() => { const r = bulkApply(windows, items, sel, { status: "done" }, localStamp(new Date()), uid); act(r, r.text); setSel([]); }}
@@ -1004,9 +1009,7 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
         </section>)}
 
       <div className="win-main">
-      <div className="win-day">
-      {layout === "timeline" && (() => { const used = kindsUsed(day.filter((w) => !w.closed && !isRest(w)).flatMap((w) => membersOf(w, items).map((item) => ({ item, window: w })))); return used.length > 0 && (
-        <ul className="dense-legend" aria-label="Kinds of time" data-testid="dense-legend">{used.map((k) => <li key={k.kind} className={`k-${k.kind}`}><span className="sw" aria-hidden="true" />{k.label} {k.count}</li>)}</ul>); })()}
+      <div className={`win-day${layout === "timeline" ? " tl" : ""}`}>
       <ol className={`windows-list${layout === "timeline" ? " dense" : ""}`} aria-label="Windows and empty slots" data-testid="windows-day">
         {earlier > 0 && <li className="slot-more"><button type="button" className="btn ghost" data-testid={showEarlier ? "hide-earlier" : "show-earlier"} aria-expanded={showEarlier}
           onClick={() => setShowEarlier(!showEarlier)}>{showEarlier ? "Hide" : "Show"} {earlier} earlier free slot{earlier === 1 ? "" : "s"}</button></li>}
@@ -1029,6 +1032,16 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
           return layout === "timeline" ? denseRow(e.w) : windowRow(e.w);
         })}
       </ol>
+      {layout === "timeline" && (() => { const used = kindsUsed(day.filter((w) => !w.closed && !isRest(w)).flatMap((w) => membersOf(w, items).map((item) => ({ item, window: w }))));
+        return <div className="tl-foot" data-testid="tl-foot">
+          <p className="small muted">Drag plans between blocks · drop on any free slot</p>
+          {used.length > 0 && <ul className="dense-legend" aria-label="Kinds of time" data-testid="dense-legend">{used.map((k) => <li key={k.kind} className={`k-${k.kind}`}><span className="sw" aria-hidden="true" />{k.label} {k.count}</li>)}</ul>}
+          <div className="tl-adds">
+            <button type="button" className="btn" data-testid="tl-add-plan" onClick={() => { if (live) setAddTo(live.id); focusComposer(); }}>＋ Plan</button>
+            <button type="button" className="btn" data-testid="tl-add-break" onClick={() => setStartOpen({ rest: true })}>＋ Break</button>
+            <button type="button" className="btn" data-testid="tl-add-focus" onClick={() => setStartOpen({ rest: false })}>＋ Focus session</button>
+          </div>
+        </div>; })()}
       {closedDay.length > 0 && <section className="win-closed" data-testid="windows-closed" aria-label="Closed windows">
         <button type="button" className="win-closed-head" aria-expanded={showClosed} data-testid="closed-toggle" onClick={() => setShowClosed((x) => !x)}>
           <span><strong>Closed</strong> <span className="small muted">· {closedDay.length} window{closedDay.length === 1 ? "" : "s"}{(() => { const sc = closedDay.map((w) => w.closed!.score).filter((x): x is number => x !== null); return sc.length ? ` · avg ${pct(sc.reduce((a, b) => a + b, 0) / sc.length)}${sc.length < closedDay.length ? ` (${sc.length} scored)` : ""}` : ""; })()}</span></span>
@@ -1038,6 +1051,8 @@ export function WindowsView({ ws, today: todayProp, notice, initialDate, open: o
       </section>}
       </div>
 
+      {layout === "timeline" && date === today && (() => { const r = items.find((i) => isClockedIn(i)); return <TimePanel ws={ws} today={today} now={now} running={r ? { id: r.id, text: r.text } : null}
+        onComplete={(id) => doPlanOut(id)} onPause={(id) => doStopHere(id)} onHistory={() => setTcOpen(true)} />; })()}
       {tray.length > 0 && <section className="card win-tray" data-testid="windows-tray" aria-labelledby="tray-h">
         <h3 id="tray-h">No window yet <span className="small muted">· {tray.length}</span></h3>
         <p className="small muted">{date === today && nextAuto && routine.autoPlace !== false && tray.some((i) => i.due === today) ? `Today's go into a window at ${time(nextAuto.at <= now ? now : nextAuto.at)} by themselves. ` : ""}Drag one onto a window or slot, or tap it.</p>

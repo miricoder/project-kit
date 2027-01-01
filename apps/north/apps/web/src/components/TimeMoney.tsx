@@ -152,3 +152,52 @@ function TimeSettings({ tm, onCancel, onSave }: { tm: TimeMoney | undefined; onC
     </form>
   );
 }
+
+/**
+ * FEAT-PLAN-002 Figure 2: the Time Currency panel beside the dense timeline (a strip under it on a phone):
+ * hours left with the share of the day, the value of the time left at your hourly rate, productivity,
+ * when the day resets, Complete now and Pause for the plan that is timing, and the history (the dashboard).
+ */
+export function TimePanel({ ws, today, now, running, onComplete, onPause, onHistory }: {
+  ws: Workspace; today: string; now: string; running: { id: string; text: string } | null;
+  onComplete: (id: string) => void; onPause: (id: string) => void; onHistory: () => void;
+}) {
+  const rate = useHourValue(ws, today);
+  const t = timeToday(ws.planItems ?? [], ws.windows ?? [], ws.routines?.[0] ?? defaultRoutine(), today, now, ws.timeMoney, rate.minor);
+  const dayPct = t.wakeMin ? Math.min(100, Math.round((t.leftMin / t.wakeMin) * 100)) : 0;
+  const nowMin = +now.slice(11, 13) * 60 + +now.slice(14, 16), reset = 1440 - nowMin;
+  const dayValue = rate.minor !== null ? Math.round((t.wakeMin / 60) * t.mult * rate.minor) : null;
+  const valPct = dayValue && t.valueLeftMinor !== null ? Math.min(100, Math.round((t.valueLeftMinor / dayValue) * 100)) : 0;
+  const score = t.score ?? null;
+  return (
+    <aside className="tc-panel" data-testid="tc-panel" aria-label="Time currency">
+      <h3 className="tc-panel-h">Time Currency <span className="small muted">· today</span></h3>
+      <div className="tc-row" data-testid="tcp-left">
+        <span className="tc-ico" aria-hidden="true">⏱</span>
+        <span className="tc-txt"><b>{fmtDur(t.leftMin)}</b><small>Hours left</small></span>
+        <span className="tc-meter"><i className="m-time" style={{ width: `${dayPct}%` }} /></span><small className="tc-note">{dayPct}% of day</small>
+      </div>
+      <div className="tc-row" data-testid="tcp-value">
+        <span className="tc-ico" aria-hidden="true">$</span>
+        <span className="tc-txt"><b>{t.valueLeftMinor !== null ? usd0(t.valueLeftMinor) : "—"}</b><small>Time value left</small></span>
+        <span className="tc-meter"><i className="m-value" style={{ width: `${valPct}%` }} /></span>
+        <small className="tc-note">{rate.minor !== null ? `at ${usd(rate.minor)}/hr · ${valPct}% of the day's value` : "Set your hourly value in the dashboard"}</small>
+      </div>
+      <div className="tc-row" data-testid="tcp-score">
+        <span className="tc-ico" aria-hidden="true">◎</span>
+        <span className="tc-txt"><b>{score !== null ? `${score}%` : "—"}</b><small>Productivity · focus-weighted</small></span>
+        <span className="tc-meter"><i className="m-score" style={{ width: `${score ?? 0}%` }} /></span>
+        <small className="tc-note">{score === null ? "Nothing worked yet today" : score >= 80 ? "High" : score >= 50 ? "Steady" : "Low"}</small>
+      </div>
+      <p className="small muted tc-reset" data-testid="tcp-reset">Resets in {fmtDur(reset)}</p>
+      <div className="tc-btns">
+      <button type="button" className="btn tc-go" data-testid="tcp-complete" disabled={!running} onClick={() => running && onComplete(running.id)}
+        title={running ? `Complete ${running.text}` : "Nothing is timing"}>✓ Complete now</button>
+      <button type="button" className="btn tc-pause" data-testid="tcp-pause" disabled={!running} onClick={() => running && onPause(running.id)}
+        title={running ? `Pause ${running.text}` : "Nothing is timing"}>❙❙ Pause day</button>
+      </div>
+      <p className="small muted tc-running">{running ? <>Timing: <b>{running.text.length > 40 ? `${running.text.slice(0, 39)}…` : running.text}</b></> : "Nothing is timing now."}</p>
+      <button type="button" className="tc-hist" data-testid="tcp-history" onClick={onHistory}>View time currency history →</button>
+    </aside>
+  );
+}

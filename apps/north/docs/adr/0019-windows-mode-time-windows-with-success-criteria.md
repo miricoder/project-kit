@@ -1114,3 +1114,9 @@ is undone with that copy. Onboarding's "Start from a data package" sets a one-sh
 **Decision:** the Plan view opens with one card for the window in focus (running now, else the next open one that day), after FEAT-PLAN-002 Figure 1. The card only draws; every change goes through the Plan view's existing paths (clock in and out with the start confirmation, the stop note, costs, the move sheet, the plan sheet, reorder, rename with Undo), so clocks, the ledger and Undo stay one path. The bulk panel moves next to the card (below it on a phone) instead of floating, and opens with Bulk edit shown. Card rows carry their own attribute, not data-plan-id, so the keyboard and the window list are unchanged. The existing focus block, time bank and window list stay below.
 
 **Rollback:** revert the slice's commit; nothing is stored.
+
+### Amendment 117 (slice 157): The timeline with time currency
+
+**Decision:** Timeline follows FEAT-PLAN-002 Figure 2: window blocks carry time and cost pills, plan chips carry kind, multiplier and cost, and a footer holds the legend and + Plan / + Break / + Focus session. The Time Currency panel (TimePanel) sits in the right column on a computer and as a strip under the timeline on a phone; it reads the same numbers as the bar on top (timeToday), and Complete now / Pause day act on the plan that is timing through the same confirm steps as everywhere else. The window card (slice 156) shows only in Cards, so the two views do not repeat each other.
+
+**Rollback:** revert the slice's commit; nothing is stored.

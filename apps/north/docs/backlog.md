@@ -1166,3 +1166,11 @@
 - **Touches:** apps/web/src/components/PlanCard.tsx (new), views/Windows.tsx, components/BulkPanel.tsx, styles.css, tour/steps.ts, tests (card156 new; bulk151 opens with bulk edit shown).
 - **Decision:** ADR-0019 amendment 116
 - **Rollback:** revert this slice's commit. Nothing new is stored.
+
+## Slice 157: The timeline with time currency (FEAT-PLAN-002 Figure 2)
+- **Delivers:** Timeline drawn after the design's Figure 2: each window block has a time pill and a cost pill, each plan chip shows its kind of time with its multiplier, its cost and its time, a footer has the legend, "Drag plans between blocks" and + Plan, + Break, + Focus session. Beside it (a strip under it on a phone) the Time Currency panel: hours left with the share of the day, time value left at your hourly rate with the share of the day's value, focus-weighted productivity, Resets in, Complete now and Pause day for the plan that is timing, and View time currency history (the time dashboard). The window card stays the Cards view.
+- **Why:** the owner said Plan did not look updated; Figure 2 is the second screen of the redesign.
+- **Scenarios:** The timeline shows blocks with time and cost, chips with kind and cost, and the Time Currency panel (phone and desktop).
+- **Touches:** apps/web/src/components/TimeMoney.tsx (TimePanel), views/Windows.tsx, styles.css, tour/steps.ts, tests (tl157 new).
+- **Decision:** ADR-0019 amendment 117
+- **Rollback:** revert this slice's commit. Nothing new is stored.
