@@ -90,7 +90,7 @@ for (const device of ["phone", "desktop"] as const) {
         await dash.getByTestId("tc-kind-deep").click();
         await expect(dash.getByTestId("tc-drill").innerText()).resolves.toContain("Write the quarterly report");
         // Worth $700 for 1.4 EH at $50: a return of 10×.
-        await expect(dash.getByTestId("tc-roi").innerText().then(flat)).resolves.toContain("Write the quarterly report · 1h · worth $700 · ROI 10×");
+        await expect(dash.getByTestId("tc-roi-card").filter({ hasText: "Write the quarterly report" }).innerText().then(flat)).resolves.toMatch(/Time invested 1h Output value \$700 ROI 10× High return/);
         await dash.getByTestId("tc-heat").waitFor();
         await dash.getByTestId("tc-ahead").waitFor();
         if (SHOTS) { await dash.getByTestId("tc-wealth").scrollIntoViewIfNeeded(); await page.screenshot({ path: `${SHOTS}/time150-dash-${device}.png` }); await dash.getByTestId("tc-heat").scrollIntoViewIfNeeded(); await page.screenshot({ path: `${SHOTS}/time150-dash2-${device}.png` }); }

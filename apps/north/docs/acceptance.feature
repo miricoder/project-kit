@@ -2949,3 +2949,14 @@ Feature: The timeline with time currency (slice 157)
     And the Time Currency panel shows hours left, time value left, productivity and when the day resets, beside the timeline on a computer and under it on a phone
     And Complete now and Pause day wait until a plan is timing, then complete or pause it
     And View time currency history opens the time dashboard
+
+Feature: The time dashboard (slice 158)
+  Owner 2026-12-31 (Plan View + Time as Currency, Figure 3): the time-as-currency dashboard as designed.
+
+  Scenario: The time dashboard shows balance, rate, time spent and a productivity gauge, with spent vs budget, heatmap, forecast and ROI cards
+    Given an hour of deep work at 1.4x on a plan worth $700 and my productive hour set to $50, on synthetic demo data
+    Then the dashboard shows my time wealth balance with its dollar value, $50.00 /h, time spent today with its share of the day and a productivity gauge
+    And time spent vs budgeted shows a pair of bars for each of the six kinds of time
+    And the heatmap names the days Mon to Sun and has a key, and the forecast shows the projected available hours a day
+    And the plan shows as an ROI card: time invested 1h, output value $700, ROI 10x, high return
+    And on a computer the four tiles sit in one row and the charts two by two

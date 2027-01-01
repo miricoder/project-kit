@@ -1174,3 +1174,11 @@
 - **Touches:** apps/web/src/components/TimeMoney.tsx (TimePanel), views/Windows.tsx, styles.css, tour/steps.ts, tests (tl157 new).
 - **Decision:** ADR-0019 amendment 117
 - **Rollback:** revert this slice's commit. Nothing new is stored.
+
+## Slice 158: The time dashboard (FEAT-PLAN-002 Figure 3)
+- **Delivers:** the time dashboard drawn after the design's Figure 3, wide on a computer: four KPI tiles (time wealth balance in effective hours with its dollar value, your productive hour, time spent today with its share of the waking day, a productivity gauge out of 100), time spent vs budgeted as a bar pair per kind of time (Day, Week, Month, Year; tap one for its plans), the week's heatmap with day names and a key, the 30-day availability forecast as an area with its daily figure, and recent plans as ROI cards (time invested, output value, ROI, a return badge) with time sinks under them.
+- **Why:** Figure 3 is the third screen of the Plan redesign the owner asked to match.
+- **Scenarios:** The time dashboard shows balance, rate, time spent and a productivity gauge, with spent vs budget, heatmap, forecast and ROI cards (phone and desktop).
+- **Touches:** apps/web/src/components/TimeMoney.tsx, styles.css, tour/steps.ts, tests (dash158 new; time150 reads the ROI card).
+- **Decision:** ADR-0019 amendment 118
+- **Rollback:** revert this slice's commit. Nothing new is stored.

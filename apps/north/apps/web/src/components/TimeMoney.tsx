@@ -71,28 +71,34 @@ export function TimeDashboard({ ws, today, now, onClose, onOpenPlan }: { ws: Wor
     <Modal open onClose={onClose} title="Time as currency" className="sheet-dlg tc-sheet">
       <div className="tc-dash" data-testid="tc-dash">
         <div className="tc-tiles">
-          <div className="tc-tile" data-testid="tc-wealth"><small>Time wealth</small><b>{ehText(t.wealthEh)}</b><span className="small muted">free today at your usual {t.mult.toFixed(2)}× · {ehText(aheadEh)} in 30 days</span></div>
+          <div className="tc-tile" data-testid="tc-wealth"><small>Time wealth balance</small><b>{ehText(t.wealthEh + aheadEh)}</b>
+            {rate.minor !== null && <span className="tc-big-sub" data-testid="tc-wealth-usd">≈ {usd0(Math.round((t.wealthEh + aheadEh) * rate.minor))}</span>}
+            <span className="small muted">{ehText(t.wealthEh)} free today at your usual {t.mult.toFixed(2)}× · {ehText(aheadEh)} in 30 days</span></div>
           <div className="tc-tile" data-testid="tc-rate"><small>Your productive hour</small><b>{rate.minor !== null ? `${usd(rate.minor)} /h` : "Not set"}</b>
             <span className="small muted">{rate.from === "you" ? "set by you" : rate.from === "income" ? "from your income (40 h a week): set your own" : "set it to see time in dollars"}</span></div>
           <div className="tc-tile" data-testid="tc-spent"><small>Time spent today</small><b>{fmtDur(t.spentMin)} / {fmtDur(t.wakeMin)}</b>
             <span className="tc-meter" aria-hidden="true"><i style={{ width: `${Math.min(100, (t.spentMin / Math.max(1, t.wakeMin)) * 100)}%` }} /></span>
+            <span className="small muted">{Math.round((t.spentMin / Math.max(1, t.wakeMin)) * 100)}% of your waking day</span>
             <span className="small muted">{ehText(t.effMin / 60)} effective{rate.minor !== null ? ` · worth ${usd0(Math.round((t.effMin / 60) * rate.minor))}` : ""}</span></div>
-          <div className="tc-tile" data-testid="tc-prod"><small>Productivity</small><b>{t.score ?? "—"}<small> /100</small></b><span className="small muted">100 = every hour at 1.5×</span></div>
+          <div className="tc-tile tc-prod" data-testid="tc-prod"><small>Productivity score</small>
+            <Gauge value={t.score} />
+            <span className="small muted">100 = every hour at 1.5×</span></div>
         </div>
 
+        <div className="tc-grid">
         <section className="tc-sec" aria-labelledby="tc-budget-h">
-          <div className="tc-head"><h3 id="tc-budget-h">Spent vs budget · {label}</h3>
+          <div className="tc-head"><h3 id="tc-budget-h">Time spent vs budgeted · {label}</h3>
             <div className="seg" role="group" aria-label="Period">{SPANS.map(([k, l]) => <button key={k} type="button" aria-pressed={span === k} data-testid={`tc-span-${k}`} onClick={() => { setSpan(k); setDrill(null); }}>{l}</button>)}</div></div>
-          <ul className="tc-bars">
+          <ul className="tc-vbars" aria-label="Spent and budget by kind of time">
             {s.kinds.map((k) => { const ki = kindInfo(k.kind); return (
-              <li key={k.kind}><button type="button" className="tc-bar-row" data-testid={`tc-kind-${k.kind}`} aria-pressed={drill === k.kind} onClick={() => setDrill(drill === k.kind ? null : k.kind)}
-                aria-label={`${ki.label}: ${fmtDur(k.actualMin)} spent of ${fmtDur(k.budgetMin)} budget. Show its plans`}>
-                <span className="tc-bar-name"><i className="dot" style={{ background: ki.color }} aria-hidden="true" />{ki.label}</span>
-                <span className="tc-bar-track" aria-hidden="true"><i className="tc-used" style={{ width: `${(k.actualMin / max) * 100}%`, background: ki.color }} /><i className="tc-cap" style={{ left: `${(k.budgetMin / max) * 100}%` }} /></span>
+              <li key={k.kind}><button type="button" className="tc-vcol" data-testid={`tc-kind-${k.kind}`} aria-pressed={drill === k.kind} onClick={() => setDrill(drill === k.kind ? null : k.kind)}
+                aria-label={`${ki.label}: ${fmtDur(k.actualMin)} spent of ${fmtDur(k.budgetMin)} budget. Show its plans`} title={`${ki.label}: ${fmtDur(k.actualMin)} spent of ${fmtDur(k.budgetMin)}`}>
+                <span className="tc-vplot" aria-hidden="true"><i className="tc-vused" style={{ height: `${(k.actualMin / max) * 100}%`, background: ki.color }} /><i className="tc-vcap" style={{ height: `${(k.budgetMin / max) * 100}%` }} /></span>
+                <span className="tc-bar-name">{ki.label}</span>
                 <span className="tc-bar-num">{fmtDur(k.actualMin)} <small className="muted">/ {fmtDur(k.budgetMin)}</small></span>
               </button></li>); })}
           </ul>
-          <p className="small muted tc-legend"><span className="tc-key tc-used" /> spent · <span className="tc-key tc-cap" /> budget · {fmtDur(s.spentMin)} spent, {ehText(s.effMin / 60)} effective{s.valueMinor !== null ? ` worth ${usd0(s.valueMinor)}` : ""}{s.moneyMinor ? ` · ${usd(s.moneyMinor)} in costs` : ""}{s.score !== null ? ` · productivity ${s.score}` : ""}</p>
+          <p className="small muted tc-legend"><span className="tc-key tc-used" /> spent · <span className="tc-key tc-capk" /> budgeted · {fmtDur(s.spentMin)} spent, {ehText(s.effMin / 60)} effective{s.valueMinor !== null ? ` worth ${usd0(s.valueMinor)}` : ""}{s.moneyMinor ? ` · ${usd(s.moneyMinor)} in costs` : ""}</p>
           {s.alerts.length > 0 && <ul className="tc-alerts" data-testid="tc-alerts">{s.alerts.map((a) => <li key={a}>⚠ {a}</li>)}</ul>}
           {drill && (() => { const k = s.kinds.find((x) => x.kind === drill)!; return (
             <div className="tc-drill" data-testid="tc-drill"><strong className="small">{kindInfo(drill).label} · {label}</strong>
@@ -101,37 +107,64 @@ export function TimeDashboard({ ws, today, now, onClose, onOpenPlan }: { ws: Wor
         </section>
 
         <section className="tc-sec" aria-labelledby="tc-heat-h">
-          <h3 id="tc-heat-h">This week by kind</h3>
+          <h3 id="tc-heat-h">Time usage heatmap · this week</h3>
           <table className="tc-heat" data-testid="tc-heat">
-            <thead><tr><th scope="col"><span className="sr-only">Kind</span></th>{week.byDay.map((d) => <th key={d.date} scope="col">{new Date(`${d.date}T12:00`).toLocaleDateString("en-US", { weekday: "narrow" })}</th>)}</tr></thead>
+            <thead><tr><th scope="col"><span className="sr-only">Kind</span></th>{week.byDay.map((d) => <th key={d.date} scope="col">{new Date(`${d.date}T12:00`).toLocaleDateString("en-US", { weekday: "short" })}</th>)}</tr></thead>
             <tbody>{TIME_KINDS.map((k) => (
               <tr key={k.id}><th scope="row">{k.short}</th>{week.byDay.map((d) => { const m = d.min[k.id]; return (
                 <td key={d.date} title={`${k.label}, ${prettyDate(d.date)}: ${fmtDur(m)}`}><span className="tc-cell" style={{ background: m ? k.color : "transparent", opacity: m ? 0.25 + 0.75 * (m / heatMax) : 1 }}>{m ? <span className="sr-only">{fmtDur(m)}</span> : null}</span></td>); })}</tr>))}</tbody>
           </table>
+          <p className="small muted tc-heat-key" aria-hidden="true">Less <i style={{ opacity: 0.25 }} /><i style={{ opacity: 0.5 }} /><i style={{ opacity: 0.75 }} /><i /> More</p>
         </section>
 
         <section className="tc-sec" aria-labelledby="tc-ahead-h">
-          <h3 id="tc-ahead-h">Free effective hours ahead · 30 days</h3>
-          <svg className="tc-ahead" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label={`About ${(aheadEh / 30).toFixed(1)} effective hours free a day for 30 days`} data-testid="tc-ahead">
-            <polyline points={pts} fill="none" stroke="var(--accent)" strokeWidth="2" vectorEffect="non-scaling-stroke" /></svg>
-          <p className="small muted">≈ {(aheadEh / 30).toFixed(1)} EH free a day · waking time less fixed commitments and planned plans, at {t.mult.toFixed(2)}×</p>
+          <div className="tc-head"><h3 id="tc-ahead-h">Future time availability · 30 days</h3>
+            <span className="tc-proj" data-testid="tc-proj"><small className="muted">Projected available</small> <b>{(aheadEh / 30).toFixed(1)} EH/day</b></span></div>
+          <div className="tc-area-wrap">
+            <span className="tc-ymax small muted" aria-hidden="true">{aMax.toFixed(1)} EH</span>
+            <svg className="tc-ahead" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label={`About ${(aheadEh / 30).toFixed(1)} effective hours free a day for 30 days`} data-testid="tc-ahead">
+              <line x1="0" x2="100" y1="4" y2="4" className="tc-grid-l" vectorEffect="non-scaling-stroke" /><line x1="0" x2="100" y1="22" y2="22" className="tc-grid-l" vectorEffect="non-scaling-stroke" />
+              <polygon points={`0,40 ${pts} 100,40`} fill="var(--accent)" opacity="0.18" />
+              <polyline points={pts} fill="none" stroke="var(--accent)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+              {ahead.map((x, k) => <rect key={x.date} x={(k / Math.max(1, ahead.length - 1)) * 100 - 1.6} y="0" width="3.2" height="40" fill="transparent"><title>{`${prettyDate(x.date)}: ${x.eh} EH free`}</title></rect>)}
+            </svg>
+          </div>
+          <p className="tc-xaxis small muted" aria-hidden="true"><span>Today</span><span>+15 days</span><span>+30 days</span></p>
+          <p className="small muted">Waking time less fixed commitments and planned plans, at {t.mult.toFixed(2)}×</p>
         </section>
 
-        <div className="tc-two">
-          <section className="tc-sec" aria-labelledby="tc-roi-h" data-testid="tc-roi"><h3 id="tc-roi-h">Best return</h3>
-            {roi.length ? <ul>{roi.map(({ item, ledger }) => <li key={item.id}><button type="button" className="linkish" onClick={() => onOpenPlan(item.id)}>{item.text}</button>
-              <span className="small muted"> · {fmtDur(ledger.actualMin)} · worth {usd0(item.worthMinor!)} · ROI {ledger.roi}×</span></li>)}</ul>
-              : <p className="small muted">Add “Worth to you” on a plan to see its return on your time.</p>}</section>
-          <section className="tc-sec" aria-labelledby="tc-sink-h" data-testid="tc-sinks"><h3 id="tc-sink-h">Time sinks · {label}</h3>
+        <section className="tc-sec" aria-labelledby="tc-roi-h" data-testid="tc-roi"><h3 id="tc-roi-h">Recent plans ROI</h3>
+          {roi.length ? <ul className="tc-roi-cards">{roi.map(({ item, ledger }) => <li key={item.id} className="tc-roi-card" data-testid="tc-roi-card">
+            <button type="button" className="linkish tc-roi-name" onClick={() => onOpenPlan(item.id)}>{item.text}</button>
+            <dl><div><dt>Time invested</dt><dd>{fmtDur(ledger.actualMin)}</dd></div><div><dt>Output value</dt><dd>{usd0(item.worthMinor!)}</dd></div><div><dt>ROI</dt><dd>{ledger.roi}×</dd></div></dl>
+            <span className={`tc-badge${(ledger.roi ?? 0) >= 3 ? " hi" : (ledger.roi ?? 0) >= 1 ? " mid" : " lo"}`}>{(ledger.roi ?? 0) >= 3 ? "High return" : (ledger.roi ?? 0) >= 1 ? "Return" : "Low return"}</span>
+          </li>)}</ul>
+            : <p className="small muted">Add “Worth to you” on a plan to see its return on your time.</p>}
+          <div data-testid="tc-sinks"><h4 className="small">Time sinks · {label}</h4>
             {sinks.length ? <ul>{sinks.map(({ item, ledger }) => <li key={item.id}><button type="button" className="linkish" onClick={() => onOpenPlan(item.id)}>{item.text}</button>
               <span className="small muted"> · {fmtDur(ledger.actualMin)} at {ledger.mult.toFixed(1)}×</span></li>)}</ul>
-              : <p className="small muted">No low-yield time in this period.</p>}</section>
+              : <p className="small muted">No low-yield time in this period.</p>}</div>
+        </section>
         </div>
 
         {edit ? <TimeSettings tm={ws.timeMoney} onCancel={() => setEdit(false)} onSave={(tm) => { dispatch({ type: "patch", patch: { timeMoney: tm } }); setEdit(false); }} />
           : <button type="button" className="btn" data-testid="tc-edit" onClick={() => setEdit(true)}>Set my hourly value and budgets</button>}
       </div>
     </Modal>
+  );
+}
+
+/** Figure 3's productivity gauge: a half ring from 0 to 100. */
+function Gauge({ value }: { value: number | null }) {
+  const v = Math.max(0, Math.min(100, value ?? 0)), r = 40, len = Math.PI * r;
+  return (
+    <span className="tc-gauge" role="img" aria-label={value === null ? "No productivity score yet" : `Productivity ${value} of 100`}>
+      <svg viewBox="0 0 100 56" aria-hidden="true">
+        <path d="M10 50 A40 40 0 0 1 90 50" fill="none" stroke="var(--line)" strokeWidth="9" strokeLinecap="round" />
+        {value !== null && <path d="M10 50 A40 40 0 0 1 90 50" fill="none" stroke="#6c63ff" strokeWidth="9" strokeLinecap="round" strokeDasharray={`${(v / 100) * len} ${len}`} />}
+      </svg>
+      <b>{value ?? "—"}<small> /100</small></b>
+    </span>
   );
 }
 

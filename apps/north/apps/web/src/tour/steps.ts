@@ -15,6 +15,7 @@ const tid = (...ids: string[]) => ids.map((i) => `[data-testid="${i}"]`);
 
 /** Newest first. `slice` is the backlog slice; each entry is also a step of the "What's new" demo. */
 export const WHATS_NEW: Array<{ slice: number; title: string; body: string; go: TourGo; target: string[] }> = [
+  { slice: 158, title: "Your time dashboard", body: "Tap the time bar for the dashboard: time wealth and its dollar value, your hourly rate, time spent today, a productivity gauge, spent vs budgeted bars, the week's heatmap, a 30-day forecast and ROI cards for recent plans.", go: "today", target: tid("tc-bar", "view-windows") },
   { slice: 157, title: "Timeline with time currency", body: "Timeline shows each window with its time and cost, plans with their kind and cost, and + Plan, + Break, + Focus session. Beside it (below on a phone): hours left, time value left, productivity, Complete now and Pause day.", go: "today", target: tid("layout-timeline", "view-windows") },
   { slice: 156, title: "One card for the window", body: "Plan opens with the window in focus as one card: a ring of done, its time, time planned, plans with status and cost, and Complete, Pause, Start, Add Cost, Reschedule, More. Select several to edit them beside it.", go: "today", target: tid("plan-card", "view-windows") },
   { slice: 155, title: "Bring your data back", body: "Import a data package in Data storage (or Start from a data package on first launch): choose the zip, type its password, see what is new or different, merge or replace, and Undo if you change your mind.", go: "settings", target: tid("imp-open", "view-settings") },
@@ -22,7 +23,6 @@ export const WHATS_NEW: Array<{ slice: number; title: string; body: string; go: 
   { slice: 153, title: "Where your data lives", body: "Settings opens with Data storage: this device, your server, other devices and backups around your workspace, each Synced, Pending or Not connected. Tap one to sync, back up or disconnect. Every action is logged.", go: "settings", target: tid("data-graph", "view-settings") },
   { slice: 152, title: "A dense timeline", body: "Today has Cards or Timeline. Timeline fits each window in one line with its plans as small chips coloured by kind of time, plus hour marks. Tap ✓ or ▶ on a chip; tap a window to fold it.", go: "today", target: tid("layout-timeline", "view-windows") },
   { slice: 151, title: "Change many at once", body: "Select plans (or hold one) to complete, delete or change many at once: status, cost, day or window. Every change shows Undo. ⋯ on a plan renames it, makes it repeat or splits the time left.", go: "today", target: tid("bulk-toggle", "view-windows") },
-  { slice: 150, title: "Time has a price", body: "Each plan shows money, time and its kind of time (Deep 1.4×). The bar on top of Today shows free time left, its worth and your productivity; tap it for the time dashboard.", go: "today", target: tid("tc-bar", "view-windows") },
 ];
 
 /**

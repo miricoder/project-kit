@@ -1120,3 +1120,9 @@ is undone with that copy. Onboarding's "Start from a data package" sets a one-sh
 **Decision:** Timeline follows FEAT-PLAN-002 Figure 2: window blocks carry time and cost pills, plan chips carry kind, multiplier and cost, and a footer holds the legend and + Plan / + Break / + Focus session. The Time Currency panel (TimePanel) sits in the right column on a computer and as a strip under the timeline on a phone; it reads the same numbers as the bar on top (timeToday), and Complete now / Pause day act on the plan that is timing through the same confirm steps as everywhere else. The window card (slice 156) shows only in Cards, so the two views do not repeat each other.
 
 **Rollback:** revert the slice's commit; nothing is stored.
+
+### Amendment 118 (slice 158): The time dashboard
+
+**Decision:** the time dashboard follows FEAT-PLAN-002 Figure 3 and opens wide on a computer (up to 1120 px): KPI tiles, spent vs budgeted as vertical bar pairs (spent solid in the kind's colour, budget dashed), the weekly heatmap with a key, the 30-day forecast as an area with hover values, and ROI cards. The numbers are unchanged (timeToday, timeSpan, wealthAhead, topRoi, timeSinks); the balance tile adds today's free effective hours to the 30 days ahead and prices them at your productive hour. The figure's side navigation is not copied: NORTH keeps its own tabs.
+
+**Rollback:** revert the slice's commit; nothing is stored.
