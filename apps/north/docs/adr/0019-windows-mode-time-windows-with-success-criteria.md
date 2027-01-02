@@ -1150,3 +1150,9 @@ is undone with that copy. Onboarding's "Start from a data package" sets a one-sh
 **Decision:** every balance entry point writes through one function (setBalances): a balance record dated today per changed account, replacing any set earlier that day, with the minute noted in moneyAsk.balanceAt so later card spending moves it. Accounts edits that same current balance instead of opening balances with their own date. A new debit card on a checking account whose balance is known reuses it.
 
 **Rollback:** revert the slice's commit; no data is rewritten.
+
+### Amendment 123 (slice 163): Accounts of one kind
+
+**Decision:** balances are shown grouped by kind with one total. Two accounts of one kind and currency prompt "Same account?". Combining remaps every accountId, cardId, fromId and lastCardId that names the dropped account (also `id:debit`) to the kept one, drops only the dropped account's single-posting balance records and its balanceAt entry, carries over a debit card name, and removes the account. The owner picks the kept account's balance or the sum. "Different" is stored in moneyAsk.notSame. Undo restores the changed fields.
+
+**Rollback:** revert the slice's commit.

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { moneyBalances, reconciliation } from "../derive.ts";
-import { parseAmount, setBalances, tripSpend, type Account, type AccountKind, type Rule, type Schedule, type Trip, type Zone } from "@north/domain";
+import { kindGroups, parseAmount, setBalances, tripSpend, type Account, type AccountKind, type Rule, type Schedule, type Trip, type Zone } from "@north/domain";
 import type { Workspace } from "@north/test-fixtures";
 import { useStore } from "../store.tsx";
 import { usd } from "../fmt.ts";
@@ -29,6 +29,9 @@ export function AccountsEditor({ ws }: { ws: Workspace }) {
     <section className="card" aria-labelledby="acct-h">
       <h2 id="acct-h">Accounts &amp; balances</h2>
       <p className="small muted" data-testid="acct-one">What each account holds today; for a card, what you owe. This is the same balance Money's Update balances and your cards use: change it in any of them and all show the new number.</p>
+      <ul className="list small" data-testid="acct-totals" style={{ marginTop: 8 }}>
+        {kindGroups(ws.accounts, balances).map((g) => <li key={g.kind} data-testid={`acct-total-${g.kind}`}><span className="grow">{g.word}{g.accounts.length > 1 ? ` · ${g.accounts.length} accounts` : ""}</span><b className="num">{usd(g.totalMinor)}{g.kind === "card" ? " owed" : ""}</b></li>)}
+      </ul>
       <form className="grid" style={{ gap: 10, marginTop: 10 }} aria-label="Balances" onSubmit={(e) => {
         e.preventDefault();
         try {

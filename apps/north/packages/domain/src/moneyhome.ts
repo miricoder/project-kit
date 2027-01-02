@@ -29,6 +29,8 @@ export interface MoneyAsk {
   stopReasons?: Record<string, StopReason>;
   /** Hours a week for an income's hourly rate, per rule id (40 when not set). */
   hours?: Record<string, number>;
+  /** Slice 163: pairs of accounts answered "they're different" (`drop>keep`): never asked again. */
+  notSame?: string[];
 }
 export const STOP_REASONS = ["Job ended", "Changed job", "Contract finished", "Other"] as const;
 export type StopReason = (typeof STOP_REASONS)[number];

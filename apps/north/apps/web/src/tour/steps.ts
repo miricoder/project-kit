@@ -15,6 +15,7 @@ const tid = (...ids: string[]) => ids.map((i) => `[data-testid="${i}"]`);
 
 /** Newest first. `slice` is the backlog slice; each entry is also a step of the "What's new" demo. */
 export const WHATS_NEW: Array<{ slice: number; title: string; body: string; go: TourGo; target: string[] }> = [
+  { slice: 163, title: "One total per kind", body: "Two checking accounts add up to one checking total. If two look like the same account, Money asks and can combine them, keeping every record, with Undo.", go: "money", target: tid("mh-update-balances", "money-home") },
   { slice: 162, title: "One balance", body: "Your checking balance is set once. Update balances, Accounts and your cards all show and change the same number, and a new debit card uses it without asking again.", go: "money", target: tid("mh-update-balances", "money-home") },
   { slice: 161, title: "Costs that repeat", body: "Adding a cost asks how often it comes back and who it is paid to. Rent set to Monthly becomes a bill in Money from the next due day.", go: "today", target: tid("tc-bar", "view-windows") },
   { slice: 160, title: "Planned vs used", body: "The time bar shows how much of your planned time you have used, the hours of the day not planned yet and productivity. No dollars on Today.", go: "today", target: tid("tc-bar", "view-windows") },
@@ -22,7 +23,6 @@ export const WHATS_NEW: Array<{ slice: number; title: string; body: string; go: 
   { slice: 158, title: "Your time dashboard", body: "Tap the time bar for the dashboard: time wealth and its dollar value, your hourly rate, time spent today, a productivity gauge, spent vs budgeted bars, the week's heatmap, a 30-day forecast and ROI cards for recent plans.", go: "today", target: tid("tc-bar", "view-windows") },
   { slice: 157, title: "Timeline with time currency", body: "Timeline shows each window with its time and cost, plans with their kind and cost, and + Plan, + Break, + Focus session. Beside it (below on a phone): hours left, time value left, productivity, Complete now and Pause day.", go: "today", target: tid("layout-timeline", "view-windows") },
   { slice: 156, title: "One card for the window", body: "Plan opens with the window in focus as one card: a ring of done, its time, time planned, plans with status and cost, and Complete, Pause, Start, Add Cost, Reschedule, More. Select several to edit them beside it.", go: "today", target: tid("plan-card", "view-windows") },
-  { slice: 155, title: "Bring your data back", body: "Import a data package in Data storage (or Start from a data package on first launch): choose the zip, type its password, see what is new or different, merge or replace, and Undo if you change your mind.", go: "settings", target: tid("imp-open", "view-settings") },
 ];
 
 /**

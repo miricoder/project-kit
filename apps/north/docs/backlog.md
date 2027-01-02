@@ -1214,3 +1214,10 @@
 - **Touches:** packages/domain/src/moneyhome.ts (setBalances), apps/web/src/components/editors.tsx, MoneyHome.tsx, CardAsk.tsx (debitHome), views/Money.tsx, tests (bal162 new; entry, plans80 labels).
 - **Decision:** ADR-0019 amendment 122
 - **Rollback:** revert this slice's commit. Old opening balances stay in the ledger untouched; balances set since are ordinary balance records.
+
+## Slice 163: Accounts of one kind add up, and duplicates can be combined
+- **Delivers:** owner bug 2027-01-02 (two checking and two cash accounts: the starter "Checking" and "Cash" next to the accounts the owner named; "The app should be smart enough to collect all checking account information to a single total"). Update balances and Accounts group accounts by kind with one total each ("Checking · 2 accounts $8,100.00"); the kind is no longer repeated under every name. Money asks "Same account?" when two accounts share a kind: "Yes, combine them" shows which balance is right (the named account's, or both added) and the result, then moves every record, bill, card payment, plan and day cost and the card last used to the kept account and removes the other; Undo puts it back. "No, they're different" keeps both in the total and stops asking. The account you named is kept over a starter one.
+- **Scenarios:** Two checking accounts add up to one total, and combining them keeps everything with undo (phone and desktop).
+- **Touches:** packages/domain/src/accountmerge.ts (new: kindGroups, samePairs, mergeAccounts), moneyhome.ts (MoneyAsk.notSame), apps/web/src/components/MoneyHome.tsx, editors.tsx, styles.css, tour, tests (same163, merge163 new).
+- **Decision:** ADR-0019 amendment 123
+- **Rollback:** revert this slice's commit. A combine already done can be undone from its message, or restored from a backup; data is moved, never deleted, except the emptied account's own balance records.

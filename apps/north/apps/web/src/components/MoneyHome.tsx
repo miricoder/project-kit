@@ -14,7 +14,7 @@
 import { useMemo, useState } from "react";
 import type { Workspace } from "@north/test-fixtures";
 import {
-  acceptFind, cardAccount, setBalances, cardLines, CADENCES, editIncome, findIncome, HOME_UNITS, incomeRows, netWorth, perUnit, scheduleFor, STOP_REASONS, STREAM_TYPES, worthAhead,
+  acceptFind, cardAccount, setBalances, samePairs, mergeAccounts, kindGroups, type SamePair, cardLines, CADENCES, editIncome, findIncome, HOME_UNITS, incomeRows, netWorth, perUnit, scheduleFor, STOP_REASONS, STREAM_TYPES, worthAhead,
   type Cadence, type HomeUnit, type IncomeFind, type IncomeRow, type MoneyAsk, type MoneyView, type Rule, type StopReason, type StreamType,
 } from "@north/domain";
 import { useStore } from "../store.tsx";
@@ -38,8 +38,9 @@ export function MoneyHome({ ws, today, month }: { ws: Workspace; today: string; 
   const { dispatch } = useStore();
   const [unit, setUnitState] = useState<HomeUnit>(readUnit);
   const setUnit = (u: HomeUnit) => { setUnitState(u); try { localStorage.setItem(UNIT_KEY, u); } catch { /* per device */ } };
-  const [sheet, setSheet] = useState<null | { kind: "balances" } | { kind: "income"; ruleId: string | null } | { kind: "card"; id: string | null }>(null);
+  const [sheet, setSheet] = useState<null | { kind: "same"; pair: SamePair } | { kind: "balances" } | { kind: "income"; ruleId: string | null } | { kind: "card"; id: string | null }>(null);
   const [msg, setMsg] = useState("");
+  const [undo, setUndo] = useState<null | Partial<Workspace>>(null);
   const ask: MoneyAsk = ws.moneyAsk ?? {};
   const streams = ws.incomeStreams ?? [];
 
@@ -50,6 +51,7 @@ export function MoneyHome({ ws, today, month }: { ws: Workspace; today: string; 
   const cards = useMemo(() => cardLines(ws.accounts, balances, ws.cardPayments ?? [], today), [ws.accounts, balances, ws.cardPayments, today]);
   const inMonth = Math.round(inc.runningYearMinor / 12);
   const outMonth = month.ofMinor ?? month.spentMinor;
+  const pairs = useMemo(() => samePairs(ws.accounts, ask.notSame), [ws.accounts, ask.notSame]);
   const lastDate = Object.values(asOf).filter(Boolean).sort().pop() ?? null;
 
   const answer = (f: IncomeFind, yes: boolean, type?: StreamType) => {
@@ -70,6 +72,17 @@ export function MoneyHome({ ws, today, month }: { ws: Workspace; today: string; 
             {finds.slice(0, 4).map((f) => <FoundCard key={f.key} f={f} onAnswer={answer} />)}
             {finds.length > 4 && <p className="small muted">{finds.length - 4} more after these.</p>}
           </section>}
+          {pairs.length > 0 && <section className="mh-found" aria-labelledby="mh-same-h" data-testid="mh-same">
+            <h3 id="mh-same-h" className="kicker">Same account?</h3>
+            {pairs.map((p) => (
+              <div key={p.key} className="mh-find" data-testid="mh-same-card">
+                <p className="small">You have two {p.kind === "card" ? "credit cards" : `${p.kind} accounts`}: <b>{p.drop.name}</b> {usd(shownBal(p.drop, balances))} and <b>{p.keep.name}</b> {usd(shownBal(p.keep, balances))}. Both count in your total. Are they the same account?</p>
+                <div className="controls">
+                  <button type="button" className="btn primary" data-testid="mh-same-yes" onClick={() => setSheet({ kind: "same", pair: p })}>Yes, combine them</button>
+                  <button type="button" className="btn ghost" data-testid="mh-same-no" onClick={() => { dispatch({ type: "patch", patch: { moneyAsk: { ...ask, notSame: [...(ask.notSame ?? []), p.key] } } }); setMsg(`Kept apart. Both stay in your ${p.kind} total.`); }}>No, they're different</button>
+                </div>
+              </div>))}
+          </section>}
           <div className="mh-tiles" data-testid="mh-tiles">
             <Tile label="In a month" value={usd0(inMonth)} testid="mh-in" />
             <Tile label="Out a month" value={usd0(outMonth)} testid="mh-out" />
@@ -78,7 +91,7 @@ export function MoneyHome({ ws, today, month }: { ws: Workspace; today: string; 
           </div>
         </div>
       </div>
-      {msg && <p className="small" role="status" data-testid="mh-msg">{msg}</p>}
+      {msg && <p className="small" role="status" data-testid="mh-msg">{msg}{undo && <>{" "}<button type="button" className="btn ghost" data-testid="mh-undo" onClick={() => { dispatch({ type: "patch", patch: undo }); setUndo(null); setMsg("Undone: both accounts are back as they were."); }}>Undo</button></>}</p>}
 
       <section className="mh-sec" aria-labelledby="mh-inc-h" data-testid="mh-income">
         <div className="mh-head"><h3 id="mh-inc-h">Income</h3>
@@ -111,6 +124,7 @@ export function MoneyHome({ ws, today, month }: { ws: Workspace; today: string; 
       <WhatIf worth={nw.worthMinor} inMonth={inMonth} outMonth={outMonth} />
       <WhereDonut month={month} />
 
+      {sheet?.kind === "same" && <SameSheet ws={ws} today={today} pair={sheet.pair} balances={balances} onClose={() => setSheet(null)} onDone={(before, text) => { setSheet(null); setUndo(before); setMsg(text); }} />}
       {sheet?.kind === "balances" && <BalancesSheet ws={ws} today={today} balances={balances} onClose={() => setSheet(null)} onSaved={(n) => { setSheet(null); setMsg(`${n} ${n === 1 ? "balance" : "balances"} set. Expenses paid by card move them from now.`); }} />}
       {sheet?.kind === "income" && <IncomeSheet ws={ws} today={today} row={inc.rows.find((r) => r.ruleId === sheet.ruleId) ?? null} onClose={() => setSheet(null)} onSaved={(t) => { setSheet(null); setMsg(t); }} />}
       {sheet?.kind === "card" && <CardSheet ws={ws} today={today} line={cards.find((c) => c.id === sheet.id) ?? null} onClose={() => setSheet(null)} onSaved={(t) => { setSheet(null); setMsg(t); }} />}
@@ -169,6 +183,45 @@ function FoundCard({ f, onAnswer }: { f: IncomeFind; onAnswer: (f: IncomeFind, y
   );
 }
 
+const shownBal = (a: { id: string; kind: string }, balances: Record<string, number>) => (a.kind === "card" ? Math.max(0, -(balances[a.id] ?? 0)) : balances[a.id] ?? 0);
+
+/** Slice 163: combine two accounts of one kind. You pick which balance is right; everything else moves; Undo after. */
+function SameSheet({ ws, today, pair, balances, onClose, onDone }: { ws: Workspace; today: string; pair: SamePair; balances: Record<string, number>; onClose: () => void; onDone: (before: Partial<Workspace>, text: string) => void }) {
+  const { dispatch } = useStore();
+  const [mode, setMode] = useState<"keep" | "add">("keep");
+  const keepMinor = shownBal(pair.keep, balances), dropMinor = shownBal(pair.drop, balances);
+  const merged = useMemo(() => mergeAccounts(ws, pair.drop.id, pair.keep.id), [ws, pair]);
+  const keepAfter = useMemo(() => shownBal(pair.keep, moneyBalances({ ...ws, ...merged.patch } as Workspace, today).balances), [ws, merged, pair, today]);
+  const result = mode === "add" ? keepMinor + dropMinor : keepAfter;
+  const owed = pair.kind === "card";
+  return (
+    <Modal open onClose={onClose} title={`Combine ${pair.drop.name} into ${pair.keep.name}`}>
+      <p className="small muted">{merged.moved === 0 ? `Nothing besides its balance is recorded on ${pair.drop.name}.` : `Everything on ${pair.drop.name} moves to ${pair.keep.name}: ${merged.moved} ${merged.moved === 1 ? "record, bill or cost" : "records, bills and costs"}.`} Then {pair.drop.name} is removed. Which {owed ? "amount owed" : "balance"} is right?</p>
+      <div className="seg" role="radiogroup" aria-label="Which balance is right">
+        <button type="button" aria-pressed={mode === "keep"} data-testid="mh-same-keep" onClick={() => setMode("keep")}>{pair.keep.name}'s: {usd(keepMinor)}</button>
+        <button type="button" aria-pressed={mode === "add"} data-testid="mh-same-add" onClick={() => setMode("add")}>Add both: {usd(keepMinor + dropMinor)}</button>
+      </div>
+      <p className="small" data-testid="mh-same-result">{pair.keep.name} will {owed ? "owe" : "show"} <b>{usd(result)}</b>{mode === "keep" && keepAfter !== keepMinor ? `, with spending recorded on ${pair.drop.name} since its balance was set` : ""}.</p>
+      <div className="controls">
+        <button type="button" className="btn primary" data-testid="mh-same-save" onClick={() => {
+          const before = Object.fromEntries(Object.keys(merged.patch).map((k) => [k, (ws as unknown as Record<string, unknown>)[k]])) as Partial<Workspace>;
+          if (!("moneyAsk" in before)) (before as Record<string, unknown>).moneyAsk = ws.moneyAsk;
+          if (!("transactions" in before)) (before as Record<string, unknown>).transactions = ws.transactions;
+          let patch = merged.patch as Partial<Workspace>;
+          if (mode === "add") {
+            const txns = (patch.transactions ?? ws.transactions), ma = (patch.moneyAsk ?? ws.moneyAsk ?? {});
+            const out = setBalances((patch.accounts ?? ws.accounts), txns, { [pair.keep.id]: keepMinor + dropMinor }, today, nowMinute(), ma.balanceAt);
+            patch = { ...patch, transactions: out.transactions as Workspace["transactions"], moneyAsk: { ...ma, balanceAt: out.balanceAt } };
+          }
+          dispatch({ type: "patch", patch });
+          onDone(before, `Combined: ${pair.drop.name} is now part of ${pair.keep.name}, ${usd(result)}${owed ? " owed" : ""}.`);
+        }}>Combine</button>
+        <button type="button" className="btn ghost" onClick={onClose}>Cancel</button>
+      </div>
+    </Modal>
+  );
+}
+
 function BalancesSheet({ ws, today, balances, onClose, onSaved }: { ws: Workspace; today: string; balances: Record<string, number>; onClose: () => void; onSaved: (n: number) => void }) {
   const { dispatch } = useStore();
   const accts = ws.accounts.filter((a) => a.currency === ws.currency);
@@ -180,8 +233,12 @@ function BalancesSheet({ ws, today, balances, onClose, onSaved }: { ws: Workspac
     <Modal open onClose={onClose} title="Update balances">
       <p className="small muted">Type what each account shows today. For a credit card, type what you owe. Only the ones you change are saved, as a balance for today.</p>
       {accts.length === 0 && <p className="small">No accounts yet. Add a card below, or import a bank file.</p>}
-      {accts.map((a) => <label key={a.id} className="field">{a.name} <span className="small muted">{a.kind === "card" ? "owed" : a.kind}</span>
-        <input inputMode="decimal" value={vals[a.id] ?? ""} data-testid={`mh-bal-${a.id}`} onChange={(e) => setVals({ ...vals, [a.id]: e.target.value })} /></label>)}
+      {kindGroups(accts, balances).map((g) => <fieldset key={g.kind} className="mh-balgroup" data-testid={`mh-balgroup-${g.kind}`}>
+        <legend className="mh-balgroup-h"><span>{g.word}{g.accounts.length > 1 ? ` · ${g.accounts.length} accounts` : ""}</span>
+          <b className="num" data-testid={`mh-baltotal-${g.kind}`}>{usd(g.totalMinor)}{g.kind === "card" ? " owed" : ""}</b></legend>
+        {g.accounts.map((a) => <label key={a.id} className="field">{a.name}{g.kind === "card" ? <span className="small muted"> owed</span> : null}
+          <input inputMode="decimal" value={vals[a.id] ?? ""} data-testid={`mh-bal-${a.id}`} onChange={(e) => setVals({ ...vals, [a.id]: e.target.value })} /></label>)}
+      </fieldset>)}
       <div className="controls">
         <button type="button" className="btn primary" disabled={changed.length === 0 || bad} data-testid="mh-bal-save" onClick={() => {
           const out = setBalances(ws.accounts, ws.transactions, Object.fromEntries(changed.map((a) => [a.id, parse(vals[a.id]!)])), today, nowMinute(), ws.moneyAsk?.balanceAt);

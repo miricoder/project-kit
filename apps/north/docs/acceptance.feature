@@ -3005,3 +3005,17 @@ Feature: One balance per account (slice 162)
     Then Update balances shows $4,000.00
     And a new debit card uses that balance without asking for it again
     And a $5 expense on it leaves checking at $3,995.00
+
+Feature: Accounts of one kind (slice 163)
+  Owner 2027-01-02: two checking accounts (a starter one and the real one) both counted, and nothing said so.
+
+  Scenario: Two checking accounts add up to one total, and combining them keeps everything with undo
+    Given synthetic demo data with a second checking account "Maple checking" at $1,000
+    Then Accounts and Update balances show "Checking · 2 accounts" with one total of $8,100.00
+    And Money asks whether they are the same account
+    When I combine them keeping Demo Checking's balance
+    Then there is one checking account at $7,100.00 and net worth is unchanged
+    When I undo
+    Then Maple checking is back
+    When I answer they are different
+    Then Money stops asking and both stay in the total

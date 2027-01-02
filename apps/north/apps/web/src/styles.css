@@ -2551,3 +2551,7 @@ dialog.tc-sheet { width: min(1120px, calc(100vw - 16px)); max-width: none; }
 .tc-story p { margin: 0; }
 .tc-how summary { cursor: pointer; color: var(--accent); font-size: .85rem; min-height: 32px; display: flex; align-items: center; }
 .tc-how ul { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+
+/* Slice 163: balances grouped by kind, each with its total. */
+.mh-balgroup { border: 0; padding: 0; margin: 0 0 14px; display: grid; gap: 8px; }
+.mh-balgroup-h { display: flex; justify-content: space-between; gap: 8px; width: 100%; padding: 6px 0; border-bottom: 1px solid var(--line, #2a3340); font-weight: 600; }

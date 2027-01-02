@@ -65,6 +65,7 @@ export * from "./cards.ts";
 export * from "./yearview.ts";
 export * from "./moneycalm.ts";
 export * from "./moneyhome.ts";
+export * from "./accountmerge.ts";
 export * from "./timecurrency.ts";
 export * from "./bulk.ts";
 export * from "./datagraph.ts";
