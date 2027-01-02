@@ -14,7 +14,7 @@
 import { useMemo, useState } from "react";
 import type { Workspace } from "@north/test-fixtures";
 import {
-  acceptFind, balanceRecord, cardAccount, cardLines, CADENCES, editIncome, findIncome, HOME_UNITS, incomeRows, netWorth, perUnit, scheduleFor, STOP_REASONS, STREAM_TYPES, worthAhead,
+  acceptFind, cardAccount, setBalances, cardLines, CADENCES, editIncome, findIncome, HOME_UNITS, incomeRows, netWorth, perUnit, scheduleFor, STOP_REASONS, STREAM_TYPES, worthAhead,
   type Cadence, type HomeUnit, type IncomeFind, type IncomeRow, type MoneyAsk, type MoneyView, type Rule, type StopReason, type StreamType,
 } from "@north/domain";
 import { useStore } from "../store.tsx";
@@ -22,7 +22,7 @@ import { moneyBalances } from "../derive.ts";
 import { usd, usd0 } from "../fmt.ts";
 import { prettyDate } from "../time.ts";
 import { Modal } from "./ui.tsx";
-import { newCardPatch } from "./CardAsk.tsx";
+import { debitHome, newCardPatch } from "./CardAsk.tsx";
 
 const UNIT_KEY = "north.money.unit";
 const readUnit = (): HomeUnit => { try { const v = localStorage.getItem(UNIT_KEY) as HomeUnit | null; return v && (HOME_UNITS as readonly string[]).includes(v) ? v : "month"; } catch { return "month"; } };
@@ -184,11 +184,8 @@ function BalancesSheet({ ws, today, balances, onClose, onSaved }: { ws: Workspac
         <input inputMode="decimal" value={vals[a.id] ?? ""} data-testid={`mh-bal-${a.id}`} onChange={(e) => setVals({ ...vals, [a.id]: e.target.value })} /></label>)}
       <div className="controls">
         <button type="button" className="btn primary" disabled={changed.length === 0 || bad} data-testid="mh-bal-save" onClick={() => {
-          const at = nowMinute();
-          const ids = new Set(changed.map((a) => `bal-${a.id}-${today}`));
-          const recs = changed.map((a) => balanceRecord(a, parse(vals[a.id]!), today));
-          const ask = { ...(ws.moneyAsk ?? {}), balanceAt: { ...(ws.moneyAsk?.balanceAt ?? {}), ...Object.fromEntries(changed.map((a) => [a.id, at])) } };
-          dispatch({ type: "patch", patch: { transactions: [...ws.transactions.filter((t) => !ids.has(t.id)), ...recs], moneyAsk: ask } });
+          const out = setBalances(ws.accounts, ws.transactions, Object.fromEntries(changed.map((a) => [a.id, parse(vals[a.id]!)])), today, nowMinute(), ws.moneyAsk?.balanceAt);
+          dispatch({ type: "patch", patch: { transactions: out.transactions as Workspace["transactions"], moneyAsk: { ...(ws.moneyAsk ?? {}), balanceAt: out.balanceAt } } });
           onSaved(changed.length);
         }}>Save balances</button>
         <button type="button" className="btn ghost" onClick={onClose}>Cancel</button>
@@ -273,7 +270,9 @@ function CardSheet({ ws, today, line, onClose, onSaved }: { ws: Workspace; today
   const [bal, setBal] = useState(line ? (line.balanceMinor / 100).toFixed(2) : "");
   const [err, setErr] = useState("");
   const minor = parse(bal);
-  const ok = bal.trim() !== "" && Number.isFinite(minor) && minor >= 0 && (line !== null || name.trim().length > 0);
+  const home = line ? null : debitHome(ws, today);
+  const reuse = !line && type === "debit" && Boolean(home?.known);   // slice 162: the checking balance is already set; don't ask again
+  const ok = (reuse || (bal.trim() !== "" && Number.isFinite(minor) && minor >= 0)) && (line !== null || name.trim().length > 0);
   return (
     <Modal open onClose={onClose} title={line ? line.name : "Add a card"}>
       {!line && <>
@@ -283,8 +282,10 @@ function CardSheet({ ws, today, line, onClose, onSaved }: { ws: Workspace; today
           <button type="button" aria-pressed={type === "debit"} data-testid="mh-card-debit" onClick={() => setType("debit")}>Debit</button>
         </div>
       </>}
-      <label className="field">{(line?.type ?? type) === "credit" ? "Owed on it now" : "Money available on it now"}
-        <input inputMode="decimal" value={bal} onChange={(e) => setBal(e.target.value)} data-testid="mh-card-bal" /></label>
+      {reuse && home ? <p className="small muted" data-testid="mh-card-uses">Uses the {home.acct.name} balance you already set: {usd(home.balanceMinor)}. Change it with Update balances.</p>
+        : <label className="field">{(line?.type ?? type) === "credit" ? "Owed on it now" : line?.type === "debit" ? `Money in ${ws.accounts.find((a) => a.id === cardAccount(line.id))?.name ?? "its account"} now` : "Money available on it now"}
+        <input inputMode="decimal" value={bal} onChange={(e) => setBal(e.target.value)} data-testid="mh-card-bal" /></label>}
+      {line?.type === "debit" && <p className="small muted" data-testid="mh-card-shared">This is the same balance as {ws.accounts.find((a) => a.id === cardAccount(line.id))?.name ?? "its account"} in Update balances and Accounts.</p>}
       <p className="small muted">From now on, every expense you add with this card moves this number.</p>
       {err && <p className="small over-text" role="alert">{err}</p>}
       <div className="controls">
@@ -294,8 +295,8 @@ function CardSheet({ ws, today, line, onClose, onSaved }: { ws: Workspace; today
             if (line) {
               const acct = ws.accounts.find((a) => a.id === cardAccount(line.id));
               if (!acct) throw new Error("That card is no longer here");
-              ask.balanceAt = { ...(ask.balanceAt ?? {}), [acct.id]: nowMinute() };
-              dispatch({ type: "patch", patch: { transactions: [...ws.transactions.filter((t) => t.id !== `bal-${acct.id}-${today}`), balanceRecord(acct, minor, today)], moneyAsk: ask } });
+              const out = setBalances(ws.accounts, ws.transactions, { [acct.id]: minor }, today, nowMinute(), ask.balanceAt);
+              dispatch({ type: "patch", patch: { transactions: out.transactions as Workspace["transactions"], moneyAsk: { ...ask, balanceAt: out.balanceAt } } });
               onSaved(`${line.name}: ${usd(minor)} ${line.type === "credit" ? "owed" : "available"}.`);
             } else {
               const made = newCardPatch(ws, today, { name, type, balMinor: minor }, ask);

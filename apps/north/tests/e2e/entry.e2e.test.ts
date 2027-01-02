@@ -35,8 +35,8 @@ describe("entering real data", () => {
     const { page, close } = await emptyWorkspace();
     await money(page, "Accounts");
     const card = page.getByRole("region", { name: /accounts & balances/i });
-    await card.getByLabel("Opening balance for Checking").fill("5000");
-    await card.getByLabel("Opening balance for Cash").fill("1000");
+    await card.getByLabel("Balance of Checking").fill("5000");
+    await card.getByLabel("Balance of Cash").fill("1000");
     await card.getByLabel("Amount owed on Credit card").fill("800");
     await card.getByRole("button", { name: /save balances/i }).click();
     await nav(page, "Compass");

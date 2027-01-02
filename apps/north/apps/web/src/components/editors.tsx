@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { reconciliation } from "../derive.ts";
-import { parseAmount, snapshot, tripSpend, type Account, type AccountKind, type Rule, type Schedule, type Trip, type Zone } from "@north/domain";
+import { moneyBalances, reconciliation } from "../derive.ts";
+import { parseAmount, setBalances, tripSpend, type Account, type AccountKind, type Rule, type Schedule, type Trip, type Zone } from "@north/domain";
 import type { Workspace } from "@north/test-fixtures";
 import { useStore } from "../store.tsx";
 import { usd } from "../fmt.ts";
@@ -10,54 +10,49 @@ import { Modal } from "./ui.tsx";
 const minor = (v: string) => parseAmount(v.replace(/[$,\s]/g, "") || "0", "USD").minor;
 const toInput = (m: number) => (m / 100).toFixed(2);
 
-/** Accounts and opening balances. Opening balances are ledger entries of type opening-balance, never income or expense. */
+/**
+ * Accounts and their balances. Slice 162: one balance per account, the same number Money → Update balances and the
+ * card sheets show and set. Saving writes today's balance for each account you changed; nothing is asked twice.
+ */
 export function AccountsEditor({ ws }: { ws: Workspace }) {
   const { dispatch } = useStore();
-  const opening = (id: string) => ws.transactions.find((t) => t.id === `ob-${id}`);
-  const [asOf, setAsOf] = useState(() => opening(ws.accounts[0]?.id ?? "")?.date ?? todayISO());
-  const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(ws.accounts.map((a) => {
-    const o = opening(a.id)?.postings[0]?.amountMinor ?? 0;
-    return [a.id, o ? toInput(Math.abs(o)) : ""];
-  })));
+  const today = todayISO();
+  const { balances, asOf } = moneyBalances(ws, today);
+  const shown = (a: Account) => toInput(Math.abs(balances[a.id] ?? 0));
+  const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(ws.accounts.map((a) => [a.id, asOf[a.id] || balances[a.id] ? shown(a) : ""])));
   const [error, setError] = useState<string | null>(null), [saved, setSaved] = useState(false);
   const [adding, setAdding] = useState(false);
-  const snap = snapshot(ws.accounts, ws.transactions.filter((t) => t.date <= todayISO()), ws.currency);
-  const label = (a: Account) => (a.kind === "card" ? `Amount owed on ${a.name}` : `Opening balance for ${a.name}`);
+  const label = (a: Account) => (a.kind === "card" ? `Amount owed on ${a.name}` : `Balance of ${a.name}`);
+  const changed = ws.accounts.filter((a) => (values[a.id] ?? "").trim() !== "" && values[a.id] !== (asOf[a.id] || balances[a.id] ? shown(a) : ""));
 
   return (
     <section className="card" aria-labelledby="acct-h">
       <h2 id="acct-h">Accounts &amp; balances</h2>
-      <p className="small muted">Enter what each account held on one date. Card balances are what you owe. These are starting points, not income or spending.</p>
-      <form className="grid" style={{ gap: 10, marginTop: 10 }} aria-label="Opening balances" onSubmit={(e) => {
+      <p className="small muted" data-testid="acct-one">What each account holds today; for a card, what you owe. This is the same balance Money's Update balances and your cards use: change it in any of them and all show the new number.</p>
+      <form className="grid" style={{ gap: 10, marginTop: 10 }} aria-label="Balances" onSubmit={(e) => {
         e.preventDefault();
         try {
-          const others = ws.transactions.filter((t) => !t.id.startsWith("ob-"));
-          const openings = ws.accounts.filter((a) => values[a.id]?.trim()).map((a) => {
-            const amt = Math.abs(minor(values[a.id]!));
-            return { id: `ob-${a.id}`, type: "opening-balance" as const, date: asOf, payee: "Opening balance", status: "actual" as const,
-              postings: [{ accountId: a.id, amountMinor: a.kind === "card" ? -amt : amt }] };
-          });
-          dispatch({ type: "patch", patch: { transactions: [...openings, ...others] } });
+          const vals = Object.fromEntries(changed.map((a) => [a.id, Math.abs(minor(values[a.id]!))]));
+          const out = setBalances(ws.accounts, ws.transactions, vals, today, new Date().toISOString().slice(0, 16), ws.moneyAsk?.balanceAt);
+          dispatch({ type: "patch", patch: { transactions: out.transactions as Workspace["transactions"], moneyAsk: { ...(ws.moneyAsk ?? {}), balanceAt: out.balanceAt } } });
+          setValues({ ...values, ...Object.fromEntries(Object.entries(vals).map(([id, m]) => [id, toInput(m)])) });
           setError(null); setSaved(true);
         } catch (err) { setError((err as Error).message); setSaved(false); }
       }}>
-        <label className="field">As of<input type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} required /></label>
         <div className="form-grid">
           {ws.accounts.map((a) => (
             <label key={a.id} className="field">{label(a)}
-              <input inputMode="decimal" autoComplete="off" placeholder="0.00" value={values[a.id] ?? ""} onChange={(e) => { setValues({ ...values, [a.id]: e.target.value }); setSaved(false); }} />
+              <input inputMode="decimal" autoComplete="off" placeholder="0.00" value={values[a.id] ?? ""} data-testid={`acct-bal-${a.id}`} onChange={(e) => { setValues({ ...values, [a.id]: e.target.value }); setSaved(false); }} />
+              <span className="small muted" data-testid={`acct-asof-${a.id}`}>{asOf[a.id] ? `Last set ${prettyDate(asOf[a.id]!)}` : "Not set yet"}</span>
             </label>))}
         </div>
         {error && <p role="alert" className="error">{error}</p>}
-        {saved && <p role="status" className="pos small">Balances saved.</p>}
+        {saved && <p role="status" className="pos small">Balances saved. Money shows the same numbers.</p>}
         <div className="controls">
-          <button className="btn primary" type="submit">Save balances</button>
+          <button className="btn primary" type="submit" disabled={changed.length === 0}>Save balances</button>
           <button className="btn" type="button" onClick={() => setAdding(true)}>Add account</button>
         </div>
       </form>
-      <ul className="list small" style={{ marginTop: 10 }}>
-        {ws.accounts.map((a) => <li key={a.id}><span className="grow">{a.name} <span className="muted">· {a.kind}</span></span><span className="num">{usd(a.kind === "card" ? -(snap.balances[a.id] ?? 0) : snap.balances[a.id] ?? 0)}{a.kind === "card" ? " owed" : ""}</span></li>)}
-      </ul>
       <AddAccount open={adding} onClose={() => setAdding(false)} ws={ws} />
     </section>
   );

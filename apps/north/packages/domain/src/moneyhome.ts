@@ -87,6 +87,18 @@ export function balanceRecord(a: Pick<Account, "id" | "kind">, minor: number, to
     postings: [{ accountId: a.id, amountMinor: a.kind === "card" ? -amt : Math.round(minor) }] };
 }
 
+/**
+ * Slice 162: one balance per account. Every place that sets a balance (Money → Update balances, Accounts, a card)
+ * writes the same record: today's balance for that account, replacing any other set today, and notes when.
+ */
+export function setBalances<T extends Pick<Transaction, "id">>(accounts: readonly Pick<Account, "id" | "kind">[], transactions: readonly T[],
+  values: Record<string, number>, today: string, at: string, balanceAt: Record<string, string> = {}): { transactions: (T | Transaction)[]; balanceAt: Record<string, string> } {
+  const accts = accounts.filter((a) => Number.isFinite(values[a.id]));
+  const ids = new Set(accts.map((a) => `bal-${a.id}-${today}`));
+  return { transactions: [...transactions.filter((t) => !ids.has(t.id)), ...accts.map((a) => balanceRecord(a, values[a.id]!, today))],
+    balanceAt: { ...balanceAt, ...Object.fromEntries(accts.map((a) => [a.id, at])) } };
+}
+
 // ------------------------------------------------------------------ rates
 
 export const HOME_UNITS = ["hour", "day", "week", "month", "quarter", "year"] as const;

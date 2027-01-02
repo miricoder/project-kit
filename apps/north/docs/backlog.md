@@ -1207,3 +1207,10 @@
 - **Touches:** packages/domain/src/plancosts.ts (ruleId, repeat, payTo), packages/domain/src/repeats.ts (billAccountId, payTo), apps/web/src/components/PlanCosts.tsx, tour/steps.ts, tests (cost161 new, repeats161 new).
 - **Decision:** ADR-0019 amendment 121
 - **Rollback:** revert this slice's commit. Bills already made stay in Money → Recurring commitments and can be deleted there; cost lines keep working without the new fields.
+
+## Slice 162: One balance per account, set once
+- **Delivers:** owner bug 2027-01-02 ("Checking Balance shouldn't be updated in multiple places"). Money → Update balances, Money → Records → Accounts and the card sheets now show and set the same balance: today's balance for the account, one shared save (setBalances). Accounts shows each account's current balance (not an old opening figure with its own date), says when it was last set, and saves only what changed. A new debit card joins checking and, when checking's balance is already set, reuses it ("Uses the Checking balance you already set") instead of asking again. A debit card's sheet says its balance is the checking balance.
+- **Scenarios:** The checking balance is set once and every place shows and changes the same number (phone and desktop).
+- **Touches:** packages/domain/src/moneyhome.ts (setBalances), apps/web/src/components/editors.tsx, MoneyHome.tsx, CardAsk.tsx (debitHome), views/Money.tsx, tests (bal162 new; entry, plans80 labels).
+- **Decision:** ADR-0019 amendment 122
+- **Rollback:** revert this slice's commit. Old opening balances stay in the ledger untouched; balances set since are ordinary balance records.

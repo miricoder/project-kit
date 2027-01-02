@@ -98,7 +98,7 @@ export function MoneyHub({ ws, focusId, onQuickAdd }: { ws: WS; focusId: string 
           <ReconcileCard ws={ws} />
         </>}
         {tab === "commitments" && <CommitmentsEditor ws={ws} focusId={focusId} />}
-        {tab === "accounts" && <AccountsEditor key={ws.accounts.map((a) => a.id).join() + ws.transactions.filter((t) => t.type === "opening-balance").map((t) => t.id + t.postings[0]?.amountMinor).join()} ws={ws} />}
+        {tab === "accounts" && <AccountsEditor key={ws.accounts.map((a) => a.id).join()} ws={ws} />}
         {tab === "import" && <><ImportSummary ws={ws} onDone={() => setTab("transactions")} /><ImportCenter ws={ws} /></>}
       </div>
       <Modal open={confirmDelete !== null} onClose={() => setConfirmDelete(null)} title="Delete this transaction?">

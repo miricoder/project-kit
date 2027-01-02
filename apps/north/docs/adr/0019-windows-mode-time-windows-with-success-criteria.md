@@ -1144,3 +1144,9 @@ is undone with that copy. Onboarding's "Start from a data package" sets a one-sh
 **Decision:** a plan cost asks how often it comes back (Once by default) and, if it repeats, who it is paid to. A repeating cost makes a committed Rule (the same repeatRule as slice 135) effective from the day after, on the account it was paid from (credit card, else checking), and the cost keeps ruleId, repeat and payTo. Removing the cost does not delete the bill; the bill is changed or stopped in Recurring commitments.
 
 **Rollback:** revert the slice's commit; bills made stay as ordinary Rules.
+
+### Amendment 122 (slice 162): One balance per account
+
+**Decision:** every balance entry point writes through one function (setBalances): a balance record dated today per changed account, replacing any set earlier that day, with the minute noted in moneyAsk.balanceAt so later card spending moves it. Accounts edits that same current balance instead of opening balances with their own date. A new debit card on a checking account whose balance is known reuses it.
+
+**Rollback:** revert the slice's commit; no data is rewritten.

@@ -2993,3 +2993,15 @@ Feature: Repeating plan costs (slice 161)
     Then the cost line says "Repeats monthly · to Landlord"
     And a one-off cost "Gym" can be made weekly by tapping it
     And Money → Recurring commitments lists "Rent → Landlord" $1,918.72 monthly and "Gym" $40.00 weekly
+
+Feature: One balance per account (slice 162)
+  Owner 2027-01-02: the checking balance was asked for and stored in several places that did not agree.
+
+  Scenario: The checking balance is set once and every place shows and changes the same number
+    Given synthetic demo data
+    When I set checking to $4,321 in Money → Update balances
+    Then Accounts shows $4,321.00 for checking
+    When I change it to $4,000 in Accounts
+    Then Update balances shows $4,000.00
+    And a new debit card uses that balance without asking for it again
+    And a $5 expense on it leaves checking at $3,995.00

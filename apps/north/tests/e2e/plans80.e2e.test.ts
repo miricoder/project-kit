@@ -67,7 +67,7 @@ describe("Compass money story (slice 80)", () => {
       const nav = async (to: string) => { await (phone ? page.locator(".bottomnav").getByRole("link", { name: to }) : page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: to })).click(); };
       await page.getByRole("tab", { name: "Accounts" }).click();   // Compass → Money → Accounts (slice 93)
       const card = page.getByRole("region", { name: /accounts & balances/i });
-      await card.getByLabel("Opening balance for Checking").fill("5000");
+      await card.getByLabel("Balance of Checking").fill("5000");
       await card.getByRole("button", { name: /save balances/i }).click();
       await nav("Compass");
       const missing = page.getByTestId("ms-missing");

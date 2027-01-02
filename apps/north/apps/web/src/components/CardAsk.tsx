@@ -5,7 +5,7 @@
  * Choosing a card is optional: an expense saved without one counts exactly as before.
  */
 import { useMemo, useState } from "react";
-import { balanceRecord, cardLines, CASH, cardAccount, type Account, type CardRef, type MoneyAsk } from "@north/domain";
+import { cardLines, CASH, cardAccount, setBalances, type Account, type CardRef, type MoneyAsk } from "@north/domain";
 import type { Workspace } from "@north/test-fixtures";
 import { useStore } from "../store.tsx";
 import { moneyBalances } from "../derive.ts";
@@ -19,19 +19,34 @@ const parse = (s: string) => Math.round(Number(s.replace(/[$,\s]/g, "")) * 100);
 export function newCardPatch(ws: Workspace, today: string, o: { name: string; type: "credit" | "debit"; balMinor: number }, ask: MoneyAsk): { patch: Partial<Workspace>; ref: CardRef } {
   const name = o.name.trim().slice(0, 40);
   if (!name) throw new Error("Give the card a name");
-  if (!Number.isFinite(o.balMinor) || o.balMinor < 0) throw new Error("Enter the balance, 0 or more");
   const at = minuteAgo();
+  const reuse = o.type === "debit" && debitHome(ws, today)?.known;
+  if (!reuse && (!Number.isFinite(o.balMinor) || o.balMinor < 0)) throw new Error("Enter the balance, 0 or more");
   if (o.type === "credit") {
     const acct: Account = { id: `card-${crypto.randomUUID().slice(0, 8)}`, kind: "card", currency: ws.currency, name };
-    ask.balanceAt = { ...(ask.balanceAt ?? {}), [acct.id]: at };
-    return { patch: { accounts: [...ws.accounts, acct], transactions: [...ws.transactions, balanceRecord(acct, o.balMinor, today)] }, ref: acct.id };
+    const out = setBalances([acct], ws.transactions, { [acct.id]: o.balMinor }, today, at, ask.balanceAt);
+    ask.balanceAt = out.balanceAt;
+    return { patch: { accounts: [...ws.accounts, acct], transactions: out.transactions as Workspace["transactions"] }, ref: acct.id };
   }
-  const free = ws.accounts.find((a) => a.kind === "checking" && a.currency === ws.currency && !a.card?.debitName);
-  const acct: Account = free ? { ...free, card: { ...(free.card ?? {}), debitName: name } }
+  const free = debitHome(ws, today);
+  const acct: Account = free ? { ...free.acct, card: { ...(free.acct.card ?? {}), debitName: name } }
     : { id: `chk-${crypto.randomUUID().slice(0, 8)}`, kind: "checking", currency: ws.currency, name: `${name.slice(0, 30)} account`, card: { debitName: name } };
-  ask.balanceAt = { ...(ask.balanceAt ?? {}), [acct.id]: at };
-  return { patch: { accounts: free ? ws.accounts.map((a) => (a.id === free.id ? acct : a)) : [...ws.accounts, acct],
-    transactions: [...ws.transactions.filter((t) => t.id !== `bal-${acct.id}-${today}`), balanceRecord(acct, o.balMinor, today)] }, ref: `${acct.id}:debit` };
+  const accounts = free ? ws.accounts.map((a) => (a.id === free.acct.id ? acct : a)) : [...ws.accounts, acct];
+  if (free?.known) return { patch: { accounts }, ref: `${acct.id}:debit` };   // slice 162: its account already has a balance; don't ask or set it twice
+  const out = setBalances([acct], ws.transactions, { [acct.id]: o.balMinor }, today, at, ask.balanceAt);
+  ask.balanceAt = out.balanceAt;
+  return { patch: { accounts, transactions: out.transactions as Workspace["transactions"] }, ref: `${acct.id}:debit` };
+}
+
+/**
+ * Slice 162: the checking account a new debit card would join, and whether that account's balance is already known
+ * (set in Money, Accounts or a file). A known balance is reused, never asked for again.
+ */
+export function debitHome(ws: Workspace, today: string): { acct: Account; known: boolean; balanceMinor: number } | null {
+  const acct = ws.accounts.find((a) => a.kind === "checking" && a.currency === ws.currency && !a.card?.debitName);
+  if (!acct) return null;
+  const { balances, asOf } = moneyBalances(ws, today);
+  return { acct, known: Boolean(asOf[acct.id]), balanceMinor: balances[acct.id] ?? 0 };
 }
 
 export interface CardChoice { ref: CardRef | undefined; ok: boolean; node: React.JSX.Element; save: () => CardRef | undefined }
@@ -52,7 +67,9 @@ export function useCardAsk(amountMinor: number, testid = "card-ask"): CardChoice
   const [bal, setBal] = useState("");
   const [fix, setFix] = useState<string | null>(null);
   const balMinor = parse(bal);
-  const newOk = name.trim().length > 0 && bal.trim() !== "" && Number.isFinite(balMinor) && balMinor >= 0;
+  const home = useMemo(() => debitHome(ws, today), [ws, today]);
+  const reuse = type === "debit" && Boolean(home?.known);
+  const newOk = name.trim().length > 0 && (reuse || (bal.trim() !== "" && Number.isFinite(balMinor) && balMinor >= 0));
   const fixMinor = fix === null ? NaN : parse(fix);
   const fixOk = fix === null || (fix.trim() !== "" && Number.isFinite(fixMinor) && fixMinor >= 0);
   const line = lines.find((l) => l.id === ref);
@@ -69,8 +86,9 @@ export function useCardAsk(amountMinor: number, testid = "card-ask"): CardChoice
     } else if (fix !== null && line && Number.isFinite(fixMinor)) {
       const acct = ws.accounts.find((a) => a.id === cardAccount(line.id));
       if (acct) {
-        patch.transactions = [...ws.transactions.filter((t) => t.id !== `bal-${acct.id}-${today}`), balanceRecord(acct, fixMinor, today)];
-        ask.balanceAt = { ...(ask.balanceAt ?? {}), [acct.id]: minuteAgo() };
+        const out = setBalances([acct], ws.transactions, { [acct.id]: fixMinor }, today, minuteAgo(), ask.balanceAt);
+        patch.transactions = out.transactions as Workspace["transactions"];
+        ask.balanceAt = out.balanceAt;
       }
     }
     if (out) ask.lastCardId = out;
@@ -106,8 +124,9 @@ export function useCardAsk(amountMinor: number, testid = "card-ask"): CardChoice
           <button type="button" aria-pressed={type === "credit"} data-testid={`${testid}-credit`} onClick={() => setType("credit")}>Credit</button>
           <button type="button" aria-pressed={type === "debit"} data-testid={`${testid}-debit`} onClick={() => setType("debit")}>Debit</button>
         </div>
-        <label className="field">{type === "credit" ? "Owed on it now, before this expense" : "Money available on it now, before this expense"}
-          <input inputMode="decimal" value={bal} onChange={(e) => setBal(e.target.value)} placeholder="0" data-testid={`${testid}-bal`} /></label>
+        {reuse && home ? <p className="small muted" data-testid={`${testid}-uses`}>Uses the {home.acct.name} balance you already set: {usd(home.balanceMinor)}. Change it in Money → Update balances.</p>
+          : <label className="field">{type === "credit" ? "Owed on it now, before this expense" : "Money available on it now, before this expense"}
+          <input inputMode="decimal" value={bal} onChange={(e) => setBal(e.target.value)} placeholder="0" data-testid={`${testid}-bal`} /></label>}
       </div>}
     </fieldset>
   );
